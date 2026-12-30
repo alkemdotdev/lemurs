@@ -44,15 +44,17 @@ and the [functional test](Functional.md).
 
 [Unofficial.lean](Unofficial.lean) follows a specific
 [SingleStepTests revision](https://github.com/SingleStepTests/65x02/tree/2f6980a2d95757486c7bee24355c360e40e2a224).
-For example, ANE and LXA use the test suite’s `$EE` mask. These [unstable
+The default CPU and flat bus use the suite’s `$EE` mask for ANE and LXA.
+The [NTSC console](../../NES/Console.md) uses `$FF` for immediate LXA
+and keeps `$EE` for ANE. These [unstable
 instructions](https://www.nesdev.org/wiki/CPU_unofficial_opcodes) can vary
 on hardware. A halted CPU stops emitting events after the recorded JAM prefix.
 The model does not claim continuous electrical behavior while halted.
 
 Treat this as an executable reference for those explicit choices. Do not
 silently replace a read with a peek, omit a write or use a faster path
-without checking the observations that the caller needs. The model omits
-RDY stalls, interrupt hijacking and reset held across arbitrary subcycles.
+without checking the observations that the caller needs. The NES bus supplies DMA stalls and NMI hijacking.
+The model omits arbitrary subcycle changes while reset is held.
 Check [reset and interrupt entry](https://www.pagetable.com/?p=410) and
 [NES addressing modes](https://www.nesdev.org/wiki/CPU_addressing_modes)
 against independent traces when those assumptions change.

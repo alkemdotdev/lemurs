@@ -61,17 +61,17 @@ def zeroPageWord (b : Bus α) (zp : UInt8) : Run α UInt16 := do
 def wrongPage (base target : UInt16) : UInt16 :=
   (base &&& 0xff00) ||| (target &&& 0xff)
 
-private def indexed (b : Bus α) (base : UInt16) (index : UInt8) (alwaysDummy : Bool) :
+private def indexed (b : RdyBus α) (base : UInt16) (index : UInt8) (alwaysDummy : Bool) :
     Run α UInt16 := do
   let target := base + index.toUInt16
   let first := wrongPage base target
   if alwaysDummy || first != target then
-    discard <| readCycle b first
+    discard <| dummyRead b first target
   return target
 
 /-- Stores and memory modifications always read the uncorrected indexed address.
 A load needs the extra read only if the addition crosses a page. -/
-def address (b : Bus α) (mode : Mode) (alwaysDummy : Bool) : Run α UInt16 := do
+def address (b : RdyBus α) (mode : Mode) (alwaysDummy : Bool) : Run α UInt16 := do
   let r := (← get).cpu
   match mode with
   | .imm =>
@@ -90,7 +90,7 @@ def address (b : Bus α) (mode : Mode) (alwaysDummy : Bool) : Run α UInt16 := d
     let base ← zeroPageWord b (← fetch b)
     indexed b base r.y alwaysDummy
 
-def operand (b : Bus α) (mode : Mode) : Run α UInt8 := do
+def operand (b : RdyBus α) (mode : Mode) : Run α UInt8 := do
   readCycle b (← address b mode false)
 
 private def transform (kind : Rmw) (p data : UInt8) : UInt8 × UInt8 :=
@@ -105,7 +105,7 @@ private def transform (kind : Rmw) (p data : UInt8) : UInt8 × UInt8 :=
   (d, withNZ flags d)
 
 /-- NMOS writes the original data during the modify cycle. Both writes reach the device. -/
-def rmw (b : Bus α) (mode : Mode) (kind : Rmw) : Run α UInt8 := do
+def rmw (b : RdyBus α) (mode : Mode) (kind : Rmw) : Run α UInt8 := do
   let addr ← address b mode true
   let old ← readCycle b addr
   writeCycle b addr old
@@ -117,7 +117,7 @@ def rmw (b : Bus α) (mode : Mode) (kind : Rmw) : Run α UInt8 := do
 private def setPC (target : UInt16) : Run α Unit :=
   modifyCPU fun r ↦ { r with pc := target }
 
-private def branch (b : Bus α) (taken : Bool) : Run α Unit := do
+private def branch (b : RdyBus α) (taken : Bool) : Run α Unit := do
   let offset ← fetch b
   if taken then
     let pc := (← get).cpu.pc
@@ -125,7 +125,9 @@ private def branch (b : Bus α) (taken : Bool) : Run α Unit := do
     discard <| readCycle b pc
     let first := wrongPage pc target
     if first != target then
-      discard <| readCycle b first
+      -- The address carry takes effect even when RDY delays the CPU.
+      -- A backward crossing keeps the old page until the next opcode.
+      discard <| dummyRead b first (if offset < 128 then target else first)
     setPC target
 
 private def indirectJump (b : Bus α) : Run α Unit := do
@@ -184,19 +186,26 @@ private def loadVector (b : Bus α) (vector : UInt16) : Run α Unit := do
   let hi ← readCycle b (vector + 1)
   setPC (joinBytes lo hi)
 
-private def enter (b : Bus α) (vector : UInt16) (software : Bool) : Run α Unit := do
+private def enter (b : Bus α) (nmi : α → Bool) (software : Bool) : Run α Unit := do
   pushPC b
+  -- T4 has just completed. Select both vector bytes before pushing P on T5.
+  let vector : UInt16 := if nmi (← get).bus then 0xfffa else 0xfffe
   let p := (← get).cpu.p
   push b (setFlag (p ||| 0x20) 0x10 software)
   loadVector b vector
 
-/-- Service a previously accepted interrupt at an instruction boundary. The caller owns
-line sampling, arbitration and masking. This sequence assumes a stable vector selection. -/
-def serviceInterrupt (b : Bus α) (cause : Interrupt) : Run α Unit := do
+/-- Hardware entry with a late NMI decision. The caller reports whether NMI is latched
+after the PCL write, including an NMI already accepted at the instruction boundary. -/
+def serviceInterruptWithNmi (b : Bus α) (nmi : α → Bool) : Run α Unit := do
   unless (← get).jammed do
     implied b
     implied b
-    enter b (if cause == .nmi then 0xfffa else 0xfffe) false
+    enter b nmi false
+
+/-- Service a previously accepted interrupt at an instruction boundary. The caller owns
+line sampling, arbitration and masking. This sequence assumes a stable vector selection. -/
+def serviceInterrupt (b : Bus α) (cause : Interrupt) : Run α Unit :=
+  serviceInterruptWithNmi b (fun _ ↦ cause == .nmi)
 
 /-- Seven cycles of reset entry at an instruction boundary, including release from JAM.
 The caller supplies initial registers. Power-up values and time under RESET are external.
@@ -222,12 +231,12 @@ private def loadY (r : Registers) (d : UInt8) : Registers :=
 private def bitTest (r : Registers) (d : UInt8) : Registers :=
   { r with p := setFlag ((r.p &&& 0x3f) ||| (d &&& 0xc0)) 2 (r.a &&& d == 0) }
 
-private def store (b : Bus α) (mode : Mode) (d : UInt8) : Run α Unit := do
+private def store (b : RdyBus α) (mode : Mode) (d : UInt8) : Run α Unit := do
   writeCycle b (← address b mode true) d
 
 -- In aaabbb01 opcodes, aaa selects the accumulator operation and bbb the addressing mode.
 -- $89 (STA immediate) is the one undocumented slot in this group.
-private def accumulatorGroup (v : Variant) (b : Bus α) (op : UInt8) : Run α Unit := do
+private def accumulatorGroup (v : Variant) (b : RdyBus α) (op : UInt8) : Run α Unit := do
   let mode : Mode := match (op >>> 2) &&& 7 with
     | 0 => .indX
     | 1 => .zp
@@ -257,7 +266,7 @@ private def shiftA (b : Bus α) (kind : Rmw) : Run α Unit := do
     let (a, p) := transform kind r.p r.a
     { r with a, p }
 
-private def memoryChange (b : Bus α) (op : UInt8) (kind : Rmw) : Run α Unit := do
+private def memoryChange (b : RdyBus α) (op : UInt8) (kind : Rmw) : Run α Unit := do
   let mode : Mode := match op &&& 0x1f with
     | 0x06 => .zp
     | 0x0e => .abs
@@ -265,7 +274,7 @@ private def memoryChange (b : Bus α) (op : UInt8) (kind : Rmw) : Run α Unit :=
     | _ => .absX
   discard <| rmw b mode kind
 
-private def readOp (b : Bus α) (mode : Mode) (f : Registers → UInt8 → Registers) :
+private def readOp (b : RdyBus α) (mode : Mode) (f : Registers → UInt8 → Registers) :
     Run α Unit := do
   let data ← operand b mode
   modifyCPU fun r ↦ f r data
@@ -277,9 +286,8 @@ private def internal (b : Bus α) (f : Registers → Registers) : Run α Unit :=
 private def flagOp (b : Bus α) (mask : UInt8) (on : Bool) : Run α Unit :=
   internal b fun r ↦ { r with p := setFlag r.p mask on }
 
-/-- Execute a documented opcode after its fetch. False leaves the post-fetch state untouched
-so a chip-specific decoder can handle an undocumented slot without another read. -/
-def official (v : Variant) (b : Bus α) (op : UInt8) : Run α Bool := do
+/-- Like `official`, with the NMI latch checked after BRK pushes PCL. -/
+def officialWithNmi (v : Variant) (b : RdyBus α) (op : UInt8) (nmi : α → Bool) : Run α Bool := do
   if op &&& 3 == 1 && op != 0x89 then
     accumulatorGroup v b op
     return true
@@ -287,7 +295,7 @@ def official (v : Variant) (b : Bus α) (op : UInt8) : Run α Bool := do
   match op with
   | 0x00 =>
     discard <| fetch b
-    enter b 0xfffe true
+    enter b nmi true
   | 0x20 => jsr b
   | 0x40 => returnFrom b true
   | 0x60 => returnFrom b false
@@ -362,6 +370,11 @@ def official (v : Variant) (b : Bus α) (op : UInt8) : Run α Bool := do
   | 0xea => implied b
   | _ => return false
   return true
+
+/-- Execute a documented opcode after its fetch. False leaves the post-fetch state untouched
+so a chip-specific decoder can handle an undocumented slot without another read. -/
+def official (v : Variant) (b : Bus α) (op : UInt8) : Run α Bool :=
+  officialWithNmi v { toBus := b } op (fun _ ↦ false)
 
 -- INC $4000,X with X=0 reads the same device twice. Its second response feeds both writes.
 #guard

@@ -3,20 +3,25 @@ import Lemurs.Hardware.MOS6502.Unofficial
 /-! One instruction on a caller-supplied bus. -/
 namespace Lemurs.Hardware.MOS6502
 
-private def executeOne (v : Variant) (b : Bus α) : Run α Unit := do
+private def executeOne (v : Variant) (b : RdyBus α) (nmi : α → Bool) (lxaMask : UInt8) : Run α Unit := do
   let op ← fetch b
-  unless ← official v b op do
-    let some action := unofficial? v b op | unreachable!
+  unless ← officialWithNmi v b op nmi do
+    let some action := unofficial? v b op lxaMask | unreachable!
     action
+
+/-- Run one opcode with the platform's NMI latch available to BRK on cycle 4. -/
+def stepWithNmi (v : Variant) (b : RdyBus α) (nmi : α → Bool) (m : Machine α)
+    (lxaMask : UInt8 := 0xee) : Machine α :=
+  if m.jammed then m else (executeOne v b nmi lxaMask m).2
 
 /-- Fetch exactly once, then execute the instruction. KIL returns a jammed machine after
 the finite trace used by SingleStepTests v1. Further calls leave even the bus unchanged. -/
 def step (v : Variant) (b : Bus α) (m : Machine α) : Machine α :=
-  if m.jammed then m else (executeOne v b m).2
+  stepWithNmi v { toBus := b } (fun _ ↦ false) m
 
 /-- Once a chip jams, more instructions cannot change the CPU or access the bus. -/
 theorem jam_stops (v : Variant) (b : Bus α) (m : Machine α) (h : m.jammed = true) :
-    step v b m = m := by simp [step, h]
+    step v b m = m := by simp [step, stepWithNmi, h]
 
 set_option maxRecDepth 4096 in
 private theorem toggling_decimal_preserves_carry (p : UInt8) :
@@ -41,7 +46,7 @@ theorem nes_sbc_binary (r : Registers) (d : UInt8) :
   let m : Machine Nat := ⟨⟨1, 0, 0, 0, 0x20, 0xfd⟩, 1, false⟩
   let ops := (List.range 256).map Nat.toUInt8
   [Variant.nes, Variant.nmos].all fun v ↦
-    let undocumented := fun op ↦ (unofficial? v b op).isSome
+    let undocumented := fun op ↦ (unofficial? v { toBus := b } op).isSome
     ops.countP undocumented == 105 && ops.all fun op ↦
       let (recognized, next) := official v b op m
       recognized != undocumented op && (recognized || next == m)

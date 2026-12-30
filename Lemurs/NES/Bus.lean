@@ -5,11 +5,27 @@ import Lemurs.Hardware.MOS6502.Step
 namespace Lemurs.NES.Bus
 open Lemurs.NES.CPU Lemurs.Hardware
 
+/-- A stalled access can see a new NMI edge or an IRQ on any stall cycle. The last
+stall's NMI level allows edge detection to resume on the completing CPU access.
+`Interface.signals` supplies that access's own sample. -/
+structure DmaSample where
+  nmiEdge : Bool
+  nmi : Bool
+  irq : Bool
+  firstNmi : Bool := false
+  deriving Repr, BEq, DecidableEq
+
 /-- Signals are asserted when true. The bus owns all read and write side effects. -/
 structure Interface (α : Type) where
   read : α → Nat → Nat × α
   write : α → Nat → Nat → α
   signals : α → Bool × Bool
+  dma : α → Option DmaSample := fun _ ↦ none
+  /-- Silicon-dependent OR mask for the unstable immediate LXA opcode ($AB). -/
+  lxaMask : UInt8 := 0xee
+  /-- Page correction. Use the first address on the halt or unstalled read,
+  then the second on every repeat of a stalled access, including completion. -/
+  readHeld : Option (α → Nat → Nat → Nat × α) := none
 
 /-- Flat memory is an adapter, not an NES bus: it has no device side effects or signals. -/
 def flat : Interface Memory where
@@ -52,27 +68,53 @@ private structure Transfer (α : Type) where
   cycles : Nat := 0
   first : UInt8 := 0
 
-private def tick (i : Interface α) (s : Transfer α) (device : α) (data : UInt8) :
-    Transfer α :=
-  let (nmi, irq) := i.signals device
+private def tick (i : Interface α) (s : Transfer α) (data : UInt8) : Transfer α :=
+  let (nmi, irq) := i.signals s.device
   let first := if s.cycles == 0 then data else s.first
   -- Collect raw IRQ levels. Only the mask in force at the poll matters (see finish).
-  let p := sample s.poll nmi irq false
+  let before := match i.dma s.device with
+    | none => s.poll
+    | some d =>
+      -- RDY extends a poll in progress. Keep requests seen before or during the stall.
+      -- A line high at the first stall can count even without a physical edge
+      -- if the NMI detector just rearmed on the low vector read.
+      let asserted := d.nmiEdge || (d.firstNmi && !s.poll.previousLine)
+      { s.poll with previousLine := d.nmi, irqNow := s.poll.irqNow || d.irq,
+                    pendingNmi := s.poll.pendingNmi || asserted }
+  let p := sample before nmi irq false
   let poll :=
-    if first &&& 0x1f != 0x10 then p
+    if first == 0 then
+      -- T5 and T6 inhibit new NMI recognition. At T0 the latch clears, and the
+      -- detector rearms unless an already serviced edge is still held (Visual6502).
+      match s.cycles + 1 with
+      | 5 => { s.poll with previousLine := nmi && s.poll.previousLine }
+      | 6 =>
+        let disarmed := s.poll.previousLine || s.poll.pendingNmi
+        { p with pendingNmi := false, previousLine := nmi && disarmed }
+      | _ => p
+    else if first &&& 0x1f != 0x10 then p
     else match s.cycles + 1 with
       -- A taken branch keeps the poll before the operand read through cycle 3.
       | 3 => { p with previousNmi := s.poll.previousNmi, irqPrevious := s.poll.irqPrevious }
       -- A page crossing adds a poll before cycle 4. Keep an IRQ already accepted.
       | 4 => { p with irqPrevious := s.poll.irqPrevious || p.irqPrevious }
       | _ => p
-  { device, poll, first, cycles := s.cycles + 1 }
+  { s with poll, first, cycles := s.cycles + 1 }
 
-private def adapter (i : Interface α) : MOS6502.Bus (Transfer α) where
+private def adapter (i : Interface α) (entry : Bool) : MOS6502.Bus (Transfer α) where
   read s addr :=
     let (v, device) := i.read s.device addr.toNat
-    (v.toUInt8, tick i s device v.toUInt8)
-  write s addr data := tick i s (i.write s.device addr.toNat data.toNat) data
+    -- Interrupt entry substitutes BRK internally, no matter which opcode was on the bus.
+    (v.toUInt8, tick i { s with device } (if entry then 0 else v.toUInt8))
+  write s addr data :=
+    let device := i.write s.device addr.toNat data.toNat
+    tick i { s with device } data
+
+private def withRdy (i : Interface α) : MOS6502.RdyBus (Transfer α) where
+  toBus := adapter i false
+  readHeld := i.readHeld.map fun handle s first corrected ↦
+    let (v, device) := handle s.device first.toNat corrected.toNat
+    ((i.dma device).isSome, tick i { s with device } v.toUInt8)
 
 private def start (m : Machine α) (poll : Poll) : MOS6502.Machine (Transfer α) :=
   let r := m.cpu
@@ -80,15 +122,15 @@ private def start (m : Machine α) (poll : Poll) : MOS6502.Machine (Transfer α)
     bus := { device := m.bus, poll }
     jammed := m.jammed }
 
-private def finish (old : State) (m : MOS6502.Machine (Transfer α)) (entry : Bool) :
-    Machine α :=
+private def finish (old : State) (m : MOS6502.Machine (Transfer α)) : Machine α :=
   let r := m.cpu
   let s := m.bus
   let p := s.poll
   let poll :=
-    if entry || s.first == 0 || m.jammed then
-      -- BRK and hardware entry sample edges but never poll for a new interrupt.
-      { p with previousNmi := false, irqPrevious := false, irqNow := false }
+    if s.first == 0 || m.jammed then
+      -- Entry clears the latch on cycle 6. If cycle 7 stalls, a new NMI can
+      -- already be pending by the time the high vector byte arrives.
+      { p with previousNmi := !m.jammed && p.previousNmi, irqPrevious := false, irqNow := false }
     else
       -- RTI restores I before the final two reads. CLI, SEI and PLP change it too late.
       let status := if s.first == 0x40 then r.p else old.p.toUInt8
@@ -104,15 +146,12 @@ further accesses, including interrupt entry, until reset. -/
 def step (i : Interface α) : Run α Bool := do
   let m ← get
   if m.jammed then return false
-  let cause := selected m.poll
-  let b := adapter i
-  let next := match cause with
-    | some .nmi =>
-      let poll := { m.poll with pendingNmi := false }
-      (MOS6502.serviceInterrupt b .nmi (start m poll)).2
-    | some .irq => (MOS6502.serviceInterrupt b .irq (start m m.poll)).2
-    | _ => MOS6502.step .nes b (start m m.poll)
-  set (finish m.cpu next cause.isSome)
+  let next := match selected m.poll with
+    | some cause =>
+      let poll := { m.poll with pendingNmi := cause == .nmi || m.poll.pendingNmi }
+      (MOS6502.serviceInterruptWithNmi (adapter i true) (·.poll.pendingNmi) (start m poll)).2
+    | none => MOS6502.stepWithNmi .nes (withRdy i) (·.poll.pendingNmi) (start m m.poll) i.lxaMask
+  set (finish m.cpu next)
   return !next.jammed
 
 /-- Seven reset reads discard pending requests and release JAM. Retain the line level
@@ -120,7 +159,7 @@ so an NMI already held across reset does not create a second edge. -/
 def reset (i : Interface α) : Run α Unit := do
   let m ← get
   let current := start m { previousLine := m.poll.previousLine }
-  set (finish m.cpu (MOS6502.reset (adapter i) current).2 true)
+  set (finish m.cpu (MOS6502.reset (adapter i true) current).2)
 
 theorem nmi_priority (p : Poll) (h : p.previousNmi = true) : selected p = some .nmi := by
   simp [selected, h]
