@@ -1,0 +1,147 @@
+---
+name: lemurs-pr
+description: "Draft or review a Lemurs pull request title, visual results and linked notes."
+---
+
+# Write a Lemurs pull request
+
+Read the diff and the results. Lead with what someone can do or conclude.
+Skip the file list and the commit diary. Discuss code organization when it
+changes ownership, dependencies or how someone uses a library.
+
+## Example PR
+
+This simulated comparison shows why the headline needs the finish time.
+The route leads at the tunnel, but the player benefits from fewer inputs.
+
+**Switchback — Finish with two fewer button presses**
+
+### Overview
+
+**TL;DR** The new Switchback route uses 2 fewer button presses and ties the earlier route at 408 racing ticks.
+
+- The player can hold <kbd>Right</kbd> through the tunnel.
+- The route reaches the tunnel 24 racing ticks earlier.<sup id="tunnel-ref-1a">[1](#user-content-tunnel-note-1)</sup>
+
+### Results
+
+| Measure | Earlier route | New route |
+| --- | ---: | ---: |
+| Tunnel entry | 180 racing ticks | 156 racing ticks |
+| Finish | 408 racing ticks | 408 racing ticks |
+| Button presses | 9 presses | 7 presses |
+
+Both runs finish together. The measurements tell us the lead disappeared
+after tunnel entry, but we don’t know exactly where.<sup id="tunnel-ref-1b">[1](#user-content-tunnel-note-1)</sup>
+
+### Approach
+
+We tried holding Right through the tunnel to avoid two extra taps.
+Comparing the full runs caught a tie that a tunnel-only test would miss.
+
+### Details
+
+<details>
+<summary>1. Check the last leg</summary>
+<a id="tunnel-note-1"></a>
+
+Count racing ticks from the same start. The new route spends 252 racing
+ticks after tunnel entry. The earlier route spends 228 racing ticks.
+That accounts for the 24 racing ticks lost on the last leg.
+
+<a href="#user-content-tunnel-ref-1a" aria-label="Back to reference 1a" title="Back to reference 1a">↩ᵃ</a> <a href="#user-content-tunnel-ref-1b" aria-label="Back to reference 1b" title="Back to reference 1b">↩ᵇ</a>
+
+</details>
+
+## Adapt the example
+
+Use the four plain headings in the [template](../../../.github/pull_request_template.md).
+
+1. **Overview.** Write exactly one complete sentence after **TL;DR**.
+   Add one or two bullets on benefits. Give each gain a baseline.
+2. **Results.** Show the outcome first. Include exact values and units.
+   Keep limitations that change the conclusion beside the result.
+3. **Approach.** Explain the decision, the constraint behind it and what
+   you learned. Discuss alternatives only when they affect the review.
+4. **Details.** Number collapsed notes by first use. Put longer checks,
+   commands, logs, qualifications, related PRs and sources here.
+
+## Choose GitHub formatting by question
+
+**What changed?** Right-align measurements with `---:`. Label every value.
+Write `<kbd>Right</kbd> + <kbd>A</kbd>` for a simultaneous press of
+<kbd>Right</kbd> + <kbd>A</kbd>.
+
+```md
+| First input | Finish |
+| --- | ---: |
+| Boost immediately | 408 racing ticks |
+| Wait 1 racing tick | 337 racing ticks |
+```
+
+**Where did the time go?** Pair the table with a chart when the shape of
+the change matters. Here the stripes separate three stalls from movement.
+
+![Waiting 1 racing tick avoids three stalls and saves 71 racing ticks.](../../../docs/contributing/switchback.svg)
+
+For the PR body, use the public image URL pinned to the commit that
+contains it. Use alt text that explains the result. Link the full capture
+when showing a crop.
+
+**What depends on this change?** Draw the smallest useful diagram. Use a
+fenced `mermaid` block for a short graph. Label the arrows so the diagram
+makes sense in grayscale.
+
+```mermaid
+flowchart LR
+    Route[Switchback route] -->|uses| Pad[NES controller]
+    Game[Another NES game] -->|uses| Pad
+```
+
+**What should the reviewer notice?** For a small text change, show the
+actual edit with a fenced `diff` block.
+
+```diff
+- The new route is faster.
++ The route leads by 24 racing ticks at the tunnel and ties at the finish.
+```
+
+Use a GitHub alert only when missing a condition would change the verdict.
+Write `> [!IMPORTANT]` on its own line, followed by the quoted message.
+
+> [!IMPORTANT]
+> The two runs start on different frames. Align the clocks before claiming a saving.
+
+## Link a claim to a note
+
+Use a unique prefix per PR description or comment. GitHub prefixes rendered
+IDs with `user-content-`. Keep that prefix in links only. Leave blank lines
+around the note text so Markdown renders inside the disclosure.
+
+```md
+Both runs use the same clock.<sup id="race-ref-1">[1](#user-content-race-note-1)</sup>
+
+<details>
+<summary>1. Check the clock</summary>
+<a id="race-note-1"></a>
+
+Count from race entry through the first finish step.
+
+<a href="#user-content-race-ref-1" aria-label="Back to reference 1">↩</a>
+
+</details>
+```
+
+For repeated citations, keep the same number and destination. Give each
+mention a unique ID and its own return link, as in the tunnel example.
+
+## Before sharing
+
+- Verify the title, summary, values and credit. Mark simulations, estimates
+  and skipped checks. Update the evidence when a claim changes.
+- Preview the Markdown on narrow and wide screens. Check both themes, images,
+  notes and return links. Remove placeholders, private data and unrelated logs.
+- Drafting grants no permission to publish or merge.
+
+See the [timing and architecture examples](../../../docs/contributing/pull-requests.md)
+for two more complete PRs.

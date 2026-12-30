@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lemurs site"
+  short_description: "Review Lemurs pages, replays and published results"
+  default_prompt: "Use $lemurs-site to check a game page and its interactive replay."
