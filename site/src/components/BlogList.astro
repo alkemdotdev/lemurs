@@ -1,5 +1,6 @@
 ---
 import { Image } from 'astro:assets';
+import { artwork } from '../lib/artwork';
 import { posts, dateLabel } from '../lib/library';
 import Icon from './Icon.astro';
 const articles=await posts();
@@ -7,7 +8,7 @@ const articles=await posts();
 <div class="post-list">
   {articles.map(({data,id})=>
     <a href={'/blog/'+id+'/'}>
-      <Image src={data.image} alt={data.alt} loading="lazy" width="320" format="webp"/>
+      <Image src={data.image} alt={data.alt} loading="lazy" width="320" {...artwork}/>
       <div><time datetime={data.date.toISOString()}>{dateLabel(data.date)}</time><h3>{data.title}</h3><p>{data.summary}</p></div>
       <Icon name="arrow" size={28} />
     </a>

@@ -140,15 +140,17 @@ for search and independent review.
 
 ## Keep media reproducible
 
-- Keep editable artwork or typed data and its generator with the owner. Use
-  SVG for vector art and diagrams, and lossless WebP for raster assets,
-  including transparent artwork, screenshots and replay sheets. For example,
-  preserve the mascot's invisible RGB as well as its alpha when converting it.
+- Keep editable artwork or typed data and its generator with the owner.
+  Use lossy WebP for site illustrations. Start at quality 85 and
+  inspect the result at phone and desktop sizes. Keep a lossless source
+  with the owner so each resize starts from the original pixels.
+- Use SVG for vector art and diagrams. Keep screenshots, replay sheets and
+  any image used to measure a result as lossless WebP.
 - Keep measured captures at native dimensions. Check a digest of the native
   decoded RGBA bytes, including RGB under zero alpha, before and after a
   conversion. Preserve the controller inputs, clock, frame mapping and timing.
   Enlarge pixel evidence only by integer factors with nearest-neighbor sampling.
-  Generate responsive lossless WebP derivatives only from non-measured assets.
+  Serve the original bytes when readers need to inspect individual pixels.
 - Keep original PCM audio as FLAC, with sample rate and channel layout. Opus
   may be a listening derivative. Keep exact video captures as FFV1 in Matroska
   with their native pixel format and time base. MP4 with H.264 and AAC is a

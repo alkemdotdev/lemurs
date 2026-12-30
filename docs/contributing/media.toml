@@ -3,3 +3,12 @@ credit = "Lemurs"
 origin = "Editable illustrations for the contributor guides"
 rights = "Original Lemurs documentation, MIT"
 files = ["ownership.svg", "skills.svg", "switchback.svg"]
+
+[[source]]
+credit = "Lemurs"
+origin = "Chromium screenshots of Leaner at 390×844px, device scale 1. See docs/media.md."
+rights = "Original Lemurs artwork and website, approved for the project documentation."
+
+[source.images]
+"webp/lossless.webp" = { width = 179, height = 180, rgba_sha256 = "c0dab95576810594663d3aa5c21404eba3099d73468c6d6a99ee25b5a33bec18" }
+"webp/quality-85.webp" = { width = 179, height = 180, rgba_sha256 = "c61d03b37291a9d6694ba2f3be3fd12d4c4ea5e50ccac0c3e35c02c10c78e60e" }

@@ -1,15 +1,35 @@
 # Check media before you commit it
 
-**TL;DR** Store raster images as lossless WebP and audio as FLAC, then verify the decoded pixels or samples against the source.
+**TL;DR** Serve illustrations as lossy WebP, keep exact images as lossless WebP and preserve audio samples in FLAC.
 
 | Content | Keep with its owner | Deliver to the reader |
 | --- | --- | --- |
 | Diagrams, plots and marks | SVG or data and the generator | Accessible SVG with a short explanation |
-| Artwork | Editable original and lossless WebP | Responsive lossless WebP |
+| Artwork | Editable original and lossless WebP master | Responsive lossy WebP, starting at quality 85 |
 | Screenshots and replay sheets | Lossless WebP at the native pixel grid | Unchanged frames, exact crops and controller data |
 | Audio | FLAC at the original PCM sample rate, bit depth and channel layout | FLAC for evidence, optional Opus for listening |
 | Video | FFV1 in Matroska with native timing and pixel format | MP4 with H.264 and AAC for playback |
 | Fonts | WOFF2, version and license | Locally served WOFF2 |
+
+## Choose an illustration size
+
+Use [the artwork settings](../site/src/lib/artwork.ts) for the homepage
+and blog. Astro resizes the master and encodes the result once. Check
+what the browser selects with `img.currentSrc` at each viewport. Keep
+generated variants out of Git.
+
+The same 390×844px Chromium viewport at 1× selected a 320px image in
+both builds. Inspect the scarf edge and the tiny cartridge label.
+These two 179×180px screenshots preserve the rendered differences.
+
+| Lossless delivery · 111,484B | Quality 85 · 36,352B |
+| --- | --- |
+| ![Leaner before compression](contributing/webp/lossless.webp) | ![Leaner with lossy WebP delivery](contributing/webp/quality-85.webp) |
+
+For a full-resolution zoom, screenshot or replay, serve the native file
+directly. The [site tests](../site/tests/webp.spec.ts) check the original
+sticker byte for byte and allow lossy encoding only on marked Astro
+illustrations. The source checks below still require lossless inputs.
 
 ## Convert one image
 
