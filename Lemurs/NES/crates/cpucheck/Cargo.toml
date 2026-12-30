@@ -1,0 +1,14 @@
+[package]
+name = "lemurs-nes-cpucheck"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+default-run = "lemurs-nes-cpucheck"
+
+[dependencies]
+tetanes-core = { version = "=1.0.0", features = ["unstable"] }
+ariadne.workspace = true
+chumsky.workspace = true
+sha2 = "0.11"
+hex = "0.4"

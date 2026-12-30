@@ -33,6 +33,11 @@ jobs:
           lake env leanchecker Lemurs.Core.Machine
           lake env leanchecker Lemurs.Toy.Games.Dash.TraceExample
           lake env leanchecker Lemurs.Toy.Games.Dash.Model
+          lake env leanchecker Lemurs.NES.CPU
+          lake build cpu-examples
+          lake env leanchecker Lemurs.NES.CPUExamples
+          set -o pipefail
+          lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo test --workspace --locked

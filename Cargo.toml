@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
 members = [
+    "Lemurs/NES/crates/cpucheck",
     "crates/lemurs-cli",
     "crates/lemurs-workspace",
 ]
+
+[workspace.dependencies]
+ariadne = "0.6"
+chumsky = { version = "0.14", default-features = false, features = ["std"] }

@@ -11,3 +11,7 @@ root = "Lemurs.Toy.Games.Dash.Main"
 [[lean_exe]]
 name = "bench-dash"
 root = "benchmarks.Dash"
+
+[[lean_exe]]
+name = "cpu-examples"
+root = "Lemurs.NES.CPUExamples"
