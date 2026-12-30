@@ -15,3 +15,7 @@ root = "benchmarks.Dash"
 [[lean_exe]]
 name = "cpu-examples"
 root = "Lemurs.NES.CPUExamples"
+
+[[lean_exe]]
+name = "mos6502-functional"
+root = "Lemurs.Hardware.MOS6502.Functional"

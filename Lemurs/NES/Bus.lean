@@ -1,8 +1,9 @@
 import Lemurs.NES.CPU
+import Lemurs.Hardware.MOS6502.Step
 
-/-! Ordered, effectful 2A03 bus accesses for a deliberately limited instruction subset. -/
+/-! NES devices and interrupt polling around the shared 2A03 instruction executor. -/
 namespace Lemurs.NES.Bus
-open Lemurs.NES.CPU
+open Lemurs.NES.CPU Lemurs.Hardware
 
 /-- Signals are asserted when true. The bus owns all read and write side effects. -/
 structure Interface (α : Type) where
@@ -39,118 +40,87 @@ structure Machine (α : Type) where
   cpu : State
   bus : α
   poll : Poll := {}
+  jammed : Bool := false
 
 abbrev Run (α : Type) := StateM (Machine α)
 
-def tick (i : Interface α) : Run α Unit := do
-  let m ← get
-  let (nmi, irq) := i.signals m.bus
-  modify fun s ↦ { s with poll := sample s.poll nmi irq (s.cpu.p &&& 4 != 0) }
+/-- Record the first byte without peeking at the device or repeating the fetch.
+The cycle count distinguishes the two polls possible during a branch. -/
+private structure Transfer (α : Type) where
+  device : α
+  poll : Poll
+  cycles : Nat := 0
+  first : UInt8 := 0
 
-def readCycle (i : Interface α) (addr : Nat) : Run α Nat := do
-  let m ← get
-  let (v, b) := i.read m.bus (word addr)
-  modify fun s ↦ { s with bus := b }
-  tick i
-  return byte v
+private def tick (i : Interface α) (s : Transfer α) (device : α) (data : UInt8) :
+    Transfer α :=
+  let (nmi, irq) := i.signals device
+  let first := if s.cycles == 0 then data else s.first
+  -- Collect raw IRQ levels. Only the mask in force at the poll matters (see finish).
+  let p := sample s.poll nmi irq false
+  let poll :=
+    if first &&& 0x1f != 0x10 then p
+    else match s.cycles + 1 with
+      -- A taken branch keeps the poll before the operand read through cycle 3.
+      | 3 => { p with previousNmi := s.poll.previousNmi, irqPrevious := s.poll.irqPrevious }
+      -- A page crossing adds a poll before cycle 4. Keep an IRQ already accepted.
+      | 4 => { p with irqPrevious := s.poll.irqPrevious || p.irqPrevious }
+      | _ => p
+  { device, poll, first, cycles := s.cycles + 1 }
 
-def writeCycle (i : Interface α) (addr value : Nat) : Run α Unit := do
-  let m ← get
-  modify fun s ↦ { s with bus := i.write m.bus (word addr) (byte value) }
-  tick i
+private def adapter (i : Interface α) : MOS6502.Bus (Transfer α) where
+  read s addr :=
+    let (v, device) := i.read s.device addr.toNat
+    (v.toUInt8, tick i s device v.toUInt8)
+  write s addr data := tick i s (i.write s.device addr.toNat data.toNat) data
 
-def stack (sp : Nat) : Nat := 256 + byte sp
+private def start (m : Machine α) (poll : Poll) : MOS6502.Machine (Transfer α) :=
+  let r := m.cpu
+  { cpu := ⟨r.pc.toUInt16, r.a.toUInt8, r.x.toUInt8, r.y.toUInt8, r.p.toUInt8, r.sp.toUInt8⟩
+    bus := { device := m.bus, poll }
+    jammed := m.jammed }
 
-def pushCycle (i : Interface α) (v : Nat) : Run α Unit := do
-  let m ← get
-  writeCycle i (stack m.cpu.sp) v
-  modify fun s ↦ { s with cpu := { s.cpu with sp := byte (s.cpu.sp + 255) } }
+private def finish (old : State) (m : MOS6502.Machine (Transfer α)) (entry : Bool) :
+    Machine α :=
+  let r := m.cpu
+  let s := m.bus
+  let p := s.poll
+  let poll :=
+    if entry || s.first == 0 || m.jammed then
+      -- BRK and hardware entry sample edges but never poll for a new interrupt.
+      { p with previousNmi := false, irqPrevious := false, irqNow := false }
+    else
+      -- RTI restores I before the final two reads. CLI, SEI and PLP change it too late.
+      let status := if s.first == 0x40 then r.p else old.p.toUInt8
+      let enabled := status &&& 4 == 0
+      { p with irqPrevious := p.irqPrevious && enabled, irqNow := p.irqNow && enabled }
+  { cpu := ⟨r.pc.toNat, r.a.toNat, r.x.toNat, r.y.toNat, r.p.toNat, r.sp.toNat, old.mem⟩
+    bus := s.device
+    poll
+    jammed := m.jammed }
 
-def pullCycle (i : Interface α) : Run α Nat := do
-  modify fun s ↦ { s with cpu := { s.cpu with sp := byte (s.cpu.sp + 1) } }
-  let m ← get
-  readCycle i (stack m.cpu.sp)
-
-def vector (c : Cause) : Nat := if c == .nmi then 0xfffa else 0xfffe
-
-def pushedStatus (c : Cause) (p : Nat) : Nat :=
-  (byte p &&& 207) ||| 32 ||| (if c == .brk then 16 else 0)
-
-/-- Entry after its first read. BRK has already fetched its opcode. -/
-def entryRest (i : Interface α) (c : Cause) : Run α Unit := do
-  let m ← get
-  let pc := m.cpu.pc
-  let ret := word (pc + if c == .brk then 2 else 0)
-  let _ ← readCycle i (if c == .brk then pc + 1 else pc)
-  pushCycle i (ret / 256)
-  pushCycle i (byte ret)
-  pushCycle i (pushedStatus c m.cpu.p)
-  modify fun s ↦ { s with cpu := { s.cpu with p := s.cpu.p ||| 4 } }
-  let lo ← readCycle i (vector c)
-  let hi ← readCycle i (vector c + 1)
-  -- Entry samples the lines but does not poll. Keep a late NMI for the handler's first poll.
-  modify fun s ↦ { s with
-    cpu := { s.cpu with pc := lo + 256 * hi }
-    poll := { s.poll with previousNmi := false, irqPrevious := false } }
-
-def enter (i : Interface α) (c : Cause) : Run α Unit := do
-  if c == .nmi then
-    modify fun s ↦ { s with poll := { s.poll with pendingNmi := false } }
-  let m ← get
-  let _ ← readCycle i m.cpu.pc
-  entryRest i c
-
-def rtiRest (i : Interface α) : Run α Unit := do
-  let m ← get
-  let _ ← readCycle i (m.cpu.pc + 1)
-  let _ ← readCycle i (stack m.cpu.sp)
-  let p ← pullCycle i
-  modify fun s ↦ { s with cpu := { s.cpu with p := statusFromStack p } }
-  let lo ← pullCycle i
-  let hi ← pullCycle i
-  modify fun s ↦ { s with cpu := { s.cpu with pc := lo + 256 * hi } }
-
-/-- Execute IRQ/NMI, BRK, RTI, NOP, CLI, SEI, LDA immediate/absolute, STA absolute or INC zero page. Unsupported opcodes return false after
-    their opcode read; the caller must not treat that result as a completed instruction. -/
+/-- Service an accepted interrupt or execute one opcode. JAM returns false and blocks
+further accesses, including interrupt entry, until reset. -/
 def step (i : Interface α) : Run α Bool := do
   let m ← get
-  match selected m.poll with
-  | some c => enter i c; return true
-  | none =>
-    let op ← readCycle i m.cpu.pc
-    match op with
-    | 0x00 => entryRest i .brk; return true
-    | 0x40 => rtiRest i; return true
-    | 0xa9 =>
-      let v ← readCycle i (m.cpu.pc + 1)
-      modify fun s ↦ { s with cpu := loadA s.cpu v 2 }
-      return true
-    | 0xad | 0x8d =>
-      let lo ← readCycle i (m.cpu.pc + 1)
-      let hi ← readCycle i (m.cpu.pc + 2)
-      let addr := lo + 256 * hi
-      if op == 0xad then
-        let v ← readCycle i addr
-        modify fun s ↦ { s with cpu := loadA s.cpu v 3 }
-      else
-        writeCycle i addr m.cpu.a
-        modify fun s ↦ { s with cpu := advance s.cpu 3 }
-      return true
-    | 0xe6 =>
-      let addr ← readCycle i (m.cpu.pc + 1)
-      let v ← readCycle i addr
-      writeCycle i addr v
-      let result := byte (v + 1)
-      writeCycle i addr result
-      modify fun s ↦ { s with cpu := { advance s.cpu 2 with p := withNZ s.cpu.p result } }
-      return true
-    | 0xea | 0x58 | 0x78 =>
-      let _ ← readCycle i (m.cpu.pc + 1)
-      modify fun s ↦
-        let p := if op == 0x58 then s.cpu.p &&& 251 else if op == 0x78 then s.cpu.p ||| 4 else s.cpu.p
-        { s with cpu := { s.cpu with pc := word (s.cpu.pc + 1), p := p } }
-      return true
-    | _ => return false
+  if m.jammed then return false
+  let cause := selected m.poll
+  let b := adapter i
+  let next := match cause with
+    | some .nmi =>
+      let poll := { m.poll with pendingNmi := false }
+      (MOS6502.serviceInterrupt b .nmi (start m poll)).2
+    | some .irq => (MOS6502.serviceInterrupt b .irq (start m m.poll)).2
+    | _ => MOS6502.step .nes b (start m m.poll)
+  set (finish m.cpu next cause.isSome)
+  return !next.jammed
+
+/-- Seven reset reads discard pending requests and release JAM. Retain the line level
+so an NMI already held across reset does not create a second edge. -/
+def reset (i : Interface α) : Run α Unit := do
+  let m ← get
+  let current := start m { previousLine := m.poll.previousLine }
+  set (finish m.cpu (MOS6502.reset (adapter i) current).2 true)
 
 theorem nmi_priority (p : Poll) (h : p.previousNmi = true) : selected p = some .nmi := by
   simp [selected, h]
