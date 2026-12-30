@@ -88,7 +88,16 @@ private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
 
 private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
   let (v, next) := read (before s) a a
-  (v, after next)
+  let next := after next
+  -- D7 latches at the port transfer. Sample the sprite pins after the trailing
+  -- dot's pre-render clear, before newly evaluated hits reach those pins.
+  -- A sprite bit is high in this interval if set before and still set afterward.
+  -- https://github.com/100thCoin/AccuracyCoin/blob/725a87f0/AccuracyCoin.asm#L1786-L1803
+  if a &&& 0xe007 == 0x2002 then
+    let data := (v &&& 0x9f) ||| (next.ppu.status &&& v &&& 0x60)
+    (data, { next with openBus := data, internalBus := data
+                       ppu := { next.ppu with latch := data } })
+  else (v, next)
 
 private def writeOne (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   after (write { before (release s 0) with openBus := v, internalBus := v } a v)
@@ -229,5 +238,6 @@ theorem cpuRead_cycles (s : Devices) (a : Nat) (page : s.oamPage = none)
     (sample : APU.fetch s.apu = none) (abort : APU.abortHalt s.apu = false) :
     (cpuRead s a).2.cycles = s.cycles + 1 := by
   unfold cpuRead readHeld
-  split <;> simp [page, sample, abort, readOne, after_cycles, read_cycles, before]
+  split <;> simp [page, sample, abort, readOne, before] <;>
+    split <;> simp [after_cycles, read_cycles]
 end Lemurs.NES.Console

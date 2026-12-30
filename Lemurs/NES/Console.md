@@ -53,12 +53,21 @@ A jam, stalled transfer or missing frame boundary stops the frame runner
 with an error. At a minimum of 2 cycles per instruction, the 16,000-step
 limit exceeds the longest NTSC frame. Never score a truncated frame.
 
+## Check the timing
+
+- Run the [84 public diagnostics](Diagnostics.md) and [147 AccuracyCoin cases](Accuracy.md).
+- For [World 1-1](Games/SMB1/LeanReplay.md), compare a locally supplied game
+  against the independent frame-end records.
+- `cpuWrite_cycles` proves each CPU write consumes one cycle. `cpuRead_cycles`
+  proves the same for reads when neither DMA engine requests a halt.
+  Both theorems count CPU cycles in the model. Hardware timing is a separate claim.
+
 ## Which NES does this describe?
 
 | Part | Fixed choice | Open questions |
 | --- | --- | --- |
 | CPU | [Shared 2A03 executor](../Hardware/MOS6502/README.md), binary arithmetic, 256 opcode bytes | Unstable opcodes vary between chips |
-| Video | NTSC 2C02, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, VRAM contention, OAM decay and corruption |
+| Video | NTSC 2C02, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
 | Audio | [Early RP2A03G](APU.lean), get first, deterministic DMC phase | Late G/H double fetches and analog output |
 | Input | NES-001, two standard controllers | Famicom wiring, light guns and expansion devices |
 | Cartridge | [NROM, CNROM and Sharp MMC3B/C](Cartridge.lean) | Other boards, battery persistence and PAL timing |

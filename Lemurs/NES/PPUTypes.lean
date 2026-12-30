@@ -29,6 +29,7 @@ structure State where
   pendingMask : UInt8 := 0
   maskAt : Nat := 0
   buffer : UInt8 := 0
+  refillAt : Nat := 0
   -- Three groups suffice because each CPU read drives either D7..5, D5..0 or all bits.
   latch : UInt8 := 0
   lowAt : Nat := 0
@@ -36,6 +37,8 @@ structure State where
   highAt : Nat := 0
   oamAddr : Nat := 0
   oamData : UInt8 := 0
+  -- Row left selected when rendering stopped during secondary OAM clear.
+  frozenOamRow : Nat := 0
   oam : ByteArray := ByteArray.mk (Array.replicate 256 0)
   palette : ByteArray := ByteArray.mk (Array.replicate 32 0)
 

@@ -99,8 +99,13 @@ jobs:
           lake env leanchecker Lemurs.NES.Games.SMB1.LeanReplay
           game=Lemurs/NES/Games/SMB1
           lake env lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" | diff -u "$game/opening-comparison.svg" -
-          game=Lemurs/NES/Games/SMB1
-          lake env lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" | diff -u "$game/opening-comparison.svg" -
+      - name: Check video ports, background and sprite timing
+        run: |
+          lake build Lemurs.NES.PPUOAMTests Lemurs.NES.PPUTransferTests \
+            Lemurs.NES.PPUSpritePipelineTests Lemurs.NES.PPUBackgroundTests nes-accuracy
+          for module in PPUOAMTests PPUTransferTests PPUSpritePipelineTests PPUBackgroundTests Accuracy; do
+            lake env leanchecker "Lemurs.NES.$module"
+          done
       - name: Check the pinned CPU programs
         run: |
           raw=https://raw.githubusercontent.com
@@ -126,6 +131,16 @@ jobs:
           path: ${{ runner.temp }}/nes-*.json
           if-no-files-found: error
           retention-days: 90
+      - name: Check all 147 scored AccuracyCoin cases
+        run: |
+          revision=725a87f04f9162a46c665d032056f3b1858281cb
+          base="https://raw.githubusercontent.com/100thCoin/AccuracyCoin/$revision"
+          folder="$(mktemp -d)"
+          trap 'rm -f "$folder/AccuracyCoin.nes" "$folder/LICENSE" && rmdir "$folder"' EXIT
+          curl --retry 3 -fsSL "$base/LICENSE" -o "$folder/LICENSE"
+          curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$folder/AccuracyCoin.nes"
+          set -o pipefail
+          lake exe nes-accuracy "$folder/AccuracyCoin.nes" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Compare Dash traces on this runner
         shell: bash
         run: |
