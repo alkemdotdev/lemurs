@@ -86,8 +86,8 @@ fn number<'a, T: FromStr>(name: &'static str) -> impl Parser<'a, &'a str, T, Err
 
 /// The exchange format is numeric CSV: no quoting, whitespace or empty cells.
 fn row<'a>() -> impl Parser<'a, &'a str, (Input, Output), Error<'a>> {
-    let byte = || number::<u8>("an integer in 0..255");
-    let word = || number::<u16>("an integer in 0..65535");
+    let byte = || number::<u8>("an integer from 0 to 255");
+    let word = || number::<u16>("an integer from 0 to 65535");
     let field = || byte().then_ignore(just(','));
     let registers = || {
         group((field(), field(), field(), field(), field())).map(|(a, x, y, p, sp)| Registers {
@@ -129,6 +129,16 @@ fn row<'a>() -> impl Parser<'a, &'a str, (Input, Output), Error<'a>> {
     input.then(output)
 }
 
+/// Match a single invalid cell to its header. A whole-row constraint can
+/// involve several fields, so it must not blame the first column alone.
+fn column_at(csv: &str, span: std::ops::Range<usize>) -> Option<&'static str> {
+    let (_, prefix) = csv.get(..span.start)?.rsplit_once('\n')?;
+    if csv.get(span)?.contains([',', '\n', '\r']) {
+        return None;
+    }
+    HEADER.split(',').nth(prefix.matches(',').count())
+}
+
 fn parse(csv: &str) -> Result<Vec<(Input, Output)>, String> {
     let parser = just(HEADER).then_ignore(text::newline()).ignore_then(
         row()
@@ -140,6 +150,10 @@ fn parse(csv: &str) -> Result<Vec<(Input, Output)>, String> {
     parser.parse(csv).into_result().map_err(|errors| {
         let e = &errors[0];
         let span = ("cpu-examples.csv", e.span().into_range());
+        let heading = match column_at(csv, span.1.clone()) {
+            Some(field) => format!("invalid CPU example in column `{field}`"),
+            None => "invalid CPU example".to_owned(),
+        };
         let mut report = Vec::new();
         Report::build(ReportKind::Error, span.clone())
             .with_config(
@@ -147,7 +161,7 @@ fn parse(csv: &str) -> Result<Vec<(Input, Output)>, String> {
                     .with_color(false)
                     .with_index_type(IndexType::Byte),
             )
-            .with_message("invalid CPU example")
+            .with_message(heading)
             .with_label(Label::new(span).with_message(e.to_string()))
             .finish()
             .write(("cpu-examples.csv", Source::from(csv)), &mut report)
@@ -265,6 +279,34 @@ mod tests {
             );
             let error = parse(&csv).unwrap_err();
             assert!(error.contains("cpu-examples.csv:3:"), "{error}");
+        }
+    }
+
+    #[test]
+    fn labels_every_overflow_with_the_exact_input_or_output_header() {
+        for (i, name) in HEADER.split(',').enumerate() {
+            let mut cells = LOAD.split(',').collect::<Vec<_>>();
+            let limit = if matches!(name, "memaddr" | "out_pc") {
+                65535
+            } else {
+                255
+            };
+            cells[i] = if limit == 255 { "256" } else { "65536" };
+            let csv = format!("{HEADER}\n{LOAD}\n{}", cells.join(","));
+            let error = parse(&csv).unwrap_err();
+            assert!(error.contains(&format!("column `{name}`")), "{error}");
+            assert!(error.contains(&format!("from 0 to {limit}")), "{error}");
+        }
+    }
+
+    #[test]
+    fn header_and_row_errors_do_not_implicate_the_first_field() {
+        for csv in [
+            format!("wrong\n{LOAD}"),
+            format!("{HEADER}\n{}", LOAD.replace(",33,", ",16,")),
+        ] {
+            let error = parse(&csv).unwrap_err();
+            assert!(!error.contains("column `opcode`"), "{error}");
         }
     }
 
