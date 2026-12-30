@@ -63,6 +63,13 @@ jobs:
           for module in Cartridge CartridgeTests; do
             lake env leanchecker "Lemurs.NES.$module"
           done
+      - name: Check NES video output
+        run: |
+          lake build Lemurs.NES.PPUTests Lemurs.NES.PPURenderTests
+          for module in PPUPixelTypes PPUTypes PPURegisters PPUSprites \
+            PPURender PPU PPUTests PPURenderTests; do
+            lake env leanchecker "Lemurs.NES.$module"
+          done
       - name: Compare Dash traces on this runner
         shell: bash
         run: |
