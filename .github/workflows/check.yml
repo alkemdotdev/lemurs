@@ -70,6 +70,12 @@ jobs:
             PPURender PPU PPUTests PPURenderTests; do
             lake env leanchecker "Lemurs.NES.$module"
           done
+      - name: Check NES audio channels
+        run: |
+          lake build Lemurs.NES.APUTests Lemurs.NES.APUChannelsTests
+          for module in APUChannels APUChannelsTests APUTypes APU APUTests; do
+            lake env leanchecker "Lemurs.NES.$module"
+          done
       - name: Compare Dash traces on this runner
         shell: bash
         run: |
