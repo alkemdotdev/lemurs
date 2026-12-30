@@ -1,0 +1,248 @@
+:root {
+  --paper: var(--lemurs-paper);
+  --ink: var(--lemurs-ink);
+  --ochre: var(--lemurs-ochre);
+  --red: var(--lemurs-accent);
+  --brick: var(--lemurs-brick);
+  --smoke: var(--lemurs-smoke);
+  --display: var(--lemurs-display);
+  --book: var(--lemurs-book);
+  --rule: var(--lemurs-rule);
+  --gutter: 52px;
+  font-synthesis: none;
+  background: var(--lemurs-highlight);
+  color: var(--ink);
+  font: 410 16px/1.5 var(--book);
+}
+* { box-sizing: border-box }
+body { font: var(--lemurs-body); letter-spacing: var(--lemurs-body-tracking) }
+strong, b { font-weight: 680 }
+body, h1, h2, h3, p, figure { margin: 0 }
+img, canvas { display: block; max-width: 100%; height: auto }
+a, button { color: inherit }
+a { text-decoration-thickness: 1px; text-underline-offset: .25em }
+button { cursor: pointer; border: none; background: none; padding: 0; font: inherit }
+code, .timing td:not(:first-child), .samples span { font: var(--lemurs-code) }
+:focus-visible { outline: 3px solid var(--smoke); outline-offset: 5px }
+.night :focus-visible, .example :focus-visible, nav :focus-visible { outline-color: var(--ochre) }
+[hidden] { display: none !important }
+::selection { color: var(--ink); background: var(--ochre) }
+main { margin: 30px auto; width: min(1056px, 100%); container-type: inline-size }
+.sheet {
+  margin: 0 auto 28px; min-height: 816px; background: var(--paper);
+  padding: 60px var(--gutter) 35px; position: relative;
+  box-shadow: 0 4px 14px #160e0d66;
+  scroll-margin: 12px;
+}
+.marks, .art-sizes, .art-sizes a, .zoom-controls, footer, .math, .samples div, .choice {
+  display: flex; align-items: center;
+}
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 24px; font-size: 17px }
+h2, h3, .pitch, .stripe-swatch b, .extra-inks b {
+  font: var(--lemurs-section); letter-spacing: var(--lemurs-tracking); word-spacing: var(--lemurs-word-spacing);
+  font-variation-settings: var(--lemurs-display-axes);
+}
+h2 { font-size: 57px; line-height: 1.04; font-weight: 865; margin-bottom: 16px }
+h2 span, h3 span { color: var(--brick) }
+h3 { font-size: 24px; margin-bottom: 10px }
+.sheet:not(.cover):not(.night) > h2 { color: var(--lemurs-cover); text-shadow: .012em .015em 0 var(--paper), .04em .047em 0 rgb(171 81 57 / 50%) }
+.sheet:not(.cover):not(.night) h3:not(.story h3) { color: var(--lemurs-cover); text-shadow: .03em .037em 0 rgb(171 81 57 / 40%) }
+.lede { max-width: 75ch; font-size: 20px; line-height: 1.45 }
+.columns { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 35px }
+.columns p, .brief p, .hint, .voice-end p, .math p, .last-line { font-size: 17px; line-height: 1.44 }
+
+/* Front cover */
+.cover { background: var(--lemurs-cover); color: var(--lemurs-lettering); padding: 0 }
+.cover .mast { padding: 0 var(--gutter); height: 78px; display: flex; align-items: center }
+.cover h1 { font: 550 25px/1.2 var(--book) }
+.banner { display: block; position: relative; isolation: isolate; aspect-ratio: 3; overflow: hidden; background: var(--lemurs-sleeve) }
+.banner:focus-visible { outline-offset: -5px; outline-color: var(--ochre) }
+.banner::after { content: ""; position: absolute; inset: 0; background: url(assets/tooth.svg); mix-blend-mode: overlay; opacity: .48 }
+.banner img { position: absolute }
+.banner .ribbon { width: 100%; top: 0; transform: scaleY(.77); transform-origin: top }
+.banner .wordmark { width: 53%; top: 25%; left: 4.25%; transform: rotate(-3.5deg); transform-origin: bottom left }
+.banner .mascot { width: 32%; right: 7%; top: 2%; transform: rotate(4deg); filter: drop-shadow(5px 6px 0 #181411) }
+.cover-bottom {
+  min-height: 386px; padding: 38px var(--gutter) 40px;
+  display: grid; align-items: center; grid-template-columns: 1.68fr 1fr; gap: 45px;
+}
+.pitch { font-size: 60px; font-weight: 865; line-height: 1; letter-spacing: var(--lemurs-tracking) }
+.pitch span, .night h2 span, .story h3 span { color: var(--ochre) }
+.intro { font-size: 20px; line-height: 1.45; margin-top: 22px; max-width: 46ch }
+nav a {
+  display: flex; justify-content: space-between; align-items: center; min-height: 44px;
+  border-bottom: 1px solid #d4bfa360; text-decoration: none; font: 500 18px/1.2 var(--book);
+}
+nav a:first-child { border-top: 1px solid #d4bfa360 }
+nav a:hover, .night a:hover { color: var(--ochre) }
+
+/* Character sheet */
+.night { background: var(--lemurs-cover); color: var(--lemurs-lettering) }
+.mascot-grid { display: grid; grid-template-columns: 49fr 51fr; align-items: center; gap: 36px }
+.stage { position: relative; aspect-ratio: 1 }
+.stage canvas { position: absolute; inset: 0; width: 100% }
+.zoom-controls { justify-content: center; gap: 14px; min-height: 44px; font-size: 13px }
+.zoom-controls input { accent-color: var(--ochre); min-width: 70px; width: 35%; cursor: ew-resize; height: 44px; margin: 0 }
+.zoom-controls button { min-height: 44px; color: var(--ochre); text-decoration: underline; text-underline-offset: .25em }
+.character h2 { font-size: 53px; margin-bottom: 22px }
+.character p { max-width: 42ch; font-size: 19px; line-height: 1.44 }
+.character p+p { margin-top: 13px }
+.marks { margin: 25px 0 15px; padding-top: 22px; border-top: 1px solid; gap: 5%; font-size: 17px }
+.art-sizes { flex: 0 0 43%; justify-content: space-between; gap: 12px }
+.art-sizes a { min-width: 44px; min-height: 44px; justify-content: center }
+
+/* Palette */
+.print-run { display: grid; grid-template-columns: repeat(5,1fr); margin: 28px 0 23px }
+.stripe-swatch::before {
+  content: ""; display: block; height: 112px; background: var(--swatch);
+  transform: skew(-10deg); margin: 0 -1px 19px; transform-origin: 50% 50%;
+}
+.stripe-swatch b, .extra-inks b { font-size: 21px }
+.stripe-swatch code, .stripe-swatch small, .extra-inks small { display: block }
+.stripe-swatch code { margin-top: 4px }
+.stripe-swatch small, .extra-inks small { font-size: 16px; margin-top: 2px }
+.extra-inks { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; padding-block: 24px; border-block: 1px solid }
+.extra-inks i { float: left; width: 56px; height: 56px; background: var(--swatch); border: 1.5px solid var(--ink); margin-right: 14px; border-radius: 50% }
+.extra-inks code { letter-spacing: normal; margin-left: 5px }
+.pairing { display: grid; grid-template-columns: 1.3fr 1fr; gap: 60px; margin-top: 26px; align-items: center }
+.samples { font-size: 17px; line-height: 1.65 }
+.samples div { justify-content: space-between; padding: 2px 12px }
+.samples div:nth-child(2) { color: var(--red) }
+.samples div:nth-child(3) { background: var(--lemurs-cover); color: var(--lemurs-lettering) }
+.samples div:last-child { background: var(--ochre) }
+
+/* Type specimens */
+.big-spec { font-size: clamp(54px,8.7vw,72px); margin-bottom: 13px; line-height: 1; letter-spacing: var(--lemurs-tracking) }
+.type-note { margin-top: 18px }
+.font-row { display: grid; grid-template-columns: 31% 1fr; gap: 20px; border-top: 1px solid; padding: 22px 0; margin-top: 21px }
+.font-row + .font-row { margin-top: 0 }
+.hint { margin-top: 10px }
+.body-sample { font: var(--lemurs-body) }
+.timing { border-collapse: collapse; width: 100%; text-align: right; line-height: 20px }
+.timing :is(td,th) { padding: 0 0 0 10px }
+.timing :is(td,th):first-child { text-align: left; padding-left: 0 }
+.timing th { padding-bottom: 8px; font-weight: 650 }
+.math { gap: 32px; padding: 16px 24px; border-block: 1px solid var(--smoke); background: linear-gradient(#425f6518 1px,transparent 1px) 0 0/16px 16px, linear-gradient(90deg,#425f6518 1px,transparent 1px) 0 0/16px 16px }
+.equation { width: min(255px,100%) }
+
+/* Image and figure plates */
+.image-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 26px }
+.image-pair a { height: 286px; display: grid; place-items: center }
+.print-art { background: radial-gradient(#30221f30 1px,transparent 1.2px) 0 0/5px 5px,var(--ochre) }
+.print-art img { width: 213px; transform: rotate(-7deg); filter: drop-shadow(.45cqw .58cqw 0 var(--ink)) drop-shadow(.25cqw .26cqw 0 rgb(171 81 57 / 58%)) }
+.capture { background: var(--ink) }
+.capture img { image-rendering: pixelated }
+.image-pair p { line-height: 1.45; margin-top: 22px }
+.brief { margin-top: 30px; max-width: 75ch }
+
+
+/* Copy and applications */
+.copy-sheet { margin-top: 28px; max-width: 72ch }
+.copy-sheet p { font-size: 20px; line-height: 1.45; margin-top: .75em }
+.copy-sheet h3 { font-size: 29px; line-height: 1.2; text-wrap: balance }
+.copy-sheet table { width: 100%; margin: 18px 0; border-collapse: collapse; text-align: right }
+.copy-sheet :is(th,td) { border-bottom: 1px solid var(--smoke); padding: 7px 0 7px 12px }
+.copy-sheet th { font-weight: 650 }
+.copy-sheet th:first-child { text-align: left; padding-left: 0 }
+.copy-sheet td { font: var(--lemurs-code); white-space: nowrap }
+.voice-end { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; padding-top: 22px; border-top: 1px solid }
+.example {
+  background: var(--lemurs-cover); color: var(--lemurs-lettering); padding: 32px 36px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center;
+  margin: 26px 0 36px; position: relative;
+}
+.example::before { content: ""; height: 20px; background: var(--lemurs-stripe); position: absolute; inset: 0 0 auto }
+.story h3 { font-size: 43px; line-height: 1; margin: 15px 0; font-weight: 865 }
+.story p { font-size: 18px; line-height: 1.35; max-width: 33ch }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 17px }
+.choice button { min-height: 47px; font: 600 17px/1.25 var(--book); border: 1px solid var(--paper) }
+.choice button[aria-pressed=true] { color: var(--ink); background: var(--ochre); border-color: var(--ochre); box-shadow: 0 3px 0 var(--lemurs-orange) }
+.choice button[aria-pressed=true]::before { content: "▶ "; font-size: .75em }
+.choice button:hover { text-decoration: underline; text-underline-offset: .25em }
+.readout { font-size: 18px; line-height: 1.4 }
+.readout strong { font-weight: 680; color: var(--lemurs-logo) }
+.readout p { margin-top: .65em; min-height: 2.8em }
+.print-result { display: none }
+footer { border-top: var(--rule); margin-top: 30px; padding-top: 18px; gap: 16px; font-size: 16px }
+
+@media screen and (max-width: 1020px) {
+  :root { --gutter: 4vw }
+  main { margin: 0 auto }
+  .sheet { min-height: 0; margin-bottom: 14px }
+  .sheet:not(.cover) { padding-top: 5vw }
+  .pitch { font-size: 5.8vw }
+  .character h2 { font-size: 4.8vw }
+  h2 { font-size: 5.25vw }
+  .cover-bottom { gap: 30px; grid-template-columns: 1.45fr 1fr }
+  .character p, .intro { font-size: 18px }
+  .columns { gap: 22px }
+  .extra-inks i { width: 40px; height: 40px; margin-right: 10px }
+  .extra-inks code { font-size: 12px }
+  .example { gap: 24px; padding-inline: 24px }
+  .story h3 { font-size: 4.3vw }
+}
+@media screen and (max-width: 760px) {
+  :root { --gutter: max(18px,5vw) }
+  .sheet { padding-bottom: 22px }
+  .sheet:not(.cover) { padding-top: 32px }
+  .cover .mast { height: 60px }
+  .cover h1 { font-size: 21px }
+  .cover { padding-bottom: 0 }
+  h2, .character h2 { font-size: clamp(32px,8.9vw,48px); line-height: 1.08 }
+  .cover-bottom, .mascot-grid, .pairing, .font-row, .image-pair, .columns, .voice-end, .example {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .cover-bottom { padding-block: 29px; gap: 25px }
+  .pitch { font-size: clamp(32px,9.7vw,56px) }
+  .intro { margin-top: 16px }
+  .lede { font-size: 18px }
+  nav a { font-size: 15px }
+  .sticker { width: min(100%,425px); margin: auto }
+  .mascot-grid { gap: 23px }
+  .zoom-controls { gap: 10px; font-size: 12px }
+  .zoom-controls input { width: 29% }
+  .marks { display: grid; grid-template-columns: minmax(0,1fr); row-gap: 16px }
+  .art-sizes { max-width: 400px }
+  .print-run { grid-template-columns: 1fr; margin: 24px 0 }
+  .stripe-swatch { display: grid; grid-template-columns: 25% 1fr auto; align-items: center; column-gap: 12px }
+  .stripe-swatch::before { grid-row: 1/3; height: 68px; margin: 0; transform: none }
+  .stripe-swatch small { grid-column: 2/4; margin-top: 0; font-size: 15px; align-self: start }
+  .stripe-swatch b, .stripe-swatch code { align-self: end; margin-top: 0; font-size: 18px }
+  .stripe-swatch code { font-size: 13px }
+  .extra-inks { grid-template-columns: 1fr }
+  .extra-inks i { width: 52px; height: 52px; margin-right: 16px }
+  .extra-inks code { font-size: 14px }
+  .pairing, .voice-end { gap: 18px }
+  .samples { font-size: 14px }
+  .math { flex-direction: column; gap: 6px; align-items: flex-start }
+  .big-spec { font-size: 10vw }
+  .font-row { gap: 14px }
+  .font-row h3 { margin-bottom: 5px }
+  .timing { font-size: 15px; line-height: 1.3 }
+  .timing :is(td,th) { padding-bottom: 6px; vertical-align: bottom }
+  .math { padding: 17px }
+  .copy-sheet p { font-size: 18px }
+  .copy-sheet table { font-size: 15px }
+  .copy-sheet :is(td,th):not(:first-child) { padding-left: 7px }
+  .example { padding: 31px 18px 16px; margin-bottom: 26px }
+  .story h3 { font-size: 37px }
+  .choice button { font-size: 15px }
+  footer { flex-wrap: wrap; gap: 8px 12px }
+  footer p { flex: 1 }
+}
+@media screen and (max-width: 380px) {
+  .copy-sheet td { font-size: 13px }
+  .choice button { font-size: 14px }
+  .character h2 { font-size: 30px }
+}
+@page { size: letter landscape; margin: 0 }
+@media print {
+  :root { background: none; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+  main { margin: 0; width: 11in }
+  .sheet { width: 11in; min-height: 8.5in; box-shadow: none; break-after: page; margin: 0 }
+  .sheet:last-child { break-after: auto }
+  .zoom-controls, .stage canvas, .back { display: none }
+  .readout p { display: none }
+  .print-result { margin-top: 8px; display: block; font-size: 17px; color: var(--ochre) }
+  .marks a, .image-pair a { pointer-events: none }
+}

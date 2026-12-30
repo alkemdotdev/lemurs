@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lemurs · Ember reference</title>
+<link rel="icon" href="assets/tab.svg">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="crops.css">
+<style>
+* { box-sizing: border-box }
+body, h1, h2, p, figure { margin: 0 }
+body { background: var(--lemurs-highlight); color: var(--lemurs-ink); font: var(--lemurs-body); letter-spacing: var(--lemurs-body-tracking) }
+main { width: min(100%, 1056px); margin: auto; min-height: 816px; background: var(--lemurs-paper) }
+header { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; background: var(--lemurs-sleeve); color: var(--lemurs-lettering); padding: 12px 28px 12px 52px; gap: 8px }
+header img { width: min(356px,100%); margin: auto }
+img { width: 100%; height: auto; display: block }
+h1, h2 { font: var(--lemurs-section); letter-spacing: var(--lemurs-tracking); word-spacing: var(--lemurs-word-spacing); font-variation-settings: var(--lemurs-display-axes) }
+h1 { font-size: clamp(36px,5.6vw,59px); line-height: 1.02; font-weight: 865; margin: 30px 0 20px }
+h1 span { color: var(--lemurs-ochre) }
+h2 { font-size: 24px; color: var(--lemurs-cover); text-shadow: .03em .037em 0 rgb(171 81 57 / 40%) }
+code { font-family: var(--lemurs-mono); font-size: .85em }
+header p { font-size: 20px; line-height: 1.4; max-width: 44ch }
+.inside { display: grid; grid-template-columns: 1.38fr 1fr; align-items: center; gap: 54px; padding: 26px 52px 28px }
+.swatches { display: grid; grid-template-columns: repeat(5,1fr); margin: 0 5px 21px }
+.swatches code { font-size: 14px }
+.swatches code::before { content: ""; display: block; height: 70px; margin: 0 -1px 10px; background: var(--swatch); transform: skew(-10deg) }
+.note { line-height: 1.4; margin-top: 14px }
+.formula { width: 133px; margin: 0 0 11px auto }
+@media screen and (max-width:880px) {
+  header, .inside { grid-template-columns: 1fr; padding: 28px 5vw 24px; gap: 20px }
+  header img { width: min(355px,100%); margin: auto }
+  h1 { font-size: min(9.8vw,56px) }
+  .swatches code { font-size: clamp(10px,2.7vw,14px) }
+  figure { width: min(460px,100%); margin: auto }
+}
+@page { size: letter landscape; margin: 0 }
+@media print { main { min-height: 8.5in; print-color-adjust: exact; -webkit-print-color-adjust: exact } }
+</style>
+<script src="print.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Speedruns you<br>can take apart<span>.</span></h1>
+      <p>Five muted stripes on a dark sleeve. Keep the ochre at the top, the smoky blue at the bottom and the bright red in Leaner’s scarf.</p>
+    </div>
+    <img src="assets/cartridge.png" width="1254" height="1254" alt="Leaner presents a game cartridge with a smaller copy of himself on its label.">
+  </header>
+  <div class="inside">
+    <div>
+      <div class="swatches">
+        <code style="--swatch:var(--lemurs-ochre)">#C18F45</code>
+        <code style="--swatch:var(--lemurs-orange)">#B46233</code>
+        <code style="--swatch:var(--lemurs-brick)">#A54636</code>
+        <code style="--swatch:var(--lemurs-wine)">#793F49</code>
+        <code style="--swatch:var(--lemurs-smoke)">#425F65</code>
+      </div>
+      <p class="note">Use Fraunces for headlines and Chivo for reading. Use IBM Plex Mono for code and aligned numbers.</p>
+      <p class="note">Name the game and move. Write the inline TL;DR in exactly one sentence. Keep units with numbers. Skip decorative labels and drop caps.</p>
+      <p class="note"><code>Ink #30221F · Paper #D7BF9E · Cover #211B19</code></p>
+    </div>
+    <figure>
+      <h2>Switchback’s first hazard.</h2>
+      <div class="diagram compact"><a class="crop" href="assets/switchback-92-track.png"><img src="assets/switchback-92-track.png" width="256" height="240" alt="The exposed pair of Xs on the track."></a><b aria-hidden="true">+</b><a class="crop" href="assets/switchback-92-glider.png"><img src="assets/switchback-92-glider.png" width="256" height="240" alt="The glider isolated against the backdrop."></a><b aria-hidden="true">=</b><a class="crop" href="assets/switchback-92-game.png"><img src="assets/switchback-92-game.png" width="256" height="240" alt="Original frame 92. The glider overlaps both Xs."></a></div>
+      <p class="note">Use actual game art. At frame 92, the isolated glider fits the track exactly. Zoom in by whole steps. Check every pixel against the untouched frame.</p>
+    </figure>
+  </div>
+</main>
+</body>
+</html>

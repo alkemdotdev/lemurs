@@ -2,6 +2,8 @@
 
 **TL;DR** Lemurs uses Lean to model how games work and Rust to replay controller inputs and test faster routes.
 
+[![Leaner holds a cartridge with the same scene on its label. Open the Lemurs style manual.](docs/brand/assets/sleeve.png)](docs/brand/README.md)
+
 ## What makes a run faster?
 
 Suppose you release Right one frame earlier. You cross the line sooner, but

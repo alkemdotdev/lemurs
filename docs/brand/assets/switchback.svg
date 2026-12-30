@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 542 610" width="542" height="610" role="img" aria-labelledby="title">
+<title id="title">Switchback • gray game cartridge</title>
+<defs>
+  <pattern id="rib" width="116" height="22.5" patternUnits="userSpaceOnUse" x="83" y="88">
+    <rect width="116" height="22.5" fill="#69625f"/>
+    <rect x="1" y=".5" width="114" height="15" rx="2.5" fill="#39332f"/>
+    <rect x="1" y="-1" width="114" height="13" rx="2.5" fill="#aea9a4"/>
+    <path d="M3 1H113" stroke="#e7decd" stroke-width="2"/>
+  </pattern>
+  <pattern id="grip" width="116" height="22.5" patternUnits="userSpaceOnUse" x="83" y="2">
+    <rect width="116" height="22.5" fill="#2e2825"/>
+    <rect x="4" y=".5" width="108" height="12" rx="2.5" fill="#746e6b"/>
+    <path d="M6 1H110" stroke="#ada79e" stroke-width="2"/>
+  </pattern>
+  <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#33251e"/></pattern>
+  <clipPath id="print"><path d="M213 1H464V399Q464 411 452 411H225Q213 411 213 399Z"/></clipPath>
+</defs>
+<g stroke-linejoin="round">
+  <path id="case" d="M4 0H16V6H49V0H82L88 5H195L201 0H482V6H516V0H528Q532 0 532 4V486Q532 490 528 490H503V595Q503 600 498 600H33Q28 600 28 595V490H4Q0 490 0 486V4Q0 0 4 0Z" fill="#aaa5a1" stroke="#251d17" stroke-width="7"/>
+  <path d="M6 484V7H13M55 6H78M204 6H211M468 6H480M35 594V494" fill="none" stroke="#e1d8ca" stroke-width="5"/>
+  <path d="M526 4V484H497V594H34" fill="none" stroke="#655e59" stroke-width="6"/>
+  <path d="M12 12H80V592H36V484H12ZM202 12H525V484H495V592H202Z" fill="url(#dots)" opacity=".26"/>
+  <path d="M83 3V598H199V3" fill="#8f8883" stroke="#4b443f" stroke-width="4"/>
+  <rect x="84" y="58" width="114" height="481" fill="url(#rib)"/>
+  <path d="M83 6H199V70Q199 79 189 79H93Q83 79 83 70Z" fill="url(#grip)" stroke="#332b25" stroke-width="4"/>
+  <path d="M85 593V550Q85 540 95 540H188Q197 540 197 550V593" fill="#a49f99" stroke="#6b635c" stroke-width="3"/>
+  <path d="M244 442H289L266 482Z" fill="#756d68" stroke="#d9d1c3" stroke-width="3"/>
+  <path d="M266 479L244 442H289" stroke="#4d4844" stroke-width="4" fill="none"/>
+  <g clip-path="url(#print)">
+    <rect x="209" width="266" height="414" fill="#191729"/>
+    <g id="landscape" transform="translate(213 124) scale(4)" shape-rendering="crispEdges">
+      <path fill="#9b3337" d="M0 0H64V54H0Z"/>
+      <path fill="#ef4720" d="M0 7H64V54H0Z"/>
+      <path fill="#fb7b1b" d="M0 16H64V54H0Z"/>
+      <path fill="#ffac21" d="M0 22H64V54H0Z"/>
+      <path fill="#ffdb5b" d="M36 13h9v1h3v1h1v1h2v3h1v2H29v-2h1v-3h2v-1h1v-1h3ZM29 22h23v2H29ZM29 25h23v1H29Z"/>
+      <path fill="#b33624" d="M0 24h5v3h3v-2h2v-3h2v-3h2v-1h5v3h3v4h4v2h3v2h12v-2h3v-3h3v-2h4v2h2v3h3v-2h2v-3h6v13H0Z"/>
+      <path fill="#3b1e2c" d="M0 15h4v3h2v2h4v4h3v-1h4v2h3v2h5v2h5v2h11v-2h4v-2h2v-2h1v3h4v-4h2v-3h3v-3h5v-1h3v44H0Z"/>
+      <path fill="#f65f21" d="M35 30H41L64 44V55H0V48L23 38H31L39 34Z"/>
+      <path fill="#ede2c6" d="M34 30H40L64 45V59H0V51L21 39H31L40 34Z"/>
+      <path fill="#494056" d="M34 30H39L64 49V62H0V55L22 40H32L41 34Z"/>
+      <path fill="#f6dd96" d="M42 35h3l4 2h-4ZM49 39h4l8 5h-6ZM60 48h4v5Z"/>
+      <g id="glider" transform="translate(15 26) scale(1.6)">
+        <title>Switchback glider from frame 92, isolated on the graphics-only replay</title>
+        <path fill="#ffffff" d="M6 0h3v1h-3ZM6 1h3v1h-3ZM6 2h3v1h-3ZM0 13h3v1h-3ZM6 13h3v1h-3ZM12 13h4v1h-4ZM0 14h3v1h-3ZM6 14h3v1h-3ZM12 14h4v1h-4ZM0 15h3v1h-3ZM6 15h3v1h-3ZM12 15h4v1h-4Z"/>
+        <path fill="#54e62a" d="M6 3h3v1h-3ZM6 4h3v1h-3ZM5 5h1v1h-1ZM9 5h1v1h-1ZM5 6h1v1h-1ZM9 6h1v1h-1ZM4 7h2v1h-2ZM9 7h2v1h-2ZM4 8h2v1h-2ZM9 8h2v1h-2ZM3 9h9v1h-9ZM3 10h9v1h-9ZM2 11h11v1h-11ZM2 12h11v1h-11Z"/>
+        <path fill="#003642" d="M6 5h3v1h-3ZM6 6h3v1h-3ZM6 7h3v1h-3ZM6 8h3v1h-3Z"/>
+      </g>
+    </g>
+    <rect x="212" y="341" width="254" height="72" fill="#191729"/>
+    <g font-family="Arial Black,Arial,sans-serif" font-style="italic" font-weight="900" text-anchor="middle">
+      <g transform="rotate(-7 336 96)" letter-spacing="-3" stroke="#191729" stroke-width="9" paint-order="stroke fill" stroke-linejoin="round">
+        <text x="339" y="79" fill="#ffebc5" font-size="61" textLength="214" lengthAdjust="spacingAndGlyphs">SWITCH</text>
+        <text x="337" y="137" fill="#ffb61b" font-size="80" textLength="211" lengthAdjust="spacingAndGlyphs">BACK</text>
+      </g>
+      <text x="289" y="386" font-size="37" letter-spacing="-2" fill="#ffebc5">lemurs</text>
+    </g>
+    <g transform="translate(402 359) skewX(-12)" fill="#ffebc5"><path d="M0 0H9V9H0ZM18 0H27V9H18ZM36 0H45V9H36ZM9 9H18V18H9ZM27 9H36V18H27ZM0 18H9V27H0ZM18 18H27V27H18ZM36 18H45V27H36Z"/></g>
+    <rect x="214" y="0" width="250" height="405" fill="url(#dots)" opacity=".15"/>
+  </g>
+  <path d="M213 2V399Q213 411 225 411H452Q464 411 464 399V2" fill="none" stroke="#342c25" stroke-width="4"/>
+</g>
+</svg>

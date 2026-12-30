@@ -1,0 +1,60 @@
+/* Lemurs · keep the fonts directory beside this file. No global element styles. */
+@font-face {
+  font-family: Fraunces;
+  src: url("fonts/fraunces-latin-full-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Chivo;
+  src: url("fonts/chivo-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  /* Ember · approved 02b sleeve at 100% stripe brightness */
+  --lemurs-paper: #d7bf9e;
+  --lemurs-ink: #30221f;
+  --lemurs-cover: #211b19;
+  --lemurs-highlight: #322826;
+  --lemurs-lettering: #d4bfa3;
+  --lemurs-logo: #e6cda6;
+  --lemurs-accent: #702e22;
+  --lemurs-shadow: #ab5139;
+  --lemurs-ochre: #c18f45;
+  --lemurs-orange: #b46233;
+  --lemurs-brick: #a54636;
+  --lemurs-wine: #793f49;
+  --lemurs-smoke: #425f65;
+  --lemurs-stripe: linear-gradient(to bottom,
+    var(--lemurs-ochre) 0 20%, var(--lemurs-orange) 20% 40%,
+    var(--lemurs-brick) 40% 60%, var(--lemurs-wine) 60% 80%,
+    var(--lemurs-smoke) 80% 100%);
+  --lemurs-sleeve: radial-gradient(ellipse at 38% 34%, var(--lemurs-highlight), var(--lemurs-cover) 93%);
+  /* Leaner's illustration keeps its own bright accents. */
+  --lemurs-scarf: #f73512;
+  --lemurs-eye: #edea00;
+
+  /* Controls and units use the reading face; monospace is for code and aligned numbers. */
+  --lemurs-display: Fraunces, Georgia, serif;
+  --lemurs-book: Chivo, Arial, sans-serif;
+  --lemurs-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  --lemurs-heading: 865 clamp(2.25rem, 6vw, 4.5rem)/1 var(--lemurs-display);
+  --lemurs-section: 865 2rem/1.1 var(--lemurs-display);
+  --lemurs-body: 410 1.125rem/1.5 var(--lemurs-book);
+  --lemurs-code: 500 .875rem/1.42857 var(--lemurs-mono);
+  --lemurs-display-axes: "SOFT" 90, "opsz" 80, "WONK" 1;
+  --lemurs-word-spacing: .035em;
+  --lemurs-tracking: -.013em;
+  --lemurs-body-tracking: -.014em;
+  --lemurs-measure: 64ch;
+  --lemurs-rule: 2px solid currentColor;
+  --lemurs-gap: 8px;
+}
