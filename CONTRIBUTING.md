@@ -42,8 +42,8 @@ private paths and credentials out of the PR. Use `.local/` for scratch work.
 GitHub squashes each PR into one commit. Keep the title and body useful to
 someone reading the history later. Leave the merge to the maintainer.
 
-For writing and review, use the [examples](.agents/skills/lemurs-writing/references/examples.md),
-[unit guide](.agents/skills/lemurs-writing/references/units.md) and
+For writing and review, use the [examples](.agents/skills/lemurs-writing/SKILL.md#writing-examples),
+[unit guide](.agents/skills/lemurs-writing/SKILL.md#units-and-measurements) and
 [task guides](AGENTS.md#choose-a-task-guide). You can read them without an agent.
 
 ## Use an agent

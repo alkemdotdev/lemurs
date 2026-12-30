@@ -14,7 +14,7 @@ proof on the page. Link the exact frame, rule or declaration.
 | Page | Purpose |
 | --- | --- |
 | Home | Introduce Lemurs with a worked example and recent blog posts. |
-| Blog | Tell the story of a development decision or discovery in the author's voice. |
+| Blog | Publish a human-written account of a development decision or discovery. |
 | Games | Filter games. Keep results by category, credits, resources, recent runs and articles with each game. |
 | Guide | Teach one task from the first step to a checkable outcome. |
 | Docs | Connect Lean, Rust and tool references to examples, proofs, callers and source. |

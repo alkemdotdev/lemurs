@@ -21,8 +21,9 @@ game SHA-256, emulator and hardware profile. Keep private material local.
    player actions as a separate candidate.
 3. Inspect the step before the goal, the first step that qualifies and the
    aftermath. Try a known success, a near miss and a deliberate mismatch.
-   Compare memory shortcuts with an independent observation. A display can
-   update later. Refuse a result when the first event is ambiguous.
+   If a memory read replaces rendering, compare it with the rendered frames
+   around the finish. A display can update later. Refuse a result when the
+   first qualifying event is ambiguous.
 4. Compare integer counts from the same clock, origin and boundary rules.
    A zero-based image index of 1,800 after stepping means 1,801 elapsed
    frames. Subtract before rounding. Keep the recording end separate.
@@ -46,7 +47,7 @@ checkpoint. Reserve a maximum claim for a justified bound.
 | Candidate | Identify the missing check. |
 | Reproduced | The same input repeatedly reaches the specified goal. |
 | Tied | A distinct verified recording earns the same result. |
-| Best found | Name the tested set and the best eligible local result. |
+| Best found | Name the best eligible result in the tested set. If only the original input finishes, call it reproduced. |
 | Saved or gained | Name both comparable completed runs and the exact difference in time or points. |
 | Split | Name the checkpoint. A lead may disappear. |
 | Counterexample | Preserve the shortest legal trace that contradicts the prediction. |
@@ -57,7 +58,9 @@ run by 3 frames. State each baseline. Leave an unknown margin unset.
 
 ## Review independently
 
-Reconstruct the claim before reading the author's interpretation. For a
+Reconstruct the claim before reading the author's interpretation. Before
+accepting a candidate, challenge it with another implementation or an
+exhaustive check over a small, clearly defined set of cases. For a
 competitive result, look for stronger sources independently. Try a wrong
 port, missing last input, one-step miss or stale checkpoint. For searches,
 inspect excluded candidates, merges and failed batches. For proofs, check

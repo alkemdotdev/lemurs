@@ -38,7 +38,7 @@ For a tool without discovery, start with the
 | What differs on this platform or game? | The nearest local `AGENTS.md` for exceptions, the game README for setup and checks, its manifest for IDs and targets |
 | Why is the code organized this way? | [Architecture](../architecture.md) for dependency direction, interop, optimization and benchmarks |
 | How should it look and read? | The [Ember manual](https://github.com/alkemdotdev/lemurs/pull/2) in `docs/brand/` and the [writing guide](../../.agents/skills/lemurs-writing/SKILL.md) |
-| How do I do this task? | Keep the steps, checks and a small example in the skill itself. Reserve `references/` for longer examples and lookup tables. |
+| How do I do this task? | Put the steps, checks, examples and lookup tables directly in the relevant `SKILL.md`. |
 | What should a PR contain? | [Template](../../.github/pull_request_template.md) for headings, [PR guide](../../.agents/skills/lemurs-pr/SKILL.md) for judgment, [worked examples](pull-requests.md) for wording and diagrams |
 | What can we check automatically? | `./check`, language tests and CI. Assign owners in `.github/CODEOWNERS`. Keep publishing and deployment in the public repository. |
 | What stays private? | Raw logs, private evidence and local experiments under `.local/`. Stage only reviewed, cleared material. |
@@ -89,8 +89,10 @@ Claude Code reads the same file through `.claude/skills → ../.agents/skills`.
 There is no generation step.
 
 1. Put the procedure, checks and an example in the relevant `SKILL.md`.
-   Use a separate reference only for material such as the
-   [measurement table](../../.agents/skills/lemurs-writing/references/units.md).
+   Keep everyday [writing rules](../../AGENTS.md#write-for-readers) in the
+   root instructions so they apply even when no skill is selected.
+   Put additional [examples and units](../../.agents/skills/lemurs-writing/SKILL.md#writing-examples)
+   directly in the writing skill.
 2. For a new skill, match the folder name in the header, give it a short
    double-quoted description and add it to the [task index](../../AGENTS.md#choose-a-task-guide).
 3. Stage your files and run `./check`. Check the skill menu in your client.

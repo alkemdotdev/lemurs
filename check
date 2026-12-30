@@ -44,6 +44,13 @@ def main():
         and alias.resolve() == ROOT / ".agents/skills"
     ):
         errors.append("Expected .claude/skills -> ../.agents/skills")
+    rules = Path("AGENTS.md")
+    if rules not in paths or rules.is_symlink() or not rules.is_file():
+        sys.exit("Expected tracked project instructions in AGENTS.md")
+    index = rules.read_text(encoding="utf-8")
+    for guide in re.findall(r"\]\((\.agents/skills/[^/()]+/SKILL\.md)\)", index):
+        if Path(guide) not in paths:
+            errors.append(f"Missing task guide: {guide}")
     for path in paths:
         if path == alias:
             continue
@@ -55,6 +62,8 @@ def main():
         if path.name == "README.md" and not check_summary(path):
             errors.append(f"Put a title and one-sentence TL;DR at the top of {path}")
         if path.match(".agents/skills/*/SKILL.md"):
+            if f"({path.as_posix()})" not in index:
+                errors.append(f"Add {path} to the AGENTS.md task index")
             name = re.escape(path.parent.name)
             header = rf'---\nname: {name}\ndescription: "[^"\\\n]+"\n---\n'
             if not re.match(header, path.read_text(encoding="utf-8")):
