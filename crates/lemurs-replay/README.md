@@ -68,37 +68,78 @@ rules cover the whole recording, validate the unused tail separately.
 The adapter must advance exactly one frame per successful step. The game
 owns the legal start, input restrictions, finish event, clock and ranking
 rule. Use the frame count for ordering. A score may use a different clock.
-## Compare two observations
 
-The [first synthetic trace](examples/frames-a.json) and
-[second trace](examples/frames-b.json) have matching Y positions.
-Their X positions first differ on frame 2. From the root, run the
-following commands. The first succeeds and the second exits 1.
+## Compare traces by cycle, instruction or frame
+
+A matching program counter does not guarantee matching memory or input.
+Try the two synthetic CPU traces in [reference.json](examples/reference.json)
+and [candidate.json](examples/candidate.json) from the repository root.
 
 ```sh
-dir=crates/lemurs-replay/examples
-cargo lemurs compare "$dir/frames-a.json" "$dir/frames-b.json" --field y
-cargo lemurs compare "$dir/frames-a.json" "$dir/frames-b.json" --field x
+pair=crates/lemurs-replay/examples
+cargo lemurs compare "$pair/reference.json" "$pair/candidate.json" \
+  --level cycle --clock cpu/reset --field pc
 ```
 
-Each file holds a nonempty JSON array of named objects, one per
-completed frame. For example,
+The command checks only the program counter (`pc`). Replace the options
+after the filenames to change what the comparison requires.
+
+| Options | Result |
+| --- | --- |
+| `--level cycle --clock cpu/reset --field pc` | Both cycles match on `pc`. The report names the clock and says input was ignored. |
+| `--field pc --field ram` | Cycle 2 differs in `ram`, 1 versus 2. |
+| `--field pc --input` | Cycle 2 differs in raw input, 0 versus 1. |
+| `--field flags` | Cycle 1 lacks `flags` in both traces. |
+| `--field pc --clock ppu/reset` | Both files use `cpu/reset`. Neither meets the requested clock. |
+
+### Record a trace
+
+Each version 1 file contains a nonempty list of rows. Record one row **after**
+each completed step, with no gaps. Row 1 follows the first step. Give each
+trace a `level` of `cycle`, `instruction` or `frame`. Choose a `clock` identifier
+that names the device, starting point and sampling convention.
 
 ```json
-[{"input": 128, "fields": {"x": 42, "moving": true}}]
+{
+  "version": 1,
+  "level": "cycle",
+  "clock": "cpu/reset",
+  "rows": [
+    {"input": 0, "fields": {"pc": 42, "ram": 1}},
+    {"input": 0, "fields": {"pc": 42, "ram": 1}}
+  ]
+}
 ```
 
-- Repeat `--field` to compare more values. Omit it to compare all fields.
-  The first mismatch uses frame order, then alphabetical field order.
-  Both sides must supply each selected field.
-- Input provides context. Include it in `fields` too if it must match.
-- Use unique, nonempty names with no control characters or surrounding
-  whitespace. The reader rejects duplicate JSON keys and selectors.
-- Use strings, booleans, null or signed or unsigned 64-bit integers.
-  Quote decimal values to preserve them exactly. Missing differs from null.
-- The CLI validates both complete documents before comparing the rows.
-  A mismatch, unequal lengths or unreadable input returns a failure.
+Both clocks and levels must match. Use `--level` and `--clock` to require specific
+values even when the two files agree. The comparator trusts the producers to
+record every event at the declared point. It never fills gaps or resamples.
 
-Rust callers can use `first_difference_by` on native values without creating
-JSON in the replay loop. The comparator stops at the first difference and
-keeps both rows so a grader can explain what changed.
+- Omit `--field` to compare all fields present on either side of each row.
+  Repeat it with distinct names to require those fields on every row.
+- Names and clock identifiers are case sensitive. Empty names, leading or
+  trailing whitespace and control characters are invalid.
+- Use an exact signed or unsigned 64-bit integer, string, boolean or null
+  for each field and input. Use strings for exact decimals.
+  A missing field differs from null.
+- Add `--input` to check raw input before the selected fields. Otherwise
+  the error still shows both inputs for context. Fields compare in name order.
+- Invalid data, different lengths and any mismatch return a nonzero exit code.
+  Both files must be regular files. The CLI decodes both traces in memory.
+- A pair of legacy arrays still represents completed frames. Neither declares
+  a clock. They cannot pair with a versioned file or satisfy `--clock`.
+
+For example, the [first frame trace](examples/frames-a.json) and
+[second frame trace](examples/frames-b.json) use legacy arrays. Their
+`y` values agree. Comparing `x` detects a difference on frame 2.
+
+```sh
+pair=crates/lemurs-replay/examples
+cargo lemurs compare "$pair/frames-a.json" "$pair/frames-b.json" --field y
+cargo lemurs compare "$pair/frames-a.json" "$pair/frames-b.json" --field x
+```
+
+Rust callers can parse each saved trace with `trace::Trace::from_json`,
+optionally pin the reference clock with `require_clock`, then call `compare`.
+For native values, `compare::first_difference_by` stops at the first difference
+and keeps both rows without serializing them.

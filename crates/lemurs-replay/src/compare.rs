@@ -1,9 +1,10 @@
-//! Compare finite sequences of post-frame observations, without running emulators.
+//! Compare finite sequences of observations without running emulators.
+use crate::trace::Level;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// An observation after one completed frame. Input is raw caller-defined context.
+/// An observation after one completed step. Input is raw caller-defined context.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Observation {
     pub input: Value,
@@ -124,9 +125,11 @@ fn unique_fields<'de, D: serde::Deserializer<'de>>(
     deserializer.deserialize_map(Fields)
 }
 
-/// A difference at a one-based frame. Missing values are distinct from JSON null.
+/// A difference at a one-based step. Missing values are distinct from JSON null.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Difference {
+    pub level: Level,
+    /// One-based row number in the declared unit. Always frames for `first_difference`.
     pub frame: u64,
     pub reference_input: Option<Value>,
     pub candidate_input: Option<Value>,
@@ -135,6 +138,7 @@ pub struct Difference {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DifferenceKind {
+    Input,
     Field {
         name: String,
         reference: Option<Value>,
@@ -164,8 +168,21 @@ where
     RE: std::fmt::Display,
     CE: std::fmt::Display,
 {
+    compare_rows(reference, candidate, Level::Frame, fields, false)
+}
+
+pub(crate) fn compare_rows<RE: std::fmt::Display, CE: std::fmt::Display>(
+    reference: impl IntoIterator<Item = Result<Observation, RE>>,
+    candidate: impl IntoIterator<Item = Result<Observation, CE>>,
+    level: Level,
+    fields: &[&str],
+    compare_input: bool,
+) -> Option<Difference> {
     let selected: BTreeSet<_> = fields.iter().copied().collect();
     let mismatch = first_difference_by(reference, candidate, |a, b| {
+        if compare_input && a.input != b.input {
+            return Some(DifferenceKind::Input);
+        }
         let difference = |name: &str| {
             let (left, right) = (a.fields.get(name), b.fields.get(name));
             // Missing from both rows is a bad selection. JSON null is a value.
@@ -203,6 +220,7 @@ where
         },
     };
     Some(Difference {
+        level,
         frame: mismatch.frame,
         reference_input: mismatch.reference.map(|row| row.input),
         candidate_input: mismatch.candidate.map(|row| row.input),
@@ -217,8 +235,9 @@ impl std::fmt::Display for Difference {
                 .map(Value::to_string)
                 .unwrap_or_else(|| "<missing>".into())
         };
-        write!(f, "frame {}: ", self.frame)?;
+        write!(f, "{} {}: ", self.level, self.frame)?;
         match &self.kind {
+            DifferenceKind::Input => write!(f, "input differs")?,
             DifferenceKind::Field {
                 name,
                 reference: None,

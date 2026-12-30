@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "level": "cycle",
+  "clock": "cpu/reset",
+  "rows": [
+    {"input": 0, "fields": {"pc": 42, "ram": 1}},
+    {"input": 1, "fields": {"pc": 42, "ram": 2}}
+  ]
+}

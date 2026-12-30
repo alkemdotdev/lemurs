@@ -501,7 +501,6 @@ dependencies = [
  "lemurs-nes-cartridge",
  "lemurs-replay",
  "lemurs-workspace",
- "serde_json",
  "tempfile",
 ]
 
