@@ -1,49 +1,44 @@
-# NES 2A03 instruction model
+# NES 2A03 instruction and bus models
 
-**TL;DR** The executable Lean model steps the 151 documented 2A03 opcodes over flat memory and rejects unsupported opcodes.
+**TL;DR** The NES bus and the original 166-case checker now use the same [6502 executor](../Hardware/MOS6502/README.md).
 
-`CPU.step` models architectural state at an instruction boundary. It uses byte-valued A, X, Y, status and stack pointer, and a 16-bit program counter; callers must supply values in those ranges. Memory is a total function of 16-bit addresses to bytes, not the NES bus. Reads and writes wrap addresses and values, but do not model mirroring, devices or side effects. The decimal flag is stored but ADC and SBC remain binary. Status bits 4 and 5 are stack/debug representation bits; PLP and RTI clear both and PHP and BRK set both in the pushed value. Other operations preserve them unless the instruction changes a physical flag.
+| Entry point | Use it for | Memory and timing |
+| --- | --- | --- |
+| [`Bus.step`](Bus.lean) | NES execution, interrupts, all 256 opcode bytes | Device reads and writes in cycle order |
+| [`CPU.step`](CPU.lean) | Reproducing the original 151 documented opcode tests | Flat memory, no external interrupts or halt state |
 
-The model has no cycles, dummy reads or writes, DMA, external interrupts, reset sequence or power-on state. BRK and RTI describe only the instruction-boundary stack and vector effects. It is not a complete NES and cannot validate timing or MMIO behavior. Unsupported opcodes return `none`. It does not reject out-of-range register inputs; the byte and address bounds above are preconditions, not proved invariants of arbitrary states.
+Both narrow registers to 8 bits and PC to 16 bits. The shared core keeps
+decimal arithmetic off for the NES. The compatibility view retains the old
+snapshot convention of clearing status bits 4 and 5 after PLP and RTI.
+The bus and shared CPU synthesize bit 5 as set and clear bit 4 on a pull.
+Neither bit represents a physical status latch.
 
-## Compare every documented opcode
+## Why order matters
 
-[CPUExamples.lean](CPUExamples.lean) defines the 166 cases. During the build,
-Lean tries each of the 256 opcode bytes and checks that the examples cover
-exactly the 151 bytes the decoder accepts. At test time it emits numeric CSV.
+A synthetic JSR at `$01FD` has operand bytes `$34` and `$12`. Set the stack
+pointer to `$FF`. Pushing the return address writes `$01` to `$01FF`
+before the CPU fetches the high target byte. The correct jump in this
+model is `$0134`. Reading both operands first gave `$1234`.
+
+## Reproduce the original comparison
 
 ```sh
-set -o pipefail
 lake build cpu-examples
 lake env leanchecker Lemurs.NES.CPU
 lake env leanchecker Lemurs.NES.CPUExamples
+set -o pipefail
 lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck
 ```
 
-All 166 cases matched. Each uses a fresh TetaNES 1.0.0 instance and a
-[synthetic NROM cartridge](crates/cpucheck/src/nrom.rs).
+Each [synthetic case](CPUExamples.lean) starts a fresh TetaNES 1.0.0 instance.
+The checker compares PC, A, X, Y, status, stack pointer and one memory byte.
+Lean checks which of the 256 opcode bytes the documented decoder accepts.
+It generates the numeric CSV directly from those cases. The Rust checker
+rejects duplicate inputs and checks the [digest](CPUExamples.sha256)
+of the complete reviewed stream. Inspect `lake exe cpu-examples` before
+updating that digest for any intentional change.
+The separate [bus examples](BusExamples.lean) check observable device effects,
+branch polling, reset and the [RTI discrepancy](Bus.md).
 
-| Input | Checked after one instruction |
-| --- | --- |
-| Opcode and operands at `$8000` | Program counter |
-| A, X, Y, status and stack pointer | The same five registers |
-| One byte of work RAM at `$0000–$07FF` | Value at that address |
-
-The checker requires status bit U set and B clear on entry. It uses the
-TetaNES addressing mode to reject data accesses outside work RAM.
-The IRQ/BRK vector is zero. These examples check neither bus timing nor
-every possible initial state.
-
-## Inspect or revise the cases
-
-Run `lake exe cpu-examples > examples.csv` to inspect the rows. The
-[checker](crates/cpucheck/src/main.rs) uses Chumsky for the 17 decimal
-fields and Ariadne to point to malformed input. It rejects duplicate
-inputs and verifies the entire CSV against a [single digest](CPUExamples.sha256).
-This catches even a missing case for an opcode that has other examples.
-
-After an intentional change, review the generated rows before updating
-the digest. Use `lake exe cpu-examples | shasum -a 256 | cut -d ' ' -f1`
-to compute the new value. Rerun the comparison after updating it.
-
-Theorems in the model establish only the stated bounds, memory update properties and branch register preservation. They do not prove agreement with hardware. For instruction behavior and the NES-specific CPU, see the [NESdev instruction reference](https://www.nesdev.org/wiki/Instruction_reference) and [CPU overview](https://www.nesdev.org/wiki/CPU); the independent emulator is [TetaNES](https://github.com/lukexor/tetanes).
+The helper theorems in `CPU.lean` cover the stated bounds and updates.
+They do not prove that every instruction matches a physical 2A03.

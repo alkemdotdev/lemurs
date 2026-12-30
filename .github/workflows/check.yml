@@ -33,6 +33,10 @@ jobs:
           lake env leanchecker Lemurs.Core.Machine
           lake env leanchecker Lemurs.Toy.Games.Dash.TraceExample
           lake env leanchecker Lemurs.Toy.Games.Dash.Model
+          lake build mos6502-functional
+          lake env leanchecker Lemurs.Hardware.MOS6502.Step
+          lake env leanchecker Lemurs.Hardware.MOS6502.Functional
+          lake exe mos6502-functional --fetch
           lake env leanchecker Lemurs.NES.CPU
           lake build Lemurs.NES.BusExamples
           lake env leanchecker Lemurs.NES.Bus

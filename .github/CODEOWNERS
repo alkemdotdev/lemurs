@@ -5,3 +5,6 @@
 /Lemurs/NES/ @cadebrown
 /Lemurs/NES/Games/Switchback/ @cadebrown
 /site/ @cadebrown
+
+/Lemurs/Core/Fixture.lean @cadebrown
+/Lemurs/Hardware/MOS6502/ @cadebrown
