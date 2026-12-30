@@ -43,6 +43,10 @@ name = "nes-sprites"
 root = "Lemurs.NES.SpriteDiagnostics"
 needs = ["spriteManifest"]
 
+[[lean_exe]]
+name = "nes-accuracy"
+root = "Lemurs.NES.Accuracy"
+
 [[input_file]]
 name = "diagnosticManifest"
 path = "Lemurs/NES/Tests/suites.sha256"

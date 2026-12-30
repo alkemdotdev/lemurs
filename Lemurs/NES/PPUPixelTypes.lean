@@ -20,9 +20,18 @@ structure PixelState where
   evalDone : Bool := false
   overflowReads : Nat := 0
   zeroSelected : Bool := false
-  spriteLo : UInt8 := 0
-  sprites : ByteArray := ByteArray.mk (Array.replicate 256 0)
-  spriteX : Nat := 0
+  oam2Addr : Nat := 0
+  oam2Full : Bool := false
+  oam2Inc : Bool := false
+  spriteY : UInt8 := 0xff
+  spriteTile : UInt8 := 0xff
+  spriteAttr : UInt8 := 0xff
+  -- Each byte lane represents one of the eight independent sprite units.
+  spriteX : UInt64 := 0
+  spriteCounting : Bool := false
+  spriteLo : UInt64 := 0
+  spriteHi : UInt64 := 0
+  spriteFlags : UInt64 := 0
   hitPending : Bool := false
 
 end Lemurs.NES.PPU

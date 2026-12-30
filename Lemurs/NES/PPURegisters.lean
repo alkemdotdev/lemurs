@@ -2,9 +2,9 @@ import Lemurs.NES.PPUTypes
 
 /-! CPU access to the eight mirrored PPU registers on a palette-readable 2C02.
 Writes reach the mask and live address register two dots after the port transfer.
-Every CPU access to PPUDATA performs a separate byte transfer. During rendering
-it increments both scroll counters. Overlapping VRAM bus drivers, half-cycle
-address glitches, OAM decay and corruption from early writes are not modeled.
+While rendering, a PPUDATA read starts a delayed refill from the fetch bus.
+Outside rendering the port performs the transfer directly. This model omits
+analog decay of OAM and sub-dot contention between consecutive CPU transfers.
 
 https://www.nesdev.org/wiki/PPU_registers
 https://www.nesdev.org/wiki/PPU_scrolling
@@ -39,7 +39,11 @@ private def increment (s : State) : State :=
 
 private def readData (s : State) : UInt8 × State :=
   let addr := s.v &&& 0x3fff
-  if addr >= 0x3f00 then
+  if rendering s && renderLine s then
+    let value := s.buffer
+    -- One more dot to M2 falling, then four dots to the external read strobe.
+    (value, drive { s with refillAt := s.cycles + 5 } value)
+  else if addr >= 0x3f00 then
     -- Palette RAM drives D5..0 directly while the external read refills the buffer.
     let mask := if s.mask &&& 1 == 0 then 0x3f else 0x30
     let value := (openBus s &&& 0xc0) ||| (s.palette[paletteIndex addr]! &&& mask)
@@ -65,7 +69,8 @@ private def readStatus (s : State) : UInt8 × State :=
 
 private def writeOAM (s : State) (value : UInt8) : State :=
   if rendering s && renderLine s then
-    { s with oamAddr := (s.oamAddr + 4) &&& 255 }
+    -- Rendering blocks writes. Advancing the object index also clears its byte select.
+    { s with oamAddr := (s.oamAddr + 4) &&& 0xfc }
   else
     let value := if s.oamAddr &&& 3 == 2 then value &&& 0xe3 else value
     { s with oam := s.oam.set! s.oamAddr value, oamAddr := (s.oamAddr + 1) &&& 255 }

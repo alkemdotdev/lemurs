@@ -72,7 +72,10 @@ private def endVblank : State := { blank with scanline := 261, status := 0xe0, c
   s.t == 0x3fed && (tick s).v == 0 && (tick (tick s)).v == 0x3fed
 #guard incX 31 == 0x0400 && incX 0x041f == 0
 #guard incY 0x73a0 == 0x0800 && incY 0x73c0 == 0x03e0 && incY 0x73e0 == 0
-#guard (cpuRead { blank with mask := 8, ctrl := 4, v := 0x73bf } 0x2007).2.v == 0x0c00
+#guard
+  let s := (cpuRead { blank with mask := 8, ctrl := 4, v := 0x73bf } 0x2007).2
+  let before := tick (tick (tick (tick s)))
+  before.v == 0x73bf && (tick before).v == 0x0c00
 
 -- Pattern/nametable reads delay by one byte. Palette bypass also refills from CIRAM.
 #guard
@@ -93,6 +96,6 @@ private def endVblank : State := { blank with scanline := 261, status := 0xe0, c
   s.oamAddr == 3 && value == 0xe3 && read.oamAddr == 2
 #guard
   let s := cpuWrite { blank with oamAddr := 254, mask := 0x10, oamData := 0x75 } 0x2004 1
-  s.oamAddr == 2 && s.oam[254]! == 0 && (cpuRead s 0x2004).1 == 0x75
+  s.oamAddr == 0 && s.oam[254]! == 0 && (cpuRead s 0x2004).1 == 0x75
 
 end Lemurs.NES.PPU.Tests

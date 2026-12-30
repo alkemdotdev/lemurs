@@ -2,7 +2,8 @@ import Lemurs.NES.PPUSprites
 
 /-!
 NTSC background fetches, scroll transfers and visible pixel selection.
-See https://www.nesdev.org/wiki/PPU_rendering and
+See https://www.nesdev.org/wiki/PPU_signals,
+https://www.nesdev.org/wiki/PPU_rendering and
 https://www.nesdev.org/wiki/PPU_scrolling.
 -/
 namespace Lemurs.NES.PPU
@@ -29,12 +30,14 @@ private def loadTile (p : PixelState) (high : UInt8) : PixelState :=
 
 /-- Dots 1–256 and 321–336. Present addresses on odd dots, sample on even dots.
 Transfer the fetched tile after shifting out the last pixel of the current tile. -/
-private def backgroundTick (s : State) : State :=
+private def backgroundTick (s : State) (clock : Bool) : State :=
   let phase := s.dot &&& 7
-  let p := shift s.pixels
+  let p := if clock then shift s.pixels else s.pixels
   if phase &&& 1 != 0 then
+    if !rendering s then { s with pixels := p } else
     let addr := backgroundAddress s phase
     observe { s with pixels := { p with fetchAddr := addr } } addr
+  else if !clock then s
   else
     let data := Cartridge.ppuRead s.cart p.fetchAddr
     if phase == 2 then { s with pixels := { p with tile := data } }
@@ -68,39 +71,46 @@ private def visiblePixel (s : State) : State :=
   let left := s.dot <= 8
   let bg := if s.mask &&& 8 == 0 || (left && s.mask &&& 2 == 0) then 0
     else backgroundPixel p s.fineX
-  let sp := if s.mask &&& 16 == 0 || (left && s.mask &&& 4 == 0) || p.spriteX >= 256 then 0
-    else p.sprites[p.spriteX]!.toNat
+  let early := s.dot == 1 && s.scanline == 0 && !s.odd
+  let sp := if s.mask &&& 16 == 0 || (left && s.mask &&& 4 == 0) then 0
+    else spritePixel p early
   let hit := sp &&& 0x40 != 0 && bg != 0 && s.dot != 256
   let index := if sp != 0 && (bg == 0 || sp &&& 0x20 == 0) then sp &&& 31 else bg
-  outputPixel { s with pixels := { p with spriteX := p.spriteX + 1, hitPending := hit } } index
+  outputPixel { s with pixels := { shiftSprites p early with hitPending := hit } } index
 
 /-- Called on dots 0–340 of visible and pre-render lines. Pixel x is selected
 at dot x+1, the collision flag reaches PPUSTATUS at x+2. The output records
 the digital color code, without the subsequent composite video delay. -/
-def renderTick (s : State) : State :=
+def renderTick (s : State) (bgClock : Bool := rendering s) : State :=
   let s := if s.pixels.hitPending then
       { s with status := s.status ||| 0x40, pixels := { s.pixels with hitPending := false } }
     else s
   if !rendering s then
+    -- F_TB and the shift clock trail the mask by one dot. The final enabled
+    -- address can still load its data, but blanking blocks a new fetch.
+    let s := if bgClock && ((s.dot >= 1 && s.dot <= 256) || (s.dot >= 321 && s.dot <= 336))
+             then backgroundTick s true else s
+    let s := if s.pixels.oam2Inc then { s with pixels := stepSecondary s.pixels } else s
     if s.scanline < 240 && s.dot != 0 && s.dot <= 256 then
+      let s := if s.pixels.spriteCounting then { s with pixels := blankSprites s.pixels } else s
       outputPixel s (if s.v &&& 0x3f00 == 0x3f00 then paletteIndex s.v else 0)
     else s
   else if s.dot == 0 then
-    let s := { s with oamData := s.pixels.secondary[0]! }
+    let s := spriteIdle s
     -- On short frames the final dummy nametable read replaces the idle dot.
     if s.scanline == 261 || (s.scanline == 0 && !s.odd) then s
     else observe s (backgroundAddress s 5)
   else if s.dot <= 256 then
     let s := if s.scanline < 240 then visiblePixel s else s
-    backgroundTick (evalSpriteTick s)
+    backgroundTick (evalSpriteTick s) bgClock
   else if s.dot <= 320 then
     let s := if s.scanline == 261 && s.dot >= 280 && s.dot <= 304 then
         { s with v := (s.v &&& 0x041f) ||| (s.t &&& 0x7be0) }
       else s
     fetchSpriteTick s
   else
-    let s := { s with oamData := s.pixels.secondary[0]! }
-    if s.dot <= 336 then backgroundTick s
+    let s := spriteIdle s
+    if s.dot <= 336 then backgroundTick s bgClock
     else if s.dot &&& 1 != 0 then
       let addr := backgroundAddress s 1
       observe { s with pixels := { s.pixels with fetchAddr := addr } } addr
