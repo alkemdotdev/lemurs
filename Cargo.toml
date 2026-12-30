@@ -5,6 +5,7 @@ members = [
     "Lemurs/NES/crates/cpucheck",
     "crates/lemurs-cli",
     "crates/lemurs-media",
+    "crates/lemurs-replay",
     "crates/lemurs-workspace",
 ]
 
