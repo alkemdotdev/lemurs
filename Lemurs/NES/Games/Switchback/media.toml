@@ -1,0 +1,19 @@
+[[source]]
+credit = "Cade Brown, Lemurs"
+origin = "Switchback, TetaNES 1.0.0 NTSC. See trace.json for the game, inputs and frame order."
+rights = "Original Lemurs game and recordings approved for publication."
+
+[source.images]
+"frames/delayed-1.webp" = { width = 2048, height = 1920, rgba_sha256 = "2ad96b3dce28bc320184ac952f067a46a35c52177c43b439b32628ee007ac30d" }
+"frames/delayed-2.webp" = { width = 2048, height = 1920, rgba_sha256 = "a05bca4e3c74274b79dddab12988f66f2230ea2a849527c87a0e79579840b76f" }
+"frames/delayed-3.webp" = { width = 2048, height = 1920, rgba_sha256 = "010a643adda616193d6981feeb525cc10132c0865bebc273c4f48b0bd2795381" }
+"frames/delayed-4.webp" = { width = 2048, height = 1920, rgba_sha256 = "1d99acc19d9f6e9f45d7bd47471a529ae056059b696e5bdc6f7e53e79b5c99ea" }
+"frames/delayed-5.webp" = { width = 2048, height = 1920, rgba_sha256 = "e368b7e3951934266131c7f9c7241d11e6724712b57bd033333a9be31ca4ed81" }
+"frames/delayed-6.webp" = { width = 2048, height = 1920, rgba_sha256 = "bb230a436645479135af8af18f2ddfdaee3d85e2e4a6af54b3013a3eb61d4a5e" }
+"frames/immediate-1.webp" = { width = 2048, height = 1920, rgba_sha256 = "4cd785c4457488bd6c859f291e92433c5ca19b55dee58009da5bb0a104b1465c" }
+"frames/immediate-2.webp" = { width = 2048, height = 1920, rgba_sha256 = "a11629adb69e71afd8f5bd544f1b65919b8cd3ebee9ae7e00c86715d8c95c66e" }
+"frames/immediate-3.webp" = { width = 2048, height = 1920, rgba_sha256 = "c5ab4d32e383ec53d1cd47937a9b80d6e8549b2c6f6694c8a6b02a008dee2125" }
+"frames/immediate-4.webp" = { width = 2048, height = 1920, rgba_sha256 = "d87dc932f95cd27fcf8044b88a772778a1781e5b8ba4c7ed4dad51d33ec871ca" }
+"frames/immediate-5.webp" = { width = 2048, height = 1920, rgba_sha256 = "9d14357a5ed5a6a634859221808df0eb224213486831f62de704ae5829af68bd" }
+"frames/immediate-6.webp" = { width = 2048, height = 1920, rgba_sha256 = "c70ff31155efcf92eb9001972fd2d08e8bb88f7e82655413d84ab0d428afb4cf" }
+"frames/immediate-7.webp" = { width = 2048, height = 1920, rgba_sha256 = "848d921af3202a6d8e22975acab7c47c116ee4a7b0dcc5e5af7f6fa70c4ab6a6" }

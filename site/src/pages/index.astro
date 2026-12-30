@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
-import mascot from '../assets/cartridge.png';
+import { artwork } from '../lib/artwork';
+import mascot from '../assets/cartridge.webp';
 import Site from '../layouts/Site.astro';
 import Icon from '../components/Icon.astro';
 import BlogList from '../components/BlogList.astro';
@@ -22,7 +23,7 @@ const description='Step through a speedrun, see the controller inputs and check 
           <a href="/guide/" class="text-link">Get started <Icon name="arrow"/></a>
         </div>
       </div>
-      <Image class="mascot" src={mascot} widths={[320, 512, 768, 1024]} sizes="(min-width: 1150px) 460px, 46vw" quality={90} loading="eager" alt="Leaner the Lemur holds an NES cartridge with a tiny copy of himself on its label." fetchpriority="high"/>
+      <Image class="mascot" src={mascot} width={512} widths={[320, 512, 768, 1024]} sizes="(min-width: 1150px) 460px, 46vw" {...artwork} loading="eager" alt="Leaner the Lemur holds an NES cartridge with a tiny copy of himself on its label." fetchpriority="high"/>
     </div>
     <svg class="ribbon" viewBox="0 0 1600 460" preserveAspectRatio="none" aria-hidden="true">
       <defs><path id="sweep" d="M-20 425H625C761 425 795 395 872 326L1175 61C1226 16 1271 15 1379 15H1620"/></defs>
@@ -53,7 +54,7 @@ const description='Step through a speedrun, see the controller inputs and check 
         <a class="text-link" href={story}>See why waiting works <Icon name="arrow"/></a>
       </div>
       <figure>
-        <img src="/brand/assets/switchback-92-game.png" alt="Switchback, frame 92. The green glider covers two crosses." width="256" height="240"/>
+        <img src="/brand/assets/switchback-92-game.webp" alt="Switchback, frame 92. The green glider covers two crosses." width="256" height="240"/>
         <figcaption data-caption>Frame 92 · Stalled for 23 more ticks</figcaption>
       </figure>
     </section>

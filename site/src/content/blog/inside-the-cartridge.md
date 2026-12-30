@@ -2,7 +2,7 @@
 title: Why Leaner holds a cartridge with another Leaner
 summary: The repeating label lets you zoom through the same illustration without reaching a last copy.
 date: 2026-12-30
-image: ../../assets/cartridge.png
+image: ../../assets/cartridge.webp
 alt: Leaner holds a gray cartridge with a smaller version of himself on the label.
 ---
 

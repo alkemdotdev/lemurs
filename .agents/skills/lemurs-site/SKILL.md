@@ -36,6 +36,19 @@ proof on the page. Link the exact frame, rule or declaration.
 - Keep the authorized original frame, game and core versions, inputs,
   clock, index convention and digest. Distinguish a memory event from
   its later appearance on screen. Keep private inputs out of public copy.
+- For a one-off illustration or photo, use one lossy WebP at display size.
+  List it in `artwork` under its credit in `media.toml`. A file placed
+  in `site/public/` can go straight into Markdown or an `img` tag.
+- For reusable art, keep a lossless master. Pass `{...artwork}` from
+  `site/src/lib/artwork.ts` to Astro’s `Image` for responsive WebP at
+  quality 85. Inspect the download and edges on phones and desktops.
+  Use SVG for diagrams.
+- Keep screenshots, measured frames and replay sheets lossless. Serve
+  native pixels directly, outside the illustration pipeline. Compare
+  decoded RGBA digests, including invisible RGB and alpha, when converting.
+  Use `cargo lemurs media check` for sources and test the built images too.
+  Check FLAC evidence against the original samples. Keep playback encodes
+  and generated sizes out of Git.
 - Mark the crop from the top left in native pixels. Enlarge by whole steps
   with nearest-neighbor sampling. Use removable guides and descriptive alt
   text. Keep the original colors. Label montages and reconstructions.
@@ -49,6 +62,7 @@ Start paused. Play at a steady rate. Support speed changes, single steps,
 replay and scrubbing in both directions. Pause on the selected frame.
 Respect reduced motion. Fetch the frame, input and watched values together.
 Test a one-frame press, an empty pad and both ends of the timeline.
+Preserve the recorded inputs, frame mapping and timing when changing media.
 
 Use an outline controller with four separate arrow keys, Select and Start,
 then round B and A buttons. Fill held buttons with amber. Compare two runs

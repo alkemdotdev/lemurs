@@ -138,6 +138,40 @@ for search and independent review.
 - Replay the accepted best in CI. Under unchanged rules, require a tie or
   improvement. Version changed rules and preserve prior evidence.
 
+## Keep media reproducible
+
+- For a one-off illustration, photo or decorative image, commit a single
+  lossy WebP. Start at quality 85 and check it at display size. Put
+  `artwork = ["photo.webp"]` with its credit, origin and rights in
+  `media.toml`. No second master or pixel digest is needed.
+- Keep editable sources for reusable artwork and diagrams. Generate
+  responsive illustrations from a lossless master. Keep typed data and
+  its generator together.
+- Use SVG for vector art and diagrams. Keep screenshots, replay sheets and
+  any image used to measure a result as lossless WebP.
+- Keep measured captures at native dimensions. Check a digest of the native
+  decoded RGBA bytes, including RGB under zero alpha, before and after a
+  conversion. Preserve the controller inputs, clock, frame mapping and timing.
+  Enlarge pixel evidence only by integer factors with nearest-neighbor sampling.
+  Serve the original bytes when readers need to inspect individual pixels.
+- Keep original PCM audio as FLAC, with sample rate and channel layout. Opus
+  may be a listening derivative. Keep exact video captures as FFV1 in Matroska
+  with their native pixel format and time base. MP4 with H.264 and AAC is a
+  playback derivative. Retain irreplaceable originals and verify timing and color.
+- Keep licensed WOFF2 fonts local with their version and license. Record media
+  credits, sources and rights in the owner’s `media.toml`. Preserve the original
+  file and its source history when a conversion drops embedded credentials.
+  Store small assets in Git. For large recordings, commit a
+  manifest with a content-addressed object key, SHA-256, size, rights, media
+  properties and retrieval instructions. Checks must not require credentials.
+  Keep commercial images, private inputs and local paths out of Git.
+- Use `cargo lemurs media check`, `stats`, `inspect <file>` and `compare <a> <b>`
+  to review media. Add `--base origin/main` to `media check` to compare
+  same-stem PNG conversions and catch relabeled evidence.
+  `cargo lemurs media optimize <input> <output.webp>` is opt-in
+  and writes a new path. Compare decoded pixels before accepting its output.
+  See the [media guide](docs/media.md) for a complete entry and checks.
+
 ## Lemurs Writing Guide
 
 Use simple active language. Imagine handing the reader a controller.

@@ -130,7 +130,11 @@ the change matters. Here the stripes separate three stalls from movement.
 
 For the PR body, use the public image URL pinned to the commit that
 contains it. Use alt text that explains the result. Link the full capture
-when showing a crop.
+when showing a crop. Use lossless WebP for raster captures and SVG for vector
+diagrams. Keep measured captures at native dimensions and compare decoded RGBA
+digests, including invisible RGB and alpha, when converting them.
+For media changes, run `cargo lemurs media stats --base origin/main`.
+Distinguish the total size of tracked files from the bytes a browser loads.
 
 **What depends on this change?** Draw the smallest useful diagram. Use a
 fenced `mermaid` block for a short graph. Label the arrows so the diagram

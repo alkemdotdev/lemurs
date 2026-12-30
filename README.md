@@ -2,7 +2,7 @@
 
 **TL;DR** Lemurs uses Lean to model how games work and Rust to replay controller inputs and test faster routes.
 
-[![Leaner holds a cartridge with the same scene on its label. Open the Lemurs style manual.](site/public/brand/assets/sleeve.png)](docs/brand/README.md)
+[![Leaner holds a cartridge with the same scene on its label. Open the Lemurs style manual.](site/public/brand/assets/sleeve.webp)](docs/brand/README.md)
 
 Explore the [Lemurs site](https://lemurs.alkem.dev/) and [style manual](https://lemurs.alkem.dev/style/). To run the site locally, use Node.js 24.22.2, then run `cd site`, `npm ci` and `npm run dev`.
 
@@ -30,5 +30,6 @@ It needs no game image.
 Run `./check` with Git and Python 3.10 or newer. It works offline.
 
 - [How to contribute](CONTRIBUTING.md)
+- [Media sources and evidence](docs/media.md)
 - [Repository settings and releases](infra/README.md)
 - [MIT license](LICENSE) for original code

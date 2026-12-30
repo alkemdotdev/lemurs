@@ -1,8 +1,13 @@
+mod media;
+
 use clap::{Parser, Subcommand};
 use lemurs_workspace::Workspace;
 
 #[derive(Parser)]
-#[command(name = "lemurs", about = "Check game models and compare observations")]
+#[command(
+    name = "lemurs",
+    about = "Check game models, compare observations and verify media"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -16,6 +21,9 @@ enum Command {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<std::ffi::OsString>,
     },
+    /// Inspect, compare, optimize and verify project media.
+    #[command(subcommand)]
+    Media(media::Media),
     /// List game IDs available in this checkout.
     List,
     /// Check an explicit game, or infer it from the current folder.
@@ -26,7 +34,7 @@ fn main() -> std::process::ExitCode {
     match run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("lemurs: {error}");
+            eprintln!("lemurs: {error:#}");
             std::process::ExitCode::FAILURE
         }
     }
@@ -69,6 +77,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 return Err("CPU comparison failed".into());
             }
         }
+        Command::Media(command) => command.run()?,
         Command::List => {
             let workspace = Workspace::find(&std::env::current_dir()?)?;
             for game in workspace.games()? {

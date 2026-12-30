@@ -30,13 +30,13 @@
       "rgbaSha256": "372ad2450ffc9f94cb6cddf5ade21b77832a2a996baf7f4e267dba84a090afaf",
       "stalls": 3,
       "sheets": [
-        "/replays/switchback/immediate-1.png",
-        "/replays/switchback/immediate-2.png",
-        "/replays/switchback/immediate-3.png",
-        "/replays/switchback/immediate-4.png",
-        "/replays/switchback/immediate-5.png",
-        "/replays/switchback/immediate-6.png",
-        "/replays/switchback/immediate-7.png"
+        "/replays/switchback/immediate-1.webp",
+        "/replays/switchback/immediate-2.webp",
+        "/replays/switchback/immediate-3.webp",
+        "/replays/switchback/immediate-4.webp",
+        "/replays/switchback/immediate-5.webp",
+        "/replays/switchback/immediate-6.webp",
+        "/replays/switchback/immediate-7.webp"
       ],
       "frames": [
         {"frame":1,"hazards":0,"mode":0,"pad":0,"polls":0,"progress":0,"speed":0,"stall":0,"tick":0},
@@ -467,12 +467,12 @@
       "rgbaSha256": "46294595d2ef1c76002a536cacb66037ac19215f4415c639516b6cfd323c5acc",
       "stalls": 0,
       "sheets": [
-        "/replays/switchback/delayed-1.png",
-        "/replays/switchback/delayed-2.png",
-        "/replays/switchback/delayed-3.png",
-        "/replays/switchback/delayed-4.png",
-        "/replays/switchback/delayed-5.png",
-        "/replays/switchback/delayed-6.png"
+        "/replays/switchback/delayed-1.webp",
+        "/replays/switchback/delayed-2.webp",
+        "/replays/switchback/delayed-3.webp",
+        "/replays/switchback/delayed-4.webp",
+        "/replays/switchback/delayed-5.webp",
+        "/replays/switchback/delayed-6.webp"
       ],
       "frames": [
         {"frame":1,"hazards":0,"mode":0,"pad":0,"polls":0,"progress":0,"speed":0,"stall":0,"tick":0},

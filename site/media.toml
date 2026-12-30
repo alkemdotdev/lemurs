@@ -1,0 +1,58 @@
+[[source]]
+credit = "Lemurs"
+origin = "Ember cover, Leaner and the marks in the Lemurs style manual"
+rights = "Project artwork approved for the Lemurs site and documentation."
+files = [
+  "public/brand/assets/arithmetic.svg",
+  "public/brand/assets/ember-mark.svg",
+  "public/brand/assets/ember-ribbon.svg",
+  "public/brand/assets/leaner.svg",
+  "public/brand/assets/tab.svg",
+  "public/brand/assets/tooth.svg",
+]
+
+[source.images]
+"public/brand/assets/sleeve.webp" = { width = 2112, height = 704, rgba_sha256 = "1a028e62bbc448e6cc26d4c1e97be1428f3a3287ab84ab45213a465e7e3c1c24" }
+
+[[source]]
+credit = "Lemurs, created with ChatGPT image generation"
+origin = "Original PNG with C2PA metadata at fd8cf2b20b8f84ffb18f99b3ee4f4e7c1ac93e26:site/src/assets/cartridge.png (file SHA-256 e40bf12aa0db40e46629455d02fa845c6ab1f88b37bf1b9e1d047b1b95b33e1f)"
+rights = "Project artwork approved for the Lemurs site and documentation."
+
+[source.images]
+"src/assets/cartridge.webp" = { width = 1254, height = 1254, rgba_sha256 = "ac98df301fba08697a42ae0a35a2209ab71e9a85012c07d3cc44858e3d7ca2fd" }
+
+[[source]]
+credit = "Cade Brown and Lemurs"
+origin = "Switchback NES captures, separated layers and illustrations in docs/brand/README.md"
+rights = "Original Lemurs game, diagrams and captures approved for publication."
+files = [
+  "public/brand/assets/first-hazard-narrow.svg",
+  "public/brand/assets/first-hazard.svg",
+  "public/brand/assets/switchback.svg",
+]
+
+[source.images]
+"public/brand/assets/figure-preview.webp" = { width = 952, height = 314, rgba_sha256 = "2a7ea070353c0145f3643cea5079452ef150f5f4870467e26ed1fb5fec037acb" }
+"public/brand/assets/switchback-92-game.webp" = { width = 256, height = 240, rgba_sha256 = "b8f39ed133495b9c81abf3bdb318bef7b749ecf71cca21247bee2513eefaab8e" }
+"public/brand/assets/switchback-92-glider.webp" = { width = 256, height = 240, rgba_sha256 = "7dc3bcc14eba95a3f75ed3d1c4500aa265af12efef224e7c6b3b374a60dfcb51" }
+"public/brand/assets/switchback-92-track.webp" = { width = 256, height = 240, rgba_sha256 = "267d9480895cc2dd382c4c24ac0dde52fa3f180d3c76d4ccbfbd1474b9f93ea3" }
+"public/brand/assets/switchback-frame-348.webp" = { width = 256, height = 240, rgba_sha256 = "08026f3ba9e6cd3d50e30a87d45bb491f2204058b79bb015cb70cdf125054699" }
+
+[[source]]
+credit = "The Chivo Project Authors"
+origin = "@fontsource-variable/chivo 6.0.1"
+rights = "SIL OFL 1.1, public/brand/fonts/chivo-LICENSE.txt"
+files = ["public/brand/fonts/chivo-latin-wght-normal.woff2"]
+
+[[source]]
+credit = "The Fraunces Project Authors"
+origin = "@fontsource-variable/fraunces 6.0.2"
+rights = "SIL OFL 1.1, public/brand/fonts/fraunces-LICENSE.txt"
+files = ["public/brand/fonts/fraunces-latin-full-normal.woff2"]
+
+[[source]]
+credit = "IBM Corp."
+origin = "@fontsource/ibm-plex-mono 5.3.2"
+rights = "SIL OFL 1.1, public/brand/fonts/ibm-plex-mono-LICENSE.txt"
+files = ["public/brand/fonts/ibm-plex-mono-latin-500-normal.woff2"]
