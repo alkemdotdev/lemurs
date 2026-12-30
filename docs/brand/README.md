@@ -3,7 +3,7 @@
 **TL;DR** Pair an ’80s rental sleeve cover with a player’s guide that lets
 readers check each move in a replay.
 
-[Illustrated manual](index.html) · [Ember palette](index.html#color) · [One-page reference](reference.html) · [CSS and fonts](tokens.css)
+[Illustrated manual](https://lemurs.alkem.dev/style/) · [Ember palette](https://lemurs.alkem.dev/style/#color) · [One-page reference](https://lemurs.alkem.dev/style/reference/) · [CSS and fonts](../../site/src/styles/tokens.css)
 
 Use an ’80s rental sleeve, **Ember** at its original stripe brightness,
 **Computer magazine** typography, **Player’s guide** diagrams, **Offset ink**
@@ -12,12 +12,13 @@ Use the game’s own art for visual explanations. Fraunces sets
 the headlines. Chivo carries the reading and controls. Start paragraphs at
 the normal reading size. Slogans and page layouts remain open for review.
 
-After cloning, open either HTML file directly in a browser. Both work offline. The manual
-includes a draggable cartridge label on page 2 and a Switchback comparison
-on page 8. Print in landscape on US Letter with backgrounds enabled, margins
-off and scale at 100%. Keep the PDF at eight pages.
+Run the Astro site locally with `cd site`, `npm ci` and `npm run dev`. Then open
+`/style/` or `/style/reference/`. The manual includes a draggable cartridge
+label on page 2 and a Switchback comparison on page 8. Print in landscape
+on US Letter with backgrounds enabled, margins off and scale at 100%.
+Keep the PDF at eight pages.
 
-![Five muted stripes curve behind Leaner and his recursive cartridge on the Ember sleeve.](assets/sleeve.png)
+![Five muted stripes curve behind Leaner and his recursive cartridge on the Ember sleeve.](../../site/public/brand/assets/sleeve.png)
 
 ## The idea
 
@@ -35,11 +36,11 @@ them enough detail to find the trick themselves.
 
 | Space | Use | Keep |
 | --- | --- | --- |
-| Wide opening | [Ember wordmark](assets/ember-mark.svg) · [Five stripes](assets/ember-ribbon.svg) | Place on the dark sleeve with Leaner in front. See the [manual cover](index.html#contents). |
-| Feature or sticker | [Leaner](assets/cartridge.png) · 1,254 px × 1,254 px | Transparent square, at least 160 CSS px. Allow one lens width of clear space. |
-| Navigation or avatar | [Head](assets/leaner.svg) | 32 px to 128 px. Keep both ears and the red scarf. |
-| Tab | [Pixel head](assets/tab.svg) | 16 px. Use the drawn pixel grid. |
-| Study cover | [Switchback cartridge](assets/switchback.svg) | Reassemble the game’s own art on the label. Preserve the shell and grip. |
+| Wide opening | [Ember wordmark](../../site/public/brand/assets/ember-mark.svg) · [Five stripes](../../site/public/brand/assets/ember-ribbon.svg) | Place on the dark sleeve with Leaner in front. See the [manual cover](https://lemurs.alkem.dev/style/#contents). |
+| Feature or sticker | [Leaner](../../site/src/assets/cartridge.png) · 1,254 px × 1,254 px | Transparent square, at least 160 CSS px. Allow one lens width of clear space. |
+| Navigation or avatar | [Head](../../site/public/brand/assets/leaner.svg) | 32 px to 128 px. Keep both ears and the red scarf. |
+| Tab | [Pixel head](../../site/public/brand/assets/tab.svg) | 16 px. Use the drawn pixel grid. |
+| Study cover | [Switchback cartridge](../../site/public/brand/assets/switchback.svg) | Reassemble the game’s own art on the label. Preserve the shell and grip. |
 
 Keep the drawn lettering in the wordmark. For a small header, pair the head
 with the name **Lemurs** in type. Write **Lean Emulators with Rust** on first
@@ -65,7 +66,7 @@ At thumbnail size, check the grip, gaze, ear silhouette and label direction.
 ### Player’s guide diagrams
 
 Start with the reader’s question. Put the game on the page at the scale
-where the answer becomes visible. See [the glider and the hazard](index.html#figures).
+where the answer becomes visible. See [the glider and the hazard](https://lemurs.alkem.dev/style/#figures).
 
 1. **Keep the source.** Save the unmodified full frame, game revision or
    hash, emulator and video settings, inputs, clock and frame number. Use
@@ -95,13 +96,13 @@ where the answer becomes visible. See [the glider and the hazard](index.html#fig
 Use a plot when the question is about a quantity across many frames. Label
 its scale and units. Define symbols before the first formula. Set expressions
 as accessible text or MathML. Preserve exact identifiers in code. A handwritten
-[margin note](assets/arithmetic.svg) can repeat a short calculation.
+[margin note](../../site/public/brand/assets/arithmetic.svg) can repeat a short calculation.
 
 ## Ember
 
-The reusable [stylesheet](tokens.css) defines namespaced custom properties
-and three local font faces. Keep its adjacent fonts directory. No build,
-external font service or global element reset is required.
+The reusable [stylesheet](../../site/src/styles/tokens.css) defines namespaced custom properties
+and three local font faces. The fonts live in `site/public/brand/fonts/`.
+No external font service or global element reset is required.
 
 | Role | Specification |
 | --- | --- |
@@ -201,7 +202,7 @@ Both trials start with 10 neutral frames, then Start on frame 11.
 Racing tick 1 is frame 12. Without a boost the race takes 672 racing ticks,
 so the same finish saves 335 racing ticks against that different baseline.
 
-The [finish frame](assets/switchback-frame-348.png) comes from TetaNES 1.0.0
+The [finish frame](../../site/public/brand/assets/switchback-frame-348.png) comes from TetaNES 1.0.0
 with its direct palette setting, zeroed work RAM and the delayed inputs.
 The timer reads `0151` in hex. The cover rearranges the captured glider on
 an illustrated landscape.
@@ -223,38 +224,38 @@ The diagram shows the immediate boost. We kept the program and inputs the same.
 
 | Check | What we did |
 | --- | --- |
-| Layers | We cleared tiles 8–11 for the [track](assets/switchback-92-track.png) and tiles 1–5 for the [glider](assets/switchback-92-glider.png). |
+| Layers | We cleared tiles 8–11 for the [track](../../site/public/brand/assets/switchback-92-track.png) and tiles 1–5 for the [glider](../../site/public/brand/assets/switchback-92-glider.png). |
 | Game state | We compared all 2,048 bytes of work RAM after each frame. Both copies matched the original through the finish in both runs. |
-| Crop | We took a 32 px × 32 px crop at x = 152 px, y = 168 px. All 1,024 pixels matched the [original](assets/switchback-92-game.png) when we put the layers back together. |
+| Crop | We took a 32 px × 32 px crop at x = 152 px, y = 168 px. All 1,024 pixels matched the [original](../../site/public/brand/assets/switchback-92-game.png) when we put the layers back together. |
 
 To check the crop from the files in this manual, take pixels from the
-[glider](assets/switchback-92-glider.png) wherever its color differs from
+[glider](../../site/public/brand/assets/switchback-92-glider.png) wherever its color differs from
 the background `#030303`. Elsewhere, take pixels from the
-[track](assets/switchback-92-track.png). Compare the result against the
-[original](assets/switchback-92-game.png). Inside the crop, 109 pixels
+[track](../../site/public/brand/assets/switchback-92-track.png). Compare the result against the
+[original](../../site/public/brand/assets/switchback-92-game.png). Inside the crop, 109 pixels
 come from the glider. It covers 5 of the 32 red hazard pixels.
 
-![Isolating the glider reveals five hidden red pixels on the track.](assets/figure-preview.png)
+![Isolating the glider reveals five hidden red pixels on the track.](../../site/public/brand/assets/figure-preview.png)
 
 ## Sources and maintenance
 
-The [diagram preview](assets/figure-preview.png) shows the figures section
+The [diagram preview](../../site/public/brand/assets/figure-preview.png) shows the figures section
 of the manual at an 8× pixel scale. Keep the complete native frames as
 the source for measurements.
 
-For a timing diagram see [both routes at the first hazard](assets/first-hazard.svg)
-and the [narrow version](assets/first-hazard-narrow.svg).
+For a timing diagram see [both routes at the first hazard](../../site/public/brand/assets/first-hazard.svg)
+and the [narrow version](../../site/public/brand/assets/first-hazard-narrow.svg).
 
-Use the [current sleeve](assets/sleeve.png) for the composition.
+Use the [current sleeve](../../site/public/brand/assets/sleeve.png) for the composition.
 Edit the wordmark, ribbon, icons and cartridge shell as vectors. Regenerate
 game imagery from source and keep the native frames alongside the figure.
 The slider maps each copy of
 Leaner onto the next at 17% scale. A new cartridge illustration needs a new
-label rectangle and center in [manual.js](manual.js).
+label rectangle and center in [manual-interactions.ts](../../site/src/scripts/manual-interactions.ts).
 
 The Latin WOFF2 files are unmodified Fontsource distributions. Retain each
 license with its font when copying this kit.
 
-- [Fraunces](fonts/fraunces-LICENSE.txt) — `@fontsource-variable/fraunces` 6.0.2, full variable axes.
-- [Chivo](fonts/chivo-LICENSE.txt) — `@fontsource-variable/chivo` 6.0.1, variable weight.
-- [IBM Plex Mono](fonts/ibm-plex-mono-LICENSE.txt) — `@fontsource/ibm-plex-mono` 5.3.2, medium.
+- [Fraunces](../../site/public/brand/fonts/fraunces-LICENSE.txt) — `@fontsource-variable/fraunces` 6.0.2, full variable axes.
+- [Chivo](../../site/public/brand/fonts/chivo-LICENSE.txt) — `@fontsource-variable/chivo` 6.0.1, variable weight.
+- [IBM Plex Mono](../../site/public/brand/fonts/ibm-plex-mono-LICENSE.txt) — `@fontsource/ibm-plex-mono` 5.3.2, medium.

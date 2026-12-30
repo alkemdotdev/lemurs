@@ -1,0 +1,7 @@
+.manual-nav { display: flex; justify-content: center; align-items: center; gap: 1.25rem; padding: .75rem 1rem; background: var(--lemurs-cover); color: var(--lemurs-paper); font: 600 16px/1.4 var(--lemurs-book) }
+.manual-nav a, .manual-nav button { color: inherit; font: inherit }
+.manual-nav button { border: 1px solid currentColor; background: transparent; border-radius: 3px; padding: .35rem .7rem; cursor: pointer }
+.manual-nav :focus-visible { outline: 2px solid var(--lemurs-ochre); outline-offset: 3px }
+@media print { .manual-nav { display: none } }
+.manual-nav a, .manual-nav a:first-child { display: inline-flex; min-height: 44px; border: 0; text-decoration: underline; text-underline-offset: .2em }
+.manual-nav a:hover { color: var(--lemurs-ochre) }

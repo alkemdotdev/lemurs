@@ -1,20 +1,20 @@
 // These are the two measured Switchback inputs described on pages 6–7.
-const examples = [
+const examples: [number, number, string][] = [
   [160, 408, 'You hit the first hazard and stall for 24 racing ticks.'],
   [159, 337, 'Your next boost takes you past the hazard without a stall.']
 ]
-const buttons = document.querySelectorAll('[data-delay]')
-function choose(delay) {
+const buttons = document.querySelectorAll<HTMLButtonElement>('[data-delay]')
+function choose(delay: number) {
   const [progress, finish, explanation] = examples[delay]
-  for (const button of buttons) button.setAttribute('aria-pressed', Number(button.dataset.delay) === delay)
-  document.querySelector('#position').textContent = progress
-  document.querySelector('#finish').textContent = finish
-  document.querySelector('#explanation').textContent = explanation
+  for (const button of buttons) button.setAttribute('aria-pressed', String(Number(button.dataset.delay) === delay))
+  document.querySelector<HTMLElement>('#position')!.textContent = String(progress)
+  document.querySelector<HTMLElement>('#finish')!.textContent = String(finish)
+  document.querySelector<HTMLElement>('#explanation')!.textContent = explanation
 }
 for (const button of buttons) button.addEventListener('click', () => choose(Number(button.dataset.delay)))
-let beforePrint
+let beforePrint = 0
 window.addEventListener('beforeprint', () => {
-  beforePrint = Number(document.querySelector('[data-delay][aria-pressed=true]').dataset.delay)
+  beforePrint = Number(document.querySelector<HTMLButtonElement>('[data-delay][aria-pressed=true]')!.dataset.delay)
   choose(0)
 })
 window.addEventListener('afterprint', () => {
@@ -22,12 +22,12 @@ window.addEventListener('afterprint', () => {
 })
 
 // The sticker redraws only when the reader moves the slider. No autoplay.
-const art = document.querySelector('#sticker-art')
-const canvas = document.querySelector('#zoom')
-const ctx = canvas.getContext('2d', { alpha: false })
-const range = document.querySelector('#depth')
+const art = document.querySelector<HTMLImageElement>('#sticker-art')!
+const canvas = document.querySelector<HTMLCanvasElement>('#zoom')!
+const ctx = canvas.getContext('2d', { alpha: false })!
+const range = document.querySelector<HTMLInputElement>('#depth')!
 const palette = getComputedStyle(document.documentElement)
-const color = name => palette.getPropertyValue('--lemurs-' + name).trim()
+const color = (name: string) => palette.getPropertyValue('--lemurs-' + name).trim()
 const ink = color('cover')
 const colors = ['ochre', 'orange', 'brick', 'wine', 'smoke'].map(color)
 
@@ -63,7 +63,7 @@ function label(){
   ctx.restore()
 }
 
-function draw(z){
+function draw(z: number){
   const phase = z - Math.floor(z)
   const zoom = s ** (-phase)
   const unit = canvas.width / 1254
@@ -94,10 +94,10 @@ function scrub() {
   if (!canvas.hidden) draw(depth)
 }
 art.decode().then(() => {
-  document.querySelector('.zoom-controls').hidden = false
+  document.querySelector<HTMLElement>('.zoom-controls')!.hidden = false
   range.addEventListener('input', scrub)
-  document.querySelector('#reset').addEventListener('click', () => {
-    range.value = 0
+  document.querySelector<HTMLButtonElement>('#reset')!.addEventListener('click', () => {
+    range.value = "0"
     scrub()
   })
   scrub()

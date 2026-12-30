@@ -37,7 +37,7 @@ For a tool without discovery, start with the
 | What must every agent know? | [Root instructions](../../AGENTS.md) with ownership, evidence, collaboration, privacy, writing, review and task selection |
 | What differs on this platform or game? | The nearest local `AGENTS.md` for exceptions, the game README for setup and checks, its manifest for IDs and targets |
 | Why is the code organized this way? | [Architecture](../architecture.md) for dependency direction, interop, optimization and benchmarks |
-| How should it look and read? | The [Ember manual](https://github.com/alkemdotdev/lemurs/pull/2) in `docs/brand/` and the [Lemurs Writing Guide](../../AGENTS.md#lemurs-writing-guide) |
+| How should it look and read? | The [Ember manual](https://lemurs.alkem.dev/style/) and its [source guide](../brand/README.md) and the [Lemurs Writing Guide](../../AGENTS.md#lemurs-writing-guide) |
 | How do I do this task? | Put the steps, checks, examples and lookup tables directly in the relevant `SKILL.md`. |
 | What should a PR contain? | [Template](../../.github/pull_request_template.md) for headings, [PR guide](../../.agents/skills/lemurs-pr/SKILL.md) for judgment, [worked examples](pull-requests.md) for wording and diagrams |
 | What can we check automatically? | `./check`, language tests and CI. Assign owners in `.github/CODEOWNERS`. Keep publishing and deployment in the public repository. |

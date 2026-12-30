@@ -1,0 +1,24 @@
+---
+import '../../styles/tokens.css';
+import '../../styles/manual-reference.css';
+import '../../styles/manual-crops.css';
+import '../../styles/manual-nav.css';
+import ManualNav from '../../components/manual/ManualNav.astro';
+import Reference from '../../components/manual/Reference.astro';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemurs · Ember reference</title>
+  <link rel="canonical" href={new URL("/style/reference/", Astro.site)} />
+  <meta name="description" content="Print the one-page reference for Lemurs colors, type, game art and writing." />
+  <link rel="icon" href="/brand/assets/tab.svg" />
+</head>
+<body>
+  <ManualNav reference />
+  <Reference />
+  <script>import '../../scripts/manual-print';</script>
+</body>
+</html>

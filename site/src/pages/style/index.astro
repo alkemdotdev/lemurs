@@ -1,0 +1,31 @@
+---
+import '../../styles/tokens.css';
+import '../../styles/manual.css';
+import '../../styles/manual-crops.css';
+import '../../styles/manual-nav.css';
+import ManualNav from '../../components/manual/ManualNav.astro';
+import Cover from '../../components/manual/Cover.astro';
+import Leaner from '../../components/manual/Leaner.astro';
+import Color from '../../components/manual/Color.astro';
+import Type from '../../components/manual/Type.astro';
+import Images from '../../components/manual/Images.astro';
+import Figures from '../../components/manual/Figures.astro';
+import Voice from '../../components/manual/Voice.astro';
+import Layout from '../../components/manual/Layout.astro';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lemurs · Ember style manual</title>
+  <link rel="canonical" href={new URL("/style/", Astro.site)} />
+  <meta name="description" content="Explore the Ember colors, lettering, controller and illustrated Switchback examples in the Lemurs manual." />
+  <link rel="icon" href="/brand/assets/tab.svg" />
+</head>
+<body>
+  <ManualNav />
+  <main><Cover /><Leaner /><Color /><Type /><Images /><Figures /><Voice /><Layout /></main>
+  <script>import '../../scripts/manual-interactions'; import '../../scripts/manual-print';</script>
+</body>
+</html>

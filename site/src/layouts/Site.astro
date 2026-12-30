@@ -1,0 +1,102 @@
+---
+import '../styles/tokens.css';
+import '../styles/site.css';
+import Icon from '../components/Icon.astro';
+import { repo, sections, pageLinks, posts } from '../lib/library';
+interface Props {
+  title: string;
+  description: string;
+  home?: boolean;
+  image?: string;
+}
+const { title, description, home = false, image = '/brand/assets/sleeve.png' } = Astro.props;
+const fullTitle = home ? 'Lemurs · Lean Emulators with Rust' : title + ' · Lemurs';
+const url = new URL(Astro.url.pathname, Astro.site);
+const results = [...pageLinks, ...(await posts()).map(({id,data})=>['/blog/'+id+'/',data.title,data.summary])];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{fullTitle}</title>
+  <link rel="canonical" href={url} />
+  <meta name="description" content={description}/>
+  <meta name="theme-color" content="#211b19"/>
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:image" content={new URL(image, Astro.site)} />
+  <link rel="icon" href="/brand/assets/tab.svg"/>
+  <link rel="preload" href="/brand/fonts/chivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="/brand/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin/>
+</head>
+<body class:list={[{home}]}>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap masthead">
+      <a class="brand" href="/" aria-label="Lemurs home"><img src="/brand/assets/leaner.svg" alt="" width="44" height="44"/>Lemurs</a>
+      <nav class="primary" aria-label="Main">
+        {sections.map(([href,label])=><a href={href} aria-current={url.pathname.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <div class="utilities">
+        <button class="lookup" type="button" aria-label="Search Lemurs" aria-haspopup="dialog" data-search-open><Icon name="search" size={20}/><span>Search</span><kbd>/</kbd></button>
+        <a href={repo} aria-label="Lemurs on GitHub" class="github"><svg viewBox="0 0 16 16" width="23" height="23" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.23.49-2.7-1.08-2.7-1.08-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.55 7.55 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.87 3.75-3.65 3.95.29.25.54.74.54 1.49l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <main id="main"><slot/></main>
+  <footer class="end">
+    <div class="wrap foot">
+      <a class="brand" href="/"><img src="/brand/assets/leaner.svg" alt="" width="44" height="44"/>Lemurs</a>
+      <span>Lean Emulators with Rust</span>
+      <nav aria-label="More"><a href="/style/">Style manual</a><a href="/guide/contribute/">Contribute</a><a href={repo}>GitHub <Icon name="external" size={15}/></a></nav>
+    </div>
+  </footer>
+  <dialog id="search" aria-label="Search Lemurs">
+    <form method="dialog">
+      <Icon name="search"/>
+      <input type="search" placeholder="Search games, guides and docs" aria-label="Search games, guides and docs" autocomplete="off" />
+      <button type="submit" aria-label="Close search"><Icon name="close" /></button>
+    </form>
+    <div class="search-results">
+      {results.map(([href,title,desc])=><a href={href}><strong>{title}</strong><span>{desc}</span></a>)}
+      <p role="status" hidden>No matches. Try a game name or “replay”.</p>
+    </div>
+  </dialog>
+  <script>
+    const modal = document.querySelector<HTMLDialogElement>('#search')!;
+    const input = modal.querySelector('input')!;
+    const links = Array.from(modal.querySelectorAll('a'));
+    const message = modal.querySelector('p')!;
+    function filter() {
+      const words = input.value.toLowerCase().trim().split(/\s+/);
+      for (const a of links) a.hidden = !words.every(word => (a.textContent + ' ' + a.pathname).toLowerCase().includes(word));
+      message.hidden = links.some(a=>!a.hidden);
+    }
+    function openSearch() {
+      input.value = '';
+      filter();
+      modal.showModal();
+      input.focus();
+      modal.querySelector('.search-results')!.scrollTop = 0;
+    }
+    document.querySelector('[data-search-open]')!.addEventListener('click',openSearch);
+    input.addEventListener('input',filter);
+    modal.addEventListener('click',e=>{ if (e.target===modal || (e.target as Element).closest('a')) modal.close(); });
+    modal.addEventListener('keydown',e=>{
+      const visible = links.filter(a=>!a.hidden);
+      if(e.key==='Enter' && e.target===input){e.preventDefault(); visible[0]?.click();}
+      if(['ArrowDown','ArrowUp'].includes(e.key)){
+        e.preventDefault();
+        const next = visible.indexOf(document.activeElement as HTMLAnchorElement)+(e.key==='ArrowUp'?-1:1);
+        (visible[next] ?? input).focus();
+      }
+    });
+    document.addEventListener('keydown',e=>{
+      if(modal.open || (e.target as HTMLElement).closest('input,textarea,select,[contenteditable]'))return;
+      if(e.key==='/' || (e.key.toLowerCase()==='k' && (e.metaKey||e.ctrlKey))){e.preventDefault();openSearch();}
+    });
+  </script>
+</body>
+</html>

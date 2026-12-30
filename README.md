@@ -2,7 +2,9 @@
 
 **TL;DR** Lemurs uses Lean to model how games work and Rust to replay controller inputs and test faster routes.
 
-[![Leaner holds a cartridge with the same scene on its label. Open the Lemurs style manual.](docs/brand/assets/sleeve.png)](docs/brand/README.md)
+[![Leaner holds a cartridge with the same scene on its label. Open the Lemurs style manual.](site/public/brand/assets/sleeve.png)](docs/brand/README.md)
+
+Explore the [Lemurs site](https://lemurs.alkem.dev/) and [style manual](https://lemurs.alkem.dev/style/). To run the site locally, use Node.js 24.22.2, then run `cd site`, `npm ci` and `npm run dev`.
 
 ## What makes a run faster?
 

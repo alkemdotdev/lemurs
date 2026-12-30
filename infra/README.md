@@ -28,7 +28,35 @@ Keep all build, release and deployment code in this public repository.
 A clean clone must contain every script needed to reproduce a build.
 Store credentials outside Git. Pull request checks must run without them.
 
-There is no site or package to deploy yet. Add the release workflow with
-the first publishable artifact. It must build from a reviewed commit, show
-the exact files and destination before upload, then verify the published
-files against that build. Document how to restore the previous release.
+The Astro site publishes to the existing Cloudflare Pages project `lemurs` on
+production branch `main`. Its canonical address is <https://lemurs.alkem.dev/>;
+<https://lemurs.pages.dev/> serves the same production release.
+
+From a clean checkout of a verified commit, install the pinned dependencies and
+build the site. For the initial release this can be the verified pull request
+commit; later releases normally use `main`. Inspect the plan before uploading:
+
+```sh
+cd site
+npm ci
+npm run build
+node scripts/release.mjs
+```
+
+The plan lists the revision, project, every file and its size. To publish that
+build, supply `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` through the
+environment and run `node scripts/release.mjs --deploy`. Keep credentials out of
+Git. The command requires a clean checkout and sends the commit identity to
+Cloudflare. It does not build: rebuild after changing the checkout.
+
+Verify the upload against the same build at both production addresses:
+
+```sh
+node scripts/release.mjs --verify https://lemurs.alkem.dev
+node scripts/release.mjs --verify https://lemurs.pages.dev
+```
+
+Verification compares each asset and page byte for byte, checks index redirects
+and checks the 404 response. To roll back, check out the previous verified
+commit in a clean checkout, install its pinned dependencies, rebuild, inspect the
+plan, deploy and verify both addresses with the same commands.

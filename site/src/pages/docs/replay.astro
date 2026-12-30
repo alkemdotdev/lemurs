@@ -1,0 +1,80 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import capture from '../../lib/switchback';
+import {game, story} from '../../lib/library';
+const title = 'Switchback replay data';
+const summary = 'Choose a frame to see the controller input, timer and position that go with each screen.';
+---
+<Site {title} description={summary}>
+  <article class="wrap page article">
+    <Intro {title} {summary} back="/docs/" label="Reference"/>
+    <div class="prose">
+      <p>{capture.clock} The game counts 1 racing tick per frame until the finish.</p>
+      <section id="sample">
+        <div class="row">
+          <label>Boost <select id="track"><option value="immediate">Immediately</option><option value="delayed">After 1 tick</option></select></label>
+          <label>Frame <input type="number" id="number" min="1" max={capture.runs.immediate.finishFrame} value="91" /></label>
+        </div>
+        <input type="range" id="frame" aria-label="Inspect frame" min="1" max={capture.runs.immediate.finishFrame} value="91"/>
+        <table>
+          <tbody>
+            <tr><th>Game mode</th><td id="mode">Racing</td></tr>
+            <tr><th>Controller</th><td id="pad">A + Right (129)</td></tr>
+            <tr><th>Timer</th><td id="tick">80 racing ticks</td></tr>
+            <tr><th>Position</th><td id="position">160 progress units</td></tr>
+            <tr><th>Stall remaining</th><td id="stall">24 racing ticks</td></tr>
+          </tbody>
+        </table>
+        <a id="compare" class="text-link" href={game+'?frame=91#replay'}>Compare both runs at frame 91 →</a>
+      </section>
+      <h2>Decode a controller input</h2>
+      <p>{capture.input} Add the values of all held buttons. For example, Right + A gives 128 + 1 = 129. A frame with no polls tells us nothing about what the game read.</p>
+      <div class="bits">{Object.entries(capture.buttons).map(([button,value])=><span>{button} <b>{value}</b></span>)}</div>
+      <h2>Read the recording</h2>
+      <dl>
+        <dt>Game and emulator</dt><dd>{capture.core} · {capture.system}</dd>
+        <dt>Finish</dt><dd>{capture.finish}</dd>
+        <dt>Frame data</dt><dd>Use <code>runs.immediate.frames[90]</code> for frame 91. Each row stores the input byte in <code>pad</code> and the number of controller reads in <code>polls</code>.</dd>
+        <dt>Screen pixels</dt><dd>Each image holds 8 rows of 8 frames, left to right. Each frame is 256 px × 240 px. Stop at <code>finishFrame</code> to ignore unused tiles.</dd>
+        <dt>SHA-256 digests</dt><dd>{capture.digests}</dd>
+      </dl>
+      <div class="actions"><a href="/replays/switchback/trace.json" class="btn" download>Download frame data</a><a href={story}>See the first hazard</a></div>
+    </div>
+  </article>
+</Site>
+<script>
+  import data from '../../lib/switchback';
+  const track = document.querySelector<HTMLSelectElement>('#track')!;
+  const number = document.querySelector<HTMLInputElement>('#number')!;
+  const range = document.querySelector<HTMLInputElement>('#frame')!;
+  const compare = document.querySelector<HTMLAnchorElement>('#compare')!;
+  function inspect(frame:number){
+    const run = data.runs[track.value as keyof typeof data.runs];
+    const at = Math.min(run.finishFrame,Math.max(1,Math.round(frame)));
+    number.max = range.max = String(run.finishFrame);
+    number.value = range.value = String(at);
+    const row = run.frames[at-1];
+    const held = Object.entries(data.buttons).filter(([,bit])=>row.pad & bit).map(([button])=>button);
+    const pad = row.polls ? (held.join(' + ') || 'Neutral')+' ('+row.pad+')' : 'No controller poll';
+    const count = (n:number, unit:string)=>n+' '+unit+(n===1?'':'s');
+    const fields = {mode:['Before race','Racing','Finished'][row.mode],pad,
+      tick:count(row.tick,'racing tick'),position:count(row.progress,'progress unit'),stall:count(row.stall,'racing tick')};
+    for (const [id,label] of Object.entries(fields)) document.getElementById(id)!.textContent=label;
+    compare.search='?frame='+at;
+    compare.textContent='Compare both runs at frame '+at+' →';
+  }
+  range.oninput=()=>inspect(range.valueAsNumber);
+  number.onchange=()=>inspect(number.valueAsNumber || range.valueAsNumber);
+  track.onchange=()=>inspect(range.valueAsNumber);
+  inspect(range.valueAsNumber);
+</script>
+<style>
+#sample {border-block:2px solid var(--ink);padding:24px 0 14px}
+select,input[type=number]{font-size:16px;padding:7px;margin-left:4px;border-radius:3px;border:1px solid var(--ink);background:transparent}
+input[type=range]{width:100%;height:40px;margin:10px auto;accent-color:var(--red)}
+#compare{margin-top:15px}
+.bits{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:2px}
+.bits span{background:var(--night);color:var(--cream);padding:10px 15px;display:flex;justify-content:space-between}
+.bits b{color:#efb951}
+</style>

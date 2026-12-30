@@ -1,0 +1,78 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import { repo, dashSource } from '../../lib/library';
+const model = dashSource + 'Lemurs/Toy/Games/Dash/Model.lean';
+const title = 'When can Dash skip drawing?';
+const summary = 'The Dash model can skip drawing while interrupts are off because the next move never reads the screen.';
+const proof = `theorem withoutIRQ (s : State) (bs : List Bool) :
+    fullTrace false s bs = positions s.x bs := by
+  induction bs generalizing s with
+  | nil => rfl
+  | cons b bs ih =>
+    rw [fullTrace, ih]
+    simp [tick, positions]`;
+const compiler = `@[csimp] theorem useSpecialized : observedTrace = specialized := by
+  funext irq s bs
+  cases irq
+  · exact withoutIRQ s bs
+  · rfl`;
+---
+<Site {title} description={summary}>
+  <article class="wrap page article">
+    <Intro {title} {summary} back="/docs/" label="Reference"/>
+    <div class="prose">
+      <p>Dash is a toy machine from <a href={repo+'/pull/3'}>PR #3</a>. Start at position 0 with a blank screen. Press Right twice. The first press lights pixel 1. With interrupts on, that pixel blocks the second move.</p>
+      <h2>Try the two inputs</h2>
+      <fieldset>
+        <legend>Interrupts</legend>
+        <label><input type="radio" name="irq" value="off"/> Off</label>
+        <label><input type="radio" name="irq" value="on" checked/> On</label>
+      </fieldset>
+      <table>
+        <thead><tr><th>Model</th><th>Start</th><th>Right</th><th>Right again</th></tr></thead>
+        <tbody>
+          <tr><th><a href={model+'#L13-L17'}>Full screen</a></th><td>0</td><td>1</td><td data-last>1</td></tr>
+          <tr><th><a href={model+'#L37-L38'}>Check first</a></th><td>0</td><td>1</td><td data-last>1</td></tr>
+          <tr><th><a href={model+'#L19-L23'}>Always skip</a></th><td>0</td><td>1</td><td>2</td></tr>
+        </tbody>
+      </table>
+      <p aria-live="polite" id="comparison">Always skipping the screen moves the player 1 position too far.</p>
+      <p class="small">The table shows the two <a href={dashSource+'Lemurs/Toy/Games/Dash/game.toml'}>test cases</a>. <a href="/docs/rust/">Run them with Rust and Lean</a>.</p>
+      <h2 id="withoutIRQ">What the proof covers</h2>
+      <p>With interrupts off, <a href={model+'#L8-L11'}><code>tick</code></a> needs only the previous position and the next input. After one step we can repeat that argument for the rest of the list.</p>
+      <p><a href={model+'#L26-L32'}><code>withoutIRQ</code></a> covers every initial state and finite sequence of inputs. It proves that every sampled position matches. The two implementations may draw different screens.</p>
+      <details>
+        <summary>Read the Lean proof of withoutIRQ</summary>
+        <pre><code>{proof}</code></pre>
+      </details>
+      <h2 id="useSpecialized">How the compiler uses it</h2>
+      <p><a href={model+'#L35-L45'}><code>specialized</code></a> keeps the full model when interrupts are on. The equality marked <code>@[csimp]</code> lets the Lean compiler use that choice wherever the program asks for the position trace.</p>
+      <details>
+        <summary>Read the Lean proof of useSpecialized</summary>
+        <pre><code>{compiler}</code></pre>
+      </details>
+      <p>The <a href={model+'#L47-L49'}>two-press counterexample</a> shows exactly why the condition matters. For real hardware, we would also need evidence that our model matches the machine.</p>
+    </div>
+  </article>
+</Site>
+<script>
+  const comparison = document.querySelector<HTMLElement>('#comparison')!;
+  const radios = document.querySelectorAll<HTMLInputElement>('input[name=irq]');
+  function showCase() {
+    const blocked = document.querySelector<HTMLInputElement>('input[value=on]')!.checked;
+    for (const el of document.querySelectorAll('[data-last]')) el.textContent = blocked ? '1' : '2';
+    comparison.textContent = blocked
+      ? 'Always skipping the screen moves the player 1 position too far.'
+      : 'All three models reach position 2. Neither move depends on the screen.';
+  }
+  radios.forEach(radio=>radio.addEventListener('change',showCase));
+  showCase();
+</script>
+<style>
+fieldset{display:flex;align-items:center;gap:20px;padding:0;border:0;margin-inline:0}
+legend{float:left;font-weight:650;margin-right:18px}
+label{display:flex;align-items:center;cursor:pointer;gap:6px;min-height:44px}
+input{width:20px;height:20px;accent-color:var(--red);margin:0}
+#comparison{font-weight:610}
+</style>

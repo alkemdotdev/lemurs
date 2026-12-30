@@ -1,0 +1,31 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import Directory from '../../components/Directory.astro';
+const title = 'Lemurs reference';
+const summary = 'Inspect a replay, follow a Lean proof or see how Rust checks a model against known inputs.';
+---
+<Site {title} description={summary}>
+  <article class="wrap page article">
+    <Intro {title} {summary}/>
+    <Directory links={['/docs/replay/', '/docs/lean/', '/docs/rust/']}/>
+    <section class="chapter">
+      <h2>Reading a time</h2>
+      <table>
+        <thead><tr><th>What you measured</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><th>Reading on the clock</th><td>13:26.333</td></tr>
+          <tr><th>Time saved</th><td>83ms</td></tr>
+          <tr><th>Elapsed time</th><td>2.067s</td></tr>
+          <tr><th>Longer interval</th><td>1m2.067s</td></tr>
+        </tbody>
+      </table>
+      <p>Compare raw counts before rounding. Keep game ticks separate from video frames. A game can pause its clock while the screen keeps updating.</p>
+    </section>
+    <section class="chapter"><h2>Writing and illustrations</h2>
+      <Directory links={['/style/', '/style/reference/']}/>
+    </section>
+    <p>New to replays? <a href="/guide/">Start with the Switchback guide</a>.</p>
+  </article>
+</Site>
+<style>p{margin-top:24px}</style>

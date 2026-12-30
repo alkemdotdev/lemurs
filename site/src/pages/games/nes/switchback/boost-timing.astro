@@ -1,0 +1,29 @@
+---
+import BoostTiming from '../../../../../../Lemurs/NES/Games/Switchback/BoostTiming.astro';
+import Site from '../../../../layouts/Site.astro';
+import Intro from '../../../../components/Intro.astro';
+import Timing from '../../../../components/Timing.astro';
+import HazardDiagram from '../../../../components/manual/HazardDiagram.astro';
+import '../../../../styles/manual-crops.css';
+import {game} from '../../../../lib/library';
+const title='Switchback — Boost past all three hazards';
+const summary='Waiting 1 racing tick puts the glider on odd progress values, so it skips all three hazards.';
+---
+<Site {title} description={summary}>
+ <article class="wrap page article">
+  <Intro {title} {summary} back={game} label="Switchback"/>
+  <div class="prose">
+    <BoostTiming>
+      <HazardDiagram slot="layers"/>
+      <Timing slot="times"/>
+    </BoostTiming>
+  </div>
+ </article>
+</Site>
+<style>
+.prose :global(.diagram){--z:6}
+@media(max-width:800px){.prose :global(.diagram){--z:5}}
+@media(max-width:630px){.prose :global(.diagram){--z:4}}
+@media(max-width:510px){.prose :global(.diagram){--z:3}}
+@media(max-width:397px){.prose :global(.diagram){--z:2}}
+</style>

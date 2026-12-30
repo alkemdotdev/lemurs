@@ -1,0 +1,33 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import { repo, dashSource, dashRevision } from '../../lib/library';
+const title = 'Check Dash with the Rust CLI';
+const summary = 'Run both Dash cases to check that the faster Lean model returns the right position after each move.';
+const lib = dashSource+'crates/lemurs-workspace/src/lib.rs';
+const path = dashSource+'Lemurs/Toy/Games/Dash/';
+---
+<Site {title} description={summary}>
+  <article class="wrap page article">
+    <Intro {title} {summary} back="/docs/" label="Reference"/>
+    <div class="prose">
+      <p>This example uses the proposed CLI in <a href={repo+'/pull/3'}>PR #3</a>. You need Git, <a href="https://rustup.rs/">rustup</a> and <a href="https://lean-lang.org/install/">elan</a>. The first build downloads dependencies.</p>
+      <h2>Run both cases</h2>
+      <p>Use a separate checkout for the <a href={repo+'/commit/'+dashRevision}>documented revision</a>.</p>
+      <pre><code>{'git clone https://github.com/alkemdotdev/lemurs.git lemurs-dash\ncd lemurs-dash\ngit fetch origin refs/pull/3/head\ngit switch --detach '+dashRevision+'\ncargo lemurs list\ncargo lemurs check toy/dash'}</code></pre>
+      <p>Expect <code>toy/dash: 2 cases passed</code>. From <code>Lemurs/Toy/Games/Dash</code>, use <code>cargo lemurs check</code> to check just that game.</p>
+      <h2>What Rust sends to Lean</h2>
+      <p>The <a href={lib}>workspace library</a> reads the <a href={path+'game.toml'}>game manifest</a> and starts a fresh <code>lake exe dash-model</code> process for each case. Each request carries the entire input sequence.</p>
+      <dl>
+        <dt>Request on standard input</dt>
+        <dd><pre><code>{'{"version":1,"irq":true,"inputs":[true,true]}'}</code></pre></dd>
+        <dt>Reply on standard output</dt>
+        <dd><pre><code>{'{\n  "version": 1,\n  "reference": [1,1],\n  "checked": [1,1],\n  "unguarded": [1,2]\n}'}</code></pre></dd>
+      </dl>
+      <p>The <a href={path+'Main.lean'}>Lean program</a> runs three calculations. Rust compares the whole reply with the expected values. A different value fails the case.</p>
+      <h2>Why the last position differs</h2>
+      <p>The unchecked shortcut ignores a lit pixel. <a href="/docs/lean/">Toggle interrupts</a> to see when the shortcut fails, then open the proof that covers the safe case.</p>
+      <p><a href={dashSource+'crates/lemurs-cli/src/main.rs'}>CLI source</a> · <a href={lib+'#L64'}>Workspace::find</a> · <a href={lib+'#L75'}>Workspace::games</a></p>
+    </div>
+  </article>
+</Site>

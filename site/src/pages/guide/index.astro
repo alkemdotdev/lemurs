@@ -1,0 +1,39 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import Directory from '../../components/Directory.astro';
+import Replay from '../../components/Replay.astro';
+import { game, story } from '../../lib/library';
+const title = 'Get started with Lemurs';
+const summary = 'Step through the start of Switchback to find the single input that saves 71 racing ticks.';
+---
+<Site {title} description={summary}>
+  <article class="wrap page">
+    <Intro {title} {summary}/>
+    <div class="split">
+      <div class="prose">
+        <h2>Read the controller</h2>
+        <p>Start with the faster run. The controller lights up each button the game reads.</p>
+        <ol>
+          <li>Go to <a href="?frame=11#first-input">frame 11</a>. The game reads <kbd>Start</kbd> once.</li>
+          <li>Step forward 1 frame. The glider moves 1 progress unit with no buttons held.</li>
+          <li>Step forward again. <kbd>Right</kbd> and <kbd>A</kbd> light up. The glider moves 2 more progress units.</li>
+        </ol>
+        <p>Use the slider to scrub. With the slider in focus, press ← or → to step 1 frame at a time.</p>
+      </div>
+      <div id="first-input"><Replay single start={11}/></div>
+    </div>
+    <section class="chapter rule">
+      <h2>Compare both starts</h2>
+      <div class="prose">
+        <p>Open <a href={game+'?frame=12#replay'}>both runs on frame 12</a>. Only the left controller shows Right + A. From frame 13 onward the inputs match until the faster run ends.</p>
+        <p>Jump to <a href={game+'?frame=91#replay'}>the first hazard</a>. The faster glider is still 1 progress unit behind. Step forward to see it pass the other glider.</p>
+      </div>
+    </section>
+    <section class="chapter">
+      <h2>Follow the evidence</h2>
+      <Directory links={[story, '/docs/replay/', '/guide/contribute/']}/>
+    </section>
+  </article>
+</Site>
+<style>.prose h2:first-child{margin-top:0}</style>

@@ -1,0 +1,9 @@
+---
+interface Props { title:string; summary:string; back?:string; label?:string }
+const {title,summary,back,label}=Astro.props;
+---
+<header class="intro">
+  {back && <a href={back} class="back">← {label}</a>}
+  <h1>{title}</h1>
+  <p><strong>TL;DR</strong> {summary}</p>
+</header>

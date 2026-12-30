@@ -1,0 +1,13 @@
+---
+import Icon from './Icon.astro';
+import { pageLinks } from '../lib/library';
+interface Props { links:string[] }
+const entries=Astro.props.links.map(link=>{
+  const entry=pageLinks.find(([path])=>path===link);
+  if(!entry)throw new Error('Missing page '+link);
+  return entry;
+});
+---
+<div class="directory">
+  {entries.map(([href,title,description])=><a href={href}><h3>{title}</h3><span>{description}</span><Icon name="arrow" size={26}/></a>)}
+</div>

@@ -57,7 +57,7 @@ h3 { font-size: 24px; margin-bottom: 10px }
 .cover h1 { font: 550 25px/1.2 var(--book) }
 .banner { display: block; position: relative; isolation: isolate; aspect-ratio: 3; overflow: hidden; background: var(--lemurs-sleeve) }
 .banner:focus-visible { outline-offset: -5px; outline-color: var(--ochre) }
-.banner::after { content: ""; position: absolute; inset: 0; background: url(assets/tooth.svg); mix-blend-mode: overlay; opacity: .48 }
+.banner::after { content: ""; position: absolute; inset: 0; background: url(/brand/assets/tooth.svg); mix-blend-mode: overlay; opacity: .48 }
 .banner img { position: absolute }
 .banner .ribbon { width: 100%; top: 0; transform: scaleY(.77); transform-origin: top }
 .banner .wordmark { width: 53%; top: 25%; left: 4.25%; transform: rotate(-3.5deg); transform-origin: bottom left }
