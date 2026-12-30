@@ -54,8 +54,10 @@ GitHub moves [native footnotes](https://docs.github.com/en/get-started/writing-o
 to the end. The [collapsed notes](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections)
 in this format stay under Details.
 
-The two samples below illustrate PR descriptions. The timing sample uses a
-worked example. The architecture sample describes a proposed testing policy.
+These sample PRs show how to present two kinds of evidence. The first uses
+the Switchback example from the [style manual](https://github.com/alkemdotdev/lemurs/pull/2).
+It illustrates a comparison, without making a new record claim. The second
+describes a proposed testing policy.
 
 ## Switchback — Wait one tick before boosting
 

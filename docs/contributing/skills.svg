@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 304" width="960" height="304" role="img" aria-labelledby="title desc">
   <title id="title">Where to edit a score check</title>
-  <desc id="desc">The shared evidence skill and its generated Claude copy both link to the same scores.md file. Edit the scoring procedure once.</desc>
+  <desc id="desc">Claude Code uses a directory symlink to read the same evidence skill as other tools. Edit SKILL.md once.</desc>
   <rect width="960" height="304" fill="#d7bf9e"/>
   <g fill="none" stroke-width="10">
     <path d="M627 0h68c82 0 82 52 164 52h102" stroke="#425f65"/>
@@ -21,14 +21,14 @@
   <path d="M578 112h345v163H578z" fill="#ab5139"/>
   <path d="M571 105h345v163H571z" fill="#211b19"/>
   <g font-family="Chivo,Arial,sans-serif" fill="#30221f" font-size="26" font-weight="bold">
-    <text x="36" y="127">Shared evidence guide</text>
-    <text x="36" y="230">Generated Claude copy</text>
-    <text x="597" y="149" fill="#e6cda6">One scoring procedure</text>
+    <text x="36" y="127">Shared directory</text>
+    <text x="36" y="230">Claude Code symlink</text>
+    <text x="597" y="149" fill="#e6cda6">One evidence guide</text>
   </g>
   <g font-family="IBM Plex Mono,monospace" font-size="21" fill="#30221f">
     <text x="36" y="161">.agents/skills/</text>
     <text x="36" y="264">.claude/skills/</text>
     <text x="597" y="188" fill="#e6cda6">lemurs-evidence/</text>
-    <text x="597" y="224" fill="#e6cda6">  references/<tspan fill="#c18f45" font-weight="bold">scores.md</tspan></text>
+    <text x="597" y="224" fill="#e6cda6"><tspan fill="#c18f45" font-weight="bold">SKILL.md</tspan></text>
   </g>
 </svg>

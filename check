@@ -7,8 +7,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from infra.skills import sync
-
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 
@@ -36,7 +34,19 @@ def main():
     # patterns so a contributor's personal ignore file cannot affect CI.
     blocked = tracked("-ci", "--exclude-per-directory=.gitignore")
     errors = [f"Tracked but ignored: {path}" for path in blocked]
+    # Only this exact directory link is part of the repository layout.
+    alias = Path(".claude/skills")
+    if not (
+        alias in paths
+        and alias.is_symlink()
+        and os.readlink(alias) == "../.agents/skills"
+        and alias.is_dir()
+        and alias.resolve() == ROOT / ".agents/skills"
+    ):
+        errors.append("Expected .claude/skills -> ../.agents/skills")
     for path in paths:
+        if path == alias:
+            continue
         if path.is_symlink() or not path.is_file():
             errors.append(f"Expected a regular file: {path}")
             continue
@@ -44,8 +54,12 @@ def main():
             compile(path.read_bytes(), str(path), "exec")
         if path.name == "README.md" and not check_summary(path):
             errors.append(f"Put a title and one-sentence TL;DR at the top of {path}")
-    if not errors:
-        errors.extend(sync(ROOT, set(paths)))
+        if path.match(".agents/skills/*/SKILL.md"):
+            name = re.escape(path.parent.name)
+            header = rf'---\nname: {name}\ndescription: "[^"\\\n]+"\n---\n'
+            if not re.match(header, path.read_text(encoding="utf-8")):
+                errors.append(f"{path}: use the folder name and a double-quoted description")
+
     if errors:
         sys.exit("\n".join(errors))
     print(f"Checked {len(paths)} tracked files.")

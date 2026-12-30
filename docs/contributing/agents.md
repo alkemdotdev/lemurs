@@ -1,6 +1,6 @@
 # Use and edit Lemurs agent guides
 
-**TL;DR** Edit shared rules in `AGENTS.md` and each task guide under `.agents/skills/` so every tool gets the same instructions.
+**TL;DR** Edit project rules in `AGENTS.md` and each task in one shared `SKILL.md` file.
 
 ## Start from a checkout
 
@@ -38,18 +38,18 @@ For a tool without discovery, start with the
 | What differs on this platform or game? | The nearest local `AGENTS.md` for exceptions, the game README for setup and checks, its manifest for IDs and targets |
 | Why is the code organized this way? | [Architecture](../architecture.md) for dependency direction, interop, optimization and benchmarks |
 | How should it look and read? | The [Ember manual](https://github.com/alkemdotdev/lemurs/pull/2) in `docs/brand/` and the [writing guide](../../.agents/skills/lemurs-writing/SKILL.md) |
-| How do I do this task? | A short `.agents/skills/lemurs-*/SKILL.md`. Put detailed rules, receipts and examples in that skill's `references/` directory. |
+| How do I do this task? | Keep the steps, checks and a small example in the skill itself. Reserve `references/` for longer examples and lookup tables. |
 | What should a PR contain? | [Template](../../.github/pull_request_template.md) for headings, [PR guide](../../.agents/skills/lemurs-pr/SKILL.md) for judgment, [worked examples](pull-requests.md) for wording and diagrams |
 | What can we check automatically? | `./check`, language tests and CI. Assign owners in `.github/CODEOWNERS`. Keep publishing and deployment in the public repository. |
 | What stays private? | Raw logs, private evidence and local experiments under `.local/`. Stage only reviewed, cleared material. |
 
 Keep one source per decision. When a new case appears, add a concrete example
-to the relevant reference. Split out a separate skill only when someone would
+to the relevant skill. Split out a separate skill only when someone would
 start that job independently and needs a different workflow.
 
 ## Choose a guide
 
-| Short guide | What it keeps |
+| Skill | When to use it |
 | --- | --- |
 | [Baseline](../../.agents/skills/lemurs-baseline/SKILL.md) | Prior art, community rules, comparisons and dated source searches |
 | [Evidence](../../.agents/skills/lemurs-evidence/SKILL.md) | Claim labels, finish checks, scores and independent review |
@@ -81,30 +81,28 @@ An independent review must still look for a stronger rival.
 
 ## Change a guide
 
-![The shared and Claude entry points both link to the same score checks.](skills.svg)
+![The shared directory and Claude's symlink lead to one evidence skill.](skills.svg)
 
-For example, to change how we detect a title-screen demo, edit
-[the score check](../../.agents/skills/lemurs-evidence/references/scores.md)
-once. The two short entry points still point to the same file.
+To change how we detect a title-screen demo, edit
+[Check a score](../../.agents/skills/lemurs-evidence/SKILL.md#check-a-score).
+Claude Code reads the same file through `.claude/skills → ../.agents/skills`.
+There is no generation step.
 
-1. Edit a short `SKILL.md` in `.agents/skills/`. Use its folder name for
-   `name` and describe the task in one line. Link the detailed procedure
-   with a relative Markdown link. See how [Evidence](../../.agents/skills/lemurs-evidence/SKILL.md) links to its score checks.
-2. For a new skill, add it to the [task index](../../AGENTS.md#choose-a-task-guide).
-   Stage new source and reference files before regenerating. Only tracked
-   files belong to a shared guide.
-3. Run `python3 infra/skills.py --write` at the root. Review and stage
-   the changed files in `.claude/skills/`. If you retire a guide, remove
-   its corresponding copy explicitly. Run `./check`.
-4. Inspect the skill list from the root and a game folder. Try a real
-   request and check the answer. Discovery alone cannot tell you whether
-   the agent followed the rules.
+1. Put the procedure, checks and an example in the relevant `SKILL.md`.
+   Use a separate reference only for material such as the
+   [measurement table](../../.agents/skills/lemurs-writing/references/units.md).
+2. For a new skill, match the folder name in the header, give it a short
+   double-quoted description and add it to the [task index](../../AGENTS.md#choose-a-task-guide).
+3. Stage your files and run `./check`. Check the skill menu in your client.
+   If the checkout turned the symlink into a text file, enable symlinks
+   in Git and check out the link again.
 
-Claude reads a generated copy of each short entry point. Only its relative
-links change. Both paths use the same detailed references. Editing an
-example in `references/` usually needs no regeneration. CI checks the two
-root imports, skill names, index entries, local file targets and generated
-copies. It never changes a user's settings or requires an inference call.
+```yaml
+---
+name: lemurs-evidence
+description: "Classify run results, reproduce finishes, check scores or independently challenge a claim."
+---
+```
 
 ## Try a review
 

@@ -43,25 +43,31 @@ completed batch.
 
 Start each new game, category or game research question with current online
 research, even with a seed. Save a dated record of comparable runs, links,
-exclusions and gaps. Reuse it only for that question and rule set. Refresh before ranking
-or publishing. Offline work stays provisional. Withhold record claims.
+exclusions and gaps. Reuse it only for that question and rule set.
+Refresh before ranking or publishing. Offline work stays provisional.
+Withhold record claims until you can check the sources.
 
-For search and independent review use the same [evidence standard](.agents/skills/lemurs-evidence/references/standards.md).
-Record game SHA-256, input and emulator identity, profile, legal start,
-controller rules, clock, exact finish and objective. Check a success and a
-near miss. Confirm memory shortcuts against an independent observation.
-Reject ambiguous scores.
-Distinguish candidates, missed checkpoints, reproductions, ties and gains.
-Separate emulator timestamps, recording ends and ranked finishes. State the scope
-of proofs. Replay the accepted best in CI. Under unchanged rules require a
-tie or improvement. Give changed rules a new version and keep prior evidence.
+Use the same [evidence standard](.agents/skills/lemurs-evidence/SKILL.md)
+for search and independent review.
+
+- Record the game SHA-256, input and emulator identity, hardware profile,
+  legal start, controller rules, clock, exact finish and ranking rule.
+- Have the grader drive a fresh emulator with the recorded inputs. Derive
+  the result from the run. Check a success and a near miss. Compare memory
+  shortcuts with an independent observation. Reject ambiguous scores.
+- Distinguish candidates, missed checkpoints, reproductions, ties and gains.
+  Separate emulator timestamps, recording ends and ranked finishes. State
+  exactly which model and assumptions a proof covers.
+- Replay the accepted best in CI. Under unchanged rules, require a tie or
+  improvement. Version changed rules and preserve prior evidence.
 
 ## Write for readers
 
 Name the game, character or stage and move in a direct title. Open each
 README, article, page and report with the title followed by an inline
 **TL;DR** of exactly one complete sentence. Use short, active sentences.
-Name the baseline and credit contributors. Cut filler. Keep conditions that affect the conclusion.
+Name the baseline and credit contributors. Cut filler. Keep conditions
+that affect the conclusion.
 
 Number inputs. Use bullets for choices, tables for comparisons, charts for
 trends and annotated captures for positions. Give each figure a takeaway.
@@ -71,10 +77,11 @@ as `83ms` or `2.067s faster`. Subtract original counts before rounding.
 
 ## Send changes for review
 
-Run `./check` and the relevant Lean, Rust, browser or replay checks. Inspect
-the staged files and public output before any authorized upload. Use a
-squash PR. Request core review for grading and integration changes. Test
-affected games when shared code changes.
+Run `./check` and the relevant Lean, Rust, browser or replay checks. For a
+local change, run that game's checks. For shared code, test every affected
+game. Inspect the staged files and public output before any authorized
+upload. Use a squash PR. Ask a core maintainer to review grading and
+integration changes.
 
 Follow the [PR template](.github/pull_request_template.md). Use plain
 headings. Open Overview with a one-sentence **TL;DR** and one or two

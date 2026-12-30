@@ -3,10 +3,67 @@ name: lemurs-evidence
 description: "Classify run results, reproduce finishes, check scores or independently challenge a claim."
 ---
 
-# Check a result
+# Check a Lemurs result
 
-Use the [standard](references/standards.md) and [comparison example](references/evidence.md). Match start, rules, clock and endpoint.
+Start with the game revision, category, setup, legal inputs, start, first
+qualifying finish, clock and objective. For a new investigation, look up
+current sources. Record the author, URL, date, rule version, input digest,
+game SHA-256, emulator and hardware profile. Keep private material local.
 
-- [Replay a finish](references/replay.md) with a passing input and a near miss.
-- [Check a score](references/scores.md) against actual player state.
-- [Challenge a claim](references/review.md) independently before promotion.
+## Replay the finish
+
+1. Verify which bytes the digest covers, all controller ports, region,
+   reset state and mapper. Reject unsupported commands. Check whether each
+   input row represents a frame or a controller poll.
+2. Have the grader drive a fresh emulator from the recording. Repeat from
+   the legal start in a new process and profile. If the recording ends
+   early, use only the continuation allowed by the rules. Record any new
+   player actions as a separate candidate.
+3. Inspect the step before the goal, the first step that qualifies and the
+   aftermath. Try a known success, a near miss and a deliberate mismatch.
+   Compare memory shortcuts with an independent observation. A display can
+   update later. Refuse a result when the first event is ambiguous.
+4. Compare integer counts from the same clock, origin and boundary rules.
+   A zero-based image index of 1,800 after stepping means 1,801 elapsed
+   frames. Subtract before rounding. Keep the recording end separate.
+5. In CI, replay the accepted best. Require a tie or improvement under
+   unchanged rules. Give new rules a version and keep the old evidence.
+
+## Check a score
+
+Define the time limit, lives, continues, death, pause, difficulty, looping,
+farming, overflow and bonus policy. Replay without pressing Start to rule
+out a title-screen demo. Compare the score with the display at several
+values. Check player state and wait for any eligible bonus. If one run
+returns to the title early, report it separately or compare at a shared
+checkpoint. Reserve a maximum claim for a justified bound.
+
+## Name the claim
+
+| Label | Required evidence |
+| --- | --- |
+| Listed | Cite the original source, author and clock. |
+| Candidate | Identify the missing check. |
+| Reproduced | The same input repeatedly reaches the specified goal. |
+| Tied | A distinct verified recording earns the same result. |
+| Best found | Name the tested set and the best eligible local result. |
+| Saved or gained | Name both comparable completed runs and the exact difference in time or points. |
+| Split | Name the checkpoint. A lead may disappear. |
+| Counterexample | Preserve the shortest legal trace that contradicts the prediction. |
+| Proven | Give the theorem, domain, assumptions, dependency audit and kernel check. |
+
+A route can save 8 frames against your previous input and trail a published
+run by 3 frames. State each baseline. Leave an unknown margin unset.
+
+## Review independently
+
+Reconstruct the claim before reading the author's interpretation. For a
+competitive result, look for stronger sources independently. Try a wrong
+port, missing last input, one-step miss or stale checkpoint. For searches,
+inspect excluded candidates, merges and failed batches. For proofs, check
+the link between the model and the machine. For public results, check the
+credits and the comparison on a phone and desktop.
+
+Report the most consequential finding first. Give the failing case,
+evidence, smallest correction and remaining uncertainty. Keep your review
+outputs separate from the experiment.

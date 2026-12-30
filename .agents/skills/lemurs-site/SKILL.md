@@ -3,6 +3,65 @@ name: lemurs-site
 description: "Design interactive Lemurs pages, write game walkthroughs or review a site release."
 ---
 
-# Show the move
+# Explain a game through a replay
 
-Use [page and playback rules](references/site.md) and the [first-time reader review](references/interface-review.md). For a trick, pair [verified captures and input cues](references/walkthrough.md) with the [gain breakdown](references/gains.md). Keep articles and results with their game.
+Name the game and move. Follow the title with an inline **TL;DR** of
+exactly one sentence. Give the reader a way to try the move or inspect the
+proof on the page. Link the exact frame, rule or declaration.
+
+## Choose the page
+
+| Page | Purpose |
+| --- | --- |
+| Home | Introduce Lemurs with a worked example and recent blog posts. |
+| Blog | Tell the story of a development decision or discovery in the author's voice. |
+| Games | Filter games. Keep results by category, credits, resources, recent runs and articles with each game. |
+| Guide | Teach one task from the first step to a checkable outcome. |
+| Docs | Connect Lean, Rust and tool references to examples, proofs, callers and source. |
+
+## Explain the move
+
+1. Number the setup, cue, inputs, hold lengths, release and recovery.
+   Distinguish a cue visible in real time from one found by frame stepping.
+2. Name the two recordings. Check the rules, start, clock, finish and
+   eligible inputs. Show both elapsed counts at each measured checkpoint.
+   Distinguish a local improvement from a record. Credit the people involved.
+3. Show the cost of each leg separately from the lead so far. A lead of
+   5 frames at the split and 3 frames at the finish means a loss of 2 frames
+   on the final leg. Never add the leads. If only the finish is known, omit
+   the splits. Attribute a gain to a move only when a control isolates it.
+
+## Show what a player could miss
+
+- Keep the authorized original frame, game and core versions, inputs,
+  clock, index convention and digest. Distinguish a memory event from
+  its later appearance on screen. Keep private inputs out of public copy.
+- Mark the crop from the top left in native pixels. Enlarge by whole steps
+  with nearest-neighbor sampling. Use removable guides and descriptive alt
+  text. Keep the original colors. Label montages and reconstructions.
+- To reveal hidden pixels, separate layers in the emulator or document
+  a graphics-only change. Compare machine state through the replay. Recombine
+  the layers and compare every pixel with the original before measuring.
+
+## Keep the player in sync
+
+Start paused. Play at a steady rate. Support speed changes, single steps,
+replay and scrubbing in both directions. Pause on the selected frame.
+Respect reduced motion. Fetch the frame, input and watched values together.
+Test a one-frame press, an empty pad and both ends of the timeline.
+
+Use an outline controller with four separate arrow keys, Select and Start,
+then round B and A buttons. Fill held buttons with amber. Compare two runs
+on one clock, each with its own controller.
+
+## Review the page
+
+Open the direct link on mobile and desktop. Check the first screen, both
+themes, fonts, keyboard focus, captions, image loading and overflow.
+Test without color. Keep Ember styling off measured pixels. Provide a still
+and a caption if interaction fails. Mark stale jobs and failed checks.
+Try a second game before changing shared layouts.
+
+For an authorized release, check the revision, destination, image rights,
+public files and controls. Verify the served revision and interactions
+after upload. Investigate a mismatch before uploading again.

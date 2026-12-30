@@ -41,7 +41,7 @@ Name the other run in the sentence that gives the saving.
 **Switchback, frame 92.** The glider hides 5 red pixels of the first hazard.
 Hide the glider layer to see both red crosses.
 
-Use [verified layers](../../lemurs-site/references/walkthrough.md#show-what-a-player-could-miss) here.
+Use [verified layers](../../lemurs-site/SKILL.md#show-what-a-player-could-miss) here.
 Keep the crop and coordinates in the figure details. Measure the original
 pixels even when the reader zooms in.
 
@@ -49,10 +49,10 @@ pixels even when the reader zooms in.
 
 ### Super Mario 64 — The Fire Sea climb in the 16-star route
 
-**TL;DR** In our replay, the Wall route reaches the second arena 112 video
-interrupts (VI) before the published run.
+**TL;DR** In this example, the Wall route reaches the second arena 112 video
+interrupts (VI) before the reference route.
 
-| Checkpoint | Published run 6943M | Wall route | Wall route lead |
+| Checkpoint | Reference route | Wall route | Wall route lead |
 | --- | ---: | ---: | ---: |
 | Enter Fire Sea | 38,838 VI | 38,838 VI | Tied |
 | Enter the second arena | 40,214 VI | 40,102 VI | 112 VI |
@@ -65,14 +65,14 @@ This is a lead at a checkpoint. The finish could still change.
 
 ### The Legend of Zelda: Ocarina of Time — Link gets the Kokiri Sword in Kokiri Forest
 
-**TL;DR** Link got the sword in room 2 on both emulator runs with the original inputs.
+**TL;DR** In this example, Link gets the sword in room 2 on both runs with the original inputs.
 
 | On the way to the chest | Inventory at graphics task 7,400 |
 | --- | --- |
 | Original inputs | Link has the sword. |
 | Remove A from 8 input polls near the chest | Link has no sword. |
 
-We didn’t test whether Link keeps the sword after reloading a save.
+The example leaves one question open. Does Link keep the sword after reloading a save?
 
 ## Small edits
 

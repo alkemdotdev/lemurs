@@ -25,7 +25,7 @@ where to add code as each game arrives.
 | Library boundary | An example consumer and a diagram of who depends on whom. |
 | Guide or interface | A worked example, a screenshot or an interaction the reviewer can repeat. |
 
-Read the [evidence standard](.agents/skills/lemurs-evidence/references/standards.md)
+Read the [evidence standard](.agents/skills/lemurs-evidence/SKILL.md)
 before claiming a result. Keep commercial game images, saves, raw memory,
 private paths and credentials out of the PR. Use `.local/` for scratch work.
 
@@ -49,6 +49,5 @@ For writing and review, use the [examples](.agents/skills/lemurs-writing/referen
 ## Use an agent
 
 Open the checkout at its root. Use the [agent setup guide](docs/contributing/agents.md)
-to check discovery, edit a skill or hand off a run. Change the source under
-`.agents/skills/` and run `python3 infra/skills.py --write` after editing
-a skill entry point. Keep generated changes in the same PR.
+to check discovery, edit a skill or hand off a run. Edit the relevant `SKILL.md` under
+`.agents/skills/`. Claude reads the same directory through a symlink.
