@@ -30,6 +30,8 @@ jobs:
           build: true
       - name: Replay the Lean declarations and check the game
         run: |
+          lake env leanchecker Lemurs.Core.Machine
+          lake env leanchecker Lemurs.Toy.Games.Dash.TraceExample
           lake env leanchecker Lemurs.Toy.Games.Dash.Model
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
