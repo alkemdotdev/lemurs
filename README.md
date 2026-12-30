@@ -19,8 +19,9 @@ replay both inputs, inspect the finish and check the answer yourself.
 
 ## Start here
 
-We're starting with one platform and one game. This repository contains
-the checks contributors will use. It includes no games yet.
+[Run the Dash example](DEVELOPING.md) with `cargo lemurs check toy/dash`.
+This toy machine shows why skipping the display can change where you land.
+It needs no game image.
 
 Run `./check` with Git and Python 3.10 or newer. It works offline.
 

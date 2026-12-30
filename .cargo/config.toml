@@ -1,0 +1,2 @@
+[alias]
+lemurs = ["run", "--quiet", "--locked", "-p", "lemurs-cli", "--"]
