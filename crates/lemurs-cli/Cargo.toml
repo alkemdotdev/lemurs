@@ -9,6 +9,10 @@ name = "lemurs"
 path = "src/main.rs"
 
 [dependencies]
+lemurs-nes-cartridge = { path = "../../Lemurs/NES/crates/cartridge" }
 clap = { version = "4", features = ["derive"] }
 lemurs-workspace = { path = "../lemurs-workspace" }
 lemurs-media = { path = "../lemurs-media" }
+
+[dev-dependencies]
+tempfile = "3"

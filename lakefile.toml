@@ -36,7 +36,7 @@ needs = ["diagnosticManifest"]
 [[lean_exe]]
 name = "nes-smb1"
 root = "Lemurs.NES.Games.SMB1.LeanReplay"
-needs = ["smb1Pads", "smb1Frames"]
+needs = ["smb1Pads", "smb1Frames", "smb1Cartridge"]
 
 [[lean_exe]]
 name = "nes-sprites"
@@ -65,4 +65,9 @@ text = true
 [[input_file]]
 name = "smb1Frames"
 path = "Lemurs/NES/Games/SMB1/opening-comparison.csv"
+text = true
+
+[[input_file]]
+name = "smb1Cartridge"
+path = "Lemurs/NES/Games/SMB1/cartridge.json"
 text = true

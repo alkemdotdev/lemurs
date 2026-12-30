@@ -28,6 +28,8 @@ enum Command {
     List,
     /// Check an explicit game, or infer it from the current folder.
     Check { game: Option<String> },
+    /// Identify an exact supported NES cartridge image.
+    Identify { path: std::path::PathBuf },
 }
 
 fn main() -> std::process::ExitCode {
@@ -90,6 +92,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let game = workspace.select(game.as_deref(), &cwd)?;
             workspace.check(&game)?;
             println!("{}: {} cases passed", game.id, game.case_count());
+        }
+        Command::Identify { path } => {
+            let workspace = Workspace::find(&std::env::current_dir()?)?;
+            let game = lemurs_nes_cartridge::identify_file(
+                &path,
+                &workspace.root().join("Lemurs/NES/Games"),
+            )?;
+            println!("{}: exact file match (mapper {})", game.name, game.mapper);
         }
     }
     Ok(())
