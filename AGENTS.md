@@ -1,49 +1,324 @@
-# Contributing to Lemurs
+# Working in Lemurs
 
-**TL;DR** Keep each game self-contained and give reviewers a way to reproduce every result.
+**TL;DR** Keep each game self-contained, make results reproducible and show readers how to check a claim.
 
 ## Make one change at a time
 
-Run `./check` before opening a pull request. Describe what changed and how
-you tested it. Keep each pull request small enough to review as one commit.
-GitHub squashes it into `main`.
+Work on a branch. Read the instructions from the repository root down to
+the area you will change. Check those directories for local overrides.
+Avoid scanning parent directories, home folders and build trees. Stage only
+your changes. Preserve other contributors' work.
 
-Add a directory when it has working code or content. Use these boundaries.
-
-| Path | What belongs here |
+| Put this | Here |
 | --- | --- |
-| `Lemurs/Core/` | Mathematics, search and verification shared across platforms |
-| `Lemurs/Hardware/<device>/` | Devices that more than one platform can use |
-| `Lemurs/<platform>/` | The machine, its controllers and emulator adapters |
-| `Lemurs/<platform>/Games/<game>/` | The game's models, graders, inputs, results and articles |
+| Shared math, search and verification | `Lemurs/Core/` |
+| A device used by several platforms | `Lemurs/Hardware/<device>/` |
+| Machine, controllers and emulator adapters | `Lemurs/<platform>/` |
+| A game's models, hypotheses, solvers, graders, inputs, results, articles and art | `Lemurs/<platform>/Games/<game>/` |
+| Lean definitions and Rust packages | Lean beside its owner, Rust in that area's `crates/<name>/` |
+| Shared Rust libraries and the thin CLI | Root `crates/` |
+| Editorial and design references, site, CI and publishing | `docs/`, `site/`, `.github/` and `infra/` respectively |
 
-Put Lean modules directly in their area. Place Rust packages in
-`crates/<name>/` under the same owner. Games can depend on their platform,
-shared devices and Core. Keep game code out of shared libraries and other games.
+Add an area with real content, an owner and checks. A game can depend on
+its platform and shared layers. Keep shared code independent of games and
+games independent of each other. Prefer executable Lean definitions. Use
+Rust where it helps and Python for occasional checks or scripts. Keep
+interfaces typed. See the [architecture guide](docs/architecture.md).
 
-Add code owners and checks with each area. Run the affected game's checks for
-local changes and test all affected games when a shared dependency changes.
-Ask a core maintainer to review changes to grading rules or integration.
+## Share work safely
 
-## Show how a result was measured
+Use the [handoff guide](docs/contributing/agents.md#hand-off-work-across-models) for parallel work.
+Give each worker a bounded task, owned files, input paths, acceptance test
+and stopping condition. Use a suitable specialist when available. The lead
+resolves conflicts and checks the combined result. Give each run a separate
+`.local/` directory. Share immutable inputs. Avoid competing servers, report
+writes and releases.
 
-- Identify the game revision by SHA-256. Keep commercial game images,
-  save states, raw memory dumps, credentials and local paths out of Git.
-- Define the start, valid inputs, finish event, clock and ranking rule before
-  accepting a result. Let the grader drive a fresh emulator from recorded inputs.
-- If a memory read replaces rendering, compare the two around the finish.
-  Include a near miss. Refuse a score when the evidence is ambiguous.
-- Replay the best accepted input in CI. Under the same rules, the best result
-  must tie or improve. Give changed rules a new version and keep the old evidence.
-- State which claims a proof covers and which observations came from replay.
+Run batches in code. Reuse builds only when inputs match. Give every cold
+replay a fresh process and profile. Keep full logs private. Report counts,
+digests, decisive failures and replay evidence at a decision, blocker or
+completed batch.
 
-## Write for readers
+## Check the claim
 
-Give each README, article and report a direct title followed by **TL;DR**
-and exactly one complete sentence. Name the game, stage or move when relevant.
-Use short, active sentences. Use a table for comparisons and annotated emulator
-captures for positions. Credit the people who found and verified the result.
+Start each new game, category or game research question with current online
+research, even with a seed. Save a dated record of comparable runs, links,
+exclusions and gaps. Reuse it only for that question and rule set.
+Refresh before ranking or publishing. Offline work stays provisional.
+Withhold record claims until you can check the sources.
 
-Write `13:26.333` for a clock reading and `83ms`, `2.067s faster` or
-`1m2.067s` for durations. Keep units beside numbers in tables and charts.
-Compare the original counts before rounding the display.
+Use the same [evidence standard](.agents/skills/lemurs-evidence/SKILL.md)
+for search and independent review.
+
+- Record the game SHA-256, input and emulator identity, hardware profile,
+  legal start, controller rules, clock, exact finish and ranking rule.
+- Have the grader drive a fresh emulator with the recorded inputs. Derive
+  the result from the run. If a memory read replaces rendering, compare
+  it with rendered frames just before, at and after the finish. Include a
+  near miss. Reject ambiguous scores.
+- Distinguish candidates, missed checkpoints, reproductions, ties and gains.
+  Separate emulator timestamps, recording ends and ranked finishes. State
+  exactly which model and assumptions a proof covers.
+- Replay the accepted best in CI. Under unchanged rules, require a tie or
+  improvement. Version changed rules and preserve prior evidence.
+
+## Lemurs Writing Guide
+
+Use simple active language. Imagine handing the reader a controller.
+Keep official names and exact identifiers. Explain a necessary term once
+and use it consistently.
+
+- Lead with what the reader can do or what happened. Cut the setup if it
+  only announces what the next sentence will say.
+- Give each sentence one main idea. Name who does what. Use a direct verb
+  like “press A” or “the timer stops.” Vary sentence length and read it aloud.
+- Put the cue before the action. “When the gate opens, hold Right for 3 frames.”
+  Give actions in play order. Say which buttons to hold together.
+- Replace praise and vague comparisons with something the reader can check.
+  “Both runs finish on frame 348. The new route uses 2 fewer inputs.”
+- Preserve the writer’s voice, exact quotes, credit, numbers and uncertainty.
+  If you only know when the lead disappeared, leave the cause open.
+- State the rule or finding where the reader needs it. Use links for evidence
+  and further reading. Make the steps clear without opening another page.
+
+### Start with the answer
+
+- Name the game and the move, character, stage or category in the title.
+  A tool page should name the task. Skip teasers.
+- Put **TL;DR** inline below the title of every README, article, page and
+  report. Write exactly one complete sentence. Include the action and effect
+  or the outcome and baseline. Move secondary details into the body.
+- Use the reading face and normal paragraph size. Skip decorative labels,
+  all-caps annotations and drop caps.
+
+### Choose the explanation
+
+| Reader's question | Show |
+| --- | --- |
+| What do I press? | Numbered inputs with a cue, hold time and release. |
+| Which route wins? | A table comparing the same checkpoints and finish. |
+| Where did the lead change? | A plot on the original clock and a table of values. |
+| Where do I land? | An enlarged verified frame with a marker in native pixels. |
+| What did we prove? | The model, assumptions, bound and linked theorem. |
+
+### Edit twice
+
+1. Check the source, names, numbers, credit and scope. Name the baseline.
+   A lead at a checkpoint can disappear. Claim a cause only when a matched
+   control supports it. Keep qualifications that change the conclusion.
+2. Read the title, summary and first visual together. Cut repeated claims,
+   hype and generic caveats. Keep the instructions needed to repeat the
+   result. Use “hold Right” for an action and “Link opens the chest” for
+   an observation.
+
+### Writing examples
+
+These are editable writing samples. The counts illustrate how to report a
+comparison. Before publishing a result, link the runs, rule set and evidence.
+
+### Titles that work outside the site
+
+| Too vague | Specific |
+| --- | --- |
+| Can you finish sooner by starting slower? | Switchback — Boost past all three hazards |
+| A faster climb | Super Mario 64 — The Fire Sea climb in the 16-star route |
+| The missing bit | The Legend of Zelda: Ocarina of Time — Link gets the Kokiri Sword in Kokiri Forest |
+| Under the hood | Lemurs replay viewer — Step through controller inputs |
+
+### Short guide
+
+#### Switchback — Boost past all three hazards
+
+**TL;DR** Wait 1 racing tick before holding Right + A to save 71 racing ticks
+compared with boosting immediately.
+
+| Boost timing | Stalls | Finish |
+| --- | ---: | ---: |
+| Boost now | 3 stalls | 408 racing ticks |
+| Wait 1 racing tick | 0 stalls | 337 racing ticks |
+
+Watch the first hazard. You move from 159 progress units to 161 progress
+units. The game checks only where you land, so you skip the hazard at
+160 progress units.
+
+[See the same comparison in a pull request](docs/contributing/pull-requests.md#switchback--wait-one-tick-before-boosting)
+
+#### Why the comparison matters
+
+The same finish saves **71 racing ticks** against an immediate boost and
+**335 racing ticks** against the unboosted run.
+Name the other run in the sentence that gives the saving.
+
+### Figure caption
+
+**Switchback, frame 92.** The glider hides 5 red pixels of the first hazard.
+Hide the glider layer to see both red crosses.
+
+Compare each layer with the original capture. Put the crop and coordinates
+in the figure details. Measure the original pixels even when readers zoom in.
+
+### Checkpoint comparison
+
+#### Super Mario 64 — The Fire Sea climb in the 16-star route
+
+**TL;DR** In this example, the Wall route reaches the second arena 112 video
+interrupts (VI) before the reference route.
+
+| Checkpoint | Reference route | Wall route | Wall route lead |
+| --- | ---: | ---: | ---: |
+| Enter Fire Sea | 38,838 VI | 38,838 VI | Tied |
+| Enter the second arena | 40,214 VI | 40,102 VI | 112 VI |
+
+At the example rate of 60 Hz, the Wall route reaches the second arena **1.867s earlier**.
+
+This is a lead at a checkpoint. The finish could still change.
+
+### Keep the one limit that matters
+
+#### The Legend of Zelda: Ocarina of Time — Link gets the Kokiri Sword in Kokiri Forest
+
+**TL;DR** In this example, Link gets the sword in room 2 on both runs with the original inputs.
+
+| On the way to the chest | Inventory at graphics task 7,400 |
+| --- | --- |
+| Original inputs | Link has the sword. |
+| Remove A from 8 input polls near the chest | Link has no sword. |
+
+The example leaves one question open. Does Link keep the sword after reloading a save?
+
+### Small edits
+
+| Draft | Edit |
+| --- | --- |
+| A delay in boost activation is required for hazard avoidance. | Wait 1 racing tick before you boost. |
+| The two routes diverge significantly. | At the second arena, the Wall route leads by 112 VI. |
+| It is worth noting that limitations may apply. | We didn’t test whether the sword survives a reload. |
+| Lean proves this is the fastest possible run. | In the Switchback model, Lean proves that a fresh race takes at least 337 racing ticks. |
+
+### Units and measurements
+
+Choose the unit from the recorded event. Keep it through the entire
+comparison. Write it beside **each** value, even when the heading names it.
+Attach time units to their numbers in prose, tables, charts, controls and
+tooltips. For counts, use a full term in prose. Define a compact form
+nearby if space is tight. Keep the same form across a series.
+
+| Quantity | In a sentence | In a small space |
+| --- | --- | --- |
+| Elapsed emulator frames | 12 frames | 12f |
+| A particular frame | frame 12 | frame 12 |
+| Video interrupts | 112 video interrupts (VI) | 112 VI |
+| Controller reads | 8 input polls | 8 input polls |
+| Graphics work | 6,976 graphics tasks | 6,976 graphics tasks |
+| Game clock | 337 racing ticks | 337 ticks |
+| Machine clock | 30 CPU cycles or 50 Dolphin ticks | 30 CPU cycles or 50 Dolphin ticks |
+| Moment on a replay clock | at 13:26.333 | 13:26.333 |
+| Short wait | Wait 83ms. | 83ms |
+| Duration | for 23.960s | 23.960s |
+| Time saved | 2.067s faster | Saved 2.067s |
+| Clock frequency | 60 Hz | 60 Hz |
+| Playback rate | 30 frames/s | 30 frames/s |
+| Image size in native pixels | 256 pixels × 240 pixels | 256 px × 240 px |
+| Magnification | 8× | 8× |
+| In-game distance | 160 progress units | 160 progress units |
+| Score or inventory | 400 points or 3 rupees | 400 points or 3 rupees |
+| Memory size | 2,048 bytes | 2,048 bytes |
+
+### When or how long?
+
+- **When?** Use a clock reading for a playhead, checkpoint or finish time.
+  Write `0:23.960`, `13:26.333` or `1:04:05.000`. Keep the minutes field
+  even in the first minute. Add hours when needed.
+- **How long?** Use the same spelling everywhere. Write “Hold A for 83ms”
+  or “The new route is 2.067s faster.” Leave no space between the number
+  and its unit or between parts of a duration.
+
+Choose the format after rounding the total once to the nearest millisecond.
+
+| Duration | Examples |
+| --- | --- |
+| Under 1s | `0ms`, `83ms`, `999ms` |
+| From 1s to under 1m | `1.000s`, `2.067s`, `59.999s` |
+| From 1m to under 1h | `1m0.000s`, `1m2.067s`, `13m28.400s` |
+| At least 1h | `1h0m0.000s`, `1h4m5.230s` |
+
+In the Super Mario 64 example, the Wall route recording ends at **13:26.333**.
+The reference recording ends at **13:28.400**. The Wall route recording is
+**2.067s shorter**. Only matching finish events establish a time saving.
+
+### What the number means
+
+- **Counts.** Use a singular noun for 1. Group thousands with commas. For
+  a range write “from 3 frames to 5 frames”. A position can use its unit
+  first, as in “racing tick 80”. State the origin when it matters. A capture
+  at index 0 after the first step shows 1 elapsed frame.
+- **Clocks.** Keep integer counts and the recorded rate. Check start, end
+  and counting rules before subtracting. Calculate the difference first.
+  Round once to the nearest millisecond. Show three decimal places on
+  seconds. Never assume 60 Hz or convert an unknown rate. If a nonzero
+  difference rounds to zero, show the native count when available. Use
+  `<1ms` for the time label. Preserve the source's timestamp when quoting it.
+- **Changes.** Show direction in words, such as “Saved 12f”, “Lost 3f” or
+  “Gained 400 points”. A tie reads “Tied”. Name the event for a checkpoint
+  lead. Reserve a finish claim for comparable completed runs.
+- **Images.** Give both dimensions and both coordinates units. For example,
+  crop 32 px × 32 px at x = 152 px, y = 168 px from the top left.
+  Separate game coordinates, native pixels and CSS pixels.
+- **Identifiers.** Keep names, versions, addresses, source IDs and raw
+  values intact. In “room 2”, “6943M” and “`$0200`”, the number identifies
+  something. It measures nothing.
+
+### Use the same formatter across the site
+
+Give the formatter the recorded count and its unit. Keep comparisons in
+the model. Give labels, SVGs, tooltips and accessible text the same spelling.
+An HTML `<data>` element can retain the exact value and source unit. Keep
+the visible unit when the text is copied or printed.
+
+| Input | Visible result |
+| --- | --- |
+| 337 racing ticks | 337 racing ticks |
+| 81 centiseconds | 810ms |
+| 2,067 milliseconds | 2.067s |
+| 59,999.6 milliseconds | 1m0.000s |
+| 112 video interrupts at an unknown rate | 112 VI |
+
+When adding a unit, test zero, singular, plural, rounding boundaries and a
+change small enough to display as `<1ms`.
+
+## Send changes for review
+
+Run `./check` and the relevant Lean, Rust, browser or replay checks. For a
+local change, run that game's checks. For shared code, test every affected
+game. Inspect the staged files and public output before any authorized
+upload. Use a squash PR. Ask a core maintainer to review grading and
+integration changes.
+
+Follow the [PR template](.github/pull_request_template.md). Use plain
+headings. Open Overview with a one-sentence **TL;DR** and one or two
+bullets. Show actual outcomes in Results, explain the decision in Approach
+and collect numbered, collapsed notes in Details. Several citations may
+share a note. Give each a short return link.
+
+## Code Review Rules
+
+Flag changes that admit illegal inputs, compare incompatible clocks, lose
+observable behavior, silently change the finish or overstate a proof. Give
+the smallest failing case and point to the change responsible.
+Keep commercial ROMs, ISOs, saves, memory dumps, credentials and personal
+paths out of Git and public builds.
+
+## Choose a task guide
+
+[Edit guides in one place](docs/contributing/agents.md#change-a-guide).
+Read the relevant guide on demand. If the tool has no skills menu, open
+the linked Markdown. A guide never expands the user's authorization.
+
+| Task | Guide |
+| --- | --- |
+| Research rivals, categories and existing routes | [Baseline](.agents/skills/lemurs-baseline/SKILL.md) |
+| Check a replay, score or claim independently | [Evidence](.agents/skills/lemurs-evidence/SKILL.md) |
+| Model devices, game logic and shortcuts | [Models](.agents/skills/lemurs-models/SKILL.md) |
+| Search routes, branch states and budget work | [Search](.agents/skills/lemurs-search/SKILL.md) |
+| Explain a trick or check an interactive page | [Site](.agents/skills/lemurs-site/SKILL.md) |
+| Draft or review a pull request | [PR](.agents/skills/lemurs-pr/SKILL.md) |

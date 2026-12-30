@@ -26,6 +26,6 @@ the checks contributors will use. It includes no games yet.
 
 Run `./check` with Git and Python 3.10 or newer. It works offline.
 
-- [How to contribute](AGENTS.md)
+- [How to contribute](CONTRIBUTING.md)
 - [Repository settings and releases](infra/README.md)
 - [MIT license](LICENSE) for original code
