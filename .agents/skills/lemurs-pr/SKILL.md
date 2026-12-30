@@ -22,7 +22,7 @@ when it changes ownership, dependencies, correctness or how to use a library.
 
 ## Fill the four sections
 
-1. **🎯 Overview.** Start with inline **TL;DR** and exactly one complete sentence.
+1. **📝 Overview.** Start with inline **TL;DR** and exactly one complete sentence.
    Follow with one or two plain bullets on benefits. Put a specific gain next
    to its baseline. Leave out implementation jargon and side issues.
 2. **📊 Results.** Show what happened. Compare like with like in a small table.

@@ -8,7 +8,7 @@ Use the [template](../../.github/pull_request_template.md). A title like
 
 | Section | Include | Cut |
 | --- | --- | --- |
-| 🎯 Overview | **TL;DR** and exactly one complete sentence, then one or two short bullets on what changes for people | Jargon and a list of files |
+| 📝 Overview | **TL;DR** and exactly one complete sentence, then one or two short bullets on what changes for people | Jargon and a list of files |
 | 📊 Results | The actual outcome, a baseline, units and the smallest useful visual | Predictions presented as measurements |
 | 🛠️ Approach | Why the change works and the decision worth reviewing | A tour of functions and commits |
 | 📚 Details | Numbered, collapsed notes for checks, logs and further reading | Unrelated output and private paths |
@@ -52,7 +52,7 @@ worked example. The architecture sample describes a proposed testing policy.
 
 ## Switchback — Wait one tick before boosting
 
-### 🎯 Overview
+### 📝 Overview
 
 **TL;DR** Waiting 1 racing tick before boosting saves 71 racing ticks over boosting immediately.
 
@@ -104,7 +104,7 @@ Subtract the 1 racing tick spent waiting. The result is 71 racing ticks.
 
 ## NES — Choose the games to test after a controller change
 
-### 🎯 Overview
+### 📝 Overview
 
 **TL;DR** A route edit needs one game's checks, while a controller fix needs checks for every game that uses it.
 

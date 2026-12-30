@@ -82,7 +82,7 @@ deciding whether to merge. The diff already shows each code edit.
 
 | Section | What the reader needs |
 | --- | --- |
-| 🎯 Overview | Inline **TL;DR** in exactly one sentence, then one or two bullets on the benefit. |
+| 📝 Overview | Inline **TL;DR** in exactly one sentence, then one or two bullets on the benefit. |
 | 📊 Results | Actual outcomes. Show measurements, a working example or a diagram. |
 | 🛠️ Approach | The important decision, what motivated it and what you learned. |
 | 📚 Details | Linked, numbered, collapsed notes with evidence, exact commands, output and links. |
