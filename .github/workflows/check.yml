@@ -34,6 +34,9 @@ jobs:
           lake env leanchecker Lemurs.Toy.Games.Dash.TraceExample
           lake env leanchecker Lemurs.Toy.Games.Dash.Model
           lake env leanchecker Lemurs.NES.CPU
+          lake build Lemurs.NES.BusExamples
+          lake env leanchecker Lemurs.NES.Bus
+          lake env leanchecker Lemurs.NES.BusExamples
           lake build cpu-examples
           lake env leanchecker Lemurs.NES.CPUExamples
           set -o pipefail
