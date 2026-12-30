@@ -7,6 +7,38 @@ private def clocks (s : State) (n : Nat) : State := n.repeat tick s
 
 private def put (s : State) (addr : Nat) (v : UInt8) := tick (write s addr v)
 
+-- Restart while a buffered byte drains. The halt still waits until the second following get.
+#guard
+  let d : DMC := { full := true, bits := 1 }
+  let a := write { init with dmc := { d with timer := 3 } } 0x4015 16
+  let b := write { init with even := false, dmc := { d with timer := 2 } } 0x4015 16
+  let c := write { init with dmc := { d with timer := 1 } } 0x4015 16
+  (fetch (clocks a 3)).isNone && (fetch (clocks b 2)).isNone && (fetch (clocks c 3)).isNone &&
+    fetch (clocks a 4) == some 0xc000 && fetch (clocks b 3) == some 0xc000 &&
+    fetch (clocks c 4) == some 0xc000
+
+-- A disable on the last bit or its halt still allows a complete transfer.
+-- The stopped reader reports zero bytes and cannot loop or raise an IRQ.
+#guard
+  let d : DMC := { full := true, bits := 1, timer := 1, remaining := 1,
+                   loopSample := true, irqEnabled := true }
+  let s := { init with dmc := d }
+  let a := put s 0x4015 0
+  let b := put (tick s) 0x4015 0
+  let c := tick (supply (clocks b 2) 0x55)
+  !a.even && b.even && fetch a == some 0xc000 && fetch b == some 0xc000 &&
+    (readStatus a 0).1 == 0 && (fetch c).isNone && c.dmc.full && c.dmc.buffer == 0x55 &&
+    !irq c && c.dmc.remaining == 0
+
+-- On the early G a simultaneous get and reload leaves the byte buffered. A get
+-- one APU cycle earlier feeds the shifter and triggers the next looping fetch.
+#guard
+  let d : DMC := { bits := 1, timer := 1, period := 54, remaining := 1, loopSample := true }
+  let a := tick (supply { init with dmc := d } 0x77)
+  let b := clocks (supply { init with dmc := { d with timer := 3 } } 0x77) 3
+  a.dmc.full && (fetch a).isNone && !b.dmc.full && b.dmc.shift == 0x77 &&
+    fetch b == some 0xc000 && (clocks a 432).dmc.shift == 0x77
+
 -- A write on either phase synchronizes to the same get. Mode 1 immediately clocks
 -- both envelopes and lengths. A mode 0 write with inhibit clears the IRQ at once.
 #guard
@@ -24,6 +56,25 @@ private def put (s : State) (addr : Nat) (v : UInt8) := tick (write s addr v)
   let (v3, d) := readStatus (tick c) 0
   !irq a && v1 == 64 && v2 == 64 && v3 == 64 && d.phase == 0 && !irq (tick d) &&
     !irq (tick { a with fiveStep := true }) && !irq (tick { a with inhibit := true })
+
+-- A pair of consecutive reads straddles the status clear only when the first read
+-- lands on a put. A get still acknowledges the IRQ line before the second read.
+#guard
+  let a := { init with frameIrq := true }
+  let (first, b) := readStatus a 0
+  let (second, c) := readStatus (tick b) 0
+  let (third, _) := readStatus (tick c) 0
+  let (fourth, d) := readStatus (tick a) 0
+  first == 64 && !irq b && second == 64 && third == 0 &&
+    fourth == 64 && (readStatus (tick d) 0).1 == 0 &&
+    (readStatus (clocks b 2) 0).1 == 0 && (readStatus (softReset b) 0).1 == 0
+
+-- With IRQ inhibited the sequencer still drives the status bit for two cycles.
+#guard
+  let a := { init with phase := 29827, even := false, inhibit := true }
+  let states := [a, tick a, clocks a 2, clocks a 3]
+  (states.map fun s ↦ (readStatus s 0).1) == [0, 64, 64, 0] && !(states.any irq) &&
+    (readStatus (tick { a with fiveStep := true }) 0).1 == 0
 
 -- The previous halt bit controls this half frame. A simultaneous length reload
 -- is accepted only if the counter was already zero.

@@ -12,6 +12,8 @@ structure Devices where
   apu : APU.State := APU.init
   cycles : Nat := 0
   openBus : UInt8 := 0
+  -- The 2A03 isolates the internal bus from the pins when reading APU status.
+  internalBus : UInt8 := 0
   pad1 : UInt8 := 0
   pad2 : UInt8 := 0
   latch1 : UInt8 := 0
@@ -43,22 +45,27 @@ private def externalRead (s : Devices) (a : Nat) : UInt8 × Devices :=
   else (Cartridge.cpuRead s.ppu.cart a s.openBus, s)
 
 /-- During DMA the 2A03 still decodes the top 11 bits of the halted CPU address.
-    The external address bus supplies the low five bits. A coincident pad and ROM
-    drive uses wired AND on D0..4. See https://www.nesdev.org/wiki/DMA#Register_conflicts -/
+    The DMA address supplies the low five bits. During a pad conflict the pad
+    drives D0..4 longer than the cartridge. The sampled and retained values differ.
+    See https://www.nesdev.org/wiki/DMA#Register_conflicts -/
 private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
   let port := (cpu &&& 0xffe0) ||| (addr &&& 31)
   let s := release s port
-  let (data, s) := externalRead s addr
-  if port == 0x4015 then
-    let (v, apu) := APU.readStatus s.apu s.openBus
-    (v, { s with apu, openBus := data })
-  else if port == 0x4016 || port == 0x4017 then
+  if port == 0x4016 || port == 0x4017 then
     let buttons := if port == 0x4016 then (if s.strobe then s.pad1 else s.latch1)
                    else if s.strobe then s.pad2 else s.latch2
-    let joy := buttons &&& 1
-    let v := (data &&& 0xe0) ||| (if addr == port then joy else data &&& joy)
-    (v, { s with reading := port, openBus := v })
-  else (data, { s with openBus := data })
+    -- Undriven reads already see the controller, including its $20-spaced mirrors.
+    let pins := (s.openBus &&& 0xe0) ||| (buttons &&& 1)
+    let (data, s) := externalRead { s with openBus := pins } addr
+    let held := (data &&& 0xe0) ||| (pins &&& 1)
+    let sample := data &&& held
+    (sample, { s with reading := port, openBus := held, internalBus := sample })
+  else
+    let (data, s) := externalRead s addr
+    if port == 0x4015 then
+      let (v, apu) := APU.readStatus s.apu s.internalBus
+      (v, { s with apu, openBus := data, internalBus := v })
+    else (data, { s with openBus := data, internalBus := data })
 
 private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   if a < 0x2000 then { s with ram := s.ram.set! (a &&& 0x7ff) v }
@@ -84,7 +91,7 @@ private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
   (v, after next)
 
 private def writeOne (s : Devices) (a : Nat) (v : UInt8) : Devices :=
-  after (write { before (release s 0) with openBus := v } a v)
+  after (write { before (release s 0) with openBus := v, internalBus := v } a v)
 
 /-- A write cannot halt the CPU. Both DMA engines wait for the next read.
     A DMC get can displace an OAM get. Each OAM put needs a completed get. -/

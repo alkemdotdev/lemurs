@@ -7,14 +7,21 @@
 
 ## Results
 
-<!-- Show the outcome. Use a before/after table, a plot, an annotated frame
-or an architecture diagram. Include units, alt text and a short takeaway.
-Keep conditions that change the conclusion here. Put logs in Details. -->
+<!-- Compare the same case before and after. Give exact values, units and
+remaining failures or skips. Keep limits that change the conclusion here.
+For visual changes, show matching before and after pictures. For new output,
+show a verified picture. Label the state or frame and what to look for.
+Use alt text and cleared assets. Plot performance beside its exact table. -->
 <sup id="pr-ref-1">[1](#user-content-pr-note-1)</sup>
 
 ## Approach
 
-<!-- Explain the decision that made the difference and why. Skip the file tour. -->
+<!-- Explain each major failure in plain language. What did you expect?
+What went wrong? Which observation isolated the cause? How did you fix it
+and which test would catch it again? Group cases with the same cause.
+For a new feature, walk through an example and its boundary.
+Include a diagram for timing, data flow or architecture. Mark the decisive
+event. Keep the explanation visible when the notes are closed. -->
 
 ## Details
 
@@ -27,7 +34,9 @@ for each one (↩ᵃ, ↩ᵇ). Keep one topic per disclosure. Remove unused note
 <summary>1. How to check the result</summary>
 <a id="pr-note-1"></a>
 
-<!-- Give exact steps, expected output and relevant sources or earlier PRs. -->
+<!-- Give exact commands and expected output. Use additional numbered notes
+for longer tables, safe log excerpts, links to artifacts, sources and related
+PRs. Keep private inputs and raw dumps out of the PR. -->
 
 <a href="#user-content-pr-ref-1" aria-label="Back to reference 1" title="Back to reference 1">↩</a>
 

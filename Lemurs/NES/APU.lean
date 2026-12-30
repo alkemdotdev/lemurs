@@ -7,6 +7,8 @@ Use the earlier G revision's DMC behavior. It has the one-cycle aborted halt but
 late G and H revisions' duplicate fetch on an implicit stop in the reload cycle.
 The DMC divider starts one CPU cycle short of a full period so the output clocks on gets and
 requests the next byte on a put. Its exact startup phase is a model choice.
+A get on the shifter reload cycle leaves the buffer full. We model silence for that
+output cycle. Bus timing tests alone cannot identify the bits played.
 
 * https://www.nesdev.org/wiki/APU_Frame_Counter
 * https://www.nesdev.org/wiki/APU_Length_Counter
@@ -34,12 +36,17 @@ private def enable (d : DMC) (on even : Bool) : DMC :=
     -- A stop in the preceding APU cycle can allow just the halt of a reload.
     let t := if even then 3 else 2
     let abort := d.remaining != 0 && d.full && d.bits == 1 && d.timer == t
-    { d with remaining := 0, loadDelay := 0,
+    -- A stop on the reload get or the halt put is too late to cancel the bus transfer.
+    -- Clear the readable length now but let the in-flight request finish.
+    let finishing := d.finishing || (d.remaining != 0 && d.loadDelay == 0 &&
+                     (!d.full || (d.bits == 1 && d.timer == 1)))
+    { d with remaining := 0, loadDelay := 0, finishing,
              abortDelay := if abort then t.toUInt8 + 1 else d.abortDelay }
   else if d.remaining != 0 then d
   else
-    -- A load waits for the second following get, counting the write cycle in tick.
-    { restart d with loadDelay := if d.full then 0 else if even then 4 else 3 }
+    -- The reader is gated until the second following get, including when the
+    -- previous sample still occupies the buffer and drains during this delay.
+    { restart d with loadDelay := if even then 4 else 3 }
 
 /-- This request expires after one CPU cycle, even when a write prevents the halt. -/
 @[inline] def abortHalt (s : State) : Bool := s.dmc.abortDelay == 1
@@ -47,14 +54,16 @@ private def enable (d : DMC) (on even : Bool) : DMC :=
 /-- The DMA controller may need to defer the halt through CPU writes. -/
 @[inline] def fetch (s : State) : Option Nat :=
   let d := s.dmc
-  if d.remaining != 0 && !d.full && d.loadDelay == 0 then some d.address.toNat else none
+  if (d.remaining != 0 || d.finishing) && !d.full && d.loadDelay == 0 then
+    some d.address.toNat
+  else none
 
 /-- Complete the sample get. IRQ and looping depend on the final fetch, before playback ends. -/
 def supply (s : State) (v : UInt8) : State :=
-  let d := s.dmc
-  if d.remaining == 0 || d.full || d.loadDelay != 0 then s else
-  let d := { d with full := true, buffer := v, remaining := d.remaining - 1,
-                    address := (d.address + 1) ||| 0x8000 }
+  if (fetch s).isNone then s else
+  let d := { s.dmc with full := true, justFilled := true, buffer := v }
+  if d.finishing then { s with dmc := { d with finishing := false } } else
+  let d := { d with remaining := d.remaining - 1, address := (d.address + 1) ||| 0x8000 }
   let d := if d.remaining != 0 then d
     else if d.loopSample then restart d
     else
@@ -69,15 +78,18 @@ private def outputBit (d : DMC) : DMC :=
     else if d.shift &&& 1 == 1 then (if v < 126 then v + 2 else v)
     else if v > 1 then v - 2 else v
   if d.bits == 1 then
-    { d with output, bits := 8, shift := d.buffer, silent := !d.full, full := false }
+    -- The shifter samples the old buffer. A concurrent get leaves the new byte for later.
+    { d with output, bits := 8, shift := d.buffer, silent := !d.full || d.justFilled,
+             full := d.justFilled }
   else
     { d with output, bits := d.bits - 1, shift := d.shift >>> 1 }
 
 private def dmcTick (d : DMC) : DMC :=
   let loadDelay := if d.loadDelay == 0 then 0 else d.loadDelay - 1
   let abortDelay := if d.abortDelay == 0 then 0 else d.abortDelay - 1
-  if d.timer > 1 then { d with loadDelay, abortDelay, timer := d.timer - 1 }
-  else outputBit { d with loadDelay, abortDelay, timer := d.period }
+  let next := if d.timer > 1 then { d with timer := d.timer - 1 }
+              else outputBit { d with timer := d.period }
+  { next with loadDelay, abortDelay, justFilled := false }
 
 private def count (n control mask : UInt8) : UInt8 :=
   if n == 0 || control &&& mask != 0 then n else n - 1
@@ -136,17 +148,22 @@ def write (s : State) (addr : Nat) (v : UInt8) : State :=
   | 0x4015 => setEnabled s v
   | 0x4017 =>
     let inhibit := v &&& 0x40 != 0
-    { s with inhibit, frameIrq := s.frameIrq && !inhibit, nextFiveStep := v &&& 0x80 != 0,
+    { s with inhibit, frameIrq := s.frameIrq && !inhibit, frameHold := s.frameHold && !inhibit,
+             nextFiveStep := v &&& 0x80 != 0,
              resetDelay := if s.even then 4 else 3 }
   | _ => s
 
 /-- Reading status acknowledges only the frame interrupt. Bit 5 is undriven. -/
 def readStatus (s : State) (openBus : UInt8) : UInt8 × State :=
   let flag := fun (b : Bool) (mask : UInt8) ↦ if b then mask else 0
-  let v := (openBus &&& 0x20) ||| flag s.dmc.pending 128 ||| flag s.frameIrq 64 |||
+  -- The four-step sequence briefly drives bit 6 even when $4017 inhibits the IRQ pin.
+  let pulse := !s.fiveStep && (s.phase == 29828 || s.phase == 29829)
+  let status := s.frameIrq || s.frameHold || pulse
+  let v := (openBus &&& 0x20) ||| flag s.dmc.pending 128 ||| flag status 64 |||
     flag (s.dmc.remaining != 0) 16 ||| flag (s.noise != 0) 8 ||| flag (s.triangle != 0) 4 |||
     flag (s.pulse2 != 0) 2 ||| flag (s.pulse1 != 0) 1
-  (v, { s with frameIrq := false })
+  -- The pin is acknowledged now. The status bit remains readable until the next get.
+  (v, { s with frameIrq := false, frameHold := s.even && status })
 
 @[inline] def irq (s : State) : Bool := s.frameIrq || s.dmc.pending
 
@@ -168,6 +185,7 @@ def tick (s : State) : State :=
     fiveStep := if reset then s.nextFiveStep else s.fiveStep
     resetDelay := if s.resetDelay == 0 then 0 else s.resetDelay - 1
     frameIrq := s.frameIrq || raise
+    frameHold := s.even && s.frameHold
     dmc := dmcTick s.dmc
     channels := if q then Channels.quarter channels else channels }
   let s := if h then half s else s
@@ -183,6 +201,7 @@ def softReset (s : State) : State :=
     resetDelay := 0
     fiveStep := s.nextFiveStep
     frameIrq := false
+    frameHold := false
     channelWrite := 0
     value := 0
     channels.triangle.phase := 0
