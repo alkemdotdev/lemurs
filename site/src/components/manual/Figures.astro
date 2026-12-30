@@ -1,0 +1,14 @@
+---
+import HazardDiagram from "./HazardDiagram.astro";
+---
+  <section class="sheet" id="figures" aria-labelledby="figures-title">
+    <h2 id="figures-title">Switchback’s hidden hazard<span>.</span></h2>
+    <p class="lede">The glider hides five red pixels of the first hazard. To see them, replay the same inputs twice more. Change only the graphics tiles.</p>
+    <HazardDiagram />
+    <div class="columns">
+      <div><h3>Isolate the art.</h3><p>Blank tiles 8–11 in one copy to hide the glider. Clear tiles 1–5 in the other to hide the track. Keep the original as a control.</p></div>
+      <div><h3>Zoom in.</h3><p>On frame 92, crop 32 px × 32 px at x = 152 px, y = 168 px. Enlarge in whole steps. Keep guides removable.</p></div>
+      <div><h3>Check the result.</h3><p>Put the 109 glider pixels back. All 1,024 pixels match the original. Work RAM also matched after every frame through the finish.</p></div>
+    </div>
+    <a class="back" href="#contents">Back to contents</a>
+  </section>

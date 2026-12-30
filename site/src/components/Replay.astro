@@ -1,0 +1,75 @@
+---
+import Pad from './Pad.astro';
+import Icon from './Icon.astro';
+import capture from '../lib/switchback';
+interface Props { single?:boolean; start?:number }
+const {single=false, start=92}=Astro.props;
+const tracks = single ? ['delayed'] as const : ['immediate','delayed'] as const;
+const max = single ? capture.runs.delayed.finishFrame : capture.runs.immediate.finishFrame;
+---
+<section class:list={['player',{single}]} data-replay aria-label="Switchback replay">
+  <div class="screens">
+    {tracks.map(id=>
+      <div class="track" data-run={id}>
+        {!single && <h3>{id==='delayed'?'Wait 1 tick':'Boost now'}</h3>}
+        <div class="display-area">
+          <canvas width="256" height="240" hidden role="img" aria-label="Switchback game screen"></canvas>
+          <img src="/brand/assets/switchback-92-game.png" alt="At frame 92 the glider covers part of the first hazard." width="256" height="240" />
+        </div>
+        <div class="measure"><span data-position></span><span data-state></span></div>
+        <Pad/>
+      </div>
+    )}
+  </div>
+  <div class="playback" hidden>
+    <input type="range" aria-label="Replay frame" min="1" max={max} step="1" value={start}/>
+    <div class="transport">
+      <button data-action="play" aria-label="Play" title="Play or pause"><Icon name="play" /><Icon name="pause"/></button>
+      <button data-action="prev" aria-label="Previous frame" title="Previous frame"><Icon name="prev" /></button>
+      <button data-action="next" aria-label="Next frame" title="Next frame"><Icon name="next" /></button>
+      <button data-action="reset" aria-label="Restart" title="Back to frame 1"><Icon name="reset"/></button>
+      <output>Frame {start}</output>
+      <select aria-label="Playback speed">
+        <option value="0.125">⅛×</option><option value="0.25">¼×</option>
+        <option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option>
+      </select>
+    </div>
+    {!single && <div class="jumps">
+      <button data-frame="12">First input</button><button data-frame="91">First hazard</button>
+      <button data-frame="348">First finish</button><button data-frame="419">Both finished</button>
+    </div>}
+  </div>
+  <p data-error role="alert" hidden>Couldn’t load this frame. Reload the page to retry.</p>
+  <noscript>Enable JavaScript to step through both controller recordings.</noscript>
+</section>
+<script>import '../scripts/replay';</script>
+<style>
+.player{border-radius:12px;background:#211b19;color:var(--cream);padding:24px clamp(14px,3vw,36px) 18px;box-shadow:4px 5px 0 var(--shadow);align-self:start;min-width:0;max-width:880px;margin:auto;border:2px solid #170f0c}
+.screens{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,4vw,54px)}
+.single .screens{grid-template-columns:1fr}
+.track {min-width:0;text-align:center}
+.track h3 {font-size:clamp(20px,2.5vw,27px);color:var(--cream);margin-bottom:16px}
+.display-area {aspect-ratio:256/240;max-width:330px;background:black;margin:auto}
+.display-area img,.display-area canvas {display:block;width:100%;image-rendering:pixelated}
+.measure{min-height:34px;display:flex;justify-content:center;gap:4px 16px;flex-wrap:wrap;font-size:15px;align-items:center;margin:7px auto 10px;line-height:1.18}
+[data-state] {color:#efb951}
+.playback{padding-top:6px}
+input {margin:0;display:block;height:36px;width:100%;cursor:ew-resize;accent-color:#eab05a}
+.transport,.jumps {display:flex;align-items:center;gap:4px;justify-content:center}
+button {display:inline-grid;place-items:center;width:44px;height:44px;border-radius:4px;color:var(--cream)}
+button:hover:enabled,.jumps button:hover{background:var(--ink);color:#efb951}
+button:disabled{opacity:.42;cursor:default}
+[data-action=play]{background:var(--brick);color:#fff1d7}
+[data-action=play]:hover:enabled{background:var(--lemurs-wine);color:#fff1d7}
+[data-action=play] :global(svg + svg), [data-running] [data-action=play] :global(svg:first-child){display:none}
+[data-running] [data-action=play] :global(svg + svg){display:block}
+output {margin:0 auto;font:var(--lemurs-code);font-size:15px;font-variant-numeric:tabular-nums}
+select {color:var(--cream);background:var(--night);border:1px solid #9c8873;padding:5px;border-radius:4px;font-size:16px;min-height:40px}
+.jumps {gap:4px 16px;flex-wrap:wrap;border-top:1px solid #675448;margin-top:14px;padding-top:8px}
+.jumps button {width:auto;text-decoration:underline;text-underline-offset:4px;font-size:16px}
+.single {padding:18px 21px;width:100%;max-width:415px}
+.single .display-area {max-width:285px}
+.single .transport {gap:0}
+@media(max-width:690px){.screens{gap:10px}.player{padding:14px 11px}.measure{font-size:13px;align-content:center;min-height:42px;flex-direction:column}.player output{font-size:13px}.player button{width:40px}.jumps{display:grid;grid-template-columns:1fr 1fr;gap:0}.jumps button{width:100%;font-size:14px}}
+@media(max-width:380px){.player .transport{gap:0;flex-wrap:wrap}.player output{font-size:12px}.transport button{width:36px}.track h3{font-size:18px}}
+</style>

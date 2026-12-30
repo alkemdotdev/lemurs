@@ -1,0 +1,49 @@
+---
+import Site from '../../../../layouts/Site.astro';
+import Intro from '../../../../components/Intro.astro';
+import Replay from '../../../../components/Replay.astro';
+import Timing from '../../../../components/Timing.astro';
+import Icon from '../../../../components/Icon.astro';
+import data from '../../../../lib/switchback';
+import { story } from '../../../../lib/library';
+const summary='Wait 1 racing tick before holding Right + A to finish 71 racing ticks sooner than an immediate boost.';
+---
+<Site title="Switchback for the NES" description={summary}>
+ <article class="wrap page">
+   <Intro title="Switchback for the NES" summary={summary} back="/games/" label="Games"/>
+   <div id="replay">
+     <Replay/>
+     <aside class="copy">
+       <h2>Watch the first hazard</h2>
+       <p>On frame 91, one glider hits the red cross. Step forward once. Both gliders look identical, but only one can move on the next tick.</p>
+       <a class="text-link" href={story}>See the hidden pixels <Icon name="arrow"/></a>
+       <p class="small">The controller shows the buttons read on each frame. Playback at 1× shows 60 frames/s. The game counts racing ticks.</p>
+       <p class="small">Each run stops on its own finish frame. The other run can keep playing.</p>
+     </aside>
+   </div>
+   <section class="chapter rule"><h2>Race to the finish</h2>
+    <p class="prose">Switchback is a short NES race by Cade Brown. The first frame in finish mode at 672 progress units ends the race. These two recorded starts use the same game and clock.</p>
+    <Timing/>
+    <p class="small">The race begins after 10 neutral frames and Start on frame 11. The timer first advances on frame 12.</p>
+   </section>
+   <section class="chapter rule">
+     <h2>Check the recordings</h2>
+     <div class="prose"><p>We replayed each input twice from a fresh start in {data.core}. The screen pixels and game state matched on every frame.</p>
+       <div class="actions"><a href="/docs/replay/" class="text-link">Inspect a frame <Icon name="arrow"/></a><a href="/replays/switchback/trace.json" download>Download frame data</a></div>
+       <details><summary>Game revision and recording hashes</summary>
+       <dl><dt>Hardware</dt><dd>{data.system}</dd><dt>Game SHA-256</dt><dd><code>{data.gameSha256}</code></dd>
+        <dt>Immediate input SHA-256</dt><dd><code>{data.runs.immediate.inputSha256}</code></dd>
+        <dt>Delayed input SHA-256</dt><dd><code>{data.runs.delayed.inputSha256}</code></dd></dl></details>
+       <p>Game and controller recordings by {data.credit}. <a href="https://github.com/lukexor/tetanes">TetaNES source</a>.</p>
+     </div>
+   </section>
+ </article>
+</Site>
+<style>
+#replay{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(240px,1fr);align-items:center;gap:clamp(26px,4.4vw,72px)}
+#replay :global(.player){width:100%}
+aside h2{font-size:clamp(30px,3vw,42px)}
+section{max-width:900px}
+section :global(table){margin:24px 0 12px}
+@media(max-width:940px){#replay{grid-template-columns:minmax(0,1fr)}aside{max-width:64ch}}
+</style>

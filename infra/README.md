@@ -24,11 +24,39 @@ The history and CI rules have no standing bypass.
 
 ## Publishing and deployment
 
-Keep all build, release and deployment code in this public repository.
-A clean clone must contain every script needed to reproduce a build.
-Store credentials outside Git. Pull request checks must run without them.
+Cloudflare Pages watches [the public repository](https://github.com/alkemdotdev/lemurs).
+Every merge to `main` triggers a production build at <https://lemurs.alkem.dev/>.
+Pull requests run the [repository checks](../.github/workflows/check.yml) and
+[website tests](../.github/workflows/site.yml). They do not publish previews.
 
-There is no site or package to deploy yet. Add the release workflow with
-the first publishable artifact. It must build from a reviewed commit, show
-the exact files and destination before upload, then verify the published
-files against that build. Document how to restore the previous release.
+1. Require the `check` and `site` jobs before merging. The site job builds
+   Astro, checks links and exercises the replay in desktop and mobile Chromium.
+2. Cloudflare checks out the squash commit and runs a fresh build. It keeps
+   serving the last successful deployment if that build fails.
+3. Check the live revision with `node infra/pages.mjs`. For a browser check,
+   follow the [site instructions](../site/README.md) at that revision.
+
+### Cloudflare Pages settings
+
+| Setting | Value |
+| --- | --- |
+| Project and source | `lemurs-site` · GitHub · `alkemdotdev/lemurs` |
+| Production | `main` · automatic · all paths |
+| Preview branches | None |
+| Build image | v3 |
+| Root directory | `site` |
+| Build command | `npm ci && npm run check && npm run build` |
+| Output directory | `dist` |
+| `NODE_VERSION` | Same as [site/.nvmrc](../site/.nvmrc) |
+| `SKIP_DEPENDENCY_INSTALL` | `1` so the build installs the lockfile once |
+| `ASTRO_TELEMETRY_DISABLED` | `1` |
+| Custom domain | `lemurs.alkem.dev` · proxied CNAME to `lemurs-site.pages.dev` |
+
+Use [Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
+for the project. Cloudflare gets the repository through its GitHub app.
+GitHub Actions needs no deployment credentials. The read-only settings check
+uses `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in your local environment.
+
+To recover from a bad release, use the Pages deployment history to roll back
+to a known good production build. Revert the change through a pull request
+before the next merge.

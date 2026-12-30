@@ -1,0 +1,9 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import BlogList from '../../components/BlogList.astro';
+const summary='Read the stories behind Lemurs, from the artwork on the cover to the tools we use to check a run.';
+---
+<Site title="Lemurs development blog" description={summary}>
+  <div class="wrap page"><Intro title="Development blog" summary={summary}/><div class="rule"><BlogList/></div></div>
+</Site>

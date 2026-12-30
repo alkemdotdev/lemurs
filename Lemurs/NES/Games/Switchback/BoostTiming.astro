@@ -1,0 +1,20 @@
+<h2>What to press</h2>
+    <ol>
+      <li>Leave the controller neutral for 10 frames. Press Start on frame 11.</li>
+      <li>Release Start. Leave frame 12 neutral for the first racing tick.</li>
+      <li>Hold Right + A from frame 13 until the finish.</li>
+    </ol>
+    <h2>Why one tick matters</h2>
+    <p>The game checks where you land. Boosting adds 2 progress units at a time. An immediate boost lands on 160 progress units at racing tick 80. The glider stalls for 24 racing ticks.</p>
+    <p>Wait once and your first move adds 1 progress unit. You reach 159 progress units at the same tick, then land at 161. The glider also skips the hazards at 320 and 480 progress units.</p>
+    <picture><source media="(max-width: 630px)" srcset="/brand/assets/first-hazard-narrow.svg" /><img src="/brand/assets/first-hazard.svg" alt="An immediate boost reaches 160 progress units. The delayed boost jumps from 159 to 161." width="960" height="260"/></picture>
+    <h2>Look behind the glider</h2>
+    <p>On frame 92 the glider hides 5 red pixels. The two runs look alike because the sprite moves only 1 pixel for every 4 progress units.</p>
+    <slot name="layers"/>
+    <p>Open a layer to see the complete frame. The crop starts at x = 152 px and y = 168 px. Each of its 1,024 pixels matches the original when we put the glider back.</p>
+    <details><summary>How we separated the layers</summary><p>We replayed the same inputs with the glider tiles blanked, then with the track tiles blanked. Work RAM matched the original after every frame through the finish. We used the original game for timing.</p></details>
+    <h2>What survives to the finish?</h2>
+    <slot name="times"/>
+    <p>Three stalls cost 72 racing ticks. Waiting costs 1 racing tick. The difference is 71 racing ticks.</p>
+    <a class="btn" href="/games/nes/switchback/?frame=91#replay">Compare frame 91 →</a>
+    <p class="small">Game and recordings by Cade Brown. <a href="/docs/replay/">Inspect the underlying counters</a>.</p>

@@ -1,0 +1,137 @@
+import { expect, test } from '@playwright/test';
+
+const game = '/games/nes/switchback/';
+
+test('home comparison and search', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Wait 1 tick' }).click();
+  await expect(page.locator('[data-readout]')).toHaveText('0 stalls · 337 racing ticks');
+  await expect(page.locator('[data-caption]')).toContainText('Past the first hazard');
+  await expect(page.getByRole('button', { name: 'Wait 1 tick' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Boost now' }).click();
+  await expect(page.locator('[data-readout]')).toHaveText('3 stalls · 408 racing ticks');
+
+  await page.getByRole('button', { name: 'Search Lemurs' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Search Lemurs' });
+  const search = dialog.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  await search.fill('switchback');
+  await expect(dialog.getByRole('link', { name: /Switchback for the NES/ })).toBeVisible();
+  await search.fill('no-such-game-xyz');
+  await expect(dialog.getByRole('status')).toBeVisible();
+  // The first Escape clears a nonempty native search field.
+  await search.fill('');
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await page.keyboard.press('/');
+  await expect(dialog).toBeVisible();
+  await search.fill('Switchback for the NES');
+  await search.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${game}$`));
+});
+
+test('game filters combine and clear', async ({ page }) => {
+  await page.goto('/games/');
+  const item = page.locator('[data-system="nes"]');
+  const query = page.getByRole('searchbox', { name: 'Find a game' });
+  await page.getByLabel('Platform').selectOption('nes');
+  await query.fill('switchback');
+  await expect(item).toBeVisible();
+  await query.fill('missing');
+  await expect(item).toBeHidden();
+  await expect(page.locator('.page [role=status]')).toBeVisible();
+  await query.fill('');
+  await expect(item).toBeVisible();
+});
+
+test('replay deep link, frame steps and controllers stay synchronized', async ({ page }) => {
+  await page.goto(`${game}?frame=11#replay`);
+  const player = page.locator('[data-replay]');
+  const immediate = player.locator('[data-run=immediate]');
+  const delayed = player.locator('[data-run=delayed]');
+  await expect(player).toHaveAttribute('data-frame', '11');
+  await expect(immediate.locator('.pad')).toHaveAttribute('aria-label', 'Held Start');
+  await player.getByRole('button', { name: 'Next frame' }).click();
+  await expect(player).toHaveAttribute('data-frame', '12');
+  await expect(immediate.locator('.pad')).toHaveAttribute('aria-label', 'Held Right + A');
+  await expect(delayed.locator('.pad')).toHaveAttribute('aria-label', 'No buttons held');
+  await expect(immediate.locator('canvas')).toHaveAttribute('aria-label', 'Immediate boost, frame 12');
+  await expect(delayed.locator('[data-position]')).toHaveText('1 progress unit');
+  await player.getByRole('button', { name: 'Previous frame' }).click();
+  await expect(delayed.locator('.pad')).toHaveAttribute('aria-label', 'Held Start');
+  await player.getByLabel('Replay frame').fill('91');
+  await expect(player).toHaveAttribute('data-frame', '91');
+  await expect(immediate.locator('[data-state]')).toHaveText('Stall · 24 ticks');
+  await expect(delayed.locator('[data-position]')).toHaveText('159 progress units');
+  await player.getByRole('button', { name: 'Both finished' }).click();
+  await expect(player).toHaveAttribute('data-frame', '419');
+  await expect(delayed.locator('.pad')).toHaveAttribute('data-frame', '348');
+  await expect(immediate.locator('[data-position]')).toHaveText('Finished at frame 419');
+  await expect(player.getByRole('button', { name: 'Next frame' })).toBeDisabled();
+  await player.getByRole('button', { name: 'Restart' }).click();
+  await expect(player).toHaveAttribute('data-frame', '1');
+  await expect(immediate.locator('.pad')).toHaveAttribute('aria-label', 'No controller poll');
+  await expect(player.getByRole('button', { name: 'Previous frame' })).toBeDisabled();
+  await player.getByLabel('Playback speed').selectOption('0.125');
+  await player.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect.poll(async () => Number(await player.getAttribute('data-frame'))).toBeGreaterThan(1);
+  await player.getByRole('button', { name: 'Pause' }).click();
+  await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
+test('manual controls and navigation', async ({ page }) => {
+  await page.goto('/style/');
+  await page.locator('[data-delay="1"]').click();
+  await expect(page.locator('#position')).toHaveText('159');
+  await expect(page.locator('#finish')).toHaveText('337');
+  const depth = page.locator('#depth');
+  await expect(depth).toBeVisible();
+  await depth.fill('500');
+  await expect(depth).toHaveAttribute('aria-valuetext', '50% of the way into the label');
+  await expect(page.locator('#zoom')).toBeVisible();
+  await page.locator('#reset').click();
+  await expect(depth).toHaveValue('0');
+  await expect(page.locator('#zoom')).toBeHidden();
+  await page.getByRole('link', { name: 'One-page reference' }).click();
+  await expect(page).toHaveURL(/\/style\/reference\/$/);
+  await expect(page.getByRole('link', { name: 'Full manual' })).toHaveAttribute('href', '/style/');
+});
+
+test('key pages fit the viewport', async ({ page }) => {
+  for (const route of ['/', '/games/', game, game+'boost-timing/', '/blog/', '/blog/inside-the-cartridge/', '/guide/', '/guide/contribute/', '/docs/', '/docs/lean/', '/docs/rust/', '/docs/replay/', '/style/', '/style/reference/']) {
+    await page.goto(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), route).toBeLessThanOrEqual(1);
+  }
+});
+
+
+test('article frame link opens the matching replay', async ({ page }) => {
+  await page.goto(`${game}boost-timing/`);
+  await page.getByRole('link', { name: 'Compare frame 91' }).click();
+  await expect(page).toHaveURL(/\?frame=91#replay$/);
+  await expect(page.locator('[data-replay]')).toHaveAttribute('data-frame', '91');
+});
+
+test('the frame inspector links the measured sample to the player', async ({ page }) => {
+  await page.goto('/docs/replay/');
+  await expect(page.locator('#stall')).toHaveText('24 racing ticks');
+  await page.locator('#track').selectOption('delayed');
+  await expect(page.locator('#stall')).toHaveText('0 racing ticks');
+  await page.locator('#frame').fill('12');
+  await expect(page.locator('#pad')).toHaveText('Neutral (0)');
+  await page.locator('#number').fill('13');
+  await page.locator('#number').press('Enter');
+  await expect(page.locator('#pad')).toHaveText('A + Right (129)');
+  await page.locator('#compare').click();
+  await expect(page.locator('[data-replay]')).toHaveAttribute('data-frame', '13');
+});
+
+test('Dash shows exactly when the shortcut fails', async ({ page }) => {
+  await page.goto('/docs/lean/');
+  await expect(page.locator('[data-last]')).toHaveText(['1','1']);
+  await page.getByRole('radio',{name:'Off'}).check();
+  await expect(page.locator('[data-last]')).toHaveText(['2','2']);
+  await page.getByText('Read the Lean proof of withoutIRQ').click();
+  await expect(page.locator('details').first().locator('pre')).toContainText('induction bs');
+});

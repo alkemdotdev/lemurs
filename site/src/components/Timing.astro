@@ -1,0 +1,14 @@
+---
+import data from '../lib/switchback';
+import { game } from '../lib/library';
+---
+<table>
+  <thead><tr><th scope="col">Boost</th><th scope="col">Stalls</th><th scope="col">Race time</th><th scope="col">Finish</th></tr></thead>
+  <tbody>
+    {[data.runs.delayed,data.runs.immediate].map(run=><tr>
+      <th scope="row">{run.stalls===0?'Wait 1 tick':'Immediate'}</th>
+      <td>{run.stalls} stalls</td><td>{run.finishTicks} racing ticks</td>
+      <td><a href={game+'?frame='+run.finishFrame+'#replay'}>Frame {run.finishFrame}</a></td>
+    </tr>)}
+  </tbody>
+</table>

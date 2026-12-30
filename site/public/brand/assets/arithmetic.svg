@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="265" height="70" viewBox="0 0 265 70" role="img" aria-label="Three times 24 minus 1 equals 71.">
+  <g transform="rotate(-3 120 35)" fill="none" stroke="#702e22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M9 17Q13 10 24 13C33 17 23 29 15 30C38 28 22 55 6 44"/>
+    <path d="M40 24Q43 30 53 42M55 23 37 42"/>
+    <path d="M66 22C73 7 89 12 83 24Q81 30 63 44L84 43M101 14 90 35 111 34M108 17 102 47"/>
+    <path d="M125 32 147 31M159 25 170 16 164 46M156 46 171 45"/>
+    <path d="M184 29 204 28M183 38 202 37"/>
+    <path d="M218 17 239 16Q229 27 220 48M243 25 253 17 247 48M239 48 255 46"/>
+    <path stroke-width="2.5" d="M207 59Q232 54 260 56M222 62Q239 59 254 60"/>
+  </g>
+</svg>

@@ -1,0 +1,35 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import { repo, story } from '../../lib/library';
+const title = 'Contribute to Lemurs';
+const summary = 'Make one change, show how to check it and send a pull request that a game maintainer can review.';
+---
+<Site {title} description={summary}>
+  <article class="wrap page article">
+    <Intro {title} {summary} back="/guide/" label="Guide"/>
+    <div class="prose">
+      <h2>Start with a question</h2>
+      <p>For example, can you save time in Switchback by letting go of A? Write down the frame to change and the event that stops the clock. Use the <a href={story}>boost timing article</a> as a control.</p>
+      <h2>Check your work</h2>
+      <ol>
+        <li>Fork <a href={repo}>Lemurs</a> on GitHub. Clone your fork and open it in a terminal.</li>
+        <li>Create a branch. Run the repository checks with Git and Python 3.10 or newer.</li>
+      </ol>
+      <pre><code>{'git switch -c switchback-boost\n./check'}</code></pre>
+      <p>Keep the model, grader, article and inputs with their game. Leave commercial game images and save states on your machine. Identify a game revision by its SHA-256 digest.</p>
+      <details><summary>Editing the site</summary>
+        <p>Use the Node version in <code>site/.nvmrc</code>. From a checkout with the <a href={repo+'/pull/2'}>Astro site</a>, run the following commands.</p>
+        <pre><code>{'cd site\nnpm ci\nnpx playwright install chromium\nnpm run check\nnpm run build\nnpm test'}</code></pre>
+        <p>Use <code>npm run dev</code> while editing. Check the <a href="/style/">illustrated style manual</a> for examples.</p>
+      </details>
+      <h2>Give reviewers a way to reproduce it</h2>
+      <ul>
+        <li>Compare both runs from the same start. Show the inputs, finish rule and exact counts.</li>
+        <li>Include a near miss that the grader must reject. Ask a core maintainer to review changes to the rules.</li>
+        <li>Run <code>./check</code> again. Push the branch to your fork and open a pull request.</li>
+      </ul>
+      <p><a href={repo+'/blob/main/AGENTS.md'}>Contributor instructions</a> · <a href={repo+'/blob/main/.github/pull_request_template.md'}>Pull request template</a></p>
+    </div>
+  </article>
+</Site>

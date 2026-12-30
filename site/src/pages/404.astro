@@ -1,0 +1,14 @@
+---
+import Site from '../layouts/Site.astro';
+import Directory from '../components/Directory.astro';
+import {game} from '../lib/library';
+---
+<Site title="Page not found" description="Find a game, guide or reference in Lemurs.">
+  <div class="wrap page article">
+    <header class="intro">
+      <h1>Page not found</h1>
+      <p>Try a game name in search or <a href="/">return to the homepage</a>.</p>
+    </header>
+    <Directory links={[game, '/guide/', '/docs/']}/>
+  </div>
+</Site>

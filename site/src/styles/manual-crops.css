@@ -1,0 +1,35 @@
+/* 32 × 32 window in three full native frames. No filtering or texture. */
+.diagram {
+  --z: 8;
+  display: grid; grid-template-columns: 1fr auto 1fr auto 1fr;
+  place-items: center; text-align: center; margin: 24px 0 30px;
+  color: var(--lemurs-logo); background: #000; padding: 10px 8px 18px;
+  font: 600 18px/1.32 var(--lemurs-book);
+}
+.diagram b { color: var(--lemurs-ochre); font: 865 48px/1 var(--lemurs-display); margin-bottom: 26px }
+.diagram .crop {
+  display: block; position: relative; overflow: hidden;
+  width: calc(32px * var(--z)); height: calc(32px * var(--z));
+}
+.crop img {
+  display: block; position: absolute; max-width: none; image-rendering: pixelated;
+  width: calc(256px * var(--z)); height: calc(240px * var(--z));
+  top: calc(-168px * var(--z)); left: calc(-152px * var(--z));
+}
+.diagram p { margin-top: 5px }
+.diagram.compact { --z: 3; margin: 18px 0; padding: 18px 2px }
+.diagram.compact b { margin: 0; font-size: 24px }
+@media screen and (max-width: 990px) { .diagram:not(.compact) { --z: 6 } }
+@media screen and (max-width: 782px) { .diagram:not(.compact) { --z: 5 } }
+@media screen and (max-width: 645px) {
+  .diagram:not(.compact) { --z: 4 }
+  .diagram { font-size: 15px; padding: 12px 1px 16px }
+  .diagram b { font-size: 26px }
+}
+@media screen and (max-width: 494px) { .diagram:not(.compact) { --z: 3 } }
+@media screen and (max-width: 369px) {
+  .diagram, .diagram.compact, .diagram:not(.compact) { --z: 2; font-size: 13px }
+  .diagram b { font-size: 18px }
+}
+
+@media print { .diagram a { pointer-events: none } }

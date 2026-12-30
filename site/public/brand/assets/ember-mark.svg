@@ -1,0 +1,17 @@
+<svg viewBox="0 0 677 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="lemurs">
+ <defs>
+  <g id="letters" fill-rule="evenodd" transform="translate(74 6) skewX(-25)">
+    <path d="M2 0H49V134H2Q0 134 0 131V3Q0 0 2 0Z"/>
+    <path transform="translate(4)" d="M107 30H130Q157 30 157 56V89H89V94Q89 105 100 105H155L148 119Q140 134 122 134H86Q48 134 48 101V70Q48 30 107 30ZM91 69H118V63Q118 55 106 55Q91 55 91 69Z"/>
+    <path transform="translate(9)" d="M157 31H201V42Q210 30 230 30Q249 30 255 42Q267 30 284 30Q312 30 312 57V134H267V70Q267 62 262 62Q255 62 255 71V134H212V70Q212 62 207 62Q201 62 201 71V134H157Z"/>
+    <path transform="translate(14)" d="M312 31H357V93Q357 102 364 102T371 93V31H415V134H371V124Q362 135 342 135Q312 135 312 107Z"/>
+    <path transform="translate(19)" d="M415 31H458V43Q467 30 488 30H494L484 69H482Q459 69 459 88V134H415Z"/>
+    <path transform="translate(26)" d="M588 31L580 59H533Q524 59 524 63Q524 67 534 68L555 70Q584 73 584 98Q584 134 545 134H478L487 105H535Q544 105 544 101Q544 97 537 96L514 94Q485 91 485 64Q485 31 523 31Z"/>
+  </g>
+ </defs>
+ <use href="#letters" y="21" fill="#793f49"/>
+ <use href="#letters" y="16" fill="#a54636"/>
+ <use href="#letters" y="11" fill="#b46233"/>
+ <use href="#letters" y="6" fill="#c18f45"/>
+ <use href="#letters" fill="#e6cda6"/>
+</svg>
