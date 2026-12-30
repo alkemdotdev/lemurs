@@ -11,10 +11,10 @@ const path = dashSource+'Lemurs/Toy/Games/Dash/';
   <article class="wrap page article">
     <Intro {title} {summary} back="/docs/" label="Reference"/>
     <div class="prose">
-      <p>This example uses the proposed CLI in <a href={repo+'/pull/3'}>PR #3</a>. You need Git, <a href="https://rustup.rs/">rustup</a> and <a href="https://lean-lang.org/install/">elan</a>. The first build downloads dependencies.</p>
+      <p>Use Git, <a href="https://rustup.rs/">rustup</a> and <a href="https://lean-lang.org/install/">elan</a>. The first build downloads dependencies.</p>
       <h2>Run both cases</h2>
-      <p>Use a separate checkout for the <a href={repo+'/commit/'+dashRevision}>documented revision</a>.</p>
-      <pre><code>{'git clone https://github.com/alkemdotdev/lemurs.git lemurs-dash\ncd lemurs-dash\ngit fetch origin refs/pull/3/head\ngit switch --detach '+dashRevision+'\ncargo lemurs list\ncargo lemurs check toy/dash'}</code></pre>
+      <pre><code>{'git clone https://github.com/alkemdotdev/lemurs.git\ncd lemurs\ncargo lemurs list\ncargo lemurs check toy/dash'}</code></pre>
+      <p class="small">See the <a href={repo+'/commit/'+dashRevision}>revision used for these examples</a>.</p>
       <p>Expect <code>toy/dash: 2 cases passed</code>. From <code>Lemurs/Toy/Games/Dash</code>, use <code>cargo lemurs check</code> to check just that game.</p>
       <h2>What Rust sends to Lean</h2>
       <p>The <a href={lib}>workspace library</a> reads the <a href={path+'game.toml'}>game manifest</a> and starts a fresh <code>lake exe dash-model</code> process for each case. Each request carries the entire input sequence.</p>

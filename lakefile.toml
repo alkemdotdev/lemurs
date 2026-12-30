@@ -1,0 +1,13 @@
+name = "lemurs"
+defaultTargets = ["Lemurs", "dash-model"]
+
+[[lean_lib]]
+name = "Lemurs"
+
+[[lean_exe]]
+name = "dash-model"
+root = "Lemurs.Toy.Games.Dash.Main"
+
+[[lean_exe]]
+name = "bench-dash"
+root = "benchmarks.Dash"

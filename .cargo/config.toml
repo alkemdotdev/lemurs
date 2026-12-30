@@ -1,0 +1,3 @@
+[alias]
+# A string overrides an outer alias when a checkout is nested. Cargo joins arrays.
+lemurs = "run --quiet --locked -p lemurs-cli --"

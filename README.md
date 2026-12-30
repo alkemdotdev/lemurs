@@ -23,8 +23,9 @@ replay both inputs, inspect the finish and check the answer yourself.
 
 ## Start here
 
-We're starting with one platform and one game. This repository contains
-the checks contributors will use. It includes no games yet.
+Run `cargo lemurs check toy/dash` from the root or [check a game from its folder](AGENTS.md#run-a-game-locally).
+This toy machine shows why skipping the display can change where you land.
+It needs no game image.
 
 Run `./check` with Git and Python 3.10 or newer. It works offline.
 

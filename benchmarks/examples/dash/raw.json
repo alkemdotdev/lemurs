@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "workload": "toy/dash-v1",
+  "lean_toolchain": "leanprover/lean4:v4.33.1",
+  "clock": "Lean IO.monoNanosNow",
+  "unit": "ns",
+  "steps": 10000,
+  "warmups_per_invocation": 2,
+  "samples_per_invocation": 11,
+  "environment": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "cpu_count": 16,
+    "python": "3.14.10"
+  },
+  "runs": [
+    {
+      "label": "Head",
+      "revision": "6a76cf3e30a89c4d894db8b89ac7a5ee27a420c2",
+      "samples": [
+        {
+          "full_ns": 27010959,
+          "specialized_ns": 66291
+        },
+        {
+          "full_ns": 27835584,
+          "specialized_ns": 127333
+        },
+        {
+          "full_ns": 26368458,
+          "specialized_ns": 67042
+        },
+        {
+          "full_ns": 28151709,
+          "specialized_ns": 126625
+        },
+        {
+          "full_ns": 26884208,
+          "specialized_ns": 67500
+        },
+        {
+          "full_ns": 29257334,
+          "specialized_ns": 127834
+        },
+        {
+          "full_ns": 27399291,
+          "specialized_ns": 73125
+        },
+        {
+          "full_ns": 29341333,
+          "specialized_ns": 130833
+        },
+        {
+          "full_ns": 26778042,
+          "specialized_ns": 72041
+        },
+        {
+          "full_ns": 28252417,
+          "specialized_ns": 129250
+        },
+        {
+          "full_ns": 26214042,
+          "specialized_ns": 65875
+        },
+        {
+          "full_ns": 26014666,
+          "specialized_ns": 66333
+        },
+        {
+          "full_ns": 27784416,
+          "specialized_ns": 129000
+        },
+        {
+          "full_ns": 26366458,
+          "specialized_ns": 68209
+        },
+        {
+          "full_ns": 27871250,
+          "specialized_ns": 125209
+        },
+        {
+          "full_ns": 26483125,
+          "specialized_ns": 71250
+        },
+        {
+          "full_ns": 29411791,
+          "specialized_ns": 135042
+        },
+        {
+          "full_ns": 27370750,
+          "specialized_ns": 74000
+        },
+        {
+          "full_ns": 27841875,
+          "specialized_ns": 122833
+        },
+        {
+          "full_ns": 26959917,
+          "specialized_ns": 68875
+        },
+        {
+          "full_ns": 29221708,
+          "specialized_ns": 129458
+        },
+        {
+          "full_ns": 26887791,
+          "specialized_ns": 70375
+        },
+        {
+          "full_ns": 26644875,
+          "specialized_ns": 74208
+        },
+        {
+          "full_ns": 27522083,
+          "specialized_ns": 129250
+        },
+        {
+          "full_ns": 26847542,
+          "specialized_ns": 68750
+        },
+        {
+          "full_ns": 28890500,
+          "specialized_ns": 123250
+        },
+        {
+          "full_ns": 27466333,
+          "specialized_ns": 71167
+        },
+        {
+          "full_ns": 28991083,
+          "specialized_ns": 139000
+        },
+        {
+          "full_ns": 26542500,
+          "specialized_ns": 67833
+        },
+        {
+          "full_ns": 28023542,
+          "specialized_ns": 136875
+        },
+        {
+          "full_ns": 26388041,
+          "specialized_ns": 70458
+        },
+        {
+          "full_ns": 29404833,
+          "specialized_ns": 140625
+        },
+        {
+          "full_ns": 27182292,
+          "specialized_ns": 75292
+        }
+      ]
+    }
+  ]
+}

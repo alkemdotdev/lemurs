@@ -25,6 +25,6 @@ export function dateLabel(date: Date) {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year:'numeric', timeZone: 'UTC' });
 }
 
-// Link the exact Dash example described in the reference, even if the proposal changes.
+// Link the exact Dash example described in the reference, as the CLI evolves.
 export const dashRevision = 'd834cd3e9e45d9bd955d56ada937f9216e75be6e';
 export const dashSource = repo + '/blob/' + dashRevision + '/';

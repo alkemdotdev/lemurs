@@ -25,6 +25,37 @@ games independent of each other. Prefer executable Lean definitions. Use
 Rust where it helps and Python for occasional checks or scripts. Keep
 interfaces typed. See the [architecture guide](docs/architecture.md).
 
+## Run a game locally
+
+Use Git, Rust with rustup, and Lean with [elan](https://lean-lang.org/install/).
+The checkout selects stable Rust and the Lean version in `lean-toolchain`.
+The first build downloads dependencies. Dash uses no game image.
+
+```console
+$ cargo lemurs list
+toy/dash
+$ cd Lemurs/Toy/Games/Dash
+$ cargo lemurs check
+toy/dash: 2 cases passed
+```
+
+You can also run `cargo lemurs check toy/dash` from the root. The alias
+builds the local CLI from the current checkout. To use `lemurs` directly,
+run `cargo install --locked --path crates/lemurs-cli` from the root.
+Reinstall after changing the CLI, or use the alias to pick up each edit.
+
+**Optional direnv setup.** Run `cargo build -p lemurs-cli`, review
+[the example](.envrc.example) and copy it to `.envrc` if you have no local
+one. Run `direnv allow` to opt in. It appends the debug directory to your
+existing path. Use `command -v lemurs` to see which binary wins.
+
+List each Rust package explicitly in the root `Cargo.toml`. Adding a package
+changes the workspace and needs integration review. The CLI discovers game
+IDs from each game's `game.toml`. A new game needs no central list of IDs.
+
+Use the [model guide](.agents/skills/lemurs-models/SKILL.md) to register a
+Lean executable, check the proof and measure a trace.
+
 ## Share work safely
 
 Use the [handoff guide](docs/contributing/agents.md#hand-off-work-across-models) for parallel work.

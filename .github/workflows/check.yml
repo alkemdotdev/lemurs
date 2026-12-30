@@ -13,9 +13,51 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - run: ./check
+      - name: Check benchmark reporting
+        run: python3 -m unittest discover -s tests
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: true
+      - name: Replay the Lean declarations and check the game
+        run: |
+          lake env leanchecker Lemurs.Toy.Games.Dash.Model
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
+          cargo lemurs check toy/dash
+          (cd Lemurs/Toy/Games/Dash && cargo lemurs check)
+      - name: Compare Dash traces on this runner
+        shell: bash
+        run: |
+          lake build bench-dash
+          args=()
+          # The first parent of the tested PR merge is its base revision.
+          if base=$(git rev-parse --verify -q HEAD^1) &&
+             git cat-file -e "$base:benchmarks/Dash.lean" 2>/dev/null &&
+             git diff --quiet "$base" HEAD -- benchmarks/Dash.lean lean-toolchain; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$base"
+            (cd "$RUNNER_TEMP/base" && lake build bench-dash)
+            args+=(--baseline "$RUNNER_TEMP/base/.lake/build/bin/bench-dash" --baseline-revision "$base")
+          fi
+          python3 infra/benchmarks.py --head .lake/build/bin/bench-dash \
+            --revision "$GITHUB_SHA" --out-dir "$RUNNER_TEMP/measurements" "${args[@]}"
+          cat "$RUNNER_TEMP/measurements/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dash-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/measurements/raw.json
+            ${{ runner.temp }}/measurements/summary.md
+            ${{ runner.temp }}/measurements/timing.svg
+          if-no-files-found: error
+          retention-days: 90

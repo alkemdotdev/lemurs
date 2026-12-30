@@ -31,6 +31,8 @@ def valid_summary(path):
 
 
 def main():
+    if len(sys.argv) != 1:
+        sys.exit("Use ./check for repository files or cargo lemurs check <game> for a model.")
     paths = tracked()
     errors = [*check_files(paths), *check_skills(paths)]
     if errors:
