@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="534" viewBox="0 0 1200 534">
+<defs><path id="r" d="M-4 373H408C545 373 581 355 681 280L963 66Q1015 26 1120 26H1240" fill="none" stroke-width="30"/></defs>
+<use href="#r" y="116" stroke="#425f65"/>
+<use href="#r" y="87" stroke="#793f49"/>
+<use href="#r" y="58" stroke="#a54636"/>
+<use href="#r" y="29" stroke="#b46233"/>
+<use href="#r" stroke="#c18f45"/>
+</svg>

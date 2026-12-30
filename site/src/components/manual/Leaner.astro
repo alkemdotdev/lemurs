@@ -1,0 +1,34 @@
+---
+import sticker from '../../assets/cartridge.png';
+---
+  <section class="sheet night" id="leaner" aria-labelledby="leaner-title">
+    <div class="mascot-grid">
+      <figure class="sticker">
+        <div class="stage">
+          <img id="sticker-art" src={sticker.src} width="1254" height="1254" alt="Leaner presents a gray game cartridge. Its label shows him presenting the very same cartridge.">
+          <canvas id="zoom" width="1040" height="1040" hidden aria-hidden="true"></canvas>
+        </div>
+        <figcaption class="zoom-controls" hidden>
+          <label for="depth">Explore the label</label>
+          <input id="depth" type="range" min="0" max="1000" value="0" step="1" aria-valuetext="Original view">
+          <button id="reset" type="button">Reset</button>
+        </figcaption>
+      </figure>
+      <div class="character">
+        <h2 id="leaner-title">Lemurs all the<br>way down<span>.</span></h2>
+        <p>Leaner the Lemur has just figured something out. He wants you to try it. His name is a wink at Lean, the proof assistant.</p>
+        <p>Draw the round glasses, yellow eyes, red scarf and ringed tail. Curl both paws around the edges of the gray cartridge. The label faces us and repeats the whole pose. That’s the joke.</p>
+        <p>Keep the ears clear and the label wordless. Let the smaller Leaner do the explaining.</p>
+      </div>
+    </div>
+    <div class="marks">
+      <div class="art-sizes">
+        <a href="/brand/assets/ember-mark.svg"><img src="/brand/assets/ember-mark.svg" alt="Lemurs wordmark" width="184" height="45"></a>
+        <a href="/brand/assets/leaner.svg"><img src="/brand/assets/leaner.svg" alt="Leaner’s head" width="60" height="60"></a>
+        <a href="/brand/assets/tab.svg"><img src="/brand/assets/tab.svg" alt="Pixel icon" width="16" height="16"></a>
+      </div>
+      <p>Give the <a href={sticker.src}>full sticker</a> at least 160 px. From 32 px to 128 px, use just the head. At 16 px, switch to the pixel version.</p>
+    </div>
+    <p class="last-line">Keep the drawn wordmark intact. Leave one lens width clear around the head and sticker.</p>
+    <a class="back" href="#contents">Back to contents</a>
+  </section>

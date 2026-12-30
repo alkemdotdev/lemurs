@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
+SKILLS = Path(".agents/skills")
+SKILL_LINK = Path(".claude/skills")
 
 
 def tracked(*options):
@@ -16,8 +18,8 @@ def tracked(*options):
     return [Path(os.fsdecode(name)) for name in names.split(b"\0") if name]
 
 
-def check_summary(path):
-    paragraphs = path.read_text().strip().split("\n\n", 2)
+def valid_summary(path):
+    paragraphs = path.read_text(encoding="utf-8").strip().split("\n\n", 2)
     if len(paragraphs) < 2 or not paragraphs[0].startswith("# "):
         return False
     summary = " ".join(paragraphs[1].split())
@@ -32,21 +34,64 @@ def main():
     if len(sys.argv) != 1:
         sys.exit("Use ./check for repository files or cargo lemurs check <game> for a model.")
     paths = tracked()
-    # A forced git add can override .gitignore. Apply only the repository's
-    # patterns so a contributor's personal ignore file cannot affect CI.
-    blocked = tracked("-ci", "--exclude-per-directory=.gitignore")
-    errors = [f"Tracked but ignored: {path}" for path in blocked]
-    for path in paths:
-        if path.is_symlink() or not path.is_file():
-            errors.append(f"Expected a regular file: {path}")
-            continue
-        if path.suffix == ".py":
-            compile(path.read_bytes(), str(path), "exec")
-        if path.name == "README.md" and not check_summary(path):
-            errors.append(f"Put a title and one-sentence TL;DR at the top of {path}")
+    errors = [*check_files(paths), *check_skills(paths)]
     if errors:
         sys.exit("\n".join(errors))
     print(f"Checked {len(paths)} tracked files.")
+
+
+def check_files(paths):
+    # Catch forced additions using only the repository's ignore patterns.
+    for path in tracked("-ci", "--exclude-per-directory=.gitignore"):
+        yield f"Tracked but ignored: {path}"
+
+    for path in paths:
+        if path == SKILL_LINK:
+            continue  # The one directory link is checked with the skills.
+        if path.is_symlink() or not path.is_file():
+            yield f"Expected a regular file: {path}"
+        elif path.name == "README.md" and not valid_summary(path):
+            yield f"Put a title and one-sentence TL;DR at the top of {path}"
+        elif path.suffix == ".py":
+            try:
+                compile(path.read_bytes(), str(path), "exec")
+            except SyntaxError as error:
+                yield f"{path}:{error.lineno}: {error.msg}"
+
+
+def check_skills(paths):
+    if not (
+        SKILL_LINK in paths
+        and SKILL_LINK.is_symlink()
+        and os.readlink(SKILL_LINK) == "../.agents/skills"
+        and SKILL_LINK.is_dir()
+        and SKILL_LINK.resolve() == ROOT / SKILLS
+    ):
+        yield f"Expected {SKILL_LINK} -> ../{SKILLS}"
+
+    rules = Path("AGENTS.md")
+    if rules not in paths or rules.is_symlink() or not rules.is_file():
+        yield "Expected tracked project instructions in AGENTS.md"
+        return
+
+    # Only table links count. The prose also mentions the evidence guide.
+    rows = rules.read_text(encoding="utf-8").splitlines()
+    table = "\n".join(row for row in rows if row.startswith("|"))
+    links = re.findall(r"\]\((\.agents/skills/[^/()]+/SKILL\.md)\)", table)
+    listed = {Path(link) for link in links}
+    guides = {p for p in paths if p.parent.parent == SKILLS and p.name == "SKILL.md"}
+    for missing in sorted(listed - guides):
+        yield f"Missing task guide: {missing}"
+    for extra in sorted(guides - listed):
+        yield f"Add {extra} to the AGENTS.md task index"
+
+    for path in sorted(guides):
+        if path.is_symlink() or not path.is_file():
+            continue
+        name = re.escape(path.parent.name)
+        header = rf'---\nname: {name}\ndescription: "[^"\\\n]+"\n---\n'
+        if not re.match(header, path.read_text(encoding="utf-8")):
+            yield f"{path}: use the folder name and a double-quoted description"
 
 
 if __name__ == "__main__":

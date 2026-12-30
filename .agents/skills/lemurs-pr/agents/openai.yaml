@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lemurs pull requests"
+  short_description: "Show why a change matters and how to check it"
+  default_prompt: "Use $lemurs-pr to write a concise pull request from the diff and verified results."

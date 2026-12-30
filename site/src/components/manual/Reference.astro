@@ -1,0 +1,32 @@
+---
+import sticker from '../../assets/cartridge.png';
+import HazardDiagram from "./HazardDiagram.astro";
+---
+<main>
+  <header>
+    <div>
+      <h1>Speedruns you<br>can take apart<span>.</span></h1>
+      <p>Five muted stripes on a dark sleeve. Keep the ochre at the top, the smoky blue at the bottom and the bright red in Leaner’s scarf.</p>
+    </div>
+    <img src={sticker.src} width="1254" height="1254" alt="Leaner presents a game cartridge with a smaller copy of himself on its label.">
+  </header>
+  <div class="inside">
+    <div>
+      <div class="swatches">
+        <code style="--swatch:var(--lemurs-ochre)">#C18F45</code>
+        <code style="--swatch:var(--lemurs-orange)">#B46233</code>
+        <code style="--swatch:var(--lemurs-brick)">#A54636</code>
+        <code style="--swatch:var(--lemurs-wine)">#793F49</code>
+        <code style="--swatch:var(--lemurs-smoke)">#425F65</code>
+      </div>
+      <p class="note">Use Fraunces for headlines and Chivo for reading. Use IBM Plex Mono for code and aligned numbers.</p>
+      <p class="note">Name the game and move. Write the inline TL;DR in exactly one sentence. Keep units with numbers. Skip decorative labels and drop caps.</p>
+      <p class="note"><code>Ink #30221F · Paper #D7BF9E · Cover #211B19</code></p>
+    </div>
+    <figure>
+      <h2>Switchback’s first hazard.</h2>
+      <HazardDiagram compact />
+      <p class="note">Use actual game art. At frame 92, the isolated glider fits the track exactly. Zoom in by whole steps. Check every pixel against the untouched frame.</p>
+    </figure>
+  </div>
+</main>

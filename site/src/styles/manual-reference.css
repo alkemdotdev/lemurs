@@ -1,0 +1,28 @@
+* { box-sizing: border-box }
+body, h1, h2, p, figure { margin: 0 }
+body { background: var(--lemurs-highlight); color: var(--lemurs-ink); font: var(--lemurs-body); letter-spacing: var(--lemurs-body-tracking) }
+main { width: min(100%, 1056px); margin: auto; min-height: 816px; background: var(--lemurs-paper) }
+header { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; background: var(--lemurs-sleeve); color: var(--lemurs-lettering); padding: 12px 28px 12px 52px; gap: 8px }
+header img { width: min(356px,100%); margin: auto }
+img { width: 100%; height: auto; display: block }
+h1, h2 { font: var(--lemurs-section); letter-spacing: var(--lemurs-tracking); word-spacing: var(--lemurs-word-spacing); font-variation-settings: var(--lemurs-display-axes) }
+h1 { font-size: clamp(36px,5.6vw,59px); line-height: 1.02; font-weight: 865; margin: 30px 0 20px }
+h1 span { color: var(--lemurs-ochre) }
+h2 { font-size: 24px; color: var(--lemurs-cover); text-shadow: .03em .037em 0 rgb(171 81 57 / 40%) }
+code { font-family: var(--lemurs-mono); font-size: .85em }
+header p { font-size: 20px; line-height: 1.4; max-width: 44ch }
+.inside { display: grid; grid-template-columns: 1.38fr 1fr; align-items: center; gap: 54px; padding: 26px 52px 28px }
+.swatches { display: grid; grid-template-columns: repeat(5,1fr); margin: 0 5px 21px }
+.swatches code { font-size: 14px }
+.swatches code::before { content: ""; display: block; height: 70px; margin: 0 -1px 10px; background: var(--swatch); transform: skew(-10deg) }
+.note { line-height: 1.4; margin-top: 14px }
+.formula { width: 133px; margin: 0 0 11px auto }
+@media screen and (max-width:880px) {
+  header, .inside { grid-template-columns: 1fr; padding: 28px 5vw 24px; gap: 20px }
+  header img { width: min(355px,100%); margin: auto }
+  h1 { font-size: min(9.8vw,56px) }
+  .swatches code { font-size: clamp(10px,2.7vw,14px) }
+  figure { width: min(460px,100%); margin: auto }
+}
+@page { size: letter landscape; margin: 0 }
+@media print { main { min-height: 8.5in; print-color-adjust: exact; -webkit-print-color-adjust: exact } }

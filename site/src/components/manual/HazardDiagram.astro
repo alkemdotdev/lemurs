@@ -1,0 +1,22 @@
+---
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+const Container = compact ? 'div' : 'figure';
+const layers = [
+  { file: 'track', alt: 'The exposed pair of Xs on the track.', label: 'Track only' },
+  { file: 'glider', alt: 'The glider isolated against the backdrop.', label: 'Glider only' },
+  { file: 'game', alt: 'Original frame 92. The glider overlaps both Xs.', label: 'Original' },
+];
+---
+<Container class:list={['diagram', { compact }]} aria-label="Layers from Switchback at frame 92">
+  {layers.map((layer, index) => (
+    <>
+      {index > 0 && <b aria-hidden="true">{index === 1 ? '+' : '='}</b>}
+      {compact ? (
+        <a class="crop" href={`/brand/assets/switchback-92-${layer.file}.png`}><img src={`/brand/assets/switchback-92-${layer.file}.png`} width="256" height="240" alt={layer.alt} /></a>
+      ) : (
+        <div><a class="crop" href={`/brand/assets/switchback-92-${layer.file}.png`}><img src={`/brand/assets/switchback-92-${layer.file}.png`} width="256" height="240" alt={layer.alt} /></a><p>{layer.label}</p></div>
+      )}
+    </>
+  ))}
+</Container>

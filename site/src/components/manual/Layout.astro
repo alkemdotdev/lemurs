@@ -1,0 +1,27 @@
+  <section class="sheet" id="layout" aria-labelledby="layout-title">
+    <h2 id="layout-title">Give them a turn<span>.</span></h2>
+    <div class="example">
+      <div class="story">
+        <h3>Switchback<br>boost timing<span>.</span></h3>
+        <p>Choose when to boost. Watch where you land on racing tick 80.</p>
+      </div>
+      <div class="example-control">
+        <div class="choice" role="group" aria-label="Boost timing">
+          <button type="button" aria-pressed="true" data-delay="0">Boost now</button>
+          <button type="button" aria-pressed="false" data-delay="1">Wait 1 tick</button>
+        </div>
+        <div class="readout" aria-live="polite" aria-atomic="true">
+          <div>On racing tick 80 you’ve covered <strong id="position">160</strong> progress units. You finish in <strong id="finish">408</strong> racing ticks.</div>
+          <p id="explanation">You hit the first hazard and stall for 24 racing ticks.</p>
+        </div>
+        <div class="print-result">Wait 1 racing tick and you miss the hazard. You finish in 337 racing ticks.</div>
+      </div>
+    </div>
+    <div class="columns use">
+      <div><h3>Website</h3><p>Lead with the result. Put the control beside it. On a phone, stack the control above the result. Use an 8 px rhythm and 44 px touch targets.</p></div>
+      <div><h3>README</h3><p>Say what Lemurs does in the TL;DR. Show one worked example, then link to the replay and the steps to reproduce it.</p></div>
+      <div><h3>Motion</h3><p>Start still. Play at a steady rate. Keep the controller on the same frame as the game. Let readers pause, scrub both ways, step and replay.</p></div>
+    </div>
+    <footer><img src="/brand/assets/leaner.svg" width="48" height="48" alt=""><p>Before it ships, try it at phone size, in grayscale and with a keyboard.</p></footer>
+    <a class="back" href="#contents">Back to contents</a>
+  </section>

@@ -1,0 +1,22 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import { posts,dateLabel } from '../../lib/library';
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+export async function getStaticPaths(){return (await posts()).map(post=>({params:{id:post.id},props:{post}}))}
+const {post}=Astro.props;
+const {Content}=await render(post);
+const {title,summary,image,alt,date}=post.data;
+---
+<Site title={title} description={summary}>
+  <article class="wrap page article">
+    <Intro title={title} summary={summary} back="/blog/" label="Development blog" />
+    <div class="prose rule"><time datetime={date.toISOString()}>{dateLabel(date)}</time>
+      <a class="art" href="/style/#leaner"><Image src={image} alt={alt} width="672" quality={90}/></a>
+      <Content/>
+    </div>
+    <div class="chapter rule"><a class="btn" href="/style/#leaner">Explore the cartridge →</a></div>
+  </article>
+</Site>
+<style>.art{float:right;width:40%;margin:0 0 8px 24px}.prose{display:flow-root} @media(max-width:600px){.art{float:none;width:80%;display:block;margin:auto}}</style>

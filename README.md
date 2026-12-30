@@ -2,6 +2,10 @@
 
 **TL;DR** Lemurs uses Lean to model how games work and Rust to replay controller inputs and test faster routes.
 
+[![Leaner holds a cartridge with the same scene on its label. Open the Lemurs style manual.](site/public/brand/assets/sleeve.png)](docs/brand/README.md)
+
+Explore the [Lemurs site](https://lemurs.alkem.dev/) and [style manual](https://lemurs.alkem.dev/style/). To run the site locally, use Node.js 24.22.2, then run `cd site`, `npm ci` and `npm run dev`.
+
 ## What makes a run faster?
 
 Suppose you release Right one frame earlier. You cross the line sooner, but
@@ -25,6 +29,6 @@ It needs no game image.
 
 Run `./check` with Git and Python 3.10 or newer. It works offline.
 
-- [How to contribute](AGENTS.md)
+- [How to contribute](CONTRIBUTING.md)
 - [Repository settings and releases](infra/README.md)
 - [MIT license](LICENSE) for original code
