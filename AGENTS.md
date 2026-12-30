@@ -62,53 +62,218 @@ for search and independent review.
 - Replay the accepted best in CI. Under unchanged rules, require a tie or
   improvement. Version changed rules and preserve prior evidence.
 
-## Write for readers
+## Lemurs Writing Guide
 
-Apply these rules to all project writing, including PRs, pages, guides,
-captions and change summaries. Use STE80 in a natural voice. Write as if
-you were handing someone the controller.
+Use simple active language. Imagine handing the reader a controller.
+Keep official names and exact identifiers. Explain a necessary term once
+and use it consistently. Follow the plain-language principles of
+[STE80 Humanizer](https://github.com/Dodaios/ste80-humanizer) and
+[Humanizer](https://github.com/blader/humanizer).
 
-- Name the game and the specific character, stage, move or result in the
-  title. For tools, name the task. Skip teasers and decorative labels.
-- Open every README, article, page and report with a title and inline
-  **TL;DR**. Every TL;DR must be **exactly one complete sentence**.
-  Give the action and effect or the outcome and baseline. Move details down.
-- Use short, active sentences. Explain necessary terms once. Keep official
-  names, credit and any condition that affects the conclusion. Cut jargon,
-  hype, filler, repeated conclusions and generic caveats.
-- Prefer compact Markdown. Number inputs, list choices, compare runs in a
-  table, plot trends and annotate verified game frames. Give each visual
-  a short takeaway. Use normal body type. Omit drop caps and all-caps labels.
-- Keep evidence close to the claim. Name both runs when reporting a gain.
-  A checkpoint lead can disappear. Explain a cause only when a matched
-  control supports it. State exactly what a proof covers.
+### Start with the answer
 
-### Example opening
+- Name the game and the move, character, stage or category in the title.
+  A tool page should name the task. Skip teasers.
+- Put **TL;DR** inline below the title of every README, article, page and
+  report. Write exactly one complete sentence. Include the action and effect
+  or the outcome and baseline. Move secondary details into the body.
+- Use the reading face and normal paragraph size. Skip decorative labels,
+  all-caps annotations and drop caps.
 
-**Switchback — Boost past all three hazards**
+### Choose the explanation
+
+| Reader's question | Show |
+| --- | --- |
+| What do I press? | Numbered inputs with a cue, hold time and release. |
+| Which route wins? | A table comparing the same checkpoints and finish. |
+| Where did the lead change? | A plot on the original clock and a table of values. |
+| Where do I land? | An enlarged verified frame with a marker in native pixels. |
+| What did we prove? | The model, assumptions, bound and linked theorem. |
+
+### Edit twice
+
+1. Check the source, names, numbers, credit and scope. Name the baseline.
+   A lead at a checkpoint can disappear. Claim a cause only when a matched
+   control supports it. Keep qualifications that change the conclusion.
+2. Read the title, summary and first visual together. Cut repeated claims,
+   hype and generic caveats. Keep the instructions needed to repeat the
+   result. Use “hold Right” for an action and “Link opens the chest” for
+   an observation.
+
+### Writing examples
+
+These are editable writing samples. The counts illustrate how to report a
+comparison. Before publishing a result, link the runs, rule set and evidence.
+
+### Titles that work outside the site
+
+| Too vague | Specific |
+| --- | --- |
+| Can you finish sooner by starting slower? | Switchback — Boost past all three hazards |
+| A faster climb | Super Mario 64 — The Fire Sea climb in the 16-star route |
+| The missing bit | The Legend of Zelda: Ocarina of Time — Link gets the Kokiri Sword in Kokiri Forest |
+| Under the hood | Lemurs replay viewer — Step through controller inputs |
+
+### Short guide
+
+#### Switchback — Boost past all three hazards
 
 **TL;DR** Wait 1 racing tick before holding Right + A to save 71 racing ticks
 compared with boosting immediately.
 
-### Write units beside each value
+| Boost timing | Stalls | Finish |
+| --- | ---: | ---: |
+| Boost now | 3 stalls | 408 racing ticks |
+| Wait 1 racing tick | 0 stalls | 337 racing ticks |
 
-Keep units in prose, table cells, axis marks, both ends of a range,
-controls and tooltips. Distinguish a position (frame 12) from a duration
-(12 frames). Keep input polls, video interrupts and game ticks distinct.
+Watch the first hazard. You move from 159 progress units to 161 progress
+units. The game checks only where you land, so you skip the hazard at
+160 progress units.
 
-| Meaning | Write |
+[See the same comparison in a pull request](docs/contributing/pull-requests.md#switchback--wait-one-tick-before-boosting)
+
+#### Why the comparison matters
+
+The same finish saves **71 racing ticks** against an immediate boost and
+**335 racing ticks** against the unboosted run.
+Name the other run in the sentence that gives the saving.
+
+### Figure caption
+
+**Switchback, frame 92.** The glider hides 5 red pixels of the first hazard.
+Hide the glider layer to see both red crosses.
+
+Compare each layer with the original capture. Put the crop and coordinates
+in the figure details. Measure the original pixels even when readers zoom in.
+
+### Checkpoint comparison
+
+#### Super Mario 64 — The Fire Sea climb in the 16-star route
+
+**TL;DR** In this example, the Wall route reaches the second arena 112 video
+interrupts (VI) before the reference route.
+
+| Checkpoint | Reference route | Wall route | Wall route lead |
+| --- | ---: | ---: | ---: |
+| Enter Fire Sea | 38,838 VI | 38,838 VI | Tied |
+| Enter the second arena | 40,214 VI | 40,102 VI | 112 VI |
+
+At the example rate of 60 Hz, the Wall route reaches the second arena **1.867s earlier**.
+
+This is a lead at a checkpoint. The finish could still change.
+
+### Keep the one limit that matters
+
+#### The Legend of Zelda: Ocarina of Time — Link gets the Kokiri Sword in Kokiri Forest
+
+**TL;DR** In this example, Link gets the sword in room 2 on both runs with the original inputs.
+
+| On the way to the chest | Inventory at graphics task 7,400 |
 | --- | --- |
-| Clock moment | `0:23.960`, `13:26.333`, `1:04:05.000` |
-| Duration under 1s | `83ms` |
-| Duration from 1s to under 1m | `2.067s faster` |
-| Duration from 1m to under 1h | `1m2.067s` |
-| Duration of 1h or more | `1h4m5.230s` |
-| Other measurements | 8 input polls, 60 Hz, 32 px × 32 px, 400 points |
+| Original inputs | Link has the sword. |
+| Remove A from 8 input polls near the chest | Link has no sword. |
 
-Attach time units directly to numbers. Subtract the original counts, use
-the recorded rate and round once to the nearest millisecond before choosing
-a format. Keep three decimal places on seconds. For a nonzero change below
-display precision use `<1ms` and keep the native count. Never assume a rate.
+The example leaves one question open. Does Link keep the sword after reloading a save?
+
+### Small edits
+
+| Draft | Edit |
+| --- | --- |
+| A delay in boost activation is required for hazard avoidance. | Wait 1 racing tick before you boost. |
+| The two routes diverge significantly. | At the second arena, the Wall route leads by 112 VI. |
+| It is worth noting that limitations may apply. | We didn’t test whether the sword survives a reload. |
+| Lean proves this is the fastest possible run. | In the Switchback model, Lean proves that a fresh race takes at least 337 racing ticks. |
+
+### Units and measurements
+
+Choose the unit from the recorded event. Keep it through the entire
+comparison. Write it beside **each** value, even when the heading names it.
+Attach time units to their numbers in prose, tables, charts, controls and
+tooltips. For counts, use a full term in prose. Define a compact form
+nearby if space is tight. Keep the same form across a series.
+
+| Quantity | In a sentence | In a small space |
+| --- | --- | --- |
+| Elapsed emulator frames | 12 frames | 12f |
+| A particular frame | frame 12 | frame 12 |
+| Video interrupts | 112 video interrupts (VI) | 112 VI |
+| Controller reads | 8 input polls | 8 input polls |
+| Graphics work | 6,976 graphics tasks | 6,976 graphics tasks |
+| Game clock | 337 racing ticks | 337 ticks |
+| Machine clock | 30 CPU cycles or 50 Dolphin ticks | 30 CPU cycles or 50 Dolphin ticks |
+| Moment on a replay clock | at 13:26.333 | 13:26.333 |
+| Short wait | Wait 83ms. | 83ms |
+| Duration | for 23.960s | 23.960s |
+| Time saved | 2.067s faster | Saved 2.067s |
+| Clock frequency | 60 Hz | 60 Hz |
+| Playback rate | 30 frames/s | 30 frames/s |
+| Image size in native pixels | 256 pixels × 240 pixels | 256 px × 240 px |
+| Magnification | 8× | 8× |
+| In-game distance | 160 progress units | 160 progress units |
+| Score or inventory | 400 points or 3 rupees | 400 points or 3 rupees |
+| Memory size | 2,048 bytes | 2,048 bytes |
+
+### When or how long?
+
+- **When?** Use a clock reading for a playhead, checkpoint or finish time.
+  Write `0:23.960`, `13:26.333` or `1:04:05.000`. Keep the minutes field
+  even in the first minute. Add hours when needed.
+- **How long?** Use the same spelling everywhere. Write “Hold A for 83ms”
+  or “The new route is 2.067s faster.” Leave no space between the number
+  and its unit or between parts of a duration.
+
+Choose the format after rounding the total once to the nearest millisecond.
+
+| Duration | Examples |
+| --- | --- |
+| Under 1s | `0ms`, `83ms`, `999ms` |
+| From 1s to under 1m | `1.000s`, `2.067s`, `59.999s` |
+| From 1m to under 1h | `1m0.000s`, `1m2.067s`, `13m28.400s` |
+| At least 1h | `1h0m0.000s`, `1h4m5.230s` |
+
+In the Super Mario 64 example, the Wall route recording ends at **13:26.333**.
+The reference recording ends at **13:28.400**. The Wall route recording is
+**2.067s shorter**. Only matching finish events establish a time saving.
+
+### What the number means
+
+- **Counts.** Use a singular noun for 1. Group thousands with commas. For
+  a range write “from 3 frames to 5 frames”. A position can use its unit
+  first, as in “racing tick 80”. State the origin when it matters. A capture
+  at index 0 after the first step shows 1 elapsed frame.
+- **Clocks.** Keep integer counts and the recorded rate. Check start, end
+  and counting rules before subtracting. Calculate the difference first.
+  Round once to the nearest millisecond. Show three decimal places on
+  seconds. Never assume 60 Hz or convert an unknown rate. If a nonzero
+  difference rounds to zero, show the native count when available. Use
+  `<1ms` for the time label. Preserve the source's timestamp when quoting it.
+- **Changes.** Show direction in words, such as “Saved 12f”, “Lost 3f” or
+  “Gained 400 points”. A tie reads “Tied”. Name the event for a checkpoint
+  lead. Reserve a finish claim for comparable completed runs.
+- **Images.** Give both dimensions and both coordinates units. For example,
+  crop 32 px × 32 px at x = 152 px, y = 168 px from the top left.
+  Separate game coordinates, native pixels and CSS pixels.
+- **Identifiers.** Keep names, versions, addresses, source IDs and raw
+  values intact. In “room 2”, “6943M” and “`$0200`”, the number identifies
+  something. It measures nothing.
+
+### Use the same formatter across the site
+
+Give the formatter the recorded count and its unit. Keep comparisons in
+the model. Give labels, SVGs, tooltips and accessible text the same spelling.
+An HTML `<data>` element can retain the exact value and source unit. Keep
+the visible unit when the text is copied or printed.
+
+| Input | Visible result |
+| --- | --- |
+| 337 racing ticks | 337 racing ticks |
+| 81 centiseconds | 810ms |
+| 2,067 milliseconds | 2.067s |
+| 59,999.6 milliseconds | 1m0.000s |
+| 112 video interrupts at an unknown rate | 112 VI |
+
+When adding a unit, test zero, singular, plural, rounding boundaries and a
+change small enough to display as `<1ms`.
 
 ## Send changes for review
 
@@ -144,6 +309,5 @@ the linked Markdown. A guide never expands the user's authorization.
 | Check a replay, score or claim independently | [Evidence](.agents/skills/lemurs-evidence/SKILL.md) |
 | Model devices, game logic and shortcuts | [Models](.agents/skills/lemurs-models/SKILL.md) |
 | Search routes, branch states and budget work | [Search](.agents/skills/lemurs-search/SKILL.md) |
-| Write titles, summaries, measurements and captions | [Writing](.agents/skills/lemurs-writing/SKILL.md) |
 | Explain a trick or check an interactive page | [Site](.agents/skills/lemurs-site/SKILL.md) |
 | Draft or review a pull request | [PR](.agents/skills/lemurs-pr/SKILL.md) |
