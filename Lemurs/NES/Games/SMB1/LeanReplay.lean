@@ -1,3 +1,4 @@
+import Lean.Data.Json
 import Lemurs.Core.Fixture
 import Lemurs.NES.Console
 
@@ -5,7 +6,25 @@ import Lemurs.NES.Console
     See LeanReplay.md for the independent capture and the exact sampling boundary. -/
 namespace Lemurs.NES.Games.SMB1.LeanReplay
 
-private def romSHA := "0b3d9e1f01ed1668205bab34d6c82b0e281456e137352e4f36a9b2cfa3b66dea"
+-- The Rust identifier reads this same game-owned file.
+private structure Revision where
+  name : String
+  mapper : Nat
+  file_sha256 : String
+  payload_sha256 : String
+  deriving Lean.FromJson
+
+private def revision : Except String Revision := do
+  let manifest ← Lean.Json.parse (include_str "cartridge.json")
+  let r ← Lean.fromJson? (α := Revision) manifest
+  unless r.mapper == 0 do throw "the World 1-1 replay needs a mapper 0 cartridge"
+  for sha in [r.file_sha256, r.payload_sha256] do
+    unless sha.length == 64 && sha.toList.all (fun c ↦ "0123456789abcdef".contains c) do
+      throw "invalid SHA-256 in cartridge.json"
+  return r
+
+#guard revision.isOk
+
 -- SHA-256 of the 17,584 UTF-8 bytes of opening.json from #16, including its final LF.
 -- This identifies the paired chart, independently of the 40,976-byte game image above.
 private def openingJsonSHA := "e861c8be9e729445930d4082bddb1be8b966926773959b7abf70c9b11404ab86"
@@ -251,7 +270,10 @@ def cli (args : List String) : IO UInt32 := do
   try
     unless (← (System.FilePath.mk path).metadata).type == .file do
       throw <| IO.userError "expected a regular cartridge file"
-    let rom ← Lemurs.Fixture.load path "Super Mario Bros. (World)" 40976 romSHA
+    let id ← IO.ofExcept revision
+    let rom ← Lemurs.Fixture.load path id.name 40976 id.file_sha256
+    -- The World image has a 16-byte iNES header and no trainer.
+    Lemurs.Fixture.verify (rom.extract 16 rom.size) "PRG and CHR" id.payload_sha256
     if let some t := trial then
       discard <| capture rom t dir true
     else

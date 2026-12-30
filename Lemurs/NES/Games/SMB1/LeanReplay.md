@@ -23,8 +23,8 @@ This test has no finish or ranking.
 ## Reproduce the three runs
 
 From the repository root, set `SMB1_ROM` to your local 40,976-byte iNES
-file for the World release (mapper 0). Its SHA-256, including the header,
-must be `0b3d9e1f01ed1668205bab34d6c82b0e281456e137352e4f36a9b2cfa3b66dea`.
+file for the World release (mapper 0). The [identifier](README.md)
+and replay use the same [cartridge manifest](cartridge.json).
 
 ```sh
 lake build nes-smb1
@@ -67,7 +67,8 @@ frame 300 the started runs must have mode 1 at `$0770` and zero at both
 
 | Digest in [LeanReplay.lean](LeanReplay.lean) | Exact bytes |
 | --- | --- |
-| `romSHA` | The entire 40,976-byte iNES image, including its 16-byte header |
+| `file_sha256` | The entire 40,976-byte iNES image, including its 16-byte header |
+| `payload_sha256` | The 40,960 bytes of program and graphics following the World header |
 | `openingJsonSHA` | The 17,584 bytes of [opening.json][pairs] from [PR #16](https://github.com/alkemdotdev/lemurs/pull/16) |
 | `ram` | 365 consecutive 2,048-byte work RAM snapshots per trial |
 | `pixels` | 365 consecutive 256×240 arrays of palette indices per trial, one byte per pixel, left to right and top to bottom |
