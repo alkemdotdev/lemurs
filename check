@@ -29,6 +29,8 @@ def check_summary(path):
 
 
 def main():
+    if len(sys.argv) != 1:
+        sys.exit("Use ./check for repository files or cargo lemurs check <game> for a model.")
     paths = tracked()
     # A forced git add can override .gitignore. Apply only the repository's
     # patterns so a contributor's personal ignore file cannot affect CI.
