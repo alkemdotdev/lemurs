@@ -9,3 +9,8 @@ tetanes-core = { version = "=1.0.0", features = ["unstable"] }
 
 [dev-dependencies]
 lemurs-replay = { path = "../../../../crates/lemurs-replay" }
+sha2 = "0.11"
+
+[[example]]
+name = "nes-suites"
+test = true

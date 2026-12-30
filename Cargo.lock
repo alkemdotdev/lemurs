@@ -562,6 +562,7 @@ name = "lemurs-nes-tetanes"
 version = "0.1.0"
 dependencies = [
  "lemurs-replay",
+ "sha2",
  "tetanes-core",
 ]
 

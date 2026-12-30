@@ -35,3 +35,7 @@ frame. The driver stops at frame 2 and leaves the next input untouched.
 | 1 | None | 0 | Keep running |
 | 2 | A | 1 | Accept |
 | 3 | Right | — | Never applied |
+Compare [68 diagnostic verdicts](suites.md) with the Lean console using
+`python3 infra/nes_diagnostics.py --fetch --engine tetanes`. The adapter's
+`peek(address)` inspects the CPU bus without read side effects and
+`soft_reset()` models the Reset button.
