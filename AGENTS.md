@@ -66,9 +66,20 @@ for search and independent review.
 
 Use simple active language. Imagine handing the reader a controller.
 Keep official names and exact identifiers. Explain a necessary term once
-and use it consistently. Follow the plain-language principles of
-[STE80 Humanizer](https://github.com/Dodaios/ste80-humanizer) and
-[Humanizer](https://github.com/blader/humanizer).
+and use it consistently.
+
+- Lead with what the reader can do or what happened. Cut the setup if it
+  only announces what the next sentence will say.
+- Give each sentence one main idea. Name who does what. Use a direct verb
+  like “press A” or “the timer stops.” Vary sentence length and read it aloud.
+- Put the cue before the action. “When the gate opens, hold Right for 3 frames.”
+  Give actions in play order. Say which buttons to hold together.
+- Replace praise and vague comparisons with something the reader can check.
+  “Both runs finish on frame 348. The new route uses 2 fewer inputs.”
+- Preserve the writer’s voice, exact quotes, credit, numbers and uncertainty.
+  If you only know when the lead disappeared, leave the cause open.
+- State the rule or finding where the reader needs it. Use links for evidence
+  and further reading. Make the steps clear without opening another page.
 
 ### Start with the answer
 
