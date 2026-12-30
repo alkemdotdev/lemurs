@@ -89,6 +89,12 @@ python3 infra/benchmarks.py --head .lake/build/bin/bench-dash \
   --revision "$(git rev-parse HEAD)" --out-dir .local/dash
 ```
 
+[Example chart](benchmarks/examples/dash/timing.svg) · [Raw samples from the same run](benchmarks/examples/dash/raw.json)
+
+This example comes from a local Apple Silicon run. The chart test redraws
+the saved samples so a rendering change can be reviewed without treating
+another machine’s timing as a performance target.
+
 Open `.local/dash/summary.md` for medians, `timing.svg` for the chart and
 `raw.json` for individual samples, units, system and revision.
 

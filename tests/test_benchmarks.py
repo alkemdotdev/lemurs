@@ -76,6 +76,13 @@ class BenchmarkTest(unittest.TestCase):
             self.assertIn("<svg ", (out / "timing.svg").read_text())
             self.assertNotIn(str(root), (out / "raw.json").read_text())
 
+    def test_saved_chart_matches_original_samples(self):
+        example = SCRIPT.parents[1] / "benchmarks/examples/dash"
+        data = json.loads((example / "raw.json").read_text())
+        svg, summary = bench.render(data)
+        self.assertEqual(svg, (example / "timing.svg").read_text())
+        self.assertIn("No comparable base", summary)
+
     def test_slowdown_must_repeat(self):
         def samples(xs):
             return {"samples": [{"full_ns": x} for x in xs for _ in range(11)]}
