@@ -35,7 +35,10 @@ when it changes ownership, dependencies, correctness or how to use a library.
    surprising lesson. Include a rejected alternative only when the reason
    affects this review.
 4. **Details.** Use one numbered, closed `<details>` block per note. Refer
-   to notes in order with [linked superscripts and return links](../../../docs/contributing/pull-requests.md#link-a-note-in-a-github-conversation).
+   to notes in order of first use with [linked superscripts and return links](../../../docs/contributing/pull-requests.md#link-a-note-in-a-github-conversation).
+   Reuse the number and note for repeated citations. Give each mention a
+   unique ID. Use `↩` for one return link or `↩ᵃ`, `↩ᵇ` for several, with
+   descriptive accessible labels. Put each link at the end of its note.
    Put reproduction steps, raw output, longer qualifications and relevant
    sources here. Link a related PR or primary explanation where it helps.
    Keep a limitation that changes the headline visible with the result.

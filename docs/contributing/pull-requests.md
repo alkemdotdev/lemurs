@@ -22,7 +22,7 @@ beside the result.
 ## Link a note in a GitHub conversation
 
 Give each PR description or comment its own short prefix, such as `boost`.
-Use the same number for the claim, note and return link. Put the destination
+Give each note a number in order of first use. Put its destination
 inside the closed note so following the link can open it.
 
 ```md
@@ -34,10 +34,17 @@ Both runs use the same clock.<sup id="boost-ref-1">[1](#user-content-boost-note-
 
 Count from race entry through the first finish step.
 
-[↩ Back to 1](#user-content-boost-ref-1)
+<a href="#user-content-boost-ref-1" aria-label="Back to reference 1" title="Back to reference 1">↩</a>
 
 </details>
 ```
+
+Use a single `↩` for the return link. If two claims use the same evidence,
+repeat the superscript number and link both to the same note. Give each
+mention a unique ID, such as `boost-ref-1a` and `boost-ref-1b`. End the
+note with `↩ᵃ` and `↩ᵇ`, each linked to its own mention. Keep the full
+destination in the accessible label and tooltip. See note 1 in the
+Switchback example below.
 
 GitHub prefixes rendered IDs with `user-content-`. Use that prefix in
 the link, leaving it off the ID. Check both directions on the rendered
@@ -57,7 +64,7 @@ worked example. The architecture sample describes a proposed testing policy.
 **TL;DR** Waiting 1 racing tick before boosting saves 71 racing ticks over boosting immediately.
 
 - You pass all three hazards without stopping.
-- Only the first input changes.
+- Only the first input changes.<sup id="boost-ref-1a">[1](#user-content-boost-note-1)</sup>
 
 ### Results
 
@@ -68,7 +75,7 @@ worked example. The architecture sample describes a proposed testing policy.
 | Boost immediately | 3 stalls | 408 racing ticks | frame 419 |
 | Wait 1 racing tick | 0 stalls | 337 racing ticks | frame 348 |
 
-Both trials start the race on the same frame.<sup id="boost-ref-1">[1](#user-content-boost-note-1)</sup>
+Both trials start the race on the same frame.<sup id="boost-ref-1b">[1](#user-content-boost-note-1)</sup>
 
 ### Approach
 
@@ -87,7 +94,7 @@ on frame 12. Hold Right + A from frame 12 in the first run and from frame 13
 in the second. Leave frame 12 neutral in the second run. Compare the first
 frame in finish mode.
 
-[↩ Back to 1](#user-content-boost-ref-1)
+<a href="#user-content-boost-ref-1a" aria-label="Back to reference 1a" title="Back to reference 1a">↩ᵃ</a> <a href="#user-content-boost-ref-1b" aria-label="Back to reference 1b" title="Back to reference 1b">↩ᵇ</a>
 
 </details>
 
@@ -98,7 +105,7 @@ frame in finish mode.
 Each stall lasts 24 racing ticks. Avoiding three saves 72 racing ticks.
 Subtract the 1 racing tick spent waiting. The result is 71 racing ticks.
 
-[↩ Back to 2](#user-content-boost-ref-2)
+<a href="#user-content-boost-ref-2" aria-label="Back to reference 2" title="Back to reference 2">↩</a>
 
 </details>
 
@@ -134,7 +141,7 @@ Try a route edit and a controller edit separately. Add a second game
 that uses the controller. Only the controller edit should select both games.
 A forbidden game-to-game import must fail.
 
-[↩ Back to 1](#user-content-nes-ref-1)
+<a href="#user-content-nes-ref-1" aria-label="Back to reference 1" title="Back to reference 1">↩</a>
 
 </details>
 
@@ -146,6 +153,6 @@ See [where each change belongs](../../AGENTS.md#make-one-change-at-a-time)
 and how [Cargo workspaces](https://doc.rust-lang.org/cargo/reference/workspaces.html)
 group Rust packages. A shared workspace can still contain a separate crate for each game.
 
-[↩ Back to 2](#user-content-nes-ref-2)
+<a href="#user-content-nes-ref-2" aria-label="Back to reference 2" title="Back to reference 2">↩</a>
 
 </details>

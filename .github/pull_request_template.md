@@ -19,7 +19,9 @@ Keep conditions that change the conclusion here. Put logs in Details. -->
 ## Details
 
 <!-- Number every note in order. Keep each reference beside the claim it supports.
-Keep one topic per disclosure. Remove unused notes and all drafting hints. -->
+Reuse a note number and destination when several claims share evidence.
+Give each mention its own ID (pr-ref-1a, pr-ref-1b) and add a return arrow
+for each one (↩ᵃ, ↩ᵇ). Keep one topic per disclosure. Remove unused notes and all drafting hints. -->
 
 <details>
 <summary>1. How to check the result</summary>
@@ -27,6 +29,6 @@ Keep one topic per disclosure. Remove unused notes and all drafting hints. -->
 
 <!-- Give exact steps, expected output and relevant sources or earlier PRs. -->
 
-[↩ Back to 1](#user-content-pr-ref-1)
+<a href="#user-content-pr-ref-1" aria-label="Back to reference 1" title="Back to reference 1">↩</a>
 
 </details>

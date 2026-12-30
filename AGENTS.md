@@ -79,7 +79,8 @@ holding the controller.
 Use [lemurs-pr](.agents/skills/lemurs-pr/SKILL.md) and the
 [GitHub template](.github/pull_request_template.md). Write for the person
 deciding whether to merge. The diff already shows each code edit.
-Use the four headings below without emojis.
+Use the four headings below without emojis. Multiple claims can share
+one numbered note. Give each mention a compact return link.
 
 | Section | What the reader needs |
 | --- | --- |
