@@ -1,0 +1,10 @@
+[package]
+name = "lemurs-nes-smb1-reference"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+lemurs-nes-tetanes = { path = "../../../../crates/lemurs-tetanes" }
+lemurs-replay = { path = "../../../../../../crates/lemurs-replay" }

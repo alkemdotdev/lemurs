@@ -24,6 +24,19 @@ enum Command {
     /// Inspect, compare, optimize and verify project media.
     #[command(subcommand)]
     Media(media::Media),
+    /// Replay a local image through the selected game's Lean model.
+    Replay {
+        game: Option<String>,
+        /// Local cartridge file. A relative path starts in your current directory.
+        #[arg(long)]
+        rom: std::path::PathBuf,
+        /// Run an independent emulator on this recording as well.
+        #[arg(long, conflicts_with = "compare")]
+        cross_check: bool,
+        /// Directory of independent RAM and pixel traces, when available.
+        #[arg(long)]
+        compare: Option<std::path::PathBuf>,
+    },
     /// List game IDs available in this checkout.
     List,
     /// Check an explicit game, or infer it from the current folder.
@@ -88,6 +101,24 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         Command::Media(command) => command.run()?,
+        Command::Replay {
+            game,
+            rom,
+            compare,
+            cross_check,
+        } => {
+            let cwd = std::env::current_dir()?;
+            let workspace = Workspace::find(&cwd)?;
+            let game = workspace.select(game.as_deref(), &cwd)?;
+            let mode = if cross_check {
+                lemurs_workspace::Reference::Fresh
+            } else if let Some(dir) = compare.as_deref() {
+                lemurs_workspace::Reference::Files(dir)
+            } else {
+                lemurs_workspace::Reference::Stored
+            };
+            workspace.replay(&game, &rom, mode)?;
+        }
         Command::List => {
             let workspace = Workspace::find(&std::env::current_dir()?)?;
             for game in workspace.games()? {

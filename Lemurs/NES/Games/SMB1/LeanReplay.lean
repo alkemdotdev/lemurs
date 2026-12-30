@@ -144,16 +144,61 @@ private def observe (s : Console.State) (trial : Trial) (i : Nat) (ref : Option 
       throw "expected World 1-1"
   return 256 * (Console.peek s 0x006d).toNat + (Console.peek s 0x0086).toNat
 
-private def capture (rom : ByteArray) (trial : Trial) (dir : Option System.FilePath)
-    (summary : Bool) :
-    IO Trace := do
+private inductive Comparison where
+  | stored
+  | localFiles (directory : System.FilePath)
+  | fresh
+  deriving BEq
+
+-- Lake prepends its own LLVM search paths. Keep the caller's other entries
+-- so a Rust compiler built for another LLVM version finds its own libraries.
+private def cargoEnv : IO (Array (String × Option String)) := do
+  let some root ← IO.getEnv "LEAN_SYSROOT" | return #[]
+  let lib := System.FilePath.mk root / "lib"
+  let mut env := #[]
+  for key in ["DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH"] do
+    if let some raw ← IO.getEnv key then
+      let rest := (System.SearchPath.parse raw).filter fun p ↦ p != lib && p != lib / "lean"
+      env := env.push (key, if rest.isEmpty then none else some (System.SearchPath.toString rest))
+  return env
+
+/-- The reference gets only the verified cartridge and the same controller bytes.
+    Collect RAM and palette indices in memory, without leaving a dump on disk. -/
+private def freshReference (rom : ByteArray) (pads : Array Pads) (trial : Trial) : IO Trace := do
+  let env ← cargoEnv
+  let child ← do
+    let (input, child) ← (← IO.Process.spawn {
+      cmd := "cargo", env
+      args := #["run", "--quiet", "--release", "--locked", "-p", "lemurs-nes-smb1-reference"]
+      stdin := .piped, stdout := .piped
+    }).takeStdin
+    input.write rom
+    input.write (ByteArray.mk (pads.map (·.input trial)))
+    input.flush
+    pure child
+  let bytes ← child.stdout.readBinToEnd
+  unless (← child.wait) == 0 do throw <| IO.userError "TetaNES reference replay failed"
+  let boundary := frames * 2048
+  unless bytes.size == boundary + frames * area do
+    throw <| IO.userError "incomplete TetaNES reference stream"
+  return { ram := bytes.extract 0 boundary, pixels := bytes.extract boundary bytes.size }
+
+private def capture (rom : ByteArray) (trial : Trial) (mode : Comparison)
+    (summary : Bool) : IO Trace := do
   let r := reference trial
   let some pads := inputs | throw <| IO.userError "invalid opening-inputs.csv"
-  let ref ← dir.mapM fun root ↦ do
-    let ram ← Lemurs.Fixture.load (root / s!"{r.name}.wram") "RAM" (frames * 2048) r.ram
-    let pixels ← Lemurs.Fixture.load (root / s!"{r.name}.pixels") "pixels"
-      (frames * area) r.pixels
-    return ({ ram, pixels } : Trace)
+  let ref ← match mode with
+    | .stored => pure none
+    | .fresh =>
+      try
+        some <$> freshReference rom pads trial
+      catch _ =>
+        throw <| IO.userError s!"{r.name}: TetaNES cross-check failed. Check the Rust build and the reference stream."
+    | .localFiles root => do
+      let ram ← Lemurs.Fixture.load (root / s!"{r.name}.wram") "RAM" (frames * 2048) r.ram
+      let pixels ← Lemurs.Fixture.load (root / s!"{r.name}.pixels") "pixels"
+        (frames * area) r.pixels
+      pure (some { ram, pixels })
   let mut s ← IO.ofExcept (Console.load rom)
   let mut ram := ByteArray.emptyWithCapacity (frames * 2048)
   let mut pixels := ByteArray.emptyWithCapacity (frames * area)
@@ -183,7 +228,8 @@ private def capture (rom : ByteArray) (trial : Trial) (dir : Option System.FileP
   Lemurs.Fixture.verify registers s!"{r.name} Lean registers" r.leanRegisters
   if summary then
     IO.println s!"{r.name} matched {frames} frames of inputs, work RAM and palette indices"
-    IO.println s!"Aligned TetaNES matched PC and clocks for {frames} frames"
+    if mode == .fresh then IO.println "Fresh TetaNES RAM and pixels matched byte for byte"
+    IO.println s!"Stored aligned TetaNES trace matched PC and clocks for {frames} frames"
     IO.println s!"Frame 2 PPU open bus difference, Lean {second}, TetaNES A=$00 Z=1"
     IO.println "Status bit 5 differs from frame 7 onward (register representation)"
     if trial == .nostart then IO.println "No-Start control stayed out of gameplay"
@@ -239,34 +285,38 @@ private def compareOpening (neutral right : Trace) (output : Output) : IO Unit :
     IO.println s!"Frame {frames} neutral {neutral.x.back!}px, Right {right.x.back!}px"
 
 private def options (args : List String) :
-    Option (Option Trial × Option System.FilePath × Output) := do
+    Option (Option Trial × Comparison × Output) := do
   let (trial, rest) ← match args with
     | "--trial" :: name :: tail => do
       let t ← [Trial.neutral, .right, .nostart].find? fun t ↦ (reference t).name == name
       pure (some t, tail)
     | _ => pure (none, args)
-  let (dir, flags) := match rest with
-    | "--compare" :: root :: tail => (some (System.FilePath.mk root), tail)
-    | _ => (none, rest)
+  let (mode, flags) : Comparison × List String := match rest with
+    | "--compare" :: root :: tail => (.localFiles (System.FilePath.mk root), tail)
+    | "--cross-check" :: tail => (.fresh, tail)
+    | _ => (.stored, rest)
   match flags with
-  | [] => return (trial, dir, .summary)
-  | ["--report"] => guard trial.isNone; return (trial, dir, .report)
-  | ["--chart"] => guard trial.isNone; return (trial, dir, .chart)
+  | [] => return (trial, mode, .summary)
+  | ["--report"] => guard trial.isNone; return (trial, mode, .report)
+  | ["--chart"] => guard trial.isNone; return (trial, mode, .chart)
   | _ => none
 
-#guard options [] == some (none, none, .summary)
-#guard options ["--trial", "nostart"] == some (some .nostart, none, .summary)
+#guard options [] == some (none, .stored, .summary)
+#guard options ["--trial", "nostart"] == some (some .nostart, .stored, .summary)
 #guard (options ["--trial", "right", "--report"]).isNone
 #guard (options ["--compare", "dir", "--chart"]).isSome
 #guard (options ["--report", "--chart"]).isNone
 #guard (options ["--trial", "right", "--compare", "dir"]).isSome
 #guard (options ["--trial", "wrong"]).isNone && (options ["--compare"]).isNone
 
+#guard options ["--cross-check"] == some (none, .fresh, .summary)
+#guard (options ["--cross-check","--compare","dir"]).isNone
+
 def cli (args : List String) : IO UInt32 := do
-  let usage := "usage: nes-smb1 IMAGE [--trial neutral|right|nostart] [--compare DIRECTORY]" ++
+  let usage := "usage: nes-smb1 IMAGE [--trial neutral|right|nostart] [--cross-check | --compare DIRECTORY]" ++
     " [--chart|--report]"
   let path :: rest := args | do IO.eprintln usage; return 2
-  let some (trial, dir, output) := options rest | do IO.eprintln usage; return 2
+  let some (trial, mode, output) := options rest | do IO.eprintln usage; return 2
   try
     unless (← (System.FilePath.mk path).metadata).type == .file do
       throw <| IO.userError "expected a regular cartridge file"
@@ -275,12 +325,12 @@ def cli (args : List String) : IO UInt32 := do
     -- The World image has a 16-byte iNES header and no trainer.
     Lemurs.Fixture.verify (rom.extract 16 rom.size) "PRG and CHR" id.payload_sha256
     if let some t := trial then
-      discard <| capture rom t dir true
+      discard <| capture rom t mode true
     else
       let summary := output == .summary
-      let neutral ← capture rom .neutral dir summary
-      let right ← capture rom .right dir summary
-      discard <| capture rom .nostart dir summary
+      let neutral ← capture rom .neutral mode summary
+      let right ← capture rom .right mode summary
+      discard <| capture rom .nostart mode summary
       compareOpening neutral right output
     return 0
   catch e =>

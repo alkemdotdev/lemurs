@@ -67,6 +67,11 @@ name = "smb1Frames"
 path = "Lemurs/NES/Games/SMB1/opening-comparison.csv"
 text = true
 
+[[lean_exe]]
+name = "smb1-opening"
+root = "Lemurs.NES.Games.SMB1.Main"
+needs = ["smb1Frames"]
+
 [[input_file]]
 name = "smb1Cartridge"
 path = "Lemurs/NES/Games/SMB1/cartridge.json"

@@ -28,6 +28,7 @@ pub enum Error {
 pub struct Game {
     pub id: String,
     target: String,
+    replay: Option<String>,
     cases: Vec<Case>,
     #[serde(skip)]
     directory: PathBuf,
@@ -52,6 +53,13 @@ struct Message {
     version: u64,
     #[serde(flatten)]
     fields: BTreeMap<String, Value>,
+}
+
+/// Choose the observations a game-owned replay target should check.
+pub enum Reference<'a> {
+    Stored,
+    Files(&'a Path),
+    Fresh,
 }
 
 #[derive(Debug)]
@@ -86,7 +94,14 @@ impl Workspace {
                     continue;
                 }
                 let mut game: Game = toml::from_str(&fs::read_to_string(&marker)?)?;
-                if !valid_id(&game.id) || !valid_target(&game.target) || game.cases.is_empty() {
+                if !valid_id(&game.id)
+                    || !valid_target(&game.target)
+                    || game
+                        .replay
+                        .as_deref()
+                        .is_some_and(|target| !valid_target(target))
+                    || game.cases.is_empty()
+                {
                     return Err(Error::Message(format!(
                         "invalid marker {}",
                         marker.display()
@@ -117,6 +132,42 @@ impl Workspace {
                     None => "pass a game id or run inside a game directory".into(),
                 })
             })
+    }
+
+    /// A game selects its own Lake target. The shared CLI has no game dependencies.
+    pub fn replay(&self, game: &Game, image: &Path, reference: Reference<'_>) -> Result<(), Error> {
+        let target = game
+            .replay
+            .as_deref()
+            .ok_or_else(|| Error::Message(format!("{} has no cartridge replay", game.id)))?;
+        // Resolve both paths in the caller's directory before invoking Lake at the root.
+        let image = image
+            .canonicalize()
+            .ok()
+            .filter(|p| p.is_file())
+            .ok_or_else(|| Error::Message("expected a local cartridge file for --rom".into()))?;
+        let mut child = Command::new("lake");
+        child
+            .current_dir(&self.root)
+            .args(["exe", target])
+            .arg(image);
+        if let Reference::Files(dir) = reference {
+            let directory = dir
+                .canonicalize()
+                .ok()
+                .filter(|p| p.is_dir())
+                .ok_or_else(|| {
+                    Error::Message("expected a reference directory for --compare".into())
+                })?;
+            child.arg("--compare").arg(directory);
+        }
+        if matches!(reference, Reference::Fresh) {
+            child.arg("--cross-check");
+        }
+        if !child.status()?.success() {
+            return Err(Error::Message(format!("{}: replay failed", game.id)));
+        }
+        Ok(())
     }
 
     /// Send each case to a fresh Lean executable and check the complete JSON reply.

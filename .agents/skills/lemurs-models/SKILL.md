@@ -86,6 +86,12 @@ Both carry `version = 1`. The [Lean entry point](../../../Lemurs/Toy/Games/Dash/
 checks the game's fields. Write diagnostics to standard error and exit
 with a failure if you cannot answer. Send a whole input sequence in one call.
 
+For local cartridge runs, set the optional `replay` field to the game’s
+Lake executable. Keep the public `check` cases runnable without the
+cartridge. Give both emulators identical input bytes, reject incomplete
+frames and report the first mismatch. For example, `nes/smb1` checks
+365 frame pairs and never awards a finish.
+
 List new Rust packages explicitly in the root `Cargo.toml`. Keep game
 packages under the game and shared tools under the root `crates/`.
 
