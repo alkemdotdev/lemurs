@@ -1,53 +1,57 @@
-# Contribute to Lemurs
+# Get a pull request merged in Lemurs
 
-**TL;DR** Make one change a reviewer can try, show what it achieves and explain how to check it.
+**TL;DR** A pull request to `main` needs a passing `check`, resolved review threads and approval from a code owner.
 
-## Start with one game
+## Who approves the change?
 
-Work on a branch. Keep the model, experiments, results and articles for a
-game in the same directory. Someone improving one route should be able to
-stay there. The [ownership guide](AGENTS.md#make-one-change-at-a-time)
-maps each kind of change to its home. Read the [architecture guide](docs/architecture.md)
-when a change affects more than one game.
+[CODEOWNERS](.github/CODEOWNERS) on `main` determines who can approve
+the files you changed. **@cadebrown currently owns every path.** GitHub
+requests a review from the owner once your PR is ready.
 
-For example, a Switchback route belongs to Switchback. A correction to the
-NES controller belongs to the platform. Test the other games that use it.
-The public tree starts with contributor tools. These examples describe
-where to add code as each game arrives.
-
-## Give reviewers something to check
-
-| Change | Useful evidence |
+| Scope | Who should review it |
 | --- | --- |
-| Faster route | Same start, clock, category and finish for both inputs. Name the earlier run. |
-| Grading rule | A pass, a near miss and the first event that distinguishes them. Ask a core maintainer to review it. |
-| Machine model | A prediction, a comparison with an independent implementation and the scope of any proof. |
-| Library boundary | An example consumer and a diagram of who depends on whom. |
-| Guide or interface | A worked example, a screenshot or an interaction the reviewer can repeat. |
+| One game | The owner of that game’s directory |
+| Shared hardware or platform code | The owner of the shared code, with results for affected games |
+| Grading rules, shared tooling or integration | A core maintainer, plus the affected owner when different |
 
-Read the [evidence standard](.agents/skills/lemurs-evidence/SKILL.md)
-before claiming a result. Keep commercial game images, saves, raw memory,
-private paths and credentials out of the PR. Use `.local/` for scratch work.
+A maintainer can delegate a directory by adding a more specific entry to
+`CODEOWNERS`. GitHub uses the version on `main`, so a PR that changes
+ownership still needs the current owner's review.
 
-## Open a pull request
+For a grading change, ask the game owner and a core maintainer to review
+when those roles differ. GitHub currently enforces one code owner approval.
 
-1. Stage the files you intend to share. Review `git diff --cached`.
-2. Run `./check` with Git and Python 3.10 or newer. It checks tracked files
-   and README summaries. Run the relevant experiment or test separately.
-3. Give the PR a title that names the outcome. Use the
-   [four-section template](.github/pull_request_template.md).
-4. Show the result before explaining the approach. Link evidence in numbered
-   notes. See the [timing and architecture examples](docs/contributing/pull-requests.md).
+## Submit your change
 
-GitHub squashes each PR into one commit. Keep the title and body useful to
-someone reading the history later. Leave the merge to the maintainer.
+1. Work on a branch in the repo or your fork. Keep the scope small
+   enough to review and merge as one commit.
+2. Stage only what you intend to share. Review `git diff --cached` and run
+   `./check` with Git and Python 3.10 or newer. Run the tests for the
+   affected area and include the result. Keep private inputs, saves,
+   memory dumps, credentials and personal paths out of the PR.
+3. Commit the change. Push your branch and open a PR against `alkemdotdev/lemurs:main`.
+   Use the [PR template](.github/pull_request_template.md). Explain the
+   outcome, show the evidence and give reviewers a way to reproduce it.
+   For a [game result](.agents/skills/lemurs-evidence/SKILL.md), name the
+   baseline, rules, clock and finish. For a grader, include a near miss.
+4. Mark the PR ready for review. Answer feedback in the original thread.
+   If you disagree, explain which evidence or trade-off supports your choice.
 
-For writing and review, use the [examples](AGENTS.md#writing-examples),
-[unit guide](AGENTS.md#units-and-measurements) and
-[task guides](AGENTS.md#choose-a-task-guide). You can read them without an agent.
+## What can block a merge?
 
-## Use an agent
+| GitHub shows | What to do |
+| --- | --- |
+| Branch behind `main` | Update your branch from `main` and let the checks run again. |
+| Required `check` pending or failing | Open the job under **Checks**. Reproduce the failing step locally and push the fix. |
+| Unresolved conversation | Address the concern and confirm the thread is resolved. A reply alone leaves it open. |
+| Review required | Check the requested owner. New changes can dismiss an earlier approval. Request another review after the last edit. |
 
-Open the checkout at its root. Use the [agent setup guide](docs/contributing/agents.md)
-to check discovery, edit a skill or hand off a run. Edit the relevant `SKILL.md` under
-`.agents/skills/`. Claude reads the same directory through a symlink.
+A maintainer squash-merges the PR. The title and body become the commit
+message, so update them when the result changes. Leave `main` history intact.
+
+Only the designated owner can bypass review through a PR. The
+[repository rules](infra/README.md#github) still require the check and
+protect `main` from deletion and force pushes.
+
+See the [worked PRs](docs/contributing/pull-requests.md) for examples or
+the [agent guide](docs/contributing/agents.md) for repository instructions.

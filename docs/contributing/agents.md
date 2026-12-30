@@ -33,7 +33,7 @@ For a tool without discovery, start with the
 | When someone asks… | Edit here |
 | --- | --- |
 | What does Lemurs do? | [README](../../README.md) with a worked example and links to try it |
-| How do I contribute? | [Contributor guide](../../CONTRIBUTING.md) with setup, checks and review |
+| How do I contribute? | [Contributor guide](../../CONTRIBUTING.md) with review, approval and merge rules |
 | What must every agent know? | [Root instructions](../../AGENTS.md) with ownership, evidence, collaboration, privacy, writing, review and task selection |
 | What differs on this platform or game? | The nearest local `AGENTS.md` for exceptions, the game README for setup and checks, its manifest for IDs and targets |
 | Why is the code organized this way? | [Architecture](../architecture.md) for dependency direction, interop, optimization and benchmarks |
