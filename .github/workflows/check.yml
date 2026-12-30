@@ -57,6 +57,12 @@ jobs:
           lake env leanchecker Lemurs.NES.Nestest
           cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- smoke
           cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- random --seed 24 --programs 16 --steps 256
+      - name: Check NES cartridge boards
+        run: |
+          lake build Lemurs.NES.CartridgeTests
+          for module in Cartridge CartridgeTests; do
+            lake env leanchecker "Lemurs.NES.$module"
+          done
       - name: Compare Dash traces on this runner
         shell: bash
         run: |
