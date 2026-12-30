@@ -13,11 +13,10 @@ Only named frame sheets and the public trace go into the replay download.
 | Build the release | `npm run build` |
 | Install the browser once | `npx playwright install chromium` |
 | Test the build with Chromium | `npm test` |
-| Inspect the upload list | `node scripts/release.mjs` |
 
 Tests serve the build on the loopback interface. Set `LEMURS_TEST_PORT` if port 4321
 is busy. To check the same build after release, run
 `LEMURS_TEST_ORIGIN=https://lemurs.alkem.dev npm test`.
 
 - [Read the style guide](../docs/brand/README.md) or open `/style/` locally.
-- [Publish and verify a production build](../infra/README.md#publishing-and-deployment).
+- [Check automatic deployment](../infra/README.md#publishing-and-deployment).

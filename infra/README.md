@@ -24,39 +24,39 @@ The history and CI rules have no standing bypass.
 
 ## Publishing and deployment
 
-Keep all build, release and deployment code in this public repository.
-A clean clone must contain every script needed to reproduce a build.
-Store credentials outside Git. Pull request checks must run without them.
+Cloudflare Pages watches [the public repository](https://github.com/alkemdotdev/lemurs).
+Every merge to `main` triggers a production build at <https://lemurs.alkem.dev/>.
+Pull requests run the [repository checks](../.github/workflows/check.yml) and
+[website tests](../.github/workflows/site.yml). They do not publish previews.
 
-The Astro site publishes to the existing Cloudflare Pages project `lemurs` on
-production branch `main`. Its canonical address is <https://lemurs.alkem.dev/>;
-<https://lemurs.pages.dev/> serves the same production release.
+1. Require the `check` and `site` jobs before merging. The site job builds
+   Astro, checks links and exercises the replay in desktop and mobile Chromium.
+2. Cloudflare checks out the squash commit and runs a fresh build. It keeps
+   serving the last successful deployment if that build fails.
+3. Check the live revision with `node infra/pages.mjs`. For a browser check,
+   follow the [site instructions](../site/README.md) at that revision.
 
-From a clean checkout of a verified commit, install the pinned dependencies and
-build the site. For the initial release this can be the verified pull request
-commit; later releases normally use `main`. Inspect the plan before uploading:
+### Cloudflare Pages settings
 
-```sh
-cd site
-npm ci
-npm run build
-node scripts/release.mjs
-```
+| Setting | Value |
+| --- | --- |
+| Project and source | `lemurs-site` · GitHub · `alkemdotdev/lemurs` |
+| Production | `main` · automatic · all paths |
+| Preview branches | None |
+| Build image | v3 |
+| Root directory | `site` |
+| Build command | `npm ci && npm run check && npm run build` |
+| Output directory | `dist` |
+| `NODE_VERSION` | Same as [site/.nvmrc](../site/.nvmrc) |
+| `SKIP_DEPENDENCY_INSTALL` | `1` so the build installs the lockfile once |
+| `ASTRO_TELEMETRY_DISABLED` | `1` |
+| Custom domain | `lemurs.alkem.dev` · proxied CNAME to `lemurs-site.pages.dev` |
 
-The plan lists the revision, project, every file and its size. To publish that
-build, supply `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` through the
-environment and run `node scripts/release.mjs --deploy`. Keep credentials out of
-Git. The command requires a clean checkout and sends the commit identity to
-Cloudflare. It does not build: rebuild after changing the checkout.
+Use [Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
+for the project. Cloudflare gets the repository through its GitHub app.
+GitHub Actions needs no deployment credentials. The read-only settings check
+uses `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in your local environment.
 
-Verify the upload against the same build at both production addresses:
-
-```sh
-node scripts/release.mjs --verify https://lemurs.alkem.dev
-node scripts/release.mjs --verify https://lemurs.pages.dev
-```
-
-Verification compares each asset and page byte for byte, checks index redirects
-and checks the 404 response. To roll back, check out the previous verified
-commit in a clean checkout, install its pinned dependencies, rebuild, inspect the
-plan, deploy and verify both addresses with the same commands.
+To recover from a bad release, use the Pages deployment history to roll back
+to a known good production build. Revert the change through a pull request
+before the next merge.

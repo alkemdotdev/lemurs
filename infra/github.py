@@ -67,7 +67,8 @@ CI = policy(
             "parameters": {
                 "strict_required_status_checks_policy": True,
                 "required_status_checks": [
-                    {"context": "check", "integration_id": ACTIONS_ID}
+                    {"context": "check", "integration_id": ACTIONS_ID},
+                    {"context": "site", "integration_id": ACTIONS_ID},
                 ],
             },
         },

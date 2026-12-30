@@ -32,5 +32,3 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
-      - name: Inspect the production file list
-        run: node scripts/release.mjs
