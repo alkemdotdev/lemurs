@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Build one group of pinned NTSC diagnostics and run its cases in fresh processes."""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPException
+from itertools import chain, groupby
+from pathlib import Path
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+REVISION = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
+GROUPS = {
+    "suite": (
+        "nes-test",
+        "suites.sha256",
+        "983583adb73b172292dd002541580e48868c5e5abfed81b6d0d4ff8bc5cd2b66",
+    ),
+    "sprites": (
+        "nes-sprites",
+        "sprites.sha256",
+        "4ee1dc3b381d575068b8d58421c9e1895a91d41a8262e7624afaee7d0c6ce207",
+    ),
+}
+
+
+def cases(group="suite"):
+    _, manifest, pin = GROUPS[group]
+    data = (ROOT / "Lemurs/NES/Tests" / manifest).read_bytes()
+    if hashlib.sha256(data).hexdigest() != pin:
+        raise ValueError("unexpected manifest")
+    return [line.split("  ") for line in data.decode("ascii").splitlines()]
+
+
+def download(root, entry):
+    """Fetch a single, pinned public test into a new temporary tree."""
+    sha, name = entry
+    if not re.fullmatch(r"[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*\.nes", name) or any(
+        part in {".", ".."} for part in name.split("/")
+    ):
+        raise ValueError("invalid test path")
+    url = f"https://raw.githubusercontent.com/christopherpow/nes-test-roms/{REVISION}/{name}"
+    for attempt in range(3):
+        try:
+            with urlopen(url, timeout=30) as response:
+                image = response.read(49169)
+            break
+        except (OSError, HTTPException):
+            if attempt == 2:
+                raise OSError(f"could not retrieve {name}") from None
+            time.sleep(2**attempt)
+    if len(image) > 49168 or hashlib.sha256(image).hexdigest() != sha:
+        raise ValueError(f"invalid public test {name}")
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as file:
+        file.write(image)
+
+
+def classify(name, limit, result, group="suite"):
+    """Accept only an exact, complete verdict for this invocation."""
+    if result.returncode not in (0, 1):
+        return {"status": "command-failed"}
+    label = "FAIL" if result.returncode else "PASS"
+    prefix = f"{label} {name} ".encode()
+    line = result.stdout
+    if (
+        result.stderr
+        or not line.startswith(prefix)
+        or not line.endswith(b"\n")
+        or line.count(b"\n") != 1
+        or b"\r" in line
+    ):
+        return {"status": "invalid-result"}
+    text = line[len(prefix) : -1]
+    if result.returncode:
+        if text == f"timeout {limit}f".encode() or text.startswith(
+            f"timeout {limit}f ".encode()
+        ):
+            return {"status": "frame-timeout", "frames": limit}
+        if text.startswith(b"diagnostic SHA-256 mismatch"):
+            return {"status": "hash-mismatch"}
+        if text.startswith(b"failed to read or hash"):
+            return {"status": "input-error"}
+    if group == "sprites":
+        sprite = re.fullmatch(
+            rb"([1-9][0-9]{0,9})f code=\$01 PASSED 384 pixels checked", text
+        )
+        if result.returncode:
+            failure = re.fullmatch(rb"([1-9][0-9]{0,9})f code=([0-9]{1,3}) .+", text)
+            if failure:
+                return {
+                    "status": "diagnostic-failed",
+                    "frames": int(failure[1]),
+                    "code": int(failure[2]),
+                }
+            return {"status": "run-error"}
+        if not sprite or not 2 <= int(sprite[1]) <= limit:
+            return {"status": "invalid-result"}
+        return {"status": "pass", "frames": int(sprite[1]), "code": 1, "pixels": 384}
+    terminal = re.fullmatch(
+        rb"([1-9][0-9]{0,9})f resets=([0-9]) code=\$([0-7][0-9A-F])( .+)?", text
+    )
+    if not terminal:
+        return {"status": "run-error" if result.returncode else "invalid-result"}
+    frames, resets, code, note = terminal.groups()
+    counts = {"frames": int(frames), "resets": int(resets), "code": int(code, 16)}
+    if result.returncode:
+        return {"status": "diagnostic-failed", **counts}
+    expected = 1 if name.startswith(("cpu_reset/", "apu_reset/")) else 0
+    if name == "apu_reset/4017_written.nes":
+        expected = 2
+    # Start and finish need distinct samples. A reset adds a request, 7 frames and a restart.
+    if (
+        note
+        or not 2 + 9 * expected <= int(frames) <= limit
+        or int(resets) != expected
+        or int(code, 16)
+    ):
+        return {"status": "invalid-result"}
+    return {"status": "pass", **counts}
+
+
+def run_one(exe, args, case):
+    sha, name = case
+    row = {"rom": name, "rom_sha256": sha}
+    try:
+        result = subprocess.run(
+            [exe, args.root, name, str(args.max_frames)],
+            check=False,
+            capture_output=True,
+            timeout=args.timeout,
+        )
+        row.update(
+            exit_code=result.returncode,
+            **classify(name, args.max_frames, result, args.group),
+        )
+        # Only exact pass lines contain exclusively validated fields. Omit free-form errors.
+        if row["status"] == "pass":
+            row["stdout"] = result.stdout.decode("ascii")
+        else:
+            row["stdout_sha256"] = hashlib.sha256(result.stdout).hexdigest()
+    except subprocess.TimeoutExpired:
+        row["status"] = "process-timeout"
+    except OSError:
+        row["status"] = "command-failed"
+    return row
+
+
+def series(entries, group):
+    # The pinned sprite manifests list prerequisites in numeric order within each directory.
+    if group == "sprites":
+        return [
+            list(items)
+            for _, items in groupby(entries, lambda item: item[1].split("/")[0])
+        ]
+    return [[entry] for entry in entries]
+
+
+def run_series(exe, args, entries):
+    rows = []
+    for sha, name in entries:
+        if rows and rows[-1]["status"] != "pass":
+            rows.append({"rom": name, "rom_sha256": sha, "status": "blocked"})
+        else:
+            rows.append(run_one(exe, args, (sha, name)))
+    return rows
+
+
+def run(args, report):
+    entries = cases(args.group)
+    target = GROUPS[args.group][0]
+    binary = ROOT / ".lake/build/bin" / target
+    report["revision"] = (
+        subprocess.check_output(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT)
+        .decode("ascii")
+        .strip()
+    )
+    report["dirty"] = bool(
+        subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)
+    )
+    subprocess.run(["lake", "build", target], cwd=ROOT, check=True)
+    # A concurrent rebuild must not change the executable partway through the run.
+    with tempfile.TemporaryDirectory(dir=binary.parent) as folder:
+        exe = Path(folder) / target
+        shutil.copyfile(binary, exe)
+        exe.chmod(0o700)
+        report["executable_sha256"] = hashlib.sha256(exe.read_bytes()).hexdigest()
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            if args.fetch:
+                args.root = Path(folder) / "inputs"
+                list(pool.map(lambda item: download(args.root, item), entries))
+            batches = pool.map(
+                lambda items: run_series(exe, args, items), series(entries, args.group)
+            )
+            for row in chain.from_iterable(batches):
+                report["cases"].append(row)
+                counts = " ".join(
+                    f"{k}={row[k]}"
+                    for k in ("frames", "resets", "code", "pixels")
+                    if k in row
+                )
+                print(f"{row['status']} {row['rom']} {counts}".rstrip(), flush=True)
+    passed = sum(row["status"] == "pass" for row in report["cases"])
+    blocked = sum(row["status"] == "blocked" for row in report["cases"])
+    failed = len(entries) - passed - blocked
+    report.update(
+        passed=passed,
+        failed=failed,
+        blocked=blocked,
+        total=len(entries),
+        status="failed" if failed or blocked else "pass",
+    )
+    note = f"{blocked} blocked, " if blocked else ""
+    print(f"{passed} passed, {failed} failed, {note}{len(entries)} total")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("root", nargs="?", type=Path)
+    source.add_argument(
+        "--fetch", action="store_true", help="use temporary, hash-checked public tests"
+    )
+    parser.add_argument("--group", choices=GROUPS, default="suite")
+    parser.add_argument("--report", type=Path)
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--max-frames", type=int, default=3600)
+    parser.add_argument("--timeout", type=int, default=300, help="seconds per process")
+    args = parser.parse_args()
+    if min(args.jobs, args.max_frames, args.timeout) < 1:
+        parser.error("jobs, max-frames and timeout must be positive")
+    args.report = args.report or Path(f".local/nes-{args.group}.json")
+    report = {
+        "group": args.group,
+        "profile": "NTSC, LXA $FF, ANE $EE, iNES compatibility RAM, cold start, neutral pads",
+        "rom_revision": REVISION,
+        "manifest_sha256": GROUPS[args.group][2],
+        "max_frames": args.max_frames,
+        "timeout_seconds": args.timeout,
+        "cases": [],
+    }
+    try:
+        run(args, report)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        report["status"] = "setup-failed"
+        print(
+            "Failed to prepare the pinned diagnostics, revision or runner",
+            file=sys.stderr,
+        )
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return int(report["status"] != "pass")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

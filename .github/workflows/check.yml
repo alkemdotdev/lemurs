@@ -84,6 +84,12 @@ jobs:
           for module in Console ConsoleTests ConsoleFigure; do
             lake env leanchecker "Lemurs.NES.$module"
           done
+      - name: Check NES test runners
+        run: |
+          lake build nes-test nes-sprites
+          for module in DiagnosticCLI Diagnostics SpriteDiagnostics; do
+            lake env leanchecker "Lemurs.NES.$module"
+          done
       - name: Check the pinned CPU programs
         run: |
           raw=https://raw.githubusercontent.com
@@ -92,6 +98,23 @@ jobs:
             curl --retry 3 -fsSL "$raw/christopherpow/nes-test-roms/$nes/other/$file" -o "$RUNNER_TEMP/$file"
           done
           lake exe nestest "$RUNNER_TEMP/nestest.nes" "$RUNNER_TEMP/nestest.log"
+      - name: Check all 84 public NES diagnostics in Lean
+        run: |
+          status=0
+          for group in suite sprites; do
+            report="$RUNNER_TEMP/nes-$group.json"
+            python3 infra/nes_diagnostics.py --fetch --group "$group" --report "$report" || status=1
+            jq -r '"**NES \(.group)**  \(.passed // 0) passed, \(.failed // 0) failed, \(.blocked // 0) blocked (\(.status))\n"' \
+              "$report" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: nes-diagnostics-${{ github.sha }}
+          path: ${{ runner.temp }}/nes-*.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Compare Dash traces on this runner
         shell: bash
         run: |

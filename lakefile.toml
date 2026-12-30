@@ -27,3 +27,23 @@ root = "Lemurs.Hardware.MOS6502.Oracle"
 [[lean_exe]]
 name = "nestest"
 root = "Lemurs.NES.Nestest"
+
+[[lean_exe]]
+name = "nes-test"
+root = "Lemurs.NES.Diagnostics"
+needs = ["diagnosticManifest"]
+
+[[lean_exe]]
+name = "nes-sprites"
+root = "Lemurs.NES.SpriteDiagnostics"
+needs = ["spriteManifest"]
+
+[[input_file]]
+name = "diagnosticManifest"
+path = "Lemurs/NES/Tests/suites.sha256"
+text = true
+
+[[input_file]]
+name = "spriteManifest"
+path = "Lemurs/NES/Tests/sprites.sha256"
+text = true
