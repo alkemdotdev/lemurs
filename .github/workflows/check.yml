@@ -42,6 +42,8 @@ jobs:
       - name: Replay the Lean declarations and check the game
         run: |
           lake env leanchecker Lemurs.Core.Machine
+          lake env leanchecker Lemurs.Core.FirstHit
+          lake env leanchecker Lemurs.Core.Search
           lake env leanchecker Lemurs.Toy.Games.Dash.TraceExample
           lake env leanchecker Lemurs.NES.Hardware
           lake env leanchecker Lemurs.NES.Timing.PPUClock
