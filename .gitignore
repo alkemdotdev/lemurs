@@ -1,0 +1,31 @@
+# Local inputs, emulator state and development credentials
+.local/
+.env
+.env.*
+*.nes
+*.sfc
+*.smc
+*.gb
+*.gbc
+*.gba
+*.z64
+*.v64
+*.n64
+*.iso
+*.gcm
+*.sav
+*.srm
+*.state
+*.dmp
+*.rom
+
+# Generated files
+.lake/
+target/
+node_modules/
+.wrangler/
+.astro/
+site/dist/
+__pycache__/
+.ruff_cache/
+.DS_Store

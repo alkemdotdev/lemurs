@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Run the same public source checks locally and on GitHub."""
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+os.chdir(ROOT)
+
+
+def tracked(*options):
+    names = subprocess.check_output(["git", "ls-files", "-z", *options])
+    return [Path(os.fsdecode(name)) for name in names.split(b"\0") if name]
+
+
+def check_summary(path):
+    paragraphs = path.read_text().strip().split("\n\n", 2)
+    if len(paragraphs) < 2 or not paragraphs[0].startswith("# "):
+        return False
+    summary = " ".join(paragraphs[1].split())
+    if not summary.startswith("**TL;DR** "):
+        return False
+    # Catch obvious breaks. Human review checks the meaning of the sentence.
+    summary = re.sub(r"`[^`]*`|\]\([^)]+\)", "x", summary)
+    return summary.endswith(".") and not re.search(r"[.!?]\s+[A-Z0-9]", summary)
+
+
+def main():
+    paths = tracked()
+    # A forced git add can override .gitignore. Apply only the repository's
+    # patterns so a contributor's personal ignore file cannot affect CI.
+    blocked = tracked("-ci", "--exclude-per-directory=.gitignore")
+    errors = [f"Tracked but ignored: {path}" for path in blocked]
+    for path in paths:
+        if path.is_symlink() or not path.is_file():
+            errors.append(f"Expected a regular file: {path}")
+            continue
+        if path.suffix == ".py":
+            compile(path.read_bytes(), str(path), "exec")
+        if path.name == "README.md" and not check_summary(path):
+            errors.append(f"Put a title and one-sentence TL;DR at the top of {path}")
+    if errors:
+        sys.exit("\n".join(errors))
+    print(f"Checked {len(paths)} tracked files.")
+
+
+if __name__ == "__main__":
+    main()
