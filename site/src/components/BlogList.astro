@@ -7,7 +7,7 @@ const articles=await posts();
 <div class="post-list">
   {articles.map(({data,id})=>
     <a href={'/blog/'+id+'/'}>
-      <Image src={data.image} alt={data.alt} loading="lazy" width="320" quality={88}/>
+      <Image src={data.image} alt={data.alt} loading="lazy" width="320" format="webp"/>
       <div><time datetime={data.date.toISOString()}>{dateLabel(data.date)}</time><h3>{data.title}</h3><p>{data.summary}</p></div>
       <Icon name="arrow" size={28} />
     </a>

@@ -138,6 +138,35 @@ for search and independent review.
 - Replay the accepted best in CI. Under unchanged rules, require a tie or
   improvement. Version changed rules and preserve prior evidence.
 
+## Keep media reproducible
+
+- Keep editable artwork or typed data and its generator with the owner. Use
+  SVG for vector art and diagrams, and lossless WebP for raster assets,
+  including transparent artwork, screenshots and replay sheets. For example,
+  preserve the mascot's invisible RGB as well as its alpha when converting it.
+- Keep measured captures at native dimensions. Check a digest of the native
+  decoded RGBA bytes, including RGB under zero alpha, before and after a
+  conversion. Preserve the controller inputs, clock, frame mapping and timing.
+  Enlarge pixel evidence only by integer factors with nearest-neighbor sampling.
+  Generate responsive lossless WebP derivatives only from non-measured assets.
+- Keep original PCM audio as FLAC, with sample rate and channel layout. Opus
+  may be a listening derivative. Keep exact video captures as FFV1 in Matroska
+  with their native pixel format and time base. MP4 with H.264 and AAC is a
+  playback derivative. Retain irreplaceable originals and verify timing and color.
+- Keep licensed WOFF2 fonts local with their version and license. Record media
+  credits, sources and rights in the owner’s `media.toml`. Preserve the original
+  file and its source history when a conversion drops embedded credentials.
+  Store small assets in Git. For large recordings, commit a
+  manifest with a content-addressed object key, SHA-256, size, rights, media
+  properties and retrieval instructions. Checks must not require credentials.
+  Keep commercial images, private inputs and local paths out of Git.
+- Use `cargo lemurs media check`, `stats`, `inspect <file>` and `compare <a> <b>`
+  to review media. Add `--base origin/main` to `media check` to compare
+  same-stem conversions with the original PNGs in Git.
+  `cargo lemurs media optimize <input> <output.webp>` is opt-in
+  and writes a new path. Compare decoded pixels before accepting its output.
+  See the [media guide](docs/media.md) for a complete entry and checks.
+
 ## Lemurs Writing Guide
 
 Use simple active language. Imagine handing the reader a controller.

@@ -9,7 +9,7 @@ interface Props {
   home?: boolean;
   image?: string;
 }
-const { title, description, home = false, image = '/brand/assets/sleeve.png' } = Astro.props;
+const { title, description, home = false, image = '/brand/assets/sleeve.webp' } = Astro.props;
 const fullTitle = home ? 'Lemurs · Lean Emulators with Rust' : title + ' · Lemurs';
 const url = new URL(Astro.url.pathname, Astro.site);
 const results = [...pageLinks, ...(await posts()).map(({id,data})=>['/blog/'+id+'/',data.title,data.summary])];
@@ -27,6 +27,7 @@ const results = [...pageLinks, ...(await posts()).map(({id,data})=>['/blog/'+id+
   <meta property="og:description" content={description} />
   <meta property="og:url" content={url} />
   <meta property="og:image" content={new URL(image, Astro.site)} />
+  {image.endsWith('.webp') && <meta property="og:image:type" content="image/webp" />}
   <link rel="icon" href="/brand/assets/tab.svg"/>
   <link rel="preload" href="/brand/fonts/chivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="/brand/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin/>

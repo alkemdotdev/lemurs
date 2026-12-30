@@ -36,6 +36,13 @@ proof on the page. Link the exact frame, rule or declaration.
 - Keep the authorized original frame, game and core versions, inputs,
   clock, index convention and digest. Distinguish a memory event from
   its later appearance on screen. Keep private inputs out of public copy.
+- Use lossless WebP for raster art and replay sheets, and SVG for diagrams.
+  Compare native decoded RGBA digests, including invisible RGB and alpha,
+  when converting captures. Serve measured frames at native dimensions. Make
+  responsive lossless WebP derivatives only from non-measured art.
+  Use `cargo lemurs media check` for sources. Inspect the built images too.
+  Check FLAC evidence against the original samples. Keep playback encodes
+  and generated sizes out of Git.
 - Mark the crop from the top left in native pixels. Enlarge by whole steps
   with nearest-neighbor sampling. Use removable guides and descriptive alt
   text. Keep the original colors. Label montages and reconstructions.
@@ -49,6 +56,7 @@ Start paused. Play at a steady rate. Support speed changes, single steps,
 replay and scrubbing in both directions. Pause on the selected frame.
 Respect reduced motion. Fetch the frame, input and watched values together.
 Test a one-frame press, an empty pad and both ends of the timeline.
+Preserve the recorded inputs, frame mapping and timing when changing media.
 
 Use an outline controller with four separate arrow keys, Select and Start,
 then round B and A buttons. Fill held buttons with amber. Compare two runs

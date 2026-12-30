@@ -10,6 +10,14 @@ qualifying finish, clock and objective. For a new investigation, look up
 current sources. Record the author, URL, date, rule version, input digest,
 game SHA-256, emulator and hardware profile. Keep private material local.
 
+Keep captures as native-size lossless WebP. Check native decoded RGBA digests
+before and after conversion, including invisible RGB and alpha. Retain the
+input log, frame mapping and clock. For example, a transparent pixel with
+different RGB bytes is a mismatch even if it looks the same in a browser.
+Record credit and usage rights in the owner’s `media.toml`. For FLAC,
+compare the sample rate, channels, bit depth, count and decoded PCM digest.
+For FFV1, check the native pixel format, frame timestamps and time base.
+
 ## Replay the finish
 
 1. Verify which bytes the digest covers, all controller ports, region,

@@ -13,9 +13,9 @@ const layers = [
     <>
       {index > 0 && <b aria-hidden="true">{index === 1 ? '+' : '='}</b>}
       {compact ? (
-        <a class="crop" href={`/brand/assets/switchback-92-${layer.file}.png`}><img src={`/brand/assets/switchback-92-${layer.file}.png`} width="256" height="240" alt={layer.alt} /></a>
+        <a class="crop" href={`/brand/assets/switchback-92-${layer.file}.webp`}><img src={`/brand/assets/switchback-92-${layer.file}.webp`} width="256" height="240" alt={layer.alt} /></a>
       ) : (
-        <div><a class="crop" href={`/brand/assets/switchback-92-${layer.file}.png`}><img src={`/brand/assets/switchback-92-${layer.file}.png`} width="256" height="240" alt={layer.alt} /></a><p>{layer.label}</p></div>
+        <div><a class="crop" href={`/brand/assets/switchback-92-${layer.file}.webp`}><img src={`/brand/assets/switchback-92-${layer.file}.webp`} width="256" height="240" alt={layer.alt} /></a><p>{layer.label}</p></div>
       )}
     </>
   ))}

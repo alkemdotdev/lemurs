@@ -1,0 +1,5 @@
+[[source]]
+credit = "Lemurs"
+origin = "Editable illustrations for the contributor guides"
+rights = "Original Lemurs documentation, MIT"
+files = ["ownership.svg", "skills.svg", "switchback.svg"]

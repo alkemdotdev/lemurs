@@ -13,7 +13,7 @@ const {title,summary,image,alt,date}=post.data;
   <article class="wrap page article">
     <Intro title={title} summary={summary} back="/blog/" label="Development blog" />
     <div class="prose rule"><time datetime={date.toISOString()}>{dateLabel(date)}</time>
-      <a class="art" href="/style/#leaner"><Image src={image} alt={alt} width="672" quality={90}/></a>
+      <a class="art" href="/style/#leaner"><Image src={image} alt={alt} width="672" format="webp"/></a>
       <Content/>
     </div>
     <div class="chapter rule"><a class="btn" href="/style/#leaner">Explore the cartridge →</a></div>

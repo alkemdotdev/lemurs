@@ -85,11 +85,18 @@ test('manual controls and navigation', async ({ page }) => {
   await page.locator('[data-delay="1"]').click();
   await expect(page.locator('#position')).toHaveText('159');
   await expect(page.locator('#finish')).toHaveText('337');
+  const art = page.locator('#sticker-art');
+  await expect.poll(() => art.evaluate(img => [(img as HTMLImageElement).naturalWidth, (img as HTMLImageElement).naturalHeight])).toEqual([1254, 1254]);
   const depth = page.locator('#depth');
   await expect(depth).toBeVisible();
   await depth.fill('500');
   await expect(depth).toHaveAttribute('aria-valuetext', '50% of the way into the label');
   await expect(page.locator('#zoom')).toBeVisible();
+  const pixels = await page.locator('#zoom').evaluate(canvas => {
+    const data = (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1040, 1040).data;
+    return new Set(Array.from({ length: 100 }, (_, i) => data[(i * 10399) * 4])).size;
+  });
+  expect(pixels).toBeGreaterThan(1);
   await page.locator('#reset').click();
   await expect(depth).toHaveValue('0');
   await expect(page.locator('#zoom')).toBeHidden();
@@ -134,4 +141,11 @@ test('Dash shows exactly when the shortcut fails', async ({ page }) => {
   await expect(page.locator('[data-last]')).toHaveText(['2','2']);
   await page.getByText('Read the Lean proof of withoutIRQ').click();
   await expect(page.locator('details').first().locator('pre')).toContainText('induction bs');
+});
+
+test('home art loads a responsive image', async ({ page }) => {
+  await page.goto('/');
+  const mascot = page.locator('img.mascot');
+  await expect.poll(() => mascot.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  expect(await mascot.evaluate(img => (img as HTMLImageElement).currentSrc)).toContain('webp');
 });

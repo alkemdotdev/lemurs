@@ -20,6 +20,17 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - run: ./check
+      - name: Install the WebP encoder for the conversion test
+        run: sudo apt-get update && sudo apt-get install -y webp
+      - name: Verify media and report changes
+        shell: bash
+        run: |
+          args=()
+          if git rev-parse --verify -q HEAD^1 >/dev/null; then
+            args+=(--base HEAD^1)
+          fi
+          cargo lemurs media check "${args[@]}"
+          cargo lemurs media stats "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Check benchmark reporting
         run: python3 -m unittest discover -s tests
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
