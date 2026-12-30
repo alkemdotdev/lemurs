@@ -27,6 +27,36 @@ is unclear, expand the checks.
 
 ![A route change affects one game. A shared controller change also affects the other games using it.](contributing/ownership.svg)
 
+## Choose the game checks
+
+[CI](../.github/workflows/check.yml) uses `cargo lemurs list` to discover
+registered games. [The selector](../infra/game_checks.py) compares the
+pull request base or the previous push revision with the checked-out commit.
+
+| Change | Games checked by the selector |
+| --- | --- |
+| Edits inside one isolated registered game | That game |
+| Shared files, several games, an unregistered game or a manifest edit | All registered games |
+| New, removed or renamed files | All registered games |
+| Missing history, uncertain imports or incomplete Cargo metadata | All registered games |
+
+An incoming dependency from another game or shared code also selects all
+games. The selector checks Lean imports and Cargo's resolved dependencies,
+including optional features. It permits the import-only `Lemurs.lean` module
+and the Dash benchmark to use game code because CI checks both every time.
+Importing either from elsewhere widens the check. Keep file reads, generated
+code and build scripts within their owners too. The selector cannot infer
+every dependency from those sources.
+
+Run `python3 infra/game_checks.py --base origin/main` from a clean checkout.
+Omit `--base` to check every registered game. An empty registry or a failed
+game check exits with an error.
+
+The selector only changes the explicit `cargo lemurs check <id>` calls.
+The Dash working-directory check, benchmarks, workspace tests, website,
+NES diagnostics and World 1-1 build and figure checks still run. Public CI
+needs no commercial game image.
+
 ## Make the model executable
 
 Define a step by the current state, its inputs and the next state. State

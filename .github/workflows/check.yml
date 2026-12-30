@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - run: ./check
       - name: Install the WebP encoder for the conversion test
         run: sudo apt-get update && sudo apt-get install -y webp
@@ -31,7 +31,7 @@ jobs:
           fi
           cargo lemurs media check "${args[@]}"
           cargo lemurs media stats "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Check benchmark reporting
+      - name: Test CI helpers
         run: python3 -m unittest discover -s tests
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
@@ -39,7 +39,7 @@ jobs:
           use-github-cache: false
           use-mathlib-cache: false
           build: true
-      - name: Replay the Lean declarations and check the game
+      - name: Replay the Lean declarations and check Rust
         run: |
           lake env leanchecker Lemurs.Core.Machine
           lake env leanchecker Lemurs.Core.FirstHit
@@ -64,7 +64,12 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo test --workspace --locked
-          cargo lemurs check toy/dash
+      - name: Check registered games against the event base
+        env:
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: |
+          python3 infra/game_checks.py --base "$CHECK_BASE"
+          # Keep the no-argument CLI smoke test independent of game selection.
           (cd Lemurs/Toy/Games/Dash && cargo lemurs check)
       - name: Compare 512 bus traces and 4,096 seeded instructions
         run: |
