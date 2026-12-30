@@ -28,6 +28,14 @@ enum Command {
     List,
     /// Check an explicit game, or infer it from the current folder.
     Check { game: Option<String> },
+    /// Compare two JSON arrays of post-frame observations.
+    Compare {
+        reference: std::path::PathBuf,
+        candidate: std::path::PathBuf,
+        /// Compare only these field names (repeatable).
+        #[arg(long = "field")]
+        fields: Vec<String>,
+    },
     /// Identify an exact supported NES cartridge image.
     Identify { path: std::path::PathBuf },
 }
@@ -92,6 +100,49 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let game = workspace.select(game.as_deref(), &cwd)?;
             workspace.check(&game)?;
             println!("{}: {} cases passed", game.id, game.case_count());
+        }
+        Command::Compare {
+            reference,
+            candidate,
+            fields,
+        } => {
+            use lemurs_replay::compare::{Observation, first_difference, validate_fields};
+            use std::convert::Infallible;
+            let fields: Vec<_> = fields.iter().map(String::as_str).collect();
+            validate_fields(&fields)?;
+            let read = |role: &str, path: &std::path::Path| -> Result<Vec<Observation>, String> {
+                let error = |why: String| format!("{role} {}: {why}", path.display());
+                if !path.metadata().map_err(|e| error(e.to_string()))?.is_file() {
+                    return Err(error("expected a regular file".into()));
+                }
+                let bytes = std::fs::read(path).map_err(|e| error(e.to_string()))?;
+                let rows: Vec<Observation> =
+                    serde_json::from_slice(&bytes).map_err(|e| error(e.to_string()))?;
+                if rows.is_empty() {
+                    return Err(error("empty trace".into()));
+                }
+                Ok(rows)
+            };
+            let reference = read("reference", &reference)?;
+            let candidate = read("candidate", &candidate)?;
+            let count = reference.len();
+            let difference = first_difference(
+                reference.into_iter().map(Ok::<_, Infallible>),
+                candidate.into_iter().map(Ok::<_, Infallible>),
+                &fields,
+            );
+            if let Some(difference) = difference {
+                return Err(difference.to_string().into());
+            }
+            let suffix = if count == 1 { "" } else { "s" };
+            let scope = if fields.is_empty() {
+                "all fields".into()
+            } else {
+                format!("fields {fields:?}")
+            };
+            println!(
+                "Selected observations match. {count} frame{suffix} | {scope} | input ignored"
+            );
         }
         Command::Identify { path } => {
             let workspace = Workspace::find(&std::env::current_dir()?)?;
