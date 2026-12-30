@@ -34,6 +34,11 @@ root = "Lemurs.NES.Diagnostics"
 needs = ["diagnosticManifest"]
 
 [[lean_exe]]
+name = "nes-smb1"
+root = "Lemurs.NES.Games.SMB1.LeanReplay"
+needs = ["smb1Pads", "smb1Frames"]
+
+[[lean_exe]]
 name = "nes-sprites"
 root = "Lemurs.NES.SpriteDiagnostics"
 needs = ["spriteManifest"]
@@ -46,4 +51,14 @@ text = true
 [[input_file]]
 name = "spriteManifest"
 path = "Lemurs/NES/Tests/sprites.sha256"
+text = true
+
+[[input_file]]
+name = "smb1Pads"
+path = "Lemurs/NES/Games/SMB1/opening-inputs.csv"
+text = true
+
+[[input_file]]
+name = "smb1Frames"
+path = "Lemurs/NES/Games/SMB1/opening-comparison.csv"
 text = true
