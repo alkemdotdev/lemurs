@@ -84,6 +84,10 @@ Run `lake build Lemurs.NES.ConsoleTests` for changes that cross device boundarie
 Preserve each CPU access, including DMA stalls. Document chip differences
 and startup phase. Never select hardware behavior by game, test or hash.
 
+Run both [diagnostic groups](Lemurs/NES/Diagnostics.md) for console changes.
+Use `python3 infra/nes_diagnostics.py --fetch` and repeat with `--group sprites`.
+Report failed, missing, timed-out and blocked cases. Never count them as passes.
+
 ## Share work safely
 
 Use the [handoff guide](docs/contributing/agents.md#hand-off-work-across-models) for parallel work.
