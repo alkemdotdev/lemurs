@@ -1,5 +1,6 @@
 # Put narrower platform and game rules below this default.
 * @cadebrown
 
+/Lemurs/Core/ @cadebrown
 /Lemurs/NES/Games/Switchback/ @cadebrown
 /site/ @cadebrown
