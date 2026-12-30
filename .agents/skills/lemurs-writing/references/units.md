@@ -1,0 +1,90 @@
+# How Lemurs displays measurements
+
+Choose the unit from the recorded event. Keep it through the entire
+comparison. Write it beside **each** value, even when the heading names it.
+Attach time units to their numbers in prose, tables, charts, controls and
+tooltips. For counts, use a full term in prose. Define a compact form
+nearby if space is tight. Keep the same form across a series.
+
+| Quantity | In a sentence | In a small space |
+| --- | --- | --- |
+| Elapsed emulator frames | 12 frames | 12f |
+| A particular frame | frame 12 | frame 12 |
+| Video interrupts | 112 video interrupts (VI) | 112 VI |
+| Controller reads | 8 input polls | 8 input polls |
+| Graphics work | 6,976 graphics tasks | 6,976 graphics tasks |
+| Game clock | 337 racing ticks | 337 ticks |
+| Machine clock | 30 CPU cycles or 50 Dolphin ticks | 30 CPU cycles or 50 Dolphin ticks |
+| Moment on a replay clock | at 13:26.333 | 13:26.333 |
+| Short wait | Wait 83ms. | 83ms |
+| Duration | for 23.960s | 23.960s |
+| Time saved | 2.067s faster | Saved 2.067s |
+| Clock frequency | 60 Hz | 60 Hz |
+| Playback rate | 30 frames/s | 30 frames/s |
+| Image size in native pixels | 256 pixels × 240 pixels | 256 px × 240 px |
+| Magnification | 8× | 8× |
+| In-game distance | 160 progress units | 160 progress units |
+| Score or inventory | 400 points or 3 rupees | 400 points or 3 rupees |
+| Memory size | 2,048 bytes | 2,048 bytes |
+
+## When or how long?
+
+- **When?** Use a clock reading for a playhead, checkpoint or finish time.
+  Write `0:23.960`, `13:26.333` or `1:04:05.000`. Keep the minutes field
+  even in the first minute. Add hours when needed.
+- **How long?** Use the same spelling everywhere. Write “Hold A for 83ms”
+  or “The new route is 2.067s faster.” Leave no space between the number
+  and its unit or between parts of a duration.
+
+Choose the format after rounding the total once to the nearest millisecond.
+
+| Duration | Examples |
+| --- | --- |
+| Under 1s | `0ms`, `83ms`, `999ms` |
+| From 1s to under 1m | `1.000s`, `2.067s`, `59.999s` |
+| From 1m to under 1h | `1m0.000s`, `1m2.067s`, `13m28.400s` |
+| At least 1h | `1h0m0.000s`, `1h4m5.230s` |
+
+In the Super Mario 64 example,
+the Wall route recording ends at **13:26.333**. The published recording
+ends at **13:28.400**. The Wall route recording is **2.067s shorter**.
+
+## What the number means
+
+- **Counts.** Use a singular noun for 1. Group thousands with commas. For
+  a range write “from 3 frames to 5 frames”. A position can use its unit
+  first, as in “racing tick 80”. State the origin when it matters. A capture
+  at index 0 after the first step shows 1 elapsed frame.
+- **Clocks.** Keep integer counts and the recorded rate. Check start, end
+  and counting rules before subtracting. Calculate the difference first.
+  Round once to the nearest millisecond. Show three decimal places on
+  seconds. Never assume 60 Hz or convert an unknown rate. If a nonzero
+  difference rounds to zero, show the native count when available. Use
+  `<1ms` for the time label. Preserve the source's timestamp when quoting it.
+- **Changes.** Show direction in words, such as “Saved 12f”, “Lost 3f” or
+  “Gained 400 points”. A tie reads “Tied”. Name the event for a checkpoint
+  lead. Reserve a finish claim for comparable completed runs.
+- **Images.** Give both dimensions and both coordinates units. For example,
+  crop 32 px × 32 px at x = 152 px, y = 168 px from the top left.
+  Separate game coordinates, native pixels and CSS pixels.
+- **Identifiers.** Keep names, versions, addresses, source IDs and raw
+  values intact. In “room 2”, “6943M” and “`$0200`”, the number identifies
+  something. It measures nothing.
+
+## Use the same formatter across the site
+
+Give the formatter the recorded count and its unit. Keep comparisons in
+the model. Give labels, SVGs, tooltips and accessible text the same spelling.
+An HTML `<data>` element can retain the exact value and source unit. Keep
+the visible unit when the text is copied or printed.
+
+| Input | Visible result |
+| --- | --- |
+| 337 racing ticks | 337 racing ticks |
+| 81 centiseconds | 810ms |
+| 2,067 milliseconds | 2.067s |
+| 59,999.6 milliseconds | 1m0.000s |
+| 112 video interrupts at an unknown rate | 112 VI |
+
+When adding a unit, test zero, singular, plural, rounding boundaries and a
+change small enough to display as `<1ms`.

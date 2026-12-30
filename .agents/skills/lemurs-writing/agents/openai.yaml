@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lemurs writing"
+  short_description: "Write clear game guides, summaries and measurements"
+  default_prompt: "Use $lemurs-writing to edit this Lemurs page and check the claims and units against its sources."

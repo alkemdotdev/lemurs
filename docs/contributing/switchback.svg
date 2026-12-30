@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="354" viewBox="0 0 960 354" role="img" aria-labelledby="title desc">
+  <title id="title">Switchback boost timing</title>
+  <desc id="desc">Boosting immediately takes 408 racing ticks. Waiting one tick avoids three 24-tick stalls and finishes in 337 racing ticks. Both bars start at race entry.</desc>
+  <defs>
+    <pattern id="stall" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="9" height="9" fill="#702e22"/>
+      <path d="M0 0V9" stroke="#e6cda6" stroke-width="4"/>
+    </pattern>
+    <path id="ribbon" d="M657 0h55c76 0 77 53 155 53h96"/>
+    <path id="flag" d="M0 0v-23h19v14H0M1-16h17M7-23v14m6-14v14" fill="none" stroke="#30221f" stroke-width="2"/>
+  </defs>
+  <rect width="960" height="354" fill="#d7bf9e"/>
+  <g fill="none" stroke-width="10">
+    <use href="#ribbon" y="-35" stroke="#c18f45"/>
+    <use href="#ribbon" y="-25" stroke="#b46233"/>
+    <use href="#ribbon" y="-15" stroke="#a54636"/>
+    <use href="#ribbon" y="-5" stroke="#793f49"/>
+    <use href="#ribbon" y="5" stroke="#425f65"/>
+  </g>
+  <g font-family="Fraunces, Georgia, serif" font-size="46" font-weight="bold" letter-spacing="-.7">
+    <text x="38" y="64" fill="#ab5139" opacity=".55">Switchback boost timing</text>
+    <text x="36" y="62" fill="#211b19">Switchback boost timing</text>
+  </g>
+  <g fill="#30221f" font-family="Chivo, Arial, sans-serif" font-size="25">
+    <text x="36" y="139">Boost now</text>
+    <text x="36" y="215">Wait 1 tick</text>
+    <!-- 4/3 units per racing tick. The three 24-tick stalls begin after ticks 80, 184 and 288. -->
+    <g transform="translate(210 0) scale(1.33333333 1)">
+      <path d="M0 107h408v43H0z" fill="#793f49"/>
+      <path d="M80 107h24v43H80zM184 107h24v43h-24zM288 107h24v43h-24z" fill="url(#stall)"/>
+      <path d="M0 183h337v43H0z" fill="#425f65"/>
+      <path d="M337 183h71v43h-71" stroke="#30221f" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+    </g>
+    <path d="M210 98v137" stroke="#30221f" stroke-width="3"/>
+    <use href="#flag" x="751" y="107"/>
+    <use href="#flag" x="656" y="183"/>
+    <g font-weight="bold" text-anchor="end">
+      <text x="922" y="139">408 ticks</text>
+      <text x="922" y="215">337 ticks</text>
+    </g>
+    <rect x="36" y="253" width="27" height="19" fill="url(#stall)"/>
+    <text x="74" y="270" font-size="21">Each striped section costs 24 racing ticks.</text>
+    <path d="M659.33 236v9H754v-9" stroke="#702e22" stroke-width="2.5" fill="none"/>
+    <text x="706" y="270" text-anchor="middle" font-size="22" font-weight="bold" fill="#702e22">71 ticks saved</text>
+    <rect y="292" width="960" height="62" fill="#211b19"/>
+    <text x="36" y="332" fill="#e6cda6" font-size="24">Avoid 3 stalls, spend 1 tick waiting and finish 71 racing ticks sooner.</text>
+  </g>
+</svg>

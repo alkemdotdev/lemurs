@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img" aria-labelledby="title desc">
+  <title id="title">Which games need a test?</title>
+  <desc id="desc">A Switchback route change calls for Switchback checks. A shared NES controller change also calls for checks in every other game that uses it.</desc>
+  <rect width="960" height="330" fill="#211b19"/>
+  <g fill="none" stroke-width="9">
+    <path d="M634 0h56c74 0 82 45 155 45h115" stroke="#425f65"/>
+    <path d="M634-9h56c74 0 82 45 155 45h115" stroke="#793f49"/>
+    <path d="M634-18h56c74 0 82 45 155 45h115" stroke="#a54636"/>
+    <path d="M634-27h56c74 0 82 45 155 45h115" stroke="#b46233"/>
+    <path d="M634-36h56c74 0 82 45 155 45h115" stroke="#c18f45"/>
+  </g>
+  <text x="36" y="61" fill="#e6cda6" font-family="Fraunces, Georgia, serif" font-weight="bold" font-size="46">Which games need a test?</text>
+  <path d="M35 90H925" stroke="#d4bfa3" opacity=".45"/>
+  <g fill="none" stroke-width="4">
+    <path d="M324 143H523" stroke="#c18f45"/>
+    <path d="M324 251H407Q423 251 423 235V188Q423 172 439 172H523M407 251H523" stroke="#d4bfa3" stroke-dasharray="9 6"/>
+  </g>
+  <path d="M519 133l18 10-18 10z" fill="#c18f45"/>
+  <path d="M519 162l18 10-18 10zM519 241l18 10-18 10z" fill="#d4bfa3"/>
+  <g font-family="Chivo, Arial, sans-serif" font-size="26" fill="#e6cda6">
+    <text x="36" y="151">Switchback route</text>
+    <text x="36" y="259">NES controller</text>
+    <g fill="#d7bf9e">
+      <path d="M554 121H917V183H554Z"/>
+      <path d="M554 220H917V282H554Z"/>
+    </g>
+    <path d="M554 183H917V121M554 282H917V220" fill="none" stroke="#ab5139" stroke-width="5"/>
+    <g fill="#30221f" font-weight="bold">
+      <text x="576" y="161">Switchback</text>
+      <text x="576" y="260">Other games using it</text>
+    </g>
+  </g>
+</svg>
