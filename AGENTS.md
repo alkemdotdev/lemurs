@@ -79,13 +79,14 @@ holding the controller.
 Use [lemurs-pr](.agents/skills/lemurs-pr/SKILL.md) and the
 [GitHub template](.github/pull_request_template.md). Write for the person
 deciding whether to merge. The diff already shows each code edit.
+Use the four headings below without emojis.
 
 | Section | What the reader needs |
 | --- | --- |
-| 📝 Overview | Inline **TL;DR** in exactly one sentence, then one or two bullets on the benefit. |
-| 📊 Results | Actual outcomes. Show measurements, a working example or a diagram. |
-| 🛠️ Approach | The important decision, what motivated it and what you learned. |
-| 📚 Details | Linked, numbered, collapsed notes with evidence, exact commands, output and links. |
+| Overview | Inline **TL;DR** in exactly one sentence, then one or two bullets on the benefit. |
+| Results | Actual outcomes. Show measurements, a working example or a diagram. |
+| Approach | The important decision, what motivated it and what you learned. |
+| Details | Linked, numbered, collapsed notes with evidence, exact commands, output and links. |
 
 ## Code Review Rules
 

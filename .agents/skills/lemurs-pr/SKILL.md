@@ -5,8 +5,9 @@ description: "Draft, edit or review a Lemurs pull request title and body. Turn v
 
 # Write a Lemurs pull request
 
-Keep the four emoji headings in the [template](../../../.github/pull_request_template.md) and
+Use the four plain section headings from the [template](../../../.github/pull_request_template.md) and
 [two worked examples](../../../docs/contributing/pull-requests.md).
+Keep emojis out of headings.
 Apply [Lemurs writing](../lemurs-writing/SKILL.md), including its unit rules.
 Drafting a PR does not grant permission to push, merge or publish.
 
@@ -22,18 +23,18 @@ when it changes ownership, dependencies, correctness or how to use a library.
 
 ## Fill the four sections
 
-1. **📝 Overview.** Start with inline **TL;DR** and exactly one complete sentence.
+1. **Overview.** Start with inline **TL;DR** and exactly one complete sentence.
    Follow with one or two plain bullets on benefits. Put a specific gain next
    to its baseline. Leave out implementation jargon and side issues.
-2. **📊 Results.** Show what happened. Compare like with like in a small table.
+2. **Results.** Show what happened. Compare like with like in a small table.
    Use a plot or annotated frame only when the evidence supports one.
    Two checkpoints can go in a table. For architecture, draw the boundary
    and show a change that crosses it. For copy,
    show the actual edit. A short example beats a decorative chart.
-3. **🛠️ Approach.** Explain the constraint, the decision it led to and any
+3. **Approach.** Explain the constraint, the decision it led to and any
    surprising lesson. Include a rejected alternative only when the reason
    affects this review.
-4. **📚 Details.** Use one numbered, closed `<details>` block per note. Refer
+4. **Details.** Use one numbered, closed `<details>` block per note. Refer
    to notes in order with [linked superscripts and return links](../../../docs/contributing/pull-requests.md#link-a-note-in-a-github-conversation).
    Put reproduction steps, raw output, longer qualifications and relevant
    sources here. Link a related PR or primary explanation where it helps.

@@ -4,14 +4,14 @@
 
 Use the [template](../../.github/pull_request_template.md). A title like
 “Switchback — Wait one tick before boosting” tells a reader what to try.
-“Improve performance” leaves them guessing.
+“Improve performance” leaves them guessing. Keep section headings plain.
 
 | Section | Include | Cut |
 | --- | --- | --- |
-| 📝 Overview | **TL;DR** and exactly one complete sentence, then one or two short bullets on what changes for people | Jargon and a list of files |
-| 📊 Results | The actual outcome, a baseline, units and the smallest useful visual | Predictions presented as measurements |
-| 🛠️ Approach | Why the change works and the decision worth reviewing | A tour of functions and commits |
-| 📚 Details | Numbered, collapsed notes for checks, logs and further reading | Unrelated output and private paths |
+| Overview | **TL;DR** and exactly one complete sentence, then one or two short bullets on what changes for people | Jargon and a list of files |
+| Results | The actual outcome, a baseline, units and the smallest useful visual | Predictions presented as measurements |
+| Approach | Why the change works and the decision worth reviewing | A tour of functions and commits |
+| Details | Numbered, collapsed notes for checks, logs and further reading | Unrelated output and private paths |
 
 For a speedup, give the same workload and clock for both runs. Put the
 exact values beside the chart. For architecture, label the arrows and
@@ -52,14 +52,14 @@ worked example. The architecture sample describes a proposed testing policy.
 
 ## Switchback — Wait one tick before boosting
 
-### 📝 Overview
+### Overview
 
 **TL;DR** Waiting 1 racing tick before boosting saves 71 racing ticks over boosting immediately.
 
 - You pass all three hazards without stopping.
 - Only the first input changes.
 
-### 📊 Results
+### Results
 
 ![The delayed route finishes in 337 racing ticks and avoids all three striped stalls.](switchback.svg)
 
@@ -70,13 +70,13 @@ worked example. The architecture sample describes a proposed testing policy.
 
 Both trials start the race on the same frame.<sup id="boost-ref-1">[1](#user-content-boost-note-1)</sup>
 
-### 🛠️ Approach
+### Approach
 
 The game checks where the glider lands. Waiting puts it at 159 progress
 units just before the first hazard. The next boost lands at 161 progress
 units and skips the hazard at 160 progress units.<sup id="boost-ref-2">[2](#user-content-boost-note-2)</sup>
 
-### 📚 Details
+### Details
 
 <details>
 <summary>1. Repeat the inputs</summary>
@@ -104,27 +104,27 @@ Subtract the 1 racing tick spent waiting. The result is 71 racing ticks.
 
 ## NES — Choose the games to test after a controller change
 
-### 📝 Overview
+### Overview
 
 **TL;DR** A route edit needs one game's checks, while a controller fix needs checks for every game that uses it.
 
 - A route author can stay in one game folder.
 - A platform maintainer can see which games a shared change affects.
 
-### 📊 Results
+### Results
 
 ![A route edit reaches Switchback alone. The dashed controller path also reaches other games using that controller.](ownership.svg)
 
 A solid arrow follows a route change. Dashed arrows follow a shared
 controller change. Both reach Switchback.<sup id="nes-ref-1">[1](#user-content-nes-note-1)</sup>
 
-### 🛠️ Approach
+### Approach
 
 The path identifies the reviewer. Dependencies tell us which games to test.
 A game can use the NES controller. Another game cannot import Switchback's
 route. That keeps a route edit local.<sup id="nes-ref-2">[2](#user-content-nes-note-2)</sup>
 
-### 📚 Details
+### Details
 
 <details>
 <summary>1. Exercise the boundary</summary>
