@@ -1,0 +1,109 @@
+import Lemurs.NES.PPUSprites
+
+/-!
+NTSC background fetches, scroll transfers and visible pixel selection.
+See https://www.nesdev.org/wiki/PPU_rendering and
+https://www.nesdev.org/wiki/PPU_scrolling.
+-/
+namespace Lemurs.NES.PPU
+
+private def backgroundAddress (s : State) (phase : Nat) : Nat :=
+  let v := s.v
+  if phase == 1 then 0x2000 ||| (v &&& 0xfff)
+  else if phase == 3 then
+    0x23c0 ||| (v &&& 0xc00) ||| ((v >>> 4) &&& 0x38) ||| ((v >>> 2) &&& 7)
+  else
+    ((s.ctrl.toNat &&& 16) <<< 8) ||| (s.pixels.tile.toNat <<< 4) |||
+      (if phase == 7 then 8 else 0) ||| ((v >>> 12) &&& 7)
+
+private def shift (p : PixelState) : PixelState :=
+  { p with bgLo := p.bgLo <<< 1, bgHi := (p.bgHi <<< 1) ||| 1
+           attrLo := p.attrLo <<< 1, attrHi := p.attrHi <<< 1 }
+
+private def loadTile (p : PixelState) (high : UInt8) : PixelState :=
+  let lo : UInt16 := if p.tileAttr &&& 1 != 0 then 255 else 0
+  let hi : UInt16 := if p.tileAttr &&& 2 != 0 then 255 else 0
+  { p with bgLo := (p.bgLo &&& 0xff00) ||| p.pattern.toUInt16
+           bgHi := (p.bgHi &&& 0xff00) ||| high.toUInt16
+           attrLo := (p.attrLo &&& 0xff00) ||| lo, attrHi := (p.attrHi &&& 0xff00) ||| hi }
+
+/-- Dots 1–256 and 321–336. Present addresses on odd dots, sample on even dots.
+Transfer the fetched tile after shifting out the last pixel of the current tile. -/
+private def backgroundTick (s : State) : State :=
+  let phase := s.dot &&& 7
+  let p := shift s.pixels
+  if phase &&& 1 != 0 then
+    let addr := backgroundAddress s phase
+    observe { s with pixels := { p with fetchAddr := addr } } addr
+  else
+    let data := Cartridge.ppuRead s.cart p.fetchAddr
+    if phase == 2 then { s with pixels := { p with tile := data } }
+    else if phase == 4 then
+      let quadrant := ((s.v >>> 4) &&& 4) ||| (s.v &&& 2)
+      { s with pixels := { p with tileAttr := (data >>> quadrant.toUInt8) &&& 3 } }
+    else if phase == 6 then { s with pixels := { p with pattern := data } }
+    else
+      let v := incX s.v
+      { s with pixels := loadTile p data, v := if s.dot == 256 then incY v else v }
+
+private def backgroundPixel (p : PixelState) (fineX : Nat) : Nat :=
+  let bit : UInt16 := 0x8000 >>> fineX.toUInt16
+  let color := (if p.bgLo &&& bit == 0 then 0 else 1) + (if p.bgHi &&& bit == 0 then 0 else 2)
+  if color == 0 then 0
+  else color + (if p.attrLo &&& bit == 0 then 0 else 4) + (if p.attrHi &&& bit == 0 then 0 else 8)
+
+private def putPixel (p : PixelState) (i : Nat) (color emphasis : UInt8) : PixelState :=
+  let framebuffer := if p.framebuffer[i]! == color then p.framebuffer
+    else p.framebuffer.set! i color
+  let emphasis := if p.emphasis[i]! == emphasis then p.emphasis else p.emphasis.set! i emphasis
+  { p with framebuffer, emphasis }
+
+private def outputPixel (s : State) (index : Nat) : State :=
+  let color := s.palette[index]! &&& (if s.mask &&& 1 != 0 then 0x30 else 0x3f : UInt8)
+  let i := (s.scanline <<< 8) + (s.dot - 1)
+  { s with pixels := putPixel s.pixels i color (s.mask >>> 5) }
+
+private def visiblePixel (s : State) : State :=
+  let p := s.pixels
+  let left := s.dot <= 8
+  let bg := if s.mask &&& 8 == 0 || (left && s.mask &&& 2 == 0) then 0
+    else backgroundPixel p s.fineX
+  let sp := if s.mask &&& 16 == 0 || (left && s.mask &&& 4 == 0) || p.spriteX >= 256 then 0
+    else p.sprites[p.spriteX]!.toNat
+  let hit := sp &&& 0x40 != 0 && bg != 0 && s.dot != 256
+  let index := if sp != 0 && (bg == 0 || sp &&& 0x20 == 0) then sp &&& 31 else bg
+  outputPixel { s with pixels := { p with spriteX := p.spriteX + 1, hitPending := hit } } index
+
+/-- Called on dots 0–340 of visible and pre-render lines. Pixel x is selected
+at dot x+1, the collision flag reaches PPUSTATUS at x+2. The output records
+the digital color code, without the subsequent composite video delay. -/
+def renderTick (s : State) : State :=
+  let s := if s.pixels.hitPending then
+      { s with status := s.status ||| 0x40, pixels := { s.pixels with hitPending := false } }
+    else s
+  if !rendering s then
+    if s.scanline < 240 && s.dot != 0 && s.dot <= 256 then
+      outputPixel s (if s.v &&& 0x3f00 == 0x3f00 then paletteIndex s.v else 0)
+    else s
+  else if s.dot == 0 then
+    let s := { s with oamData := s.pixels.secondary[0]! }
+    -- On short frames the final dummy nametable read replaces the idle dot.
+    if s.scanline == 261 || (s.scanline == 0 && !s.odd) then s
+    else observe s (backgroundAddress s 5)
+  else if s.dot <= 256 then
+    let s := if s.scanline < 240 then visiblePixel s else s
+    backgroundTick (evalSpriteTick s)
+  else if s.dot <= 320 then
+    let s := if s.scanline == 261 && s.dot >= 280 && s.dot <= 304 then
+        { s with v := (s.v &&& 0x041f) ||| (s.t &&& 0x7be0) }
+      else s
+    fetchSpriteTick s
+  else
+    let s := { s with oamData := s.pixels.secondary[0]! }
+    if s.dot <= 336 then backgroundTick s
+    else if s.dot &&& 1 != 0 then
+      let addr := backgroundAddress s 1
+      observe { s with pixels := { s.pixels with fetchAddr := addr } } addr
+    else { s with pixels := { s.pixels with tile := Cartridge.ppuRead s.cart s.pixels.fetchAddr } }
+
+end Lemurs.NES.PPU
