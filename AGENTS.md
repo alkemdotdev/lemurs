@@ -64,6 +64,21 @@ IDs from each game's `game.toml`. A new game needs no central list of IDs.
 Use the [model guide](.agents/skills/lemurs-models/SKILL.md) to register a
 Lean executable, check the proof and measure a trace.
 
+## Check CPU and console changes
+
+Use the [shared Lean CPU](Lemurs/Hardware/MOS6502/README.md) as the executable
+reference. Keep the NMOS and NES profiles explicit. Document any choice
+that varies by chip. Preserve dummy reads, repeated writes and their order.
+
+- Run `cargo lemurs difftest smoke` and the [seeded comparison](Lemurs/Hardware/MOS6502/Tests/README.md).
+  Run the pinned full vectors for instruction or bus changes.
+- Record the profile, clock, selected fields, seed, initial state and first
+  disagreement. A match covers only the observations checked. Save a failing
+  prefix before changing the model or a reference.
+- Keep exact reference behavior separate from performance shortcuts. Prove
+  equivalence for the declared observations and legal states before enabling
+  one. Distinguish emulator evidence, physical captures and Lean proofs.
+
 ## Share work safely
 
 Use the [handoff guide](docs/contributing/agents.md#hand-off-work-across-models) for parallel work.
