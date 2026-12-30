@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="746" viewBox="0 0 840 746" role="img" aria-labelledby="title desc">
+<title id="title">Super Mario Bros. World 1-1 — Holding Right</title>
+<desc id="desc">Compare holding Right from frame 300 with neutral input. Work RAM differs on frame 300. The screens first differ on frame 301, five frames before Mario’s whole-pixel X position changes on frame 306. At frame 365 Mario reaches 109px with Right and stays at 40px with neutral input.</desc>
+<defs>
+  <path id="ribbon" d="M586 -30h40c92 0 73 72 176 72h45"/>
+  <path id="right" d="M86 663H86V663H94V663H102V663H110V663H118V663H126V663H134V660H142V660H150V660H158V657H166V657H174V657H182V654H190V654H198V651H206V648H214V648H222V645H230V642H238V642H246V639H254V636H262V633H270V630H278V627H286V624H294V621H302V618H310V615H318V612H326V609H334V606H342V600H350V597H358V594H366V591H374V585H382V582H390V576H398V573H406V567H414V564H422V558H430V555H438V549H446V546H454V540H462V537H470V531H478V528H486V522H494V519H502V513H510V510H518V504H526V501H534V495H542V492H550V486H558V483H566V477H574V474H582V468H590V465H598V459H606V456"/>
+</defs>
+<rect width="840" height="746" fill="#d7bf9e"/>
+<g stroke-width="10" fill="none">
+  <use href="#ribbon" y="-20" stroke="#c18f45"/>
+  <use href="#ribbon" y="-10" stroke="#b46233"/>
+  <use href="#ribbon" stroke="#a54636"/>
+  <use href="#ribbon" y="10" stroke="#793f49"/>
+  <use href="#ribbon" y="20" stroke="#425f65"/>
+</g>
+<g font-family="Fraunces, Georgia, serif" font-weight="bold" font-size="41" letter-spacing="-.6">
+  <text x="34" y="61" fill="#ab5139" opacity=".5">Super Mario Bros. World 1-1</text>
+  <text x="32" y="59" fill="#211b19">Super Mario Bros. World 1-1</text>
+</g>
+<g fill="#30221f" font-family="Chivo, Arial, sans-serif" font-size="24">
+  <text x="32" y="105">Hold Right from frame 300. Compare with neutral input.</text>
+  <path d="M32 129H808 M32 173H808" stroke="#30221f" stroke-width="2"/>
+  <path d="M32 218H808 M32 262H808" stroke="#30221f" stroke-opacity=".23"/>
+  <g font-size="23" font-weight="bold">
+    <text x="32" y="160">Frame</text>
+    <text x="32" y="206">RAM diff.</text>
+    <text x="32" y="250">Screen diff.</text>
+    <text x="32" y="294">X with Right</text>
+  </g>
+  <g text-anchor="middle" font-size="23"><text x="222" y="160">300</text>
+<rect x="181" y="179" width="82" height="36" rx="4" fill="#702e22"/>
+<text x="222" y="206" fill="#e6cda6" font-weight="bold">16B</text>
+<text x="222" y="250">0px</text>
+<text x="222" y="294">40px</text>
+<text x="313" y="160">301</text>
+<text x="313" y="206">17B</text>
+<rect x="272" y="223" width="82" height="36" rx="4" fill="#702e22"/>
+<text x="313" y="250" fill="#e6cda6" font-weight="bold">110px</text>
+<text x="313" y="294">40px</text>
+<text x="404" y="160">302</text>
+<text x="404" y="206">17B</text>
+<text x="404" y="250">58px</text>
+<text x="404" y="294">40px</text>
+<text x="495" y="160">303</text>
+<text x="495" y="206">17B</text>
+<text x="495" y="250">58px</text>
+<text x="495" y="294">40px</text>
+<text x="586" y="160">304</text>
+<text x="586" y="206">17B</text>
+<text x="586" y="250">58px</text>
+<text x="586" y="294">40px</text>
+<text x="677" y="160">305</text>
+<text x="677" y="206">17B</text>
+<text x="677" y="250">58px</text>
+<text x="677" y="294">40px</text>
+<text x="768" y="160">306</text>
+<text x="768" y="206">32B</text>
+<text x="768" y="250">58px</text>
+<rect x="727" y="267" width="82" height="36" rx="4" fill="#702e22"/>
+<text x="768" y="294" fill="#e6cda6" font-weight="bold">41px</text>
+</g>
+  <path d="M313 311V334H371M710 334H768V311" fill="none" stroke="#702e22" stroke-width="3"/>
+  <text x="541" y="342" fill="#702e22" text-anchor="middle" font-weight="bold">X changes 5 frames later</text>
+  <path d="M32 366H808" stroke="#30221f" stroke-width="2"/>
+  <text x="32" y="414" font-family="Fraunces, Georgia, serif" font-size="35" font-weight="bold">Mario’s horizontal position</text>
+  <g fill="none" stroke="#30221f" stroke-opacity=".32" stroke-dasharray="3 5" stroke-width="1.5">
+    <path d="M86 483H606M86 543H606M86 603H606"/>
+  </g>
+  <g text-anchor="end" font-size="22">
+    <text x="76" y="491">100px</text><text x="76" y="551">80px</text>
+    <text x="76" y="611">60px</text><text x="76" y="671">40px</text>
+  </g>
+  <path d="M86 663H86V663H94V663H102V663H110V663H118V663H126V663H134V660H142V660H150V660H158V657H166V657H174V657H182V654H190V654H198V651H206V648H214V648H222V645H230V642H238V642H246V639H254V636H262V633H270V630H278V627H286V624H294V621H302V618H310V615H318V612H326V609H334V606H342V600H350V597H358V594H366V591H374V585H382V582H390V576H398V573H406V567H414V564H422V558H430V555H438V549H446V546H454V540H462V537H470V531H478V528H486V522H494V519H502V513H510V510H518V504H526V501H534V495H542V492H550V486H558V483H566V477H574V474H582V468H590V465H598V459H606V456V663Z" fill="#c18f45" opacity=".27"/>
+  <use href="#right" fill="none" stroke="#a54636" stroke-width="4.5"/>
+  <path d="M86 663H606" stroke="#425f65" stroke-width="4" stroke-dasharray="10 6"/>
+  <circle cx="606" cy="456" r="8" fill="#702e22"/>
+  <rect x="599" y="656" width="14" height="14" fill="#425f65"/>
+  <g font-weight="bold" font-size="25">
+    <text x="630" y="464" fill="#702e22">Right · 109px</text>
+    <text x="630" y="671">Neutral · 40px</text>
+  </g>
+  <path d="M86 678v9 M326 678v9 M606 678v9" stroke="#30221f" stroke-width="2"/>
+  <g text-anchor="middle">
+    <text x="86" y="716">Frame 300</text><text x="326" y="716">Frame 330</text>
+    <text x="606" y="716">Frame 365</text>
+  </g>
+</g>
+</svg>

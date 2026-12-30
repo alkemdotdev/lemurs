@@ -1,0 +1,272 @@
+import Lemurs.Core.Fixture
+import Lemurs.NES.Console
+
+/-! Replay the World 1-1 opening from power-on. The ROM and comparison streams stay local.
+    See LeanReplay.md for the independent capture and the exact sampling boundary. -/
+namespace Lemurs.NES.Games.SMB1.LeanReplay
+
+private def romSHA := "0b3d9e1f01ed1668205bab34d6c82b0e281456e137352e4f36a9b2cfa3b66dea"
+-- SHA-256 of the 17,584 UTF-8 bytes of opening.json from #16, including its final LF.
+-- This identifies the paired chart, independently of the 40,976-byte game image above.
+private def openingJsonSHA := "e861c8be9e729445930d4082bddb1be8b966926773959b7abf70c9b11404ab86"
+private def frames := 365
+private def area := 256 * 240
+
+private inductive Trial where
+  | neutral | right | nostart
+  deriving BEq
+
+private structure Reference where
+  name : String
+  ram : String
+  pixels : String
+  timing : String
+  leanRegisters : String
+
+-- Work RAM comes from the original TetaNES replay. The independent capture
+-- checked the RGBA digests and supplied palette indices and aligned PC/clock rows.
+-- The last digest pins Lean’s own complete register stream, including known differences.
+private def reference : Trial → Reference
+  | .neutral => ⟨"neutral",
+      "4ebe84345e0e7b9b2d87e44e6cde32fee0cca79790d392ee1def3b1e46ea773a",
+      "83fc73ff1040007451d56489a5df6edb5619b1f0a71c670240a07d8acf2a8f2b",
+      "a9dfdc5e814bb5614ea4ff0949e8959dcd55a7ae6fc0c3ac50078faf2e7446ca",
+      "d231763ff5f13e78b929695b8aa5d1d680101375622eaabefd37b7202deb1749"⟩
+  | .right => ⟨"right",
+      "cac7a03d5cadd570b9aff27d5f82b3e894ad393d0c91c8cd8fa2e27e67833c7c",
+      "0e34bd45e3fe4dd51825974dd598f5444c68e1ad9829ee92019d88a18787b6a8",
+      "a9afdacecd42767d210e92b1242840876dc13a9020c0da6933a015418ab0fe97",
+      "1867a46800779aa5c6bf8f695dfefc02a8cb7cfef6f865abfe3473ae3e8c03b6"⟩
+  | .nostart => ⟨"nostart",
+      "82601ebd55ffaa454d271f444cfbb32eb1377e7e0caa3078b6b3c85e667decf9",
+      "b86e293eb122c02ede7aca99a2074e9cfc0c704bf525b7d54082d0db81e304bd",
+      "621059d67bba5aa8e9abeafa7bfc8e7516cea9cd53a039e77bb9fa894216fba8",
+      "6f0f8187ddf25f88d205fb0b7d1274fd0516ff50e3b25d94f0dd3222b0214add"⟩
+
+private structure Pads where
+  neutral : UInt8
+  right : UInt8
+  nostart : UInt8
+  deriving Inhabited
+
+private def Pads.input (p : Pads) : Trial → UInt8
+  | .neutral => p.neutral
+  | .right => p.right
+  | .nostart => p.nostart
+
+-- A strict numeric subset of CSV. Reject missing frames, wraparound and extra columns.
+private def parseInputs (text : String) : Option (Array Pads) := do
+  let header :: lines := text.lines.toList | none
+  guard (header.toString == "frame,neutral,right,nostart")
+  let mut rows := #[]
+  for line in lines do
+    let [f, n, r, c] := line.toString.splitOn "," | none
+    guard (f == toString (rows.size + 1))
+    let byte := fun (field : String) ↦ do
+      let value ← field.toNat?
+      guard (value ≤ 255 && field == toString value)
+      pure value.toUInt8
+    rows := rows.push ⟨← byte n, ← byte r, ← byte c⟩
+  guard (rows.size == frames)
+  return rows
+
+private def inputCSV := include_str "opening-inputs.csv"
+private def inputs := parseInputs inputCSV
+
+#guard (parseInputs ("frame,neutral,right,nostart\n" ++ inputCSV)).isNone
+#guard (parseInputs (inputCSV.replace "\n1,0,0,0\n" "\n1,0,256,0\n")).isNone
+#guard (parseInputs (inputCSV.replace "\n2,0,0,0\n" "\n1,0,0,0\n")).isNone
+
+-- These assertions check the experimental controls. The replay uses the actual file bytes.
+#guard inputs.any fun rows ↦ Id.run do
+  for i in [:rows.size] do
+    let p := rows[i]!
+    let frame := i + 1
+    if p.neutral != (if frame == 120 then 8 else 0) then return false
+    if p.nostart != (if frame ≥ 300 then 128 else 0) then return false
+    if p.right != (p.neutral ||| p.nostart) then return false
+  return true
+
+private structure Trace where
+  ram : ByteArray
+  pixels : ByteArray
+  x : Array Nat := #[]
+
+private def row (stream : ByteArray) (size i : Nat) : ByteArray :=
+  stream.extract (i * size) ((i + 1) * size)
+
+/-- Give the first failing byte when local reference streams are available. -/
+private def compareRow (name : String) (actual expected : ByteArray) : Except String Unit := do
+  if actual == expected then return
+  unless actual.size == expected.size do throw s!"{name} length mismatch"
+  for i in [:actual.size] do
+    if actual[i]! != expected[i]! then
+      let pos := if name == "RAM" then s!"${i.toUInt16.toBitVec.toHex}"
+                 else s!"({i % 256}, {i / 256})"
+      throw s!"{name} {pos} expected {expected[i]!}, got {actual[i]!}"
+
+#guard (compareRow "RAM" ⟨#[0, 1]⟩ ⟨#[0, 1]⟩).isOk
+#guard !(compareRow "RAM" ⟨#[0, 1]⟩ ⟨#[0, 2]⟩).isOk
+#guard !(compareRow "pixel" ⟨#[0]⟩ ⟨#[0, 1]⟩).isOk
+
+private def observe (s : Console.State) (trial : Trial) (i : Nat) (ref : Option Trace) :
+    Except String Nat := do
+  let p := s.bus.ppu.pixels
+  unless s.bus.ram.size == 2048 && p.framebuffer.size == area do throw "incomplete frame"
+  unless p.emphasis == ByteArray.mk (Array.replicate area 0) do throw "unexpected color emphasis"
+  if let some r := ref then
+    compareRow "RAM" s.bus.ram (row r.ram 2048 i)
+    compareRow "pixel" p.framebuffer (row r.pixels area i)
+  let mode := Console.peek s 0x0770
+  if trial == .nostart then
+    unless mode == 0 do throw "entered gameplay without Start"
+  else if i + 1 ≥ 300 then
+    unless mode == 1 && Console.peek s 0x075f == 0 && Console.peek s 0x075c == 0 do
+      throw "expected World 1-1"
+  return 256 * (Console.peek s 0x006d).toNat + (Console.peek s 0x0086).toNat
+
+private def capture (rom : ByteArray) (trial : Trial) (dir : Option System.FilePath)
+    (summary : Bool) :
+    IO Trace := do
+  let r := reference trial
+  let some pads := inputs | throw <| IO.userError "invalid opening-inputs.csv"
+  let ref ← dir.mapM fun root ↦ do
+    let ram ← Lemurs.Fixture.load (root / s!"{r.name}.wram") "RAM" (frames * 2048) r.ram
+    let pixels ← Lemurs.Fixture.load (root / s!"{r.name}.pixels") "pixels"
+      (frames * area) r.pixels
+    return ({ ram, pixels } : Trace)
+  let mut s ← IO.ofExcept (Console.load rom)
+  let mut ram := ByteArray.emptyWithCapacity (frames * 2048)
+  let mut pixels := ByteArray.emptyWithCapacity (frames * area)
+  let mut x := #[]
+  let mut timing := ByteArray.empty
+  let mut registers := ByteArray.empty
+  let mut second := ""
+  for i in [:frames] do
+    let label := s!"{r.name} frame {i + 1}"
+    s ← IO.ofExcept ((Console.runFrame s (pads[i]!.input trial) 0).mapError fun e ↦ s!"{label} {e}")
+    let pos ← IO.ofExcept ((observe s trial i ref).mapError fun e ↦
+      s!"{label} PC=${s.cpu.pc.toUInt16.toBitVec.toHex} cycle={s.bus.cycles} {e}")
+    let cpu := s.cpu
+    let ppu := s.bus.ppu
+    let pc := cpu.pc.toUInt16.toBitVec.toHex
+    let clock := s!"{i + 1} {pc} {s.bus.cycles} {ppu.scanline} {ppu.dot}"
+    timing := timing ++ (clock ++ "\n").toUTF8
+    let values := s!"{cpu.a} {cpu.x} {cpu.y} {cpu.p} {cpu.sp}"
+    registers := registers ++ (clock ++ " " ++ values ++ "\n").toUTF8
+    if i == 1 then second := s!"A=${cpu.a.toUInt8.toBitVec.toHex} Z={(cpu.p >>> 1) &&& 1}"
+    x := x.push pos
+    ram := ram ++ s.bus.ram
+    pixels := pixels ++ s.bus.ppu.pixels.framebuffer
+  Lemurs.Fixture.verify ram s!"{r.name} RAM" r.ram
+  Lemurs.Fixture.verify pixels s!"{r.name} pixels" r.pixels
+  Lemurs.Fixture.verify timing s!"{r.name} aligned TetaNES PC and clocks" r.timing
+  Lemurs.Fixture.verify registers s!"{r.name} Lean registers" r.leanRegisters
+  if summary then
+    IO.println s!"{r.name} matched {frames} frames of inputs, work RAM and palette indices"
+    IO.println s!"Aligned TetaNES matched PC and clocks for {frames} frames"
+    IO.println s!"Frame 2 PPU open bus difference, Lean {second}, TetaNES A=$00 Z=1"
+    IO.println "Status bit 5 differs from frame 7 onward (register representation)"
+    if trial == .nostart then IO.println "No-Start control stayed out of gameplay"
+  return { ram, pixels, x }
+
+private inductive Output where
+  | summary | chart | report
+  deriving BEq
+
+private def different (a b : ByteArray) : Nat := Id.run do
+  if a == b then return 0
+  let mut count := 0
+  for i in [:a.size] do
+    if a[i]! != b[i]! then count := count + 1
+  return count
+
+#guard different ⟨#[1, 2, 3]⟩ ⟨#[3, 2, 1]⟩ == 2
+
+private def reportHeader := "frame,neutralX_px,rightX_px,differentPixels_px,differentRamBytes_B"
+
+private def chartRow (a b : Nat) (same : Bool) : String :=
+  "  {" ++ s!"\"neutralX\":{a},\"rightX\":{b},\"sameScreen\":{same}" ++ "}"
+
+#guard chartRow 40 41 false == "  {\"neutralX\":40,\"rightX\":41,\"sameScreen\":false}"
+
+/-- Verify both products from the measured paths before printing either file. -/
+private def compareOpening (neutral right : Trace) (output : Output) : IO Unit := do
+  let mut rows := #[]
+  let mut csv := #[reportHeader]
+  let mut screen := none
+  let mut position := none
+  for i in [:frames] do
+    let a := neutral.x[i]!
+    let b := right.x[i]!
+    let pixels := different (row neutral.pixels area i) (row right.pixels area i)
+    let ram := different (row neutral.ram 2048 i) (row right.ram 2048 i)
+    if pixels != 0 && screen.isNone then screen := some (i + 1)
+    if a != b && position.isNone then position := some (i + 1)
+    rows := rows.push (chartRow a b (pixels == 0))
+    csv := csv.push s!"{i + 1},{a},{b},{pixels},{ram}"
+  let json := "[\n" ++ String.intercalate ",\n" rows.toList ++ "\n]\n"
+  let report := String.intercalate "\n" csv.toList ++ "\n"
+  Lemurs.Fixture.verify json.toUTF8 "opening.json" openingJsonSHA
+  unless report == (include_str "opening-comparison.csv") do
+    throw <| IO.userError "measured frame differences disagree with opening-comparison.csv"
+  let some f := screen | throw <| IO.userError "expected a screen difference"
+  let some g := position | throw <| IO.userError "expected a position difference"
+  match output with
+  | .chart => IO.print json
+  | .report => IO.print report
+  | .summary =>
+    IO.println s!"World 1-1 first screen difference on frame {f}, first X difference on frame {g}"
+    IO.println s!"Frame {frames} neutral {neutral.x.back!}px, Right {right.x.back!}px"
+
+private def options (args : List String) :
+    Option (Option Trial × Option System.FilePath × Output) := do
+  let (trial, rest) ← match args with
+    | "--trial" :: name :: tail => do
+      let t ← [Trial.neutral, .right, .nostart].find? fun t ↦ (reference t).name == name
+      pure (some t, tail)
+    | _ => pure (none, args)
+  let (dir, flags) := match rest with
+    | "--compare" :: root :: tail => (some (System.FilePath.mk root), tail)
+    | _ => (none, rest)
+  match flags with
+  | [] => return (trial, dir, .summary)
+  | ["--report"] => guard trial.isNone; return (trial, dir, .report)
+  | ["--chart"] => guard trial.isNone; return (trial, dir, .chart)
+  | _ => none
+
+#guard options [] == some (none, none, .summary)
+#guard options ["--trial", "nostart"] == some (some .nostart, none, .summary)
+#guard (options ["--trial", "right", "--report"]).isNone
+#guard (options ["--compare", "dir", "--chart"]).isSome
+#guard (options ["--report", "--chart"]).isNone
+#guard (options ["--trial", "right", "--compare", "dir"]).isSome
+#guard (options ["--trial", "wrong"]).isNone && (options ["--compare"]).isNone
+
+def cli (args : List String) : IO UInt32 := do
+  let usage := "usage: nes-smb1 IMAGE [--trial neutral|right|nostart] [--compare DIRECTORY]" ++
+    " [--chart|--report]"
+  let path :: rest := args | do IO.eprintln usage; return 2
+  let some (trial, dir, output) := options rest | do IO.eprintln usage; return 2
+  try
+    unless (← (System.FilePath.mk path).metadata).type == .file do
+      throw <| IO.userError "expected a regular cartridge file"
+    let rom ← Lemurs.Fixture.load path "Super Mario Bros. (World)" 40976 romSHA
+    if let some t := trial then
+      discard <| capture rom t dir true
+    else
+      let summary := output == .summary
+      let neutral ← capture rom .neutral dir summary
+      let right ← capture rom .right dir summary
+      discard <| capture rom .nostart dir summary
+      compareOpening neutral right output
+    return 0
+  catch e =>
+    match e with
+    | .userError message => IO.eprintln message
+    | _ => IO.eprintln "failed to read or hash local input"
+    return 1
+
+end Lemurs.NES.Games.SMB1.LeanReplay
+
+def main := Lemurs.NES.Games.SMB1.LeanReplay.cli
