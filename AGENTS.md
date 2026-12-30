@@ -79,6 +79,11 @@ that varies by chip. Preserve dummy reads, repeated writes and their order.
   equivalence for the declared observations and legal states before enabling
   one. Distinguish emulator evidence, physical captures and Lean proofs.
 
+Use the [NTSC console](Lemurs/NES/Console.md) as the NES execution reference.
+Run `lake build Lemurs.NES.ConsoleTests` for changes that cross device boundaries.
+Preserve each CPU access, including DMA stalls. Document chip differences
+and startup phase. Never select hardware behavior by game, test or hash.
+
 ## Share work safely
 
 Use the [handoff guide](docs/contributing/agents.md#hand-off-work-across-models) for parallel work.

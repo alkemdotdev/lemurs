@@ -76,6 +76,22 @@ jobs:
           for module in APUChannels APUChannelsTests APUTypes APU APUTests; do
             lake env leanchecker "Lemurs.NES.$module"
           done
+      - name: Check NES console bus
+        run: |
+          lake build Lemurs.NES.ConsoleTests
+          lake build Lemurs.NES.ConsoleFigure
+          lake env lean --run Lemurs/NES/ConsoleFigure.lean | diff -u Lemurs/NES/console-figure.svg -
+          for module in Console ConsoleTests ConsoleFigure; do
+            lake env leanchecker "Lemurs.NES.$module"
+          done
+      - name: Check the pinned CPU programs
+        run: |
+          raw=https://raw.githubusercontent.com
+          nes=95d8f621ae55cee0d09b91519a8989ae0e64753b
+          for file in nestest.nes nestest.log; do
+            curl --retry 3 -fsSL "$raw/christopherpow/nes-test-roms/$nes/other/$file" -o "$RUNNER_TEMP/$file"
+          done
+          lake exe nestest "$RUNNER_TEMP/nestest.nes" "$RUNNER_TEMP/nestest.log"
       - name: Compare Dash traces on this runner
         shell: bash
         run: |

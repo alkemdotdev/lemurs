@@ -8,7 +8,7 @@ private def writeA (r : Registers) (a : UInt8) : Registers :=
   { r with a, p := withNZ r.p a }
 
 /-- Each pair shares the RMW bus cycles. RRA consumes the carry from ROR. -/
-private def compound (v : Variant) (b : Bus α) (op : UInt8) (kind : Rmw) : Run α Unit := do
+private def compound (v : Variant) (b : RdyBus α) (op : UInt8) (kind : Rmw) : Run α Unit := do
   let mode : Mode := match op &&& 0x1f with
     | 0x03 => .indX
     | 0x07 => .zp
@@ -57,39 +57,41 @@ private def axs (r : Registers) (d : UInt8) : Registers :=
   let lhs := r.a &&& r.x
   { compareReg r lhs d with x := lhs - d }
 
-private def lax (b : Bus α) (mode : Mode) : Run α Unit := do
+private def lax (b : RdyBus α) (mode : Mode) : Run α Unit := do
   let d ← operand b mode
   modifyCPU fun r ↦ { writeA r d with x := d }
 
-private def las (b : Bus α) : Run α Unit := do
+private def las (b : RdyBus α) : Run α Unit := do
   let d ← operand b .absY
   modifyCPU fun r ↦
     let value := r.sp &&& d
     { writeA r value with x := value, sp := value }
 
-private def sax (b : Bus α) (mode : Mode) : Run α Unit := do
+private def sax (b : RdyBus α) (mode : Mode) : Run α Unit := do
   let addr ← address b mode true
   let r := (← get).cpu
   writeCycle b addr (r.a &&& r.x)
 
 /-- AHX, TAS, SHY and SHX use the original high byte plus one as a mask.
 On a page crossing the stored byte also replaces the address high byte in this profile. -/
-private def storeHigh (b : Bus α) (op : UInt8) : Run α Unit := do
+private def storeHigh (b : RdyBus α) (op : UInt8) : Run α Unit := do
   let base ← if op == 0x93 then do zeroPageWord b (← fetch b) else absolute b
   let r := (← get).cpu
   let index := if op == 0x9c then r.x else r.y
   let target := base + index.toUInt16
   let provisional := wrongPage base target
-  discard <| readCycle b provisional
   let source := match op with
     | 0x9c => r.y
     | 0x9e => r.x
     | _ => r.a &&& r.x
-  if op == 0x9b then modifyCPU fun cpu ↦ { cpu with sp := source }
   let data := source &&& ((base >>> 8).toUInt8 + 1)
   let addr := if target == provisional then target else
     (data.toUInt16 <<< 8) ||| (target &&& 0xff)
-  writeCycle b addr data
+  -- When RDY stalls this read the high-byte mask still affects the address,
+  -- but the final write drives the raw source byte (perfect6502).
+  let stalled ← dummyRead b provisional addr
+  if op == 0x9b then modifyCPU fun cpu ↦ { cpu with sp := source }
+  writeCycle b addr (if stalled then source else data)
 
 /-- KIL never retires. Observe the first 11 reads (including the fetch) as in v1, then stop. -/
 private def jam (b : Bus α) : Run α Unit := do
@@ -101,7 +103,7 @@ private def jam (b : Bus α) : Run α Unit := do
   modify fun m ↦ { m with jammed := true }
 
 /-- Decode an already fetched byte. Only the 105 undocumented opcodes have a handler here. -/
-def unofficial? (v : Variant) (b : Bus α) (op : UInt8) : Option (Run α Unit) :=
+def unofficial? (v : Variant) (b : RdyBus α) (op : UInt8) (lxaMask : UInt8 := 0xee) : Option (Run α Unit) :=
   match op with
   | 0x03 | 0x07 | 0x0f | 0x13 | 0x17 | 0x1b | 0x1f => some (compound v b op .asl)
   | 0x23 | 0x27 | 0x2f | 0x33 | 0x37 | 0x3b | 0x3f => some (compound v b op .rol)
@@ -114,10 +116,10 @@ def unofficial? (v : Variant) (b : Bus α) (op : UInt8) : Option (Run α Unit) :
   | 0x6b => some (immediate b (arr v))
   | 0xcb => some (immediate b axs)
   | 0xeb => some (immediate b (sbc v))
-  -- ANE and LXA use $EE in both suites. The constant can vary on physical chips.
+  -- SingleStepTests uses $EE for ANE and LXA. Actual LXA masks vary by chip.
   | 0x8b => some (immediate b fun r d ↦ writeA r ((r.a ||| 0xee) &&& r.x &&& d))
   | 0xab => some (immediate b fun r d ↦
-      let value := (r.a ||| 0xee) &&& d
+      let value := (r.a ||| lxaMask) &&& d
       { writeA r value with x := value })
   | 0xa3 => some (lax b .indX)
   | 0xa7 => some (lax b .zp)

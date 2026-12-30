@@ -1,0 +1,226 @@
+import Lemurs.NES.Bus
+import Lemurs.NES.PPU
+import Lemurs.NES.APU
+
+/-! NTSC console. Every CPU access, including a DMA access, clocks the same devices.
+    The cartridge owns both CPU and PPU address translation. -/
+namespace Lemurs.NES.Console
+
+structure Devices where
+  ram : ByteArray := ByteArray.mk (Array.replicate 2048 0)
+  ppu : PPU.State
+  apu : APU.State := APU.init
+  cycles : Nat := 0
+  openBus : UInt8 := 0
+  pad1 : UInt8 := 0
+  pad2 : UInt8 := 0
+  latch1 : UInt8 := 0
+  latch2 : UInt8 := 0
+  out0 : Bool := false
+  strobe : Bool := false
+  reading : Nat := 0
+  oamPage : Option UInt8 := none
+  dma : Option Bus.DmaSample := none
+  irq : Bool := false
+  nmi : Bool := false
+  fault : Bool := false
+
+abbrev State := Bus.Machine Devices
+
+-- The NES-001 clocks a pad when /OE rises. A repeated read holds the line low.
+@[inline] private def release (s : Devices) (addr : Nat) : Devices :=
+  if s.reading == 0 || s.reading == addr then s else
+  let shift := fun (v : UInt8) => (v >>> 1) ||| 0x80
+  if s.strobe then { s with reading := 0 }
+  else if s.reading == 0x4016 then { s with reading := 0, latch1 := shift s.latch1 }
+  else { s with reading := 0, latch2 := shift s.latch2 }
+
+private def externalRead (s : Devices) (a : Nat) : UInt8 × Devices :=
+  if a < 0x2000 then (s.ram[a &&& 0x7ff]!, s)
+  else if a < 0x4000 then
+    let (v, ppu) := PPU.cpuRead s.ppu a
+    (v, { s with ppu })
+  else (Cartridge.cpuRead s.ppu.cart a s.openBus, s)
+
+/-- During DMA the 2A03 still decodes the top 11 bits of the halted CPU address.
+    The external address bus supplies the low five bits. A coincident pad and ROM
+    drive uses wired AND on D0..4. See https://www.nesdev.org/wiki/DMA#Register_conflicts -/
+private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
+  let port := (cpu &&& 0xffe0) ||| (addr &&& 31)
+  let s := release s port
+  let (data, s) := externalRead s addr
+  if port == 0x4015 then
+    let (v, apu) := APU.readStatus s.apu s.openBus
+    (v, { s with apu, openBus := data })
+  else if port == 0x4016 || port == 0x4017 then
+    let buttons := if port == 0x4016 then (if s.strobe then s.pad1 else s.latch1)
+                   else if s.strobe then s.pad2 else s.latch2
+    let joy := buttons &&& 1
+    let v := (data &&& 0xe0) ||| (if addr == port then joy else data &&& joy)
+    (v, { s with reading := port, openBus := v })
+  else (data, { s with openBus := data })
+
+private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+  if a < 0x2000 then { s with ram := s.ram.set! (a &&& 0x7ff) v }
+  else if a < 0x4000 then { s with ppu := PPU.cpuWrite s.ppu a v }
+  else if a == 0x4014 then { s with oamPage := some v }
+  else if a == 0x4016 then { s with out0 := v &&& 1 != 0 }
+  else if a < 0x4018 then { s with apu := APU.write s.apu a v }
+  else { s with ppu := {s.ppu with cart := Cartridge.cpuWrite s.ppu.cart a v} }
+
+@[inline] private def before (s : Devices) : Devices :=
+  { s with ppu := PPU.tick (PPU.tick s.ppu) }
+
+@[inline] private def after (s : Devices) : Devices :=
+  -- OUT0 reaches the pad on the get-to-put edge. While high both pads reload.
+  let strobe := if s.apu.even then s.out0 else s.strobe
+  let s := if strobe || s.strobe then { s with strobe, latch1 := s.pad1, latch2 := s.pad2 } else s
+  let ppu := PPU.tick s.ppu
+  let irq := APU.irq s.apu || Cartridge.irq ppu.cart
+  { s with ppu, apu := APU.tick s.apu, cycles := s.cycles + 1, nmi := PPU.nmi ppu, irq }
+
+private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
+  let (v, next) := read (before s) a a
+  (v, after next)
+
+private def writeOne (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+  after (write { before (release s 0) with openBus := v } a v)
+
+/-- A write cannot halt the CPU. Both DMA engines wait for the next read.
+    A DMC get can displace an OAM get. Each OAM put needs a completed get. -/
+private def transfer (s : Devices) (halt a : Nat) : Devices := Id.run do
+  let page := s.oamPage
+  let mut index := if page.isSome then 0 else 256
+  let base := (page.getD 0).toNat <<< 8
+  let mut data : Option UInt8 := none
+  let mut dmc := APU.fetch s.apu
+  let mut delay := 1
+  let mut nmi := s.nmi
+  let mut edge := false
+  let mut irq := false
+  let mut bus := (readOne { s with oamPage := none } halt).2
+  let firstNmi := bus.nmi
+  -- This limit is a fault detector, never a successful truncated transfer.
+  for _ in [:1024] do
+    edge := edge || (bus.nmi && !nmi)
+    irq := irq || bus.irq
+    nmi := bus.nmi
+    if dmc.isNone then
+      dmc := APU.fetch bus.apu
+      delay := 2
+    if index == 256 && dmc.isNone then
+      return { bus with dma := some { nmiEdge := edge, nmi, irq, firstNmi } }
+    if bus.apu.even then
+      if dmc.isSome && delay == 0 then
+        let (sample, next) := read (before bus) (dmc.getD 0) a
+        bus := after { next with apu := APU.supply next.apu sample }
+        dmc := none
+      else if index < 256 then
+        let (v, next) := read (before bus) (base + index) a
+        bus := after next
+        data := some v
+      else bus := (readOne bus a).2
+    else if let some v := data then
+      bus := writeOne bus 0x2004 v
+      data := none
+      index := index + 1
+    else bus := (readOne bus a).2
+    delay := delay - 1
+  return { bus with fault := true }
+
+-- A stalled page-crossing read can change address after the first halt cycle.
+private def readHeld (s : Devices) (halt resume : Nat) : UInt8 × Devices :=
+  let s := if s.dma.isSome then { s with dma := none } else s
+  if s.oamPage.isSome || (APU.fetch s.apu).isSome || APU.abortHalt s.apu then
+    readOne (transfer s halt resume) resume
+  else readOne s halt
+
+def cpuRead (s : Devices) (a : Nat) : UInt8 × Devices := readHeld s a a
+
+def cpuWrite (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+  writeOne { s with dma := none } a v
+
+def interface : Bus.Interface Devices where
+  read s addr := let (v, next) := cpuRead s addr; (v.toNat, next)
+  readHeld := some fun s halt resume =>
+    let (v, next) := readHeld s halt resume
+    (v.toNat, next)
+  write s addr v := cpuWrite s addr v.toUInt8
+  signals s := (s.nmi, s.irq)
+  dma s := s.dma
+  -- Immediate LXA loads both A and X in this profile. SingleStepTests uses $EE.
+  lxaMask := 0xff
+
+/-- Side-effect-free observation. The caller must use cpuRead to execute a bus cycle. -/
+def peek (s : State) (addr : Nat) : UInt8 := (read s.bus (addr &&& 65535) addr).1
+
+def power (cart : Cartridge.State) : State :=
+  let cpu : CPU.State := ⟨0,0,0,0,0x24,0,fun _ => 0⟩
+  ((Bus.reset interface).run { cpu, bus := { ppu := PPU.init cart } }).2
+
+def load (rom : ByteArray) : Except String State := do
+  let cart ← Cartridge.parseWith .compatibility rom
+  return power cart
+
+def softReset (s : State) : State :=
+  let ppu := PPU.softReset s.bus.ppu
+  let bus := { s.bus with
+    apu := APU.softReset s.bus.apu
+    oamPage := none
+    dma := none
+    ppu := { ppu with cart := Cartridge.softReset ppu.cart } }
+  ((Bus.reset interface).run { s with bus }).2
+
+def step (s : State) : State := ((Bus.step interface).run s).2
+
+/-- Stop at the first instruction boundary at or after the next scanline 240 dot 0.
+    Each input is held for the whole interval, including any DMA stalls. -/
+def runFrame (s : State) (pad1 pad2 : UInt8) : Except String State := do
+  let completed := fun (p : PPU.State) => p.frame + (if p.scanline >= 240 then 1 else 0)
+  let startFrame := completed s.bus.ppu
+  let mut current := {s with bus := {s.bus with pad1,pad2}}
+  for _ in [:16000] do
+    current := step current
+    if current.jammed then throw s!"CPU jam after {current.bus.cycles} cycles"
+    if current.bus.fault then throw "DMA failed to finish"
+    if completed current.bus.ppu != startFrame then return current
+  throw "no frame boundary within 16000 instructions"
+
+private theorem release_cycles (s : Devices) (a : Nat) :
+    (release s a).cycles = s.cycles := by
+  unfold release
+  repeat' first | rfl | split
+
+private theorem write_cycles (s : Devices) (a : Nat) (v : UInt8) :
+    (write s a v).cycles = s.cycles := by
+  unfold write
+  repeat' first | rfl | split
+
+private theorem after_cycles (s : Devices) : (after s).cycles = s.cycles + 1 := by
+  unfold after
+  dsimp only
+  repeat' first | rfl | split
+
+/-- Even a pending DMA must wait for a read. No CPU write takes a second cycle. -/
+theorem cpuWrite_cycles (s : Devices) (a : Nat) (v : UInt8) :
+    (cpuWrite s a v).cycles = s.cycles + 1 := by
+  simp only [cpuWrite, writeOne, after_cycles, write_cycles, before, release_cycles]
+
+private theorem external_cycles (s : Devices) (a : Nat) :
+    (externalRead s a).2.cycles = s.cycles := by
+  unfold externalRead
+  repeat' first | rfl | split
+
+private theorem read_cycles (s : Devices) (a cpu : Nat) :
+    (read s a cpu).2.cycles = s.cycles := by
+  unfold read
+  dsimp only
+  repeat' first | split | simp only [external_cycles, release_cycles]
+
+/-- A CPU read takes one cycle if neither DMA engine requests a halt. -/
+theorem cpuRead_cycles (s : Devices) (a : Nat) (page : s.oamPage = none)
+    (sample : APU.fetch s.apu = none) (abort : APU.abortHalt s.apu = false) :
+    (cpuRead s a).2.cycles = s.cycles + 1 := by
+  unfold cpuRead readHeld
+  split <;> simp [page, sample, abort, readOne, after_cycles, read_cycles, before]
+end Lemurs.NES.Console
