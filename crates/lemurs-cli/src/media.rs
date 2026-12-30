@@ -10,7 +10,7 @@ use std::{error::Error, path::PathBuf};
 pub enum Media {
     /// Check credits, duplicates, source formats and reference pixels.
     Check {
-        /// Compare same-name PNG to WebP conversions against this Git revision.
+        /// Compare PNG conversions and reject relabeling a pinned image as artwork.
         #[arg(long)]
         base: Option<String>,
     },
@@ -19,7 +19,7 @@ pub enum Media {
         #[arg(long)]
         base: Option<String>,
     },
-    /// Print native image dimensions and RGBA digest or FLAC sample details.
+    /// Show image dimensions, WebP compression or FLAC sample details.
     Inspect { file: PathBuf },
     /// Compare image pixels, including the hidden colors under zero alpha.
     Compare {
@@ -77,6 +77,23 @@ impl Media {
                     audio.samples_per_channel,
                     audio.pcm_sha256
                 );
+            }
+            Self::Inspect { file }
+                if file
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("webp")) =>
+            {
+                let (img, encoding) = image::inspect_webp(&file)?;
+                match encoding {
+                    image::WebpEncoding::Lossy => println!(
+                        "Lossy WebP · {} × {} pixels · artwork only",
+                        img.width, img.height
+                    ),
+                    image::WebpEncoding::Lossless => {
+                        println!("Lossless WebP");
+                        describe(&img);
+                    }
+                }
             }
             Self::Inspect { file } => describe(&image::inspect(&file)?),
             Self::Compare {

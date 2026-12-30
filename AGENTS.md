@@ -140,10 +140,13 @@ for search and independent review.
 
 ## Keep media reproducible
 
-- Keep editable artwork or typed data and its generator with the owner.
-  Use lossy WebP for site illustrations. Start at quality 85 and
-  inspect the result at phone and desktop sizes. Keep a lossless source
-  with the owner so each resize starts from the original pixels.
+- For a one-off illustration, photo or decorative image, commit a single
+  lossy WebP. Start at quality 85 and check it at display size. Put
+  `artwork = ["photo.webp"]` with its credit, origin and rights in
+  `media.toml`. No second master or pixel digest is needed.
+- Keep editable sources for reusable artwork and diagrams. Generate
+  responsive illustrations from a lossless master. Keep typed data and
+  its generator together.
 - Use SVG for vector art and diagrams. Keep screenshots, replay sheets and
   any image used to measure a result as lossless WebP.
 - Keep measured captures at native dimensions. Check a digest of the native
@@ -164,7 +167,7 @@ for search and independent review.
   Keep commercial images, private inputs and local paths out of Git.
 - Use `cargo lemurs media check`, `stats`, `inspect <file>` and `compare <a> <b>`
   to review media. Add `--base origin/main` to `media check` to compare
-  same-stem conversions with the original PNGs in Git.
+  same-stem PNG conversions and catch relabeled evidence.
   `cargo lemurs media optimize <input> <output.webp>` is opt-in
   and writes a new path. Compare decoded pixels before accepting its output.
   See the [media guide](docs/media.md) for a complete entry and checks.

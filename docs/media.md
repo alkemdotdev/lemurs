@@ -5,11 +5,42 @@
 | Content | Keep with its owner | Deliver to the reader |
 | --- | --- | --- |
 | Diagrams, plots and marks | SVG or data and the generator | Accessible SVG with a short explanation |
-| Artwork | Editable original and lossless WebP master | Responsive lossy WebP, starting at quality 85 |
+| One-off photo or illustration | One lossy WebP | Serve the same file |
+| Reusable artwork | Editable original and lossless WebP master | Responsive lossy WebP, starting at quality 85 |
 | Screenshots and replay sheets | Lossless WebP at the native pixel grid | Unchanged frames, exact crops and controller data |
 | Audio | FLAC at the original PCM sample rate, bit depth and channel layout | FLAC for evidence, optional Opus for listening |
 | Video | FFV1 in Matroska with native timing and pixel format | MP4 with H.264 and AAC for playback |
 | Fonts | WOFF2, version and license | Locally served WOFF2 |
+
+## Add a one-off picture
+
+A blog photo or decorative illustration needs just one WebP. Start at
+quality 85 and inspect it at the size readers will see. If you already
+have a suitable WebP, use it directly. For example, save a photo as
+`site/public/art/meetup.webp`, then add this entry to `site/media.toml`
+with the actual credit and permissions.
+
+```toml
+[[source]]
+credit = "Example photographer"
+origin = "Photo from the meetup"
+rights = "Photographer approved publication on the Lemurs site"
+artwork = ["public/art/meetup.webp"]
+```
+
+Link to `/art/meetup.webp` from the page. Group additional pictures under
+the same credit when they share the same origin and rights. The checker
+decodes each file and checks for duplicates. You can omit a separate
+master, dimensions and pixel digest.
+
+To convert a photo once, use `cwebp -q 85 meetup.jpg -o meetup.webp`
+with a new output path. Run `cargo lemurs media inspect meetup.webp` to
+see the encoding and dimensions. The `optimize` command below is for
+lossless conversions.
+
+If a reader needs to count pixels, compare frames or inspect a screenshot,
+use [an exact source](#register-a-source). Keep the editable source for
+art that needs future sizes or revisions, such as Leaner.
 
 ## Choose an illustration size
 
@@ -28,10 +59,10 @@ These two 179×180px screenshots preserve the rendered differences.
 
 For a full-resolution zoom, screenshot or replay, serve the native file
 directly. The [site tests](../site/tests/webp.spec.ts) check the original
-sticker byte for byte and allow lossy encoding only on marked Astro
-illustrations. The source checks below still require lossless inputs.
+sticker and public files byte for byte. Among generated variants, only
+marked Astro illustrations can use lossy WebP.
 
-## Convert one image
+## Convert an exact image
 
 Install the WebP tools with `brew install webp` or `sudo apt install webp`.
 You only need `cwebp` to encode a new file. From the repository root, try
@@ -62,7 +93,7 @@ Both use [exact transparent RGB](https://developers.google.com/speed/webp/docs/c
 ## Register a source
 
 Put a `media.toml` beside the assets or in their owner’s directory. Paths
-start at the manifest. Use the output of `inspect` to fill in the dimensions
+start at the manifest. For exact images, use `inspect` to fill in the dimensions
 and SHA-256 of row-major RGBA8 from the top left, including RGB under zero
 alpha. Include `icc_sha256` when the image has a color profile.
 
@@ -89,7 +120,7 @@ Give the channel order in the source description.
 | Command | What it checks |
 | --- | --- |
 | `cargo lemurs media check` | Missing credits, duplicate assets, file formats and recorded pixel or audio changes |
-| `cargo lemurs media check --base origin/main` | Compare newly converted WebPs to the PNGs at the same path and stem in the base revision |
+| `cargo lemurs media check --base origin/main` | Compare same-stem PNG conversions and reject moving a pinned image to `artwork` at the same path |
 | `cargo lemurs media stats` | Current file counts and sizes, including new files outside ignored directories |
 | `cargo lemurs media stats --base origin/main` | Change in source bytes by media type |
 | `cd site && npm run build && npm test` | Built WebP variants, exact replay pixels, input bytes and the 32px × 32px hazard diagram |

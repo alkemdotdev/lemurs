@@ -36,10 +36,13 @@ proof on the page. Link the exact frame, rule or declaration.
 - Keep the authorized original frame, game and core versions, inputs,
   clock, index convention and digest. Distinguish a memory event from
   its later appearance on screen. Keep private inputs out of public copy.
-- For illustrations, pass `{...artwork}` from `site/src/lib/artwork.ts` to
-  Astro’s `Image`. It generates lossy WebP at quality 85. Compare the
-  browser’s chosen download and rendered edges at phone and desktop sizes.
-  Keep a lossless master in Git. Use SVG for diagrams.
+- For a one-off illustration or photo, use one lossy WebP at display size.
+  List it in `artwork` under its credit in `media.toml`. A file placed
+  in `site/public/` can go straight into Markdown or an `img` tag.
+- For reusable art, keep a lossless master. Pass `{...artwork}` from
+  `site/src/lib/artwork.ts` to Astro’s `Image` for responsive WebP at
+  quality 85. Inspect the download and edges on phones and desktops.
+  Use SVG for diagrams.
 - Keep screenshots, measured frames and replay sheets lossless. Serve
   native pixels directly, outside the illustration pipeline. Compare
   decoded RGBA digests, including invisible RGB and alpha, when converting.

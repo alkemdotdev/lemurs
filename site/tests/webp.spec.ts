@@ -27,7 +27,7 @@ function imageChunk(bytes: Buffer, path: string) {
   return frames[0];
 }
 
-test('only generated artwork can use lossy WebP', async ({ page, request }) => {
+test('serve public WebPs unchanged and compress only generated illustrations', async ({ page, request }) => {
   const output = await files('dist');
   const pages = await Promise.all(output.filter(f => f.endsWith('.html')).map(f => readFile(f, 'utf8')));
   // Inspect the actual src and srcset URLs. Astro also puts the original in /_astro/.
@@ -51,9 +51,11 @@ test('only generated artwork can use lossy WebP', async ({ page, request }) => {
   expect(sticker).toBeTruthy();
   expect(art).not.toContain(sticker);
   const original = await readFile('src/assets/cartridge.webp');
-  const nativeFiles = (await readdir('public/brand/assets'))
-    .filter(name => name.endsWith('.webp')).map(name => '/brand/assets/' + name);
-  const native = new Set(nativeFiles);
+  // The media catalog determines which sources may be lossy. Astro must
+  // pass every public file through unchanged, including one-off pictures.
+  const native = new Map((await files('public'))
+    .filter(path => path.toLowerCase().endsWith('.webp'))
+    .map(path => ['/' + relative('public', path).split(sep).map(encodeURIComponent).join('/'), path]));
   let masterChecked = false;
   const pending = new Set(art);
   for (const path of output) {
@@ -72,14 +74,16 @@ test('only generated artwork can use lossy WebP', async ({ page, request }) => {
     expect(served.status(), url).toBe(200);
     expect(served.headers()['content-type'], url).toMatch(/^image\/webp\b/);
     expect((await served.body()).equals(bytes), url).toBe(true);
-    if (pending.delete(url)) {
+    const chunk = imageChunk(bytes, path);
+    const source = native.get(url);
+    if (source) {
+      expect(bytes.equals(await readFile(source)), url).toBe(true);
+      native.delete(url);
+    } else if (pending.delete(url)) {
       expect(url).toMatch(/^\/_astro\//);
-      expect(imageChunk(bytes, path), url).toBe('VP8 ');
+      expect(chunk, url).toBe('VP8 ');
     } else {
-      expect(imageChunk(bytes, path), url).toBe('VP8L');
-    }
-    if (native.delete(url)) {
-      expect(bytes.equals(await readFile('public' + url)), url).toBe(true);
+      expect(chunk, url).toBe('VP8L');
     }
     if (url === sticker) {
       expect(bytes.equals(original), 'full-size sticker changed').toBe(true);
@@ -87,7 +91,7 @@ test('only generated artwork can use lossy WebP', async ({ page, request }) => {
     }
   }
   expect(masterChecked).toBe(true);
-  expect([...native], 'missing native images').toEqual([]);
+  expect([...native.keys()], 'missing native images').toEqual([]);
   expect(pending.size, 'missing artwork variants: ' + [...pending].join(', ')).toBe(0);
 });
 

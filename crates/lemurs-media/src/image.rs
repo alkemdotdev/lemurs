@@ -64,17 +64,24 @@ fn check_grid(width: u32, height: u32) -> Result<()> {
     Ok(())
 }
 
-fn webp(path: &Path) -> Result<Pixels> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WebpEncoding {
+    Lossless,
+    Lossy,
+}
+
+fn decode_webp(path: &Path) -> Result<(Pixels, WebpEncoding)> {
     let mut decoder = WebPDecoder::new(BufReader::new(File::open(path)?))?;
     decoder.set_memory_limit(MAX_RGBA);
     ensure!(
         !decoder.is_animated(),
         "use still frames and a timed trace for replays"
     );
-    ensure!(
-        !decoder.is_lossy(),
-        "lossy WebP: export from the original lossless source"
-    );
+    let encoding = if decoder.is_lossy() {
+        WebpEncoding::Lossy
+    } else {
+        WebpEncoding::Lossless
+    };
     let (width, height) = decoder.dimensions();
     check_grid(width, height)?;
     let icc = decoder.icc_profile()?.as_deref().map(digest);
@@ -85,12 +92,31 @@ fn webp(path: &Path) -> Result<Pixels> {
     } else {
         expand(&data, 3)
     };
-    Ok(Pixels {
-        width,
-        height,
-        rgba,
-        icc,
-    })
+    Ok((
+        Pixels {
+            width,
+            height,
+            rgba,
+            icc,
+        },
+        encoding,
+    ))
+}
+
+/// Fully decode standalone artwork, including lossy files. The digest describes
+/// this decoded copy only. Evidence and conversion checks use the strict reader.
+pub fn inspect_webp(path: &Path) -> Result<(Image, WebpEncoding)> {
+    let (pixels, encoding) = decode_webp(path).with_context(|| path.display().to_string())?;
+    Ok((pixels.proof(), encoding))
+}
+
+fn webp(path: &Path) -> Result<Pixels> {
+    let (pixels, encoding) = decode_webp(path)?;
+    ensure!(
+        encoding == WebpEncoding::Lossless,
+        "lossy WebP: exact pixels require a lossless source"
+    );
+    Ok(pixels)
 }
 
 fn expand(data: &[u8], channels: usize) -> Vec<u8> {

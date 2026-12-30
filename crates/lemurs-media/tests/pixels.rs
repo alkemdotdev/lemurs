@@ -1,3 +1,5 @@
+mod common;
+
 use image_webp::{ColorType, WebPEncoder};
 use lemurs_media::image::{compare, inspect, optimize};
 use std::{fs, fs::File, path::Path, process::Command};
@@ -69,17 +71,14 @@ fn rejects_corrupt_lossy_and_sixteen_bit_inputs() {
     fs::write(&corrupt, b"not a png").unwrap();
     assert!(inspect(&corrupt).is_err());
     let lossy = dir.path().join("lossy.webp");
-    // A 1 x 1 red VP8 image encoded by cwebp at quality 75.
-    fs::write(
-        &lossy,
-        [
-            0x52, 0x49, 0x46, 0x46, 0x3c, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20,
-            0x30, 0, 0, 0, 0xd0, 1, 0, 0x9d, 1, 0x2a, 1, 0, 1, 0, 2, 0, 0x34, 0x25, 0xa0, 2, 0x74,
-            0xba, 1, 0xf8, 0, 3, 0xb0, 0, 0xfe, 0xf0, 0xc4, 0x0b, 0xff, 0x20, 0xb9, 0x61, 0x75,
-            0xc8, 0xd7, 0xff, 0x20, 0x3f, 0xe4, 7, 0xfc, 0x80, 0xff, 0xf8, 0xf2, 0, 0, 0,
-        ],
-    )
-    .unwrap();
+    fs::write(&lossy, common::LOSSY_RED).unwrap();
+    let (info, encoding) = lemurs_media::image::inspect_webp(&lossy).unwrap();
+    assert_eq!(encoding, lemurs_media::image::WebpEncoding::Lossy);
+    assert_eq!((info.width, info.height), (1, 1));
+    assert!(compare(&lossy, &lossy).is_err());
+    let out = dir.path().join("converted.webp");
+    assert!(optimize(&lossy, &out, true).is_err());
+    assert!(!out.exists());
     assert!(format!("{:#}", inspect(&lossy).unwrap_err()).contains("lossy WebP"));
     let sixteen = dir.path().join("sixteen.png");
     png(

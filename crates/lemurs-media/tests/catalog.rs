@@ -1,3 +1,5 @@
+mod common;
+
 use image_webp::{ColorType, WebPEncoder};
 use lemurs_media::{
     catalog::{Catalog, Kind, at_revision},
@@ -93,7 +95,7 @@ fn stats_compare_a_revision_to_the_working_tree() {
     let dir = repo();
     let root = dir.path();
     fs::write(root.join("old name.PNG"), [1, 2, 3]).unwrap();
-    check_error(root, "use lossless WebP");
+    check_error(root, "use WebP");
     commit_fixture(root);
     fs::remove_file(root.join("old name.PNG")).unwrap();
     fs::write(root.join("new.webp"), [1, 2]).unwrap();
@@ -183,4 +185,67 @@ fn base_pixels_survive_a_manifest_change() {
     let error = format!("{:#}", replace(13).unwrap_err());
     assert!(error.contains("hidden color.png"), "{error}");
     assert!(error.contains("pixel (0, 0) differs"), "{error}");
+}
+
+#[test]
+fn standalone_art_needs_credit_but_no_master_or_pixel_digest() {
+    let dir = repo();
+    let root = dir.path();
+    let photo = root.join("one off.webp");
+    let manifest = root.join("media.toml");
+    fs::write(&photo, common::LOSSY_RED).unwrap();
+    check_error(root, "missing credit");
+    fs::write(&manifest, format!("{CREDIT}artwork = ['one off.webp']\n")).unwrap();
+    let catalog = Catalog::discover(root).unwrap();
+    assert_eq!(catalog.check().unwrap().total().count, 1);
+    fs::write(&manifest, format!("{CREDIT}files = ['one off.webp']\n")).unwrap();
+    check_error(root, "use artwork");
+    fs::write(
+        &manifest,
+        format!("{CREDIT}artwork = ['one off.webp', 'one off.webp']\n"),
+    )
+    .unwrap();
+    check_error(root, "listed twice");
+    let (decoded, _) = image::inspect_webp(&photo).unwrap();
+    fs::write(
+        &manifest,
+        format!(
+            "{CREDIT}[source.images]\n'one off.webp' = {{width=1,height=1,rgba_sha256='{}'}}\n",
+            decoded.rgba_sha256
+        ),
+    )
+    .unwrap();
+    check_error(root, "lossy WebP");
+    fs::write(&manifest, format!("{CREDIT}artwork = ['one off.webp']\n")).unwrap();
+    fs::write(&photo, b"invalid WebP").unwrap();
+    assert!(catalog.check().is_err());
+}
+
+#[test]
+fn changing_the_manifest_cannot_downgrade_an_existing_capture() {
+    let dir = repo();
+    let root = dir.path();
+    let shot = root.join("frame.webp");
+    let manifest = root.join("media.toml");
+    WebPEncoder::new(fs::File::create(&shot).unwrap())
+        .encode(&[255, 0, 0], 1, 1, ColorType::Rgb8)
+        .unwrap();
+    let pin = image::inspect(&shot).unwrap().rgba_sha256;
+    fs::write(
+        &manifest,
+        format!(
+            "{CREDIT}[source.images]\n'frame.webp' = {{width=1,height=1,rgba_sha256='{pin}'}}\n"
+        ),
+    )
+    .unwrap();
+    commit_fixture(root);
+    fs::write(&shot, common::LOSSY_RED).unwrap();
+    fs::write(&manifest, format!("{CREDIT}artwork = ['frame.webp']\n")).unwrap();
+    let catalog = Catalog::discover(root).unwrap();
+    catalog.check().unwrap();
+    let error = catalog.check_conversions("HEAD").unwrap_err().to_string();
+    assert!(
+        error.contains("frame.webp") && error.contains("cannot reclassify"),
+        "{error}"
+    );
 }

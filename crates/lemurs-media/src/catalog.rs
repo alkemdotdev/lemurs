@@ -24,6 +24,8 @@ struct Source {
     #[serde(default)]
     files: Vec<PathBuf>,
     #[serde(default)]
+    artwork: Vec<PathBuf>,
+    #[serde(default)]
     images: BTreeMap<PathBuf, image::Image>,
     #[serde(default)]
     audio: BTreeMap<PathBuf, Audio>,
@@ -126,6 +128,17 @@ pub fn at_revision(root: &Path, revision: &str) -> Result<Inventory> {
     Ok(stats)
 }
 
+enum Entry {
+    File,
+    Artwork,
+    Exact(Identity),
+}
+
+fn manifest_at(root: &Path, path: &Path) -> Result<Manifest> {
+    let text = fs::read_to_string(root.join(path))?;
+    toml::from_str(&text).with_context(|| path.display().to_string())
+}
+
 pub struct Catalog {
     root: PathBuf,
     files: BTreeMap<PathBuf, Kind>,
@@ -195,9 +208,36 @@ impl Catalog {
             ],
         )?;
         let mut pngs = BTreeMap::new();
+        let mut art = BTreeSet::new();
+        for path in &self.manifests {
+            for source in manifest_at(&self.root, path)?.source {
+                art.extend(
+                    source
+                        .artwork
+                        .into_iter()
+                        .map(|p| path.parent().unwrap().join(p)),
+                );
+            }
+        }
         for record in tree.split_terminator('\0') {
             let (blob, name) = record.split_once('\t').context("invalid Git tree record")?;
             let old = Path::new(name);
+            // Moving a capture into the artwork list must not exempt it from checks.
+            if !art.is_empty() && old.file_name().is_some_and(|n| n == "media.toml") {
+                let text = git(&self.root, &["cat-file", "blob", blob])?;
+                let prior: Manifest =
+                    toml::from_str(&text).with_context(|| format!("{revision}:{name}"))?;
+                for source in prior.source {
+                    for image in source.images.keys() {
+                        let file = old.parent().unwrap().join(image);
+                        ensure!(
+                            !art.contains(&file),
+                            "{}: pinned in {revision} under source.images, cannot reclassify as artwork",
+                            file.display()
+                        );
+                    }
+                }
+            }
             if extension(old) == "png" {
                 ensure!(
                     pngs.insert(old.with_extension(""), (blob, name)).is_none(),
@@ -222,9 +262,7 @@ impl Catalog {
         let mut credited = BTreeSet::new();
         let mut seen = BTreeMap::new();
         for manifest in &self.manifests {
-            let text = fs::read_to_string(self.root.join(manifest))?;
-            let doc: Manifest =
-                toml::from_str(&text).with_context(|| manifest.display().to_string())?;
+            let doc = manifest_at(&self.root, manifest)?;
             for source in doc.source {
                 ensure!(
                     [source.credit, source.origin, source.rights]
@@ -235,21 +273,26 @@ impl Catalog {
                 );
                 ensure!(
                     !source.files.is_empty()
+                        || !source.artwork.is_empty()
                         || !source.images.is_empty()
                         || !source.audio.is_empty(),
                     "{}: empty source",
                     manifest.display()
                 );
-                let files = source.files.into_iter().map(|file| (file, None));
+                let files = source.files.into_iter().map(|file| (file, Entry::File));
+                let artwork = source
+                    .artwork
+                    .into_iter()
+                    .map(|file| (file, Entry::Artwork));
                 let images = source
                     .images
                     .into_iter()
-                    .map(|(file, image)| (file, Some(Identity::Image(image))));
+                    .map(|(file, image)| (file, Entry::Exact(Identity::Image(image))));
                 let audio = source
                     .audio
                     .into_iter()
-                    .map(|(file, audio)| (file, Some(Identity::Audio(audio))));
-                for (name, proof) in files.chain(images).chain(audio) {
+                    .map(|(file, audio)| (file, Entry::Exact(Identity::Audio(audio))));
+                for (name, proof) in files.chain(artwork).chain(images).chain(audio) {
                     ensure!(
                         name.components().all(|c| matches!(c, Component::Normal(_))),
                         "{}: use a path below the manifest",
@@ -278,11 +321,7 @@ impl Catalog {
         }
         for (path, k) in &self.files {
             if *k == Kind::Raster {
-                ensure!(
-                    extension(path) == "webp",
-                    "{}: use lossless WebP",
-                    path.display()
-                );
+                ensure!(extension(path) == "webp", "{}: use WebP", path.display());
             }
             ensure!(
                 credited.contains(path),
@@ -302,14 +341,23 @@ enum Identity {
     Bytes(String),
 }
 
-fn verify_file(path: &Path, k: Kind, proof: Option<Identity>) -> Result<Identity> {
+fn verify_file(path: &Path, k: Kind, entry: Entry) -> Result<Identity> {
+    let proof = match entry {
+        Entry::File => None,
+        Entry::Exact(proof) => Some(proof),
+        Entry::Artwork => {
+            ensure!(extension(path) == "webp", "artwork must be a still WebP");
+            let (image, _) = image::inspect_webp(path)?;
+            return Ok(Identity::Image(image));
+        }
+    };
     let bytes = || fs::read(path).with_context(|| path.display().to_string());
     let actual = match k {
         Kind::Raster => {
-            ensure!(extension(path) == "webp", "use lossless WebP");
+            ensure!(extension(path) == "webp", "use WebP");
             ensure!(
                 matches!(proof, Some(Identity::Image(_))),
-                "record dimensions and rgba_sha256 under source.images"
+                "use artwork for one-off pictures or source.images for exact pixels"
             );
             Identity::Image(image::inspect(path)?)
         }
