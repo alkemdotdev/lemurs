@@ -20,6 +20,8 @@ structure DMC where
   remaining : UInt16 := 0
   loadDelay : UInt8 := 0
   abortDelay : UInt8 := 0
+  finishing : Bool := false
+  justFilled : Bool := false
   loopSample : Bool := false
   irqEnabled : Bool := false
   pending : Bool := false
@@ -41,6 +43,7 @@ structure State where
   fiveStep : Bool := false
   inhibit : Bool := false
   frameIrq : Bool := false
+  frameHold : Bool := false
   resetDelay : UInt8 := 0
   nextFiveStep : Bool := false
   deriving Inhabited, Repr, BEq

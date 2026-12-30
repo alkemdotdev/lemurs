@@ -9,15 +9,22 @@ Use the [template](../../.github/pull_request_template.md). A title like
 | Section | Include | Cut |
 | --- | --- | --- |
 | Overview | **TL;DR** and exactly one complete sentence, then one or two short bullets on what changes for people | Jargon and a list of files |
-| Results | The actual outcome, a baseline, units and the smallest useful visual | Predictions presented as measurements |
-| Approach | Why the change works and the decision worth reviewing | A tour of functions and commits |
-| Details | Numbered, collapsed notes for checks, logs and further reading | Unrelated output and private paths |
+| Results | Matched before and after evidence, units, pictures and remaining failures | Predictions presented as measurements |
+| Approach | Each major failure, the clue that explained it, the fix and the check that proves the difference | A tour of functions and commits |
+| Details | Numbered, collapsed notes for commands, extra data, sources and related PRs | Unrelated output and private paths |
 
-For a speedup, give the same workload and clock for both runs. Put the
-exact values beside the chart. For architecture, label the arrows and
-show a real consequence of the boundary. For a small fix, a before-and-after
-example can be enough. Preserve any limitation that changes the conclusion
-beside the result.
+Keep the opening short. Let the evidence determine how much space the
+other sections need. With Details closed, readers should still know which
+cases failed, why each fix works and how you checked it.
+
+- For a visual change, show the same view before and after. Match the
+  input, frame and crop. For a new view, show a verified example. Label
+  what to inspect. Use cleared or synthetic inputs and identify the source.
+- For timing, data flow or architecture, draw the interaction in Approach.
+  Mark the event that changed the result. Group failures with a shared
+  cause. Say when you only know the symptom.
+- For a speedup, use the same workload and clock. Put the exact values
+  beside the chart. Preserve any limit that changes the conclusion there.
 
 ## Link a note in a GitHub conversation
 
@@ -81,9 +88,17 @@ Both trials start the race on the same frame.<sup id="boost-ref-1b">[1](#user-co
 
 ### Approach
 
-The game checks where the glider lands. Waiting puts it at 159 progress
-units just before the first hazard. The next boost lands at 161 progress
-units and skips the hazard at 160 progress units.<sup id="boost-ref-2">[2](#user-content-boost-note-2)</sup>
+The immediate boost lands on the first hazard. The game checks the
+landing point. Waiting puts the glider 1 progress unit short of the
+hazard. The next boost carries it across. Counting stalls through the
+finish checks whether the opening move also avoids the other two
+stops.<sup id="boost-ref-2">[2](#user-content-boost-note-2)</sup>
+
+```mermaid
+flowchart LR
+    A[159 progress units] -->|Boost over 160| B[161 progress units]
+    C[160 progress units] -->|Land on hazard| D[Stall for 24 racing ticks]
+```
 
 ### Details
 
@@ -129,9 +144,10 @@ controller change. Both reach Switchback.<sup id="nes-ref-1">[1](#user-content-n
 
 ### Approach
 
-The path identifies the reviewer. Dependencies tell us which games to test.
-A game can use the NES controller. Another game cannot import Switchback's
-route. That keeps a route edit local.<sup id="nes-ref-2">[2](#user-content-nes-note-2)</sup>
+A controller edit can affect Switchback without touching its route folder.
+The path identifies the reviewer. Following dependencies also selects
+the games that use the controller. Blocking game-to-game imports keeps
+a route edit local.<sup id="nes-ref-2">[2](#user-content-nes-note-2)</sup>
 
 ### Details
 

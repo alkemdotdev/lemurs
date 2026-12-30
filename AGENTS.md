@@ -357,11 +357,27 @@ game. Inspect the staged files and public output before any authorized
 upload. Use a squash PR. Ask a core maintainer to review grading and
 integration changes.
 
-Follow the [PR template](.github/pull_request_template.md). Use plain
-headings. Open Overview with a one-sentence **TL;DR** and one or two
-bullets. Show actual outcomes in Results, explain the decision in Approach
-and collect numbered, collapsed notes in Details. Several citations may
-share a note. Give each a short return link.
+Follow the [PR template](.github/pull_request_template.md). Use four plain
+headings. Keep the opening short. Give each major failure enough space to
+explain the fix without opening the diff.
+
+- **Overview.** Write exactly one sentence after **TL;DR**, then one or
+  two bullets about what readers can do or learn.
+- **Results.** Compare the same case before and after. Give exact values,
+  units, remaining failures and limits that change the conclusion.
+  For visual changes, show matching before and after pictures. For new
+  output, show a verified example. Label what to inspect.
+- **Approach.** For each major failure, show what went wrong, the observation
+  that explained it, the fix and the check that distinguishes old from new.
+  Group cases with a shared cause. Draw the timing, data flow or dependency
+  that explains the change. Leave an unknown cause open.
+- **Details.** Put commands, longer output, sources and extra cases in
+  numbered, collapsed notes. Several claims can link to one note. Give each
+  mention a short return link.
+
+Check the rendered PR with the notes closed. A reviewer should see what
+failed, why the change helps and how to tell it worked. Use the
+[PR guide](.agents/skills/lemurs-pr/SKILL.md) for examples.
 
 ## Code Review Rules
 

@@ -1,6 +1,6 @@
 ---
 name: lemurs-pr
-description: "Draft or review a Lemurs pull request title, visual results and linked notes."
+description: "Draft or review a Lemurs pull request with before and after evidence, visual checks, failure diagnoses and linked notes."
 ---
 
 # Write a Lemurs pull request
@@ -8,6 +8,63 @@ description: "Draft or review a Lemurs pull request title, visual results and li
 Read the diff and the results. Lead with what someone can do or conclude.
 Skip the file list and the commit diary. Discuss code organization when it
 changes ownership, dependencies or how someone uses a library.
+
+## Decide what belongs in the open
+
+Use the four plain headings in the [template](../../../.github/pull_request_template.md).
+Keep Overview short even when the rest of the PR needs depth.
+
+1. **Overview.** Write exactly one complete sentence after **TL;DR** and one
+   or two bullets on the benefit. Give each gain a baseline.
+2. **Results.** Show the same case before and after. Include units, counts
+   and denominators. Separate failures, skips and checks you did not run.
+   Keep any limit that changes the conclusion next to the claim.
+3. **Approach.** Explain each major failure. What should have happened?
+   What did you see instead? Which trace, control or observation isolated
+   the cause? What changed and which test would catch it again? Group
+   cases by cause. Mark a hypothesis or an open question explicitly.
+   For a new feature, walk through one concrete example and its boundary.
+4. **Details.** Number collapsed notes by first use. Put reproduction steps,
+   expected output, larger tables, short log excerpts, sources and related
+   PRs here. Link to safe artifacts for bulk data. Keep raw dumps private.
+
+### Pick visual evidence for the claim
+
+- **Visual output.** Show before and after pictures at the same frame, input,
+  crop and scale or the same viewport and state. When there is no earlier
+  output, include a verified picture of the new result. Label what to inspect
+  and how you captured it. For motion, show the decisive frames.
+- **Timing, data flow or architecture.** Include a diagram in Approach.
+  Mark the event, branch or boundary that explains the fix. A dependency
+  chart alone cannot show that the screen drew correctly.
+- **Performance.** Plot matched measurements and include the exact table.
+  For a small wording change, a short diff can show the entire effect.
+
+Use cleared captures or run the same renderer with a public synthetic
+fixture. Label synthetic evidence. If you cannot show an image safely,
+state the gap and give the local capture steps. Never substitute a mockup
+for an observed result.
+
+### Example diagnosis
+
+A count like “7 more tests pass” leaves the failure unexplained. A reader
+should be able to follow one case through the evidence.
+
+> On the NES, two consecutive reads of audio status disagreed with the
+> diagnostic. The first read acknowledged the interrupt. Our model also
+> cleared bit 6 immediately. Starting one cycle later changed the expected
+> second read, so we separated the interrupt line from the readable flag.
+> The regression checks both starting phases.
+
+```mermaid
+flowchart TD
+    A[First status read clears the interrupt] -->|Starts on get| B[Next read still sees bit 6]
+    A -->|Starts on put| C[Next read sees bit 6 clear]
+    B --> D[Third read sees bit 6 clear]
+```
+
+This example assumes a pending frame interrupt with no new request during
+the reads. The words *get* and *put* name alternating CPU cycles.
 
 ## Example PR
 
@@ -52,19 +109,6 @@ That accounts for the 24 racing ticks lost on the last leg.
 <a href="#user-content-tunnel-ref-1a" aria-label="Back to reference 1a" title="Back to reference 1a">↩ᵃ</a> <a href="#user-content-tunnel-ref-1b" aria-label="Back to reference 1b" title="Back to reference 1b">↩ᵇ</a>
 
 </details>
-
-## Adapt the example
-
-Use the four plain headings in the [template](../../../.github/pull_request_template.md).
-
-1. **Overview.** Write exactly one complete sentence after **TL;DR**.
-   Add one or two bullets on benefits. Give each gain a baseline.
-2. **Results.** Show the outcome first. Include exact values and units.
-   Keep limitations that change the conclusion beside the result.
-3. **Approach.** Explain the decision, the constraint behind it and what
-   you learned. Discuss alternatives only when they affect the review.
-4. **Details.** Number collapsed notes by first use. Put longer checks,
-   commands, logs, qualifications, related PRs and sources here.
 
 ## Choose GitHub formatting by question
 
@@ -137,6 +181,9 @@ mention a unique ID and its own return link, as in the tunnel example.
 
 ## Before sharing
 
+- Close all notes and hide the diff. Can you match each major change in
+  Results to a diagnosis, fix and decisive check in Approach? Can you see
+  every claimed visual change? Fill those gaps before requesting review.
 - Verify the title, summary, values and credit. Mark simulations, estimates
   and skipped checks. Update the evidence when a claim changes.
 - Preview the Markdown on narrow and wide screens. Check both themes, images,

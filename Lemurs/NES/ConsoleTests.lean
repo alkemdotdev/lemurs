@@ -75,6 +75,32 @@ private def check (test : State → Bool) : Bool :=
     v == 0xe1 && same.latch1 == 1 && same.apu.dmc.buffer == 0xe0 &&
     w == 0xe0 && other.latch1 == 0x80 && other.latch2 == 0x80 && other.apu.frameIrq
 
+-- A DMC read of $C015 overlaps the internal status port. Its external byte has D5 set.
+-- The resumed status read keeps the old internal D5, and the pins keep the sample byte.
+#guard check fun s =>
+  let b := { s.bus with apu.dmc := { remaining := 1, address := 0xc015 } }
+  let (v, c) := cpuRead b 0x4015
+  let (pins, d) := cpuRead c 0x4000
+  let (w, _) := cpuRead d 0x4015
+  v == 0 && c.internalBus == 0 && c.openBus == 0xea && pins == 0xea && w == 0x20
+
+-- During DMC DMA even a zero low bit on the pins leaves the controller's 1 visible.
+#guard check fun s =>
+  let b := { s.bus with latch1 := 1, apu.dmc := { remaining := 1, address := 0xc016 } }
+  let (v, c) := cpuRead b 0x4000
+  v == 0xe1 && c.latch1 == 0x80 && c.internalBus == 0xe1 && c.apu.dmc.buffer == 0xe0
+
+-- With the CPU halted at $4001, internal status and pad reads recur every 32 bytes.
+-- The second $4015 read sees the earlier frame interrupt acknowledged.
+#guard check fun s =>
+  let b := { s.bus with
+    openBus := 0x50, internalBus := 0x50, oamPage := some 0x40,
+    latch1 := 0xff, apu.frameIrq := true, apu.triangle := 4 }
+  let (_, c) := cpuRead b 0x4001
+  let o := c.ppu.oam
+  o[0x15]! == 0x44 && o[0x16]! == 0x41 && o[0x17]! == 0x40 &&
+    o[0x35]! == 0x04 && o[0x36]! == 0x01 && o[0x37]! == 0 && !c.apu.frameIrq
+
 -- Page $40 on the external bus alone cannot activate internal APU or pad registers.
 #guard check fun s =>
   let b := { s.bus with latch1 := 1, latch2 := 1, apu.frameIrq := true, oamPage := some 0x40 }
