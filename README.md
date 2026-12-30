@@ -23,7 +23,7 @@ replay both inputs, inspect the finish and check the answer yourself.
 
 ## Start here
 
-[Run the Dash example](DEVELOPING.md) with `cargo lemurs check toy/dash`.
+Run `cargo lemurs check toy/dash` from the root or [check a game from its folder](AGENTS.md#run-a-game-locally).
 This toy machine shows why skipping the display can change where you land.
 It needs no game image.
 
