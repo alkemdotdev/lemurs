@@ -68,3 +68,37 @@ rules cover the whole recording, validate the unused tail separately.
 The adapter must advance exactly one frame per successful step. The game
 owns the legal start, input restrictions, finish event, clock and ranking
 rule. Use the frame count for ordering. A score may use a different clock.
+## Compare two observations
+
+The [first synthetic trace](examples/frames-a.json) and
+[second trace](examples/frames-b.json) have matching Y positions.
+Their X positions first differ on frame 2. From the root, run the
+following commands. The first succeeds and the second exits 1.
+
+```sh
+dir=crates/lemurs-replay/examples
+cargo lemurs compare "$dir/frames-a.json" "$dir/frames-b.json" --field y
+cargo lemurs compare "$dir/frames-a.json" "$dir/frames-b.json" --field x
+```
+
+Each file holds a nonempty JSON array of named objects, one per
+completed frame. For example,
+
+```json
+[{"input": 128, "fields": {"x": 42, "moving": true}}]
+```
+
+- Repeat `--field` to compare more values. Omit it to compare all fields.
+  The first mismatch uses frame order, then alphabetical field order.
+  Both sides must supply each selected field.
+- Input provides context. Include it in `fields` too if it must match.
+- Use unique, nonempty names with no control characters or surrounding
+  whitespace. The reader rejects duplicate JSON keys and selectors.
+- Use strings, booleans, null or signed or unsigned 64-bit integers.
+  Quote decimal values to preserve them exactly. Missing differs from null.
+- The CLI validates both complete documents before comparing the rows.
+  A mismatch, unequal lengths or unreadable input returns a failure.
+
+Rust callers can use `first_difference_by` on native values without creating
+JSON in the replay loop. The comparator stops at the first difference and
+keeps both rows so a grader can explain what changed.

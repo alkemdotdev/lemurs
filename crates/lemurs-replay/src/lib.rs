@@ -3,6 +3,8 @@
 use std::convert::Infallible;
 use thiserror::Error;
 
+pub mod compare;
+
 /// The validator's decision after a completed frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Decision<S> {

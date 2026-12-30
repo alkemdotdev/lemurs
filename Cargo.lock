@@ -499,7 +499,9 @@ dependencies = [
  "clap",
  "lemurs-media",
  "lemurs-nes-cartridge",
+ "lemurs-replay",
  "lemurs-workspace",
+ "serde_json",
  "tempfile",
 ]
 
@@ -549,9 +551,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemurs-nes-tetanes"
+version = "0.1.0"
+dependencies = [
+ "lemurs-replay",
+ "tetanes-core",
+]
+
+[[package]]
 name = "lemurs-replay"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 

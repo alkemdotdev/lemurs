@@ -1,0 +1,11 @@
+[package]
+name = "lemurs-nes-tetanes"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+tetanes-core = { version = "=1.0.0", features = ["unstable"] }
+
+[dev-dependencies]
+lemurs-replay = { path = "../../../../crates/lemurs-replay" }

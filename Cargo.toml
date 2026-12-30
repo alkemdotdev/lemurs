@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "Lemurs/NES/crates/cartridge",
     "Lemurs/NES/crates/cpucheck",
+    "Lemurs/NES/crates/lemurs-tetanes",
     "crates/lemurs-cli",
     "crates/lemurs-media",
     "crates/lemurs-replay",

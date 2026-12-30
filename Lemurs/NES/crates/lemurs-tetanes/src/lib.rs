@@ -1,0 +1,171 @@
+//! A fresh, deterministic TetaNES instance for frame-by-frame NES replay.
+use std::io::Cursor;
+use tetanes_core::{
+    common::NesRegion,
+    control_deck::{Clocked, Config, ControlDeck, HeadlessMode},
+    input::{JoypadBtnState, Player},
+    prelude::RamState,
+    video::VideoFilter,
+};
+
+/// A frame failed or the core did not report a completed display frame.
+#[derive(Debug)]
+pub enum StepError {
+    Core(tetanes_core::control_deck::Error),
+    Incomplete(Clocked),
+}
+impl std::fmt::Display for StepError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Core(e) => write!(f, "{e}"),
+            Self::Incomplete(state) => write!(f, "incomplete frame: {state:?}"),
+        }
+    }
+}
+impl std::error::Error for StepError {}
+
+/// Reusable video output. TetaNES writes RGB and expects the initial alpha to stay opaque.
+#[derive(Default)]
+pub struct Frame(tetanes_core::video::Frame);
+
+impl Frame {
+    pub fn rgba(&self) -> &[u8] {
+        self.0.as_slice()
+    }
+}
+
+/// A cold-loaded NES with zero RAM, NTSC timing, no audio and Pixellate video.
+pub struct Nes(ControlDeck);
+
+impl Nes {
+    /// Load a cartridge into a fresh machine without persistent SRAM.
+    pub fn new(rom: &[u8]) -> Result<Self, tetanes_core::control_deck::Error> {
+        let mut deck = ControlDeck::with_config(
+            Config::default()
+                .with_sram_dir(None)
+                .with_region(NesRegion::Ntsc)
+                .with_ram_state(RamState::AllZeros)
+                .with_headless_mode(HeadlessMode::NO_AUDIO)
+                .with_filter(VideoFilter::Pixellate),
+        );
+        deck.load_rom("cartridge", &mut Cursor::new(rom))?;
+        Ok(Self(deck))
+    }
+
+    /// Apply raw port-one buttons for one complete frame; port two is neutral.
+    pub fn step(&mut self, port1: u8) -> Result<(), StepError> {
+        self.0.joypad_mut(Player::One).buttons = JoypadBtnState::from_bits_retain(port1.into());
+        self.0.joypad_mut(Player::Two).buttons = JoypadBtnState::empty();
+        match self.0.clock_frame().map_err(StepError::Core)? {
+            Clocked::Complete => Ok(()),
+            other => Err(StepError::Incomplete(other)),
+        }
+    }
+
+    /// Borrow the internal work RAM after the most recent completed frame.
+    pub fn wram(&self) -> &[u8] {
+        self.0.wram()
+    }
+
+    /// Borrow the 256×240 PPU values before RGB conversion. Upper bits
+    /// can carry color emphasis. Preserve them when comparing raw output.
+    pub fn frame_buffer_raw(&self) -> &[u16] {
+        self.0.frame_buffer_raw()
+    }
+
+    /// Copy the current pixels into a reusable buffer from a read-only validator.
+    pub fn frame_buffer_into(&self, output: &mut Frame) {
+        self.0.frame_buffer_into(output.0.as_array_mut());
+    }
+
+    /// Render and borrow the current RGBA frame only when requested.
+    pub fn frame_buffer(&mut self) -> &[u8] {
+        self.0.frame_buffer()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Original NROM program: poll port one A and increment a byte continuously.
+    fn cartridge() -> Vec<u8> {
+        let mut rom = vec![0; 16 + 16384 + 8192];
+        rom[..6].copy_from_slice(b"NES\x1a\x01\x01");
+        let program = [
+            0xa9, 1, 0x8d, 0x16, 0x40, 0xa9, 0, 0x8d, 0x16, 0x40, 0xad, 0x16, 0x40, 0x29, 1, 0x85,
+            1, 0xe6, 0, 0x4c, 0, 0x80,
+        ];
+        rom[16..16 + program.len()].copy_from_slice(&program);
+        for offset in [0x3ffa, 0x3ffc, 0x3ffe] {
+            rom[16 + offset..16 + offset + 2].copy_from_slice(&[0x00, 0x80]);
+        }
+        rom
+    }
+    #[test]
+    fn a_read_only_validator_can_inspect_pixels_at_the_first_pressed_frame() {
+        use lemurs_replay::{Decision, Outcome, replay};
+        use std::convert::Infallible;
+        let rom = cartridge();
+        let mut frame = Frame::default();
+        let mut inputs = [0, 1, 128].into_iter();
+        let result = replay(
+            || Nes::new(&rom),
+            &mut inputs,
+            Nes::step,
+            |nes: &Nes, number| {
+                let raw = nes.frame_buffer_raw();
+                assert_eq!(raw.len(), 256 * 240);
+                nes.frame_buffer_into(&mut frame);
+                assert_eq!(frame.rgba().len(), raw.len() * 4);
+                assert!(
+                    frame
+                        .rgba()
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .all(|px| px[3] == 255)
+                );
+                Ok::<_, Infallible>(if nes.wram()[1] == 1 {
+                    Decision::Finish(number)
+                } else {
+                    Decision::Continue
+                })
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            result,
+            Outcome::Finished {
+                frames: 2,
+                score: 2
+            }
+        );
+        assert_eq!(inputs.next(), Some(128));
+    }
+
+    #[test]
+    fn fresh_machines_reproduce_frames_and_reject_invalid_rom() {
+        assert!(Nes::new(b"not a cartridge").is_err());
+        let rom = cartridge();
+        let mut a = Nes::new(&rom).unwrap();
+        let mut b = Nes::new(&rom).unwrap();
+        assert_eq!(a.wram(), b.wram());
+        let mut out = Frame::default();
+        for input in [0, 128, 1, 0] {
+            a.step(input).unwrap();
+            b.step(input).unwrap();
+            assert_eq!(a.wram(), b.wram());
+            assert!(a.frame_buffer_raw() == b.frame_buffer_raw());
+            a.frame_buffer_into(&mut out);
+            assert!(out.rgba() == b.frame_buffer());
+            assert_eq!(a.frame_buffer(), b.frame_buffer());
+        }
+        assert_ne!(a.wram()[0], 0);
+        assert_eq!(a.frame_buffer().len(), 256 * 240 * 4);
+        a.step(1).unwrap();
+        b.step(0).unwrap();
+        assert_eq!(a.wram()[1], 1);
+        assert_eq!(b.wram()[1], 0);
+    }
+}
