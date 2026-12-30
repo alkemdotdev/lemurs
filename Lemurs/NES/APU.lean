@@ -1,0 +1,198 @@
+import Lemurs.NES.APUTypes
+
+/-!
+NTSC RP2A03G. Perform a bus access first and then call `tick` once, including DMA stalls.
+Cycle zero is a DMA get cycle. This fixes one of the possible power-on alignments.
+Use the earlier G revision's DMC behavior. It has the one-cycle aborted halt but lacks the
+late G and H revisions' duplicate fetch on an implicit stop in the reload cycle.
+The DMC divider starts one CPU cycle short of a full period so the output clocks on gets and
+requests the next byte on a put. Its exact startup phase is a model choice.
+
+* https://www.nesdev.org/wiki/APU_Frame_Counter
+* https://www.nesdev.org/wiki/APU_Length_Counter
+* https://www.nesdev.org/wiki/APU_DMC
+* https://www.nesdev.org/wiki/DMA
+-/
+namespace Lemurs.NES.APU
+
+/-- Power-on before the CPU's reset sequence. -/
+def init : State := {}
+
+private def lengths : Array UInt8 :=
+  #[10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14,
+    12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
+
+private def periods : Array UInt16 :=
+  #[428, 380, 340, 320, 286, 254, 226, 214, 190, 160, 142, 128, 106, 84, 72, 54]
+
+private def restart (d : DMC) : DMC :=
+  { d with address := d.start, remaining := d.size }
+
+private def enable (d : DMC) (on even : Bool) : DMC :=
+  let d := { d with pending := false }
+  if !on then
+    -- A stop in the preceding APU cycle can allow just the halt of a reload.
+    let t := if even then 3 else 2
+    let abort := d.remaining != 0 && d.full && d.bits == 1 && d.timer == t
+    { d with remaining := 0, loadDelay := 0,
+             abortDelay := if abort then t.toUInt8 + 1 else d.abortDelay }
+  else if d.remaining != 0 then d
+  else
+    -- A load waits for the second following get, counting the write cycle in tick.
+    { restart d with loadDelay := if d.full then 0 else if even then 4 else 3 }
+
+/-- This request expires after one CPU cycle, even when a write prevents the halt. -/
+@[inline] def abortHalt (s : State) : Bool := s.dmc.abortDelay == 1
+
+/-- The DMA controller may need to defer the halt through CPU writes. -/
+@[inline] def fetch (s : State) : Option Nat :=
+  let d := s.dmc
+  if d.remaining != 0 && !d.full && d.loadDelay == 0 then some d.address.toNat else none
+
+/-- Complete the sample get. IRQ and looping depend on the final fetch, before playback ends. -/
+def supply (s : State) (v : UInt8) : State :=
+  let d := s.dmc
+  if d.remaining == 0 || d.full || d.loadDelay != 0 then s else
+  let d := { d with full := true, buffer := v, remaining := d.remaining - 1,
+                    address := (d.address + 1) ||| 0x8000 }
+  let d := if d.remaining != 0 then d
+    else if d.loopSample then restart d
+    else
+      -- A one-byte sample can also stop implicitly one APU cycle before a reload.
+      let abort := d.size == 1 && d.bits == 1 && d.timer == 3
+      { d with pending := d.irqEnabled, abortDelay := if abort then 4 else 0 }
+  { s with dmc := d }
+
+private def outputBit (d : DMC) : DMC :=
+  let v := d.output
+  let output := if d.silent then v
+    else if d.shift &&& 1 == 1 then (if v < 126 then v + 2 else v)
+    else if v > 1 then v - 2 else v
+  if d.bits == 1 then
+    { d with output, bits := 8, shift := d.buffer, silent := !d.full, full := false }
+  else
+    { d with output, bits := d.bits - 1, shift := d.shift >>> 1 }
+
+private def dmcTick (d : DMC) : DMC :=
+  let loadDelay := if d.loadDelay == 0 then 0 else d.loadDelay - 1
+  let abortDelay := if d.abortDelay == 0 then 0 else d.abortDelay - 1
+  if d.timer > 1 then { d with loadDelay, abortDelay, timer := d.timer - 1 }
+  else outputBit { d with loadDelay, abortDelay, timer := d.period }
+
+private def count (n control mask : UInt8) : UInt8 :=
+  if n == 0 || control &&& mask != 0 then n else n - 1
+
+private def half (s : State) : State :=
+  let c := s.channels
+  { s with
+    pulse1 := count s.pulse1 c.pulse1.envelope.control 0x20
+    pulse2 := count s.pulse2 c.pulse2.envelope.control 0x20
+    triangle := count s.triangle c.triangle.control 0x80
+    noise := count s.noise c.noise.envelope.control 0x20
+    channels := Channels.half c }
+
+@[inline] private def loaded (s : State) : Bool :=
+  match s.channelWrite.toNat with
+  | 0x4003 => s.pulse1 != 0
+  | 0x4007 => s.pulse2 != 0
+  | 0x400b => s.triangle != 0
+  | 0x400f => s.noise != 0
+  | _ => false
+
+private def latchChannel (s : State) (blocked : Bool) : State :=
+  let addr := s.channelWrite.toNat
+  let v := s.value
+  let s := { s with channels := Channels.write s.channels addr v, channelWrite := 0, value := 0 }
+  if blocked || addr % 4 != 3 then s else
+  let n := lengths[(v >>> 3).toNat]!
+  let load := fun (old mask : UInt8) ↦
+    if s.enabled &&& mask == 0 then old else n
+  match addr with
+  | 0x4003 => { s with pulse1 := load s.pulse1 1 }
+  | 0x4007 => { s with pulse2 := load s.pulse2 2 }
+  | 0x400b => { s with triangle := load s.triangle 4 }
+  | _ => { s with noise := load s.noise 8 }
+
+private def setEnabled (s : State) (v : UInt8) : State :=
+  { s with
+    enabled := v &&& 15
+    pulse1 := if v &&& 1 == 0 then 0 else s.pulse1
+    pulse2 := if v &&& 2 == 0 then 0 else s.pulse2
+    triangle := if v &&& 4 == 0 then 0 else s.triangle
+    noise := if v &&& 8 == 0 then 0 else s.noise
+    dmc := enable s.dmc (v &&& 16 != 0) s.even }
+
+def write (s : State) (addr : Nat) (v : UInt8) : State :=
+  let d := s.dmc
+  if addr >= 0x4000 && addr <= 0x400f then { s with channelWrite := addr.toUInt16, value := v }
+  else match addr with
+  | 0x4010 =>
+    let irqEnabled := v &&& 0x80 != 0
+    { s with dmc := { d with period := periods[(v &&& 15).toNat]!, irqEnabled,
+                             loopSample := v &&& 0x40 != 0, pending := d.pending && irqEnabled } }
+  | 0x4011 => { s with dmc := { d with output := v &&& 0x7f } }
+  | 0x4012 => { s with dmc := { d with start := 0xc000 + v.toUInt16 * 64 } }
+  | 0x4013 => { s with dmc := { d with size := v.toUInt16 * 16 + 1 } }
+  | 0x4015 => setEnabled s v
+  | 0x4017 =>
+    let inhibit := v &&& 0x40 != 0
+    { s with inhibit, frameIrq := s.frameIrq && !inhibit, nextFiveStep := v &&& 0x80 != 0,
+             resetDelay := if s.even then 4 else 3 }
+  | _ => s
+
+/-- Reading status acknowledges only the frame interrupt. Bit 5 is undriven. -/
+def readStatus (s : State) (openBus : UInt8) : UInt8 × State :=
+  let flag := fun (b : Bool) (mask : UInt8) ↦ if b then mask else 0
+  let v := (openBus &&& 0x20) ||| flag s.dmc.pending 128 ||| flag s.frameIrq 64 |||
+    flag (s.dmc.remaining != 0) 16 ||| flag (s.noise != 0) 8 ||| flag (s.triangle != 0) 4 |||
+    flag (s.pulse2 != 0) 2 ||| flag (s.pulse1 != 0) 1
+  (v, { s with frameIrq := false })
+
+@[inline] def irq (s : State) : Bool := s.frameIrq || s.dmc.pending
+
+/-- One CPU cycle. Phase zero is the first get after the sequencer resets. -/
+def tick (s : State) : State :=
+  let p := s.phase + 1
+  let reset := s.resetDelay == 1
+  let last := if s.fiveStep then p == 37281 else p == 29829
+  let h := p == 14913 || last || (reset && s.nextFiveStep)
+  let q := h || p == 7457 || p == 22371
+  let wrap := reset || p == (if s.fiveStep then 37282 else 29830)
+  let raise := !s.inhibit && !s.fiveStep && p >= 29828
+  -- Test the old count. A reload during a decrement from one to zero is still blocked.
+  let blocked := h && s.channelWrite != 0 && loaded s
+  let channels := Channels.tick s.channels s.even (s.triangle != 0)
+  let s := { s with
+    even := !s.even
+    phase := if wrap then 0 else p
+    fiveStep := if reset then s.nextFiveStep else s.fiveStep
+    resetDelay := if s.resetDelay == 0 then 0 else s.resetDelay - 1
+    frameIrq := s.frameIrq || raise
+    dmc := dmcTick s.dmc
+    channels := if q then Channels.quarter channels else channels }
+  let s := if h then half s else s
+  if s.channelWrite == 0 then s else latchChannel s blocked
+
+/-- Keep the programmed DMC registers and frame mode. The DAC retains only bit 0.
+See https://www.nesdev.org/wiki/CPU_power_up_state for revision-dependent behavior. -/
+def softReset (s : State) : State :=
+  let s := setEnabled s 0
+  let d := s.dmc
+  { s with
+    phase := if s.even then 0 else 1
+    resetDelay := 0
+    fiveStep := s.nextFiveStep
+    frameIrq := false
+    channelWrite := 0
+    value := 0
+    channels.triangle.phase := 0
+    dmc := { period := d.period, timer := d.timer, output := d.output &&& 1, start := d.start,
+             size := d.size, loopSample := d.loopSample, irqEnabled := d.irqEnabled } }
+
+def levels (s : State) : Channels.Levels :=
+  Channels.levels s.channels (s.pulse1 != 0) (s.pulse2 != 0) (s.noise != 0) s.dmc.output
+
+def mix (s : State) : UInt16 :=
+  Channels.mix s.channels (s.pulse1 != 0) (s.pulse2 != 0) (s.noise != 0) s.dmc.output
+
+end Lemurs.NES.APU
