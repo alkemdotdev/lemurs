@@ -1,11 +1,6 @@
----
-name: lemurs-scores
-description: Design or review a Lemurs score, survival, points, or challenge experiment.
----
-
 # Check a score
 
-[Find a comparable run](../lemurs-baseline/SKILL.md) for a new investigation.
+[Find a comparable run](../../lemurs-baseline/SKILL.md) for a new investigation.
 Reuse a receipt for the same question and rules.
 
 1. Pick an objective, such as time to a target, points in a fixed interval,

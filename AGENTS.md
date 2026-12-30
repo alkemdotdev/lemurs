@@ -1,114 +1,107 @@
-# Contributing to Lemurs
+# Working in Lemurs
 
-**TL;DR** Keep each game self-contained and give reviewers a way to reproduce every result.
+**TL;DR** Keep each game self-contained, make results reproducible and show readers how to check a claim.
 
 ## Make one change at a time
 
-Run `./check` before opening a pull request. Show the result and how
-you tested it. Keep each pull request small enough to review as one commit.
-GitHub squashes it into `main`.
+Work on a branch. Read the instructions from the repository root down to
+the area you will change. Check those directories for local overrides.
+Avoid scanning parent directories, home folders and build trees. Stage only
+your changes. Preserve other contributors' work.
 
-Add a directory when it has working code or content. Use these boundaries.
-
-| Path | What belongs here |
+| Put this | Here |
 | --- | --- |
-| `Lemurs/Core/` | Mathematics, search and verification shared across platforms |
-| `Lemurs/Hardware/<device>/` | Devices that more than one platform can use |
-| `Lemurs/<platform>/` | The machine, its controllers and emulator adapters |
-| `Lemurs/<platform>/Games/<game>/` | The game's models, graders, inputs, results and articles |
+| Shared math, search and verification | `Lemurs/Core/` |
+| A device used by several platforms | `Lemurs/Hardware/<device>/` |
+| Machine, controllers and emulator adapters | `Lemurs/<platform>/` |
+| A game's models, hypotheses, solvers, graders, inputs, results, articles and art | `Lemurs/<platform>/Games/<game>/` |
+| Lean definitions and Rust packages | Lean beside its owner, Rust in that area's `crates/<name>/` |
+| Shared Rust libraries and the thin CLI | Root `crates/` |
+| Editorial and design references, site, CI and publishing | `docs/`, `site/`, `.github/` and `infra/` respectively |
 
-Put Lean modules directly in their area. Place Rust packages in
-`crates/<name>/` under the same owner. Games can depend on their platform,
-shared devices and Core. Keep game code out of shared libraries and other games.
-Use root `crates/` for the CLI and project-wide Rust libraries.
+Add an area with real content, an owner and checks. A game can depend on
+its platform and shared layers. Keep shared code independent of games and
+games independent of each other. Prefer executable Lean definitions. Use
+Rust where it helps and Python for occasional checks or scripts. Keep
+interfaces typed. See the [architecture guide](docs/architecture.md).
 
-Add code owners and checks with each area. Run the affected game's checks for
-local changes and test all affected games when a shared dependency changes.
-Ask a core maintainer to review changes to grading rules or integration.
+## Share work safely
 
-## Show how a result was measured
+Use the [handoff guide](docs/contributing/agents.md#hand-off-work-across-models) for parallel work.
+Give each worker a bounded task, owned files, input paths, acceptance test
+and stopping condition. Use a suitable specialist when available. The lead
+resolves conflicts and checks the combined result. Give each run a separate
+`.local/` directory. Share immutable inputs. Avoid competing servers, report
+writes and releases.
 
-- Identify the game revision by SHA-256. Keep commercial game images,
-  save states, raw memory dumps, credentials and local paths out of Git.
-- Define the start, valid inputs, finish event, clock and ranking rule before
-  accepting a result. Let the grader drive a fresh emulator from recorded inputs.
-- If a memory read replaces rendering, compare the two around the finish.
-  Include a near miss. Refuse a score when the evidence is ambiguous.
-- Replay the best accepted input in CI. Under the same rules, the best result
-  must tie or improve. Give changed rules a new version and keep the old evidence.
-- State which claims a proof covers and which observations came from replay.
+Run batches in code. Reuse builds only when inputs match. Give every cold
+replay a fresh process and profile. Keep full logs private. Report counts,
+digests, decisive failures and replay evidence at a decision, blocker or
+completed batch.
 
-## Choose a language
+## Check the claim
 
-See the [architecture guide](docs/architecture.md) for the shared workspace,
-executable models, specialized emulators and benchmark policy.
+Start each new game, category or game research question with current online
+research, even with a seed. Save a dated record of comparable runs, links,
+exclusions and gaps. Reuse it only for that question and rule set. Refresh before ranking
+or publishing. Offline work stays provisional. Withhold record claims.
 
-Start with Lean when a model, algorithm or check benefits from an executable
-definition or a proof. A search can live in Lean too. Use Rust for the CLI,
-reusable libraries, integrations and workloads that benefit from it. Keep
-Python for small checks, CI and occasional scripts.
-
-Keep the interface between languages typed. Pass a batch of inputs and name
-the clock and units in the response. Check that both sides agree on a tiny
-case and reject a malformed one. A proof about the Lean model covers only
-its stated assumptions and observations. Test external implementations
-separately.
+For search and independent review use the same [evidence standard](.agents/skills/lemurs-evidence/references/standards.md).
+Record game SHA-256, input and emulator identity, profile, legal start,
+controller rules, clock, exact finish and objective. Check a success and a
+near miss. Confirm memory shortcuts against an independent observation.
+Reject ambiguous scores.
+Distinguish candidates, missed checkpoints, reproductions, ties and gains.
+Separate emulator timestamps, recording ends and ranked finishes. State the scope
+of proofs. Replay the accepted best in CI. Under unchanged rules require a
+tie or improvement. Give changed rules a new version and keep prior evidence.
 
 ## Write for readers
 
-Use [lemurs-writing](.agents/skills/lemurs-writing/SKILL.md). Follow STE80
-in a natural voice. Write the way you would explain a move to a friend
-holding the controller.
+Name the game, character or stage and move in a direct title. Open each
+README, article, page and report with the title followed by an inline
+**TL;DR** of exactly one complete sentence. Use short, active sentences.
+Name the baseline and credit contributors. Cut filler. Keep conditions that affect the conclusion.
 
-- Name the game, relevant character or stage and move in the title.
-  “Switchback — Boost past all three hazards” tells readers what to try.
-- Start each README, article, page and report with a title and inline
-  **TL;DR**. Every TL;DR is **exactly one complete sentence**.
-- Use everyday words, active voice and one term per idea. Explain necessary
-  jargon once. Keep any condition that changes what the reader can conclude.
-- Number the inputs. Use bullets for choices, tables for comparisons, plots
-  for trends and annotated game frames for position or timing. Credit the
-  people who found and checked the result.
-- Put units beside every measurement, including table cells and tooltips.
-  Write `13:26.333` for a clock reading and `83ms`, `2.067s faster` or
-  `1m2.067s` for durations. Compare original counts before rounding.
-  See the [unit guide](.agents/skills/lemurs-writing/references/units.md).
+Number inputs. Use bullets for choices, tables for comparisons, charts for
+trends and annotated captures for positions. Give each figure a takeaway.
+Put a unit beside each measurement, including both ends of a range, table
+cells, axis marks and tooltips. Show moments as `13:26.333` and durations
+as `83ms` or `2.067s faster`. Subtract original counts before rounding.
 
-## Write a pull request
+## Send changes for review
 
-Use [lemurs-pr](.agents/skills/lemurs-pr/SKILL.md) and the
-[GitHub template](.github/pull_request_template.md). Write for the person
-deciding whether to merge. The diff already shows each code edit.
-Use the four headings below without emojis. Multiple claims can share
-one numbered note. Give each mention a compact return link.
+Run `./check` and the relevant Lean, Rust, browser or replay checks. Inspect
+the staged files and public output before any authorized upload. Use a
+squash PR. Request core review for grading and integration changes. Test
+affected games when shared code changes.
 
-| Section | What the reader needs |
-| --- | --- |
-| Overview | Inline **TL;DR** in exactly one sentence, then one or two bullets on the benefit. |
-| Results | Actual outcomes. Show measurements, a working example or a diagram. |
-| Approach | The important decision, what motivated it and what you learned. |
-| Details | Linked, numbered, collapsed notes with evidence, exact commands, output and links. |
+Follow the [PR template](.github/pull_request_template.md). Use plain
+headings. Open Overview with a one-sentence **TL;DR** and one or two
+bullets. Show actual outcomes in Results, explain the decision in Approach
+and collect numbered, collapsed notes in Details. Several citations may
+share a note. Give each a short return link.
 
 ## Code Review Rules
 
-- Flag changes that could accept an illegal input, change a finish event
-  or compare incompatible clocks. Give the smallest failing example.
-- Flag a shortcut that drops observable behavior, or a proof claim that
-  reaches beyond its assumptions. Identify the missing condition or test.
-- Flag restricted game images, saves, raw dumps, credentials and private
-  paths in public files or build outputs.
-
-For each finding, name the consequence and point to the relevant change.
-Keep style suggestions separate from correctness findings.
+Flag changes that admit illegal inputs, compare incompatible clocks, lose
+observable behavior, silently change the finish or overstate a proof. Give
+the smallest failing case and point to the change responsible.
+Keep commercial ROMs, ISOs, saves, memory dumps, credentials and personal
+paths out of Git and public builds.
 
 ## Choose a task guide
 
+[Edit guides in one place](docs/contributing/agents.md#change-a-guide).
+Read the relevant guide on demand. If the tool has no skills menu, open
+the linked Markdown. A guide never expands the user's authorization.
+
 | Task | Guide |
 | --- | --- |
-| Establish the best comparable run | [Baseline](.agents/skills/lemurs-baseline/SKILL.md) |
-| Define a claim or challenge it | [Evidence](.agents/skills/lemurs-evidence/SKILL.md) · [Review](.agents/skills/lemurs-review/SKILL.md) |
-| Model a device or a game | [Machines](.agents/skills/lemurs-machines/SKILL.md) · [Models](.agents/skills/lemurs-models/SKILL.md) |
-| Search routes or reuse a shared start | [Search](.agents/skills/lemurs-search/SKILL.md) · [Forks](.agents/skills/lemurs-forks/SKILL.md) · [Compute](.agents/skills/lemurs-compute/SKILL.md) |
-| Check a finish or score | [Replay](.agents/skills/lemurs-replay/SKILL.md) · [Scores](.agents/skills/lemurs-scores/SKILL.md) |
-| Explain a trick or review a page | [Walkthrough](.agents/skills/lemurs-walkthrough/SKILL.md) · [Site](.agents/skills/lemurs-site/SKILL.md) |
-| Write or edit | [Writing](.agents/skills/lemurs-writing/SKILL.md) · [Pull requests](.agents/skills/lemurs-pr/SKILL.md) |
+| Research rivals, categories and existing routes | [Baseline](.agents/skills/lemurs-baseline/SKILL.md) |
+| Check a replay, score or claim independently | [Evidence](.agents/skills/lemurs-evidence/SKILL.md) |
+| Model devices, game logic and shortcuts | [Models](.agents/skills/lemurs-models/SKILL.md) |
+| Search routes, branch states and budget work | [Search](.agents/skills/lemurs-search/SKILL.md) |
+| Write titles, summaries, measurements and captions | [Writing](.agents/skills/lemurs-writing/SKILL.md) |
+| Explain a trick or check an interactive page | [Site](.agents/skills/lemurs-site/SKILL.md) |
+| Draft or review a pull request | [PR](.agents/skills/lemurs-pr/SKILL.md) |

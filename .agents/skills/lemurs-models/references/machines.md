@@ -1,8 +1,3 @@
----
-name: lemurs-machines
-description: Implement or verify a Lemurs machine subsystem, game image parser, or emulator report.
----
-
 # Check a machine model
 
 - Pin the image format, revision, mapper and devices. Check parsing and

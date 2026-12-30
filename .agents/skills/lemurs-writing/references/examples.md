@@ -41,7 +41,7 @@ Name the other run in the sentence that gives the saving.
 **Switchback, frame 92.** The glider hides 5 red pixels of the first hazard.
 Hide the glider layer to see both red crosses.
 
-Use [verified layers](../../lemurs-walkthrough/SKILL.md#show-what-a-player-could-miss) here.
+Use [verified layers](../../lemurs-site/references/walkthrough.md#show-what-a-player-could-miss) here.
 Keep the crop and coordinates in the figure details. Measure the original
 pixels even when the reader zooms in.
 

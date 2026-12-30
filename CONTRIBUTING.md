@@ -45,3 +45,10 @@ someone reading the history later. Leave the merge to the maintainer.
 For writing and review, use the [examples](.agents/skills/lemurs-writing/references/examples.md),
 [unit guide](.agents/skills/lemurs-writing/references/units.md) and
 [task guides](AGENTS.md#choose-a-task-guide). You can read them without an agent.
+
+## Use an agent
+
+Open the checkout at its root. Use the [agent setup guide](docs/contributing/agents.md)
+to check discovery, edit a skill or hand off a run. Change the source under
+`.agents/skills/` and run `python3 infra/skills.py --write` after editing
+a skill entry point. Keep generated changes in the same PR.

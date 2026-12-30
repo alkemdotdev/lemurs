@@ -1,15 +1,12 @@
 ---
 name: lemurs-evidence
-description: Classify Lemurs results and determine which measurements and claims are comparable.
+description: "Classify run results, reproduce finishes, check scores or independently challenge a claim."
 ---
 
-# Classify a Lemurs result
+# Check a result
 
-Use the [evidence standard](references/standards.md). Compare the exact
-publication or leaderboard rule with the event in the replay. If a value
-cannot be reconstructed, identify what is missing and leave the difference
-unset.
+Use the [standard](references/standards.md) and [comparison example](references/evidence.md). Match start, rules, clock and endpoint.
 
-For example, a route can save 8 frames against your previous input and
-still trail the published run by 3 frames. Name the comparison next to
-each number.
+- [Replay a finish](references/replay.md) with a passing input and a near miss.
+- [Check a score](references/scores.md) against actual player state.
+- [Challenge a claim](references/review.md) independently before promotion.

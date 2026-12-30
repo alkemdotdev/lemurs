@@ -1,15 +1,10 @@
----
-name: lemurs-walkthrough
-description: "Write a Lemurs trick page, select real gameplay evidence, or explain a controller change with precise cues."
----
-
 # Lemurs walkthroughs
 
-Read the [shared evidence standard](../lemurs-evidence/references/standards.md) before evaluating any result.
+Read the [shared evidence standard](../../lemurs-evidence/references/standards.md) before evaluating any result.
 
-For every timed speedup, produce the dedicated route and game breakdown in [references/gains.md](references/gains.md), including its matched measurements, losses, controls and approved visual evidence.
+For every timed speedup, produce the dedicated route and game breakdown in [the gain breakdown](gains.md), including its matched measurements, losses, controls and approved visual evidence.
 
-Follow [lemurs-writing](../lemurs-writing/SKILL.md). Name the game, relevant stage or character and move in the title. Give the move and its effect in exactly one sentence in the inline TL;DR. See the [Switchback example](../lemurs-writing/references/examples.md#short-guide).
+Follow [lemurs-writing](../../lemurs-writing/SKILL.md). Name the game, relevant stage or character and move in the title. Give the move and its effect in exactly one sentence in the inline TL;DR. See the [Switchback example](../../lemurs-writing/references/examples.md#short-guide).
 
 - Pair the original and changed runs on the agreed clock. Name the earlier route, where the lead changed and how much survived to the finish. Identify a tie, failed attempt or checkpoint as such.
 - Number the inputs. Give the setup, visual cue, hold lengths, failure sign and recovery. Distinguish frame stepping from a cue a player can use in real time.

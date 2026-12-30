@@ -1,4 +1,0 @@
-interface:
-  display_name: "Lemurs walkthroughs"
-  short_description: "Explain tricks with annotated replay captures"
-  default_prompt: "Use $lemurs-walkthrough to write a concise illustrated guide to the measured change."

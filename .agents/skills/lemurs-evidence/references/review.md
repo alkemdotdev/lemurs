@@ -1,12 +1,7 @@
----
-name: lemurs-review
-description: Independently challenge a Lemurs result, search, proof, or evidence claim before acceptance.
----
-
 # Challenge a result
 
-Read the [evidence standard](../lemurs-evidence/references/standards.md).
-For a competitive claim, [look for a stronger run](../lemurs-baseline/SKILL.md)
+Read the [evidence standard](standards.md).
+For a competitive claim, [look for a stronger run](../../lemurs-baseline/SKILL.md)
 independently. Check the category, inputs, game revision, start, clock and
 finish before reading the author's interpretation.
 

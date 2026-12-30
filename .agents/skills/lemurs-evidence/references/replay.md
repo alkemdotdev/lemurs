@@ -1,11 +1,6 @@
----
-name: lemurs-replay
-description: Reproduce a Lemurs controller recording, diagnose desynchronization, or verify its finish.
----
-
 # Replay a run
 
-For a new investigation, [find a baseline](../lemurs-baseline/SKILL.md)
+For a new investigation, [find a baseline](../../lemurs-baseline/SKILL.md)
 or reuse a dated receipt for the same question and rules.
 
 1. Read the input format. Check whether its digest covers the header, payload

@@ -1,8 +1,3 @@
----
-name: lemurs-forks
-description: Design or assess checkpointing, shared prefixes, and exact state merging for Lemurs emulator searches.
----
-
 # Shared searches
 
 - Start a fork tree at the exact last shared state and preserve requested output

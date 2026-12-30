@@ -1,8 +1,3 @@
----
-name: lemurs-compute
-description: Plan bounded compute for a Lemurs search or assess its measured cost and throughput.
----
-
 # Plan a search budget
 
 - Divide the search by mechanism or by disjoint intervals. Set a stopping

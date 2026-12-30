@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from infra.skills import sync
+
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 
@@ -42,6 +44,8 @@ def main():
             compile(path.read_bytes(), str(path), "exec")
         if path.name == "README.md" and not check_summary(path):
             errors.append(f"Put a title and one-sentence TL;DR at the top of {path}")
+    if not errors:
+        errors.extend(sync(ROOT, set(paths)))
     if errors:
         sys.exit("\n".join(errors))
     print(f"Checked {len(paths)} tracked files.")
