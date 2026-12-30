@@ -9,6 +9,18 @@ Start with a small executable Lean definition. Name the legal states,
 inputs, timing and observations. Keep reusable devices independent of
 games. Put game rules, shortcuts and hypotheses in the game's directory.
 
+## Make failures easy to reproduce
+
+Choose a correct, readable transition before tuning it. Identify the first
+wrong observation and its unit. For a bad input, name the source, row,
+field, value and allowed range. For a trace mismatch, show the clock,
+address, operation and both values. Preserve a short failing case, including
+the input or seed. Keep private data out of public logs.
+
+For example, a CPU example with `256` in column `a` should point at the
+cell and say the accumulator accepts 0 to 255. Keep that check when a
+parser changes. Measure throughput separately.
+
 ## Hardware
 
 - Pin the image format, revision, mapper and device profile. Test parsing

@@ -2,6 +2,17 @@
 
 **TL;DR** Keep each game self-contained, make results reproducible and show readers how to check a claim.
 
+## Engineering priorities
+
+Put correctness, readability and ease of debugging first. Use names that
+explain the domain and make each step easy to inspect. On failure, report
+where the first difference occurred, what you expected and what you saw.
+Keep a small example that reproduces it.
+
+Tune performance after measuring a bottleneck. Keep the readable reference,
+the checks and the useful error messages. Verify that faster code preserves
+the results and behavior the caller relies on.
+
 ## Make one change at a time
 
 Work on a branch. Read the instructions from the repository root down to
