@@ -8,10 +8,10 @@ Use the [template](../../.github/pull_request_template.md). A title like
 
 | Section | Include | Cut |
 | --- | --- | --- |
-| Overview | **TL;DR** and exactly one complete sentence, then one or two short bullets on what changes for people | Jargon and a list of files |
-| Results | The actual outcome, a baseline, units and the smallest useful visual | Predictions presented as measurements |
-| Approach | Why the change works and the decision worth reviewing | A tour of functions and commits |
-| Details | Numbered, collapsed notes for checks, logs and further reading | Unrelated output and private paths |
+| 🎯 Overview | **TL;DR** and exactly one complete sentence, then one or two short bullets on what changes for people | Jargon and a list of files |
+| 📊 Results | The actual outcome, a baseline, units and the smallest useful visual | Predictions presented as measurements |
+| 🛠️ Approach | Why the change works and the decision worth reviewing | A tour of functions and commits |
+| 📚 Details | Numbered, collapsed notes for checks, logs and further reading | Unrelated output and private paths |
 
 For a speedup, give the same workload and clock for both runs. Put the
 exact values beside the chart. For architecture, label the arrows and
@@ -19,25 +19,47 @@ show a real consequence of the boundary. For a small fix, a before-and-after
 example can be enough. Preserve any limitation that changes the conclusion
 beside the result.
 
-Use short superscripts such as `<sup>1</sup>` and a matching
-`<summary>1. How to reproduce the comparison</summary>`. GitHub moves
-[native footnotes](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#footnotes)
-to the bottom. Manual numbers keep each note inside its
-[collapsed section](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections).
+## Link a note in a GitHub conversation
+
+Give each PR description or comment its own short prefix, such as `boost`.
+Use the same number for the claim, note and return link. Put the destination
+inside the closed note so following the link can open it.
+
+```md
+Both runs use the same clock.<sup id="boost-ref-1">[1](#user-content-boost-note-1)</sup>
+
+<details>
+<summary>1. Check the clock</summary>
+<a id="boost-note-1"></a>
+
+Count from race entry through the first finish step.
+
+[↩ Back to 1](#user-content-boost-ref-1)
+
+</details>
+```
+
+GitHub prefixes rendered IDs with `user-content-`. Use that prefix in
+the link, leaving it off the ID. Check both directions on the rendered
+PR. In a later comment, pick a fresh prefix to avoid duplicate targets.
+
+GitHub moves [native footnotes](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#footnotes)
+to the end. The [collapsed notes](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections)
+in this format stay under Details.
 
 The two samples below illustrate PR descriptions. The timing sample uses a
 worked example. The architecture sample describes a proposed testing policy.
 
 ## Switchback — Wait one tick before boosting
 
-### Overview
+### 🎯 Overview
 
 **TL;DR** Waiting 1 racing tick before boosting saves 71 racing ticks over boosting immediately.
 
 - You pass all three hazards without stopping.
 - Only the first input changes.
 
-### Results
+### 📊 Results
 
 ![The delayed route finishes in 337 racing ticks and avoids all three striped stalls.](switchback.svg)
 
@@ -46,72 +68,84 @@ worked example. The architecture sample describes a proposed testing policy.
 | Boost immediately | 3 stalls | 408 racing ticks | frame 419 |
 | Wait 1 racing tick | 0 stalls | 337 racing ticks | frame 348 |
 
-Both trials start the race on the same frame.<sup>1</sup>
+Both trials start the race on the same frame.<sup id="boost-ref-1">[1](#user-content-boost-note-1)</sup>
 
-### Approach
+### 🛠️ Approach
 
 The game checks where the glider lands. Waiting puts it at 159 progress
 units just before the first hazard. The next boost lands at 161 progress
-units and skips the hazard at 160 progress units.<sup>2</sup>
+units and skips the hazard at 160 progress units.<sup id="boost-ref-2">[2](#user-content-boost-note-2)</sup>
 
-### Details
+### 📚 Details
 
 <details>
 <summary>1. Repeat the inputs</summary>
+<a id="boost-note-1"></a>
 
 Use 10 neutral frames, then press Start on frame 11. The race clock starts
 on frame 12. Hold Right + A from frame 12 in the first run and from frame 13
 in the second. Leave frame 12 neutral in the second run. Compare the first
 frame in finish mode.
 
+[↩ Back to 1](#user-content-boost-ref-1)
+
 </details>
 
 <details>
 <summary>2. Check the saving</summary>
+<a id="boost-note-2"></a>
 
 Each stall lasts 24 racing ticks. Avoiding three saves 72 racing ticks.
 Subtract the 1 racing tick spent waiting. The result is 71 racing ticks.
+
+[↩ Back to 2](#user-content-boost-ref-2)
 
 </details>
 
 ## NES — Choose the games to test after a controller change
 
-### Overview
+### 🎯 Overview
 
 **TL;DR** A route edit needs one game's checks, while a controller fix needs checks for every game that uses it.
 
 - A route author can stay in one game folder.
 - A platform maintainer can see which games a shared change affects.
 
-### Results
+### 📊 Results
 
 ![A route edit reaches Switchback alone. The dashed controller path also reaches other games using that controller.](ownership.svg)
 
 A solid arrow follows a route change. Dashed arrows follow a shared
-controller change. Both reach Switchback.<sup>1</sup>
+controller change. Both reach Switchback.<sup id="nes-ref-1">[1](#user-content-nes-note-1)</sup>
 
-### Approach
+### 🛠️ Approach
 
 The path identifies the reviewer. Dependencies tell us which games to test.
 A game can use the NES controller. Another game cannot import Switchback's
-route. That keeps a route edit local.<sup>2</sup>
+route. That keeps a route edit local.<sup id="nes-ref-2">[2](#user-content-nes-note-2)</sup>
 
-### Details
+### 📚 Details
 
 <details>
 <summary>1. Exercise the boundary</summary>
+<a id="nes-note-1"></a>
 
 Try a route edit and a controller edit separately. Add a second game
 that uses the controller. Only the controller edit should select both games.
 A forbidden game-to-game import must fail.
 
+[↩ Back to 1](#user-content-nes-ref-1)
+
 </details>
 
 <details>
 <summary>2. Read the ownership rules</summary>
+<a id="nes-note-2"></a>
 
 See [where each change belongs](../../AGENTS.md#make-one-change-at-a-time)
 and how [Cargo workspaces](https://doc.rust-lang.org/cargo/reference/workspaces.html)
 group Rust packages. A shared workspace can still contain a separate crate for each game.
+
+[↩ Back to 2](#user-content-nes-ref-2)
 
 </details>

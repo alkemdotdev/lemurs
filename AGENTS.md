@@ -82,10 +82,22 @@ deciding whether to merge. The diff already shows each code edit.
 
 | Section | What the reader needs |
 | --- | --- |
-| Overview | Inline **TL;DR** in exactly one sentence, then one or two bullets on the benefit. |
-| Results | Actual outcomes. Show measurements, a working example or a diagram. |
-| Approach | The important decision, what motivated it and what you learned. |
-| Details | Numbered, collapsed notes with evidence, exact commands, output and links. |
+| 🎯 Overview | Inline **TL;DR** in exactly one sentence, then one or two bullets on the benefit. |
+| 📊 Results | Actual outcomes. Show measurements, a working example or a diagram. |
+| 🛠️ Approach | The important decision, what motivated it and what you learned. |
+| 📚 Details | Linked, numbered, collapsed notes with evidence, exact commands, output and links. |
+
+## Code Review Rules
+
+- Flag changes that could accept an illegal input, change a finish event
+  or compare incompatible clocks. Give the smallest failing example.
+- Flag a shortcut that drops observable behavior, or a proof claim that
+  reaches beyond its assumptions. Identify the missing condition or test.
+- Flag restricted game images, saves, raw dumps, credentials and private
+  paths in public files or build outputs.
+
+For each finding, name the consequence and point to the relevant change.
+Keep style suggestions separate from correctness findings.
 
 ## Choose a task guide
 

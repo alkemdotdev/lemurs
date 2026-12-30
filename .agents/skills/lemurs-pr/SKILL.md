@@ -5,7 +5,7 @@ description: "Draft, edit or review a Lemurs pull request title and body. Turn v
 
 # Write a Lemurs pull request
 
-Read the [template](../../../.github/pull_request_template.md) and
+Keep the four emoji headings in the [template](../../../.github/pull_request_template.md) and
 [two worked examples](../../../docs/contributing/pull-requests.md).
 Apply [Lemurs writing](../lemurs-writing/SKILL.md), including its unit rules.
 Drafting a PR does not grant permission to push, merge or publish.
@@ -16,25 +16,25 @@ Read the base-to-head diff and the actual results. Ask what someone can do,
 see or conclude now. Start the title with that change. Name the game and
 move when relevant. For a tooling change, name the task it makes easier.
 
-Use the diff to check your account. A reviewer can already read the code.
+Check each claim against the diff and evidence. A reviewer can already read the code.
 Cut the file list, commit diary and step-by-step retelling. Discuss structure
 when it changes ownership, dependencies, correctness or how to use a library.
 
 ## Fill the four sections
 
-1. **Overview.** Start with inline **TL;DR** and exactly one complete sentence.
+1. **🎯 Overview.** Start with inline **TL;DR** and exactly one complete sentence.
    Follow with one or two plain bullets on benefits. Put a specific gain next
    to its baseline. Leave out implementation jargon and side issues.
-2. **Results.** Show what happened. Compare like with like in a small table.
+2. **📊 Results.** Show what happened. Compare like with like in a small table.
    Use a plot or annotated frame only when the evidence supports one.
    Two checkpoints can go in a table. For architecture, draw the boundary
    and show a change that crosses it. For copy,
    show the actual edit. A short example beats a decorative chart.
-3. **Approach.** Explain the constraint, the decision it led to and any
+3. **🛠️ Approach.** Explain the constraint, the decision it led to and any
    surprising lesson. Include a rejected alternative only when the reason
    affects this review.
-4. **Details.** Use one numbered, closed `<details>` block per note. Refer
-   to notes in order with `<sup>1</sup>`, `<sup>2</sup>` and so on.
+4. **📚 Details.** Use one numbered, closed `<details>` block per note. Refer
+   to notes in order with [linked superscripts and return links](../../../docs/contributing/pull-requests.md#link-a-note-in-a-github-conversation).
    Put reproduction steps, raw output, longer qualifications and relevant
    sources here. Link a related PR or primary explanation where it helps.
    Keep a limitation that changes the headline visible with the result.
@@ -47,8 +47,8 @@ when it changes ownership, dependencies, correctness or how to use a library.
 - Use a public, revision-pinned image URL in a PR body. Give the image a
   description that includes the conclusion. Pair plots with exact values.
   Review narrow and wide views, light and dark backgrounds, and closed notes.
-- Preview GitHub Markdown. Leave blank lines inside disclosures. Match every
-  superscript to its numbered summary. Remove placeholders and repeated copy.
+- Preview GitHub Markdown. Leave blank lines inside disclosures. Click each
+  superscript and follow the return link. Use a unique prefix per comment. Remove placeholders and repeated copy.
   Keep private paths, raw dumps, credentials and unrelated logs out.
 - Follow the repository's [review process](../../../CONTRIBUTING.md).
   If feedback changes the outcome, update the overview and the evidence together.
