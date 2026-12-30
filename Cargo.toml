@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "Lemurs/NES/Games/SMB1/crates/reference",
     "Lemurs/NES/crates/cartridge",
     "Lemurs/NES/crates/cpucheck",
     "Lemurs/NES/crates/lemurs-tetanes",

@@ -1,27 +1,11 @@
-import Std
+import Lemurs.NES.Games.SMB1.Opening
 
 /-! Draw the two World 1-1 runs from the numeric CSV produced by nes-smb1.
-    Run with `lean --run OpeningFigure.lean opening-comparison.csv > opening-comparison.svg`. -/
+    From the root, run lake build smb1-opening before running this generator. -/
+open Lemurs.NES.Games.SMB1.Opening
 
-private structure Sample where
-  frame : Nat
-  neutral : Nat
-  right : Nat
-  pixels : Nat
-  ram : Nat
-  deriving Inhabited
-
-private def samples (csv : String) : Except String (Array Sample) := do
-  let header :: lines := csv.trimAscii.toString.splitOn "\n" | throw "missing comparison"
-  unless header == "frame,neutralX_px,rightX_px,differentPixels_px,differentRamBytes_B" &&
-         lines.length == 365 do throw "expected the 365-frame opening comparison"
-  let mut rows := #[]
-  for line in lines do
-    let [some f, some n, some r, some p, some b] := (line.splitOn ",").map String.toNat?
-      | throw "expected five unsigned decimal fields"
-    unless f == rows.size + 1 && n <= 65535 && r <= 65535 && p <= 61440 && b <= 2048 do
-      throw s!"bad frame number or value near frame {rows.size + 1}"
-    rows := rows.push (Sample.mk f n r p b)
+private def plotted (csv : String) : Except String (Array Sample) := do
+  let rows ← samples csv
   -- Check the annotation anchors before drawing this fixed-scale figure.
   unless (rows.find? (·.ram > 0)).map (·.frame) == some 300 &&
          (rows.find? (·.pixels > 0)).map (·.frame) == some 301 &&
@@ -118,5 +102,5 @@ private def figure (data : Array Sample) : String :=
 
 def main (args : List String) : IO Unit := do
   let [source] := args | throw <| IO.userError "usage: lean --run OpeningFigure.lean CSV"
-  let data ← IO.ofExcept (samples (← IO.FS.readFile source))
+  let data ← IO.ofExcept (plotted (← IO.FS.readFile source))
   IO.println (figure data)

@@ -1,0 +1,29 @@
+id = "nes/smb1"
+target = "smb1-opening"
+replay = "nes-smb1"
+
+# Observe each boundary and its preceding frame, then check the full recording.
+
+[[cases]]
+request = { version = 1, frames = 299 }
+response = { version = 1, changes = [], neutralX = 40, rightX = 40 }
+
+[[cases]]
+request = { version = 1, frames = 300 }
+response = { version = 1, changes = [{ field = "ram", frame = 300 }], neutralX = 40, rightX = 40 }
+
+[[cases]]
+request = { version = 1, frames = 301 }
+response = { version = 1, changes = [{ field = "ram", frame = 300 }, { field = "screen", frame = 301 }], neutralX = 40, rightX = 40 }
+
+[[cases]]
+request = { version = 1, frames = 305 }
+response = { version = 1, changes = [{ field = "ram", frame = 300 }, { field = "screen", frame = 301 }], neutralX = 40, rightX = 40 }
+
+[[cases]]
+request = { version = 1, frames = 306 }
+response = { version = 1, changes = [{ field = "ram", frame = 300 }, { field = "screen", frame = 301 }, { field = "x", frame = 306 }], neutralX = 40, rightX = 41 }
+
+[[cases]]
+request = { version = 1, frames = 365 }
+response = { version = 1, changes = [{ field = "ram", frame = 300 }, { field = "screen", frame = 301 }, { field = "x", frame = 306 }], neutralX = 40, rightX = 109 }

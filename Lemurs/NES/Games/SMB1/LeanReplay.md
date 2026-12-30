@@ -20,6 +20,15 @@ This test has no finish or ranking.
 
 [Controller inputs](opening-inputs.csv) · [All 365 frame comparisons](opening-comparison.csv)
 
+## Check without a cartridge
+
+Run `cargo lemurs check nes/smb1`. From this game folder, use
+`cargo lemurs check`. Lean reads the 365 paired observations and checks
+six windows. A window ending on frame 300 sees the first RAM difference,
+on frame 301 it also sees a screen difference and on frame 306 it sees
+the first X difference. Later observations cannot change an earlier window.
+These checks verify the recorded data. They do not emulate the game.
+
 ## Reproduce the three runs
 
 From the repository root, set `SMB1_ROM` to your local 40,976-byte iNES
@@ -27,13 +36,24 @@ file for the World release (mapper 0). The [identifier](README.md)
 and replay use the same [cartridge manifest](cartridge.json).
 
 ```sh
-lake build nes-smb1
-lake exe nes-smb1 "$SMB1_ROM"
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM"
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --cross-check
 ```
+
+The first command runs Lean against stored observations. The second
+also boots [TetaNES](crates/reference/src/main.rs) in a new local
+process per trial. Lean passes the verified cartridge bytes and 365 pad
+bytes through a pipe. The local reference returns work RAM and palette
+indices without writing dumps to disk. Lean reports the first differing
+address or pixel with the frame, program counter and CPU cycle. The
+clock comparison still uses the aligned recording described below.
+
+To use existing capture files instead, replace `--cross-check` with
+`--compare "$REFERENCE_DIR"`. Omit `nes/smb1` inside this game’s folder.
 
 The build checks synthetic inputs and byte comparisons without the game.
 The [executable](LeanReplay.lean) verifies the file with `shasum` and boots
-the [Lean console](../../Console.lean) from power-on for each run. It needs
+the [Lean console](../../Console.lean) from power-on for each run. The default check needs
 no reference emulator or downloaded recordings.
 
 To run each trial in a separate process, use the following commands.
@@ -122,7 +142,8 @@ use the CSV and the [drawing code](OpeningFigure.lean).
 
 ```sh
 game=Lemurs/NES/Games/SMB1
-lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" > "$out/figure.svg"
+lake build smb1-opening
+lake env lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" > "$out/figure.svg"
 cmp "$out/figure.svg" "$game/opening-comparison.svg"
 ```
 

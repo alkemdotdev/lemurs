@@ -551,6 +551,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemurs-nes-smb1-reference"
+version = "0.1.0"
+dependencies = [
+ "lemurs-nes-tetanes",
+ "lemurs-replay",
+]
+
+[[package]]
 name = "lemurs-nes-tetanes"
 version = "0.1.0"
 dependencies = [

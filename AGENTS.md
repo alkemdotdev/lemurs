@@ -52,6 +52,7 @@ The first build downloads dependencies. Dash uses no game image.
 
 ```console
 $ cargo lemurs list
+nes/smb1
 toy/dash
 $ cd Lemurs/Toy/Games/Dash
 $ cargo lemurs check
@@ -74,6 +75,10 @@ IDs from each game's `game.toml`. A new game needs no central list of IDs.
 
 Use the [model guide](.agents/skills/lemurs-models/SKILL.md) to register a
 Lean executable, check the proof and measure a trace.
+
+Run `cargo lemurs check nes/smb1` to inspect the World 1-1 observations
+without a cartridge. For a local replay, see the [game guide](Lemurs/NES/Games/SMB1/LeanReplay.md).
+The game owns its replay target and its choice of reference emulator.
 
 ## Check CPU and console changes
 
