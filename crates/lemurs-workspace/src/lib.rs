@@ -60,6 +60,10 @@ pub struct Workspace {
 }
 
 impl Workspace {
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// Search the current directory and its parents for the two workspace manifests.
     pub fn find(start: &Path) -> Result<Self, Error> {
         let root = start

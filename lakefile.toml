@@ -19,3 +19,11 @@ root = "Lemurs.NES.CPUExamples"
 [[lean_exe]]
 name = "mos6502-functional"
 root = "Lemurs.Hardware.MOS6502.Functional"
+
+[[lean_exe]]
+name = "mos6502-oracle"
+root = "Lemurs.Hardware.MOS6502.Oracle"
+
+[[lean_exe]]
+name = "nestest"
+root = "Lemurs.NES.Nestest"

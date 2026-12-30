@@ -50,6 +50,13 @@ jobs:
           cargo test --workspace --locked
           cargo lemurs check toy/dash
           (cd Lemurs/Toy/Games/Dash && cargo lemurs check)
+      - name: Compare 512 bus traces and 4,096 seeded instructions
+        run: |
+          lake build mos6502-oracle nestest
+          lake env leanchecker Lemurs.Hardware.MOS6502.Oracle
+          lake env leanchecker Lemurs.NES.Nestest
+          cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- smoke
+          cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- random --seed 24 --programs 16 --steps 256
       - name: Compare Dash traces on this runner
         shell: bash
         run: |
