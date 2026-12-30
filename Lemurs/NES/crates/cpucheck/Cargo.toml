@@ -1,0 +1,10 @@
+[package]
+name = "lemurs-cpucheck"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+default-run = "lemurs-cpucheck"
+
+[dependencies]
+tetanes-core = { version = "=1.0.0", features = ["unstable"] }

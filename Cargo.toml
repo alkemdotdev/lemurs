@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "Lemurs/NES/crates/cpucheck",
     "crates/lemurs-cli",
     "crates/lemurs-workspace",
 ]
