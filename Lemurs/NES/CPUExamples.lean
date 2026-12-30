@@ -137,13 +137,21 @@ def indexedCases : List Case := Id.run do
     { opcode := 0x40, sp := 250, memaddr := 0x1FC, memvalue := 42 } ]
   return result
 
+def examples := cases ++ indexedCases
+
+-- A case must exist for every byte that the documented decoder accepts, and only those bytes.
+#guard
+  let covered := examples.map Case.opcode
+  covered.eraseDups.length == 151 && (List.range 256).all fun opcode ↦
+    covered.contains opcode == (step (initial { opcode })).isSome
+
 def line (c : Case) : Option String := do
   let result ← step (initial c)
-  return s!"{c.opcode}\t{c.arg1}\t{c.arg2}\t{c.a}\t{c.x}\t{c.y}\t{c.p}\t{c.sp}\t{c.memaddr}\t{c.memvalue}\t{result.pc}\t{result.a}\t{result.x}\t{result.y}\t{result.p}\t{result.sp}\t{read result c.memaddr}"
+  return s!"{c.opcode},{c.arg1},{c.arg2},{c.a},{c.x},{c.y},{c.p},{c.sp},{c.memaddr},{c.memvalue},{result.pc},{result.a},{result.x},{result.y},{result.p},{result.sp},{read result c.memaddr}"
 
 def main : IO Unit := do
-  IO.println "opcode\targ1\targ2\ta\tx\ty\tp\tsp\tmemaddr\tmemvalue\tout_pc\tout_a\tout_x\tout_y\tout_p\tout_sp\tout_memvalue"
-  for c in cases ++ indexedCases do
+  IO.println "opcode,arg1,arg2,a,x,y,p,sp,memaddr,memvalue,out_pc,out_a,out_x,out_y,out_p,out_sp,out_memvalue"
+  for c in examples do
     match line c with
     | some row => IO.println row
     | none => throw (IO.userError s!"unsupported opcode {c.opcode}")

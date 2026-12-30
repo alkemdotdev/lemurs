@@ -6,17 +6,44 @@
 
 The model has no cycles, dummy reads or writes, DMA, external interrupts, reset sequence or power-on state. BRK and RTI describe only the instruction-boundary stack and vector effects. It is not a complete NES and cannot validate timing or MMIO behavior. Unsupported opcodes return `none`. It does not reject out-of-range register inputs; the byte and address bounds above are preconditions, not proved invariants of arbitrary states.
 
-The synthetic [examples](CPUExamples.lean) cover every documented opcode, including wrapping, branches, stack operations and binary arithmetic. Their [expected output](CPUExamples.tsv) contains 166 cases. Each row was compared with one instruction in `tetanes-core` 1.0.0 using a generated NROM, canonical work RAM, and a fresh emulator; all seven reported fields agreed. That finite comparison does not establish correctness for every state or bus access. The executable examples also include checked fixed-result cases for arithmetic, taken and untaken branches, and unsupported opcodes. The checker rejects malformed or duplicate rows, missing pinned inputs, unsupported opcodes, and status inputs without U set and B clear. It restricts observed and effective memory addresses to canonical work RAM ($0000–$07FF); its generated NROM starts at $8000 with a zero IRQ/BRK vector. Reproduce both checks with:
+## Compare every documented opcode
+
+[CPUExamples.lean](CPUExamples.lean) defines the 166 cases. During the build,
+Lean tries each of the 256 opcode bytes and checks that the examples cover
+exactly the 151 bytes the decoder accepts. At test time it emits numeric CSV.
 
 ```sh
+set -o pipefail
 lake build cpu-examples
 lake env leanchecker Lemurs.NES.CPU
 lake env leanchecker Lemurs.NES.CPUExamples
-lake exe cpu-examples | diff -u Lemurs/NES/CPUExamples.tsv -
-set -o pipefail
-lake exe cpu-examples | cargo run --quiet --locked -p lemurs-cpucheck
+lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck
 ```
 
-The checker pins its cases in `crates/cpucheck/required-inputs.tsv`; update that manifest when changing the case set. It does not compare bus operations or timing.
+All 166 cases matched. Each uses a fresh TetaNES 1.0.0 instance and a
+[synthetic NROM cartridge](crates/cpucheck/src/nrom.rs).
+
+| Input | Checked after one instruction |
+| --- | --- |
+| Opcode and operands at `$8000` | Program counter |
+| A, X, Y, status and stack pointer | The same five registers |
+| One byte of work RAM at `$0000–$07FF` | Value at that address |
+
+The checker requires status bit U set and B clear on entry. It uses the
+TetaNES addressing mode to reject data accesses outside work RAM.
+The IRQ/BRK vector is zero. These examples check neither bus timing nor
+every possible initial state.
+
+## Inspect or revise the cases
+
+Run `lake exe cpu-examples > examples.csv` to inspect the rows. The
+[checker](crates/cpucheck/src/main.rs) uses Chumsky for the 17 decimal
+fields and Ariadne to point to malformed input. It rejects duplicate
+inputs and verifies the entire CSV against a [single digest](CPUExamples.sha256).
+This catches even a missing case for an opcode that has other examples.
+
+After an intentional change, review the generated rows before updating
+the digest. Use `lake exe cpu-examples | shasum -a 256 | cut -d ' ' -f1`
+to compute the new value. Rerun the comparison after updating it.
 
 Theorems in the model establish only the stated bounds, memory update properties and branch register preservation. They do not prove agreement with hardware. For instruction behavior and the NES-specific CPU, see the [NESdev instruction reference](https://www.nesdev.org/wiki/Instruction_reference) and [CPU overview](https://www.nesdev.org/wiki/CPU); the independent emulator is [TetaNES](https://github.com/lukexor/tetanes).

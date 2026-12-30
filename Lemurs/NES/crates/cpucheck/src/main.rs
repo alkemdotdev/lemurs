@@ -1,199 +1,244 @@
+use ariadne::{Config, IndexType, Label, Report, ReportKind, Source};
+use chumsky::prelude::*;
+use lemurs_nes_cpucheck::nrom::Nrom256;
+use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, BTreeSet},
-    io::{self, BufRead, Cursor},
+    collections::BTreeSet,
+    io::{self, Read},
     process::ExitCode,
+    str::FromStr,
 };
-use tetanes_core::{
-    control_deck::{Config, ControlDeck},
-    cpu::Status,
+use tetanes_core::cpu::{
+    Cpu, Status,
+    instr::{AddrMode, Instr},
 };
 
-const HEADER: &str = "opcode\targ1\targ2\ta\tx\ty\tp\tsp\tmemaddr\tmemvalue\tout_pc\tout_a\tout_x\tout_y\tout_p\tout_sp\tout_memvalue";
-// Keep this list in sync with the explicitly supported cases in Lemurs.NES.CPU.step.
-const OPCODES: &[u8] = &[
-    0x00, 0x01, 0x05, 0x06, 0x08, 0x09, 0x0a, 0x0d, 0x0e, 0x10, 0x11, 0x15, 0x16, 0x18, 0x19, 0x1d,
-    0x1e, 0x20, 0x21, 0x24, 0x25, 0x26, 0x28, 0x29, 0x2a, 0x2c, 0x2d, 0x2e, 0x30, 0x31, 0x35, 0x36,
-    0x38, 0x39, 0x3d, 0x3e, 0x40, 0x41, 0x45, 0x46, 0x48, 0x49, 0x4a, 0x4c, 0x4d, 0x4e, 0x50, 0x51,
-    0x55, 0x56, 0x58, 0x59, 0x5d, 0x5e, 0x60, 0x61, 0x65, 0x66, 0x68, 0x69, 0x6a, 0x6c, 0x6d, 0x6e,
-    0x70, 0x71, 0x75, 0x76, 0x78, 0x79, 0x7d, 0x7e, 0x81, 0x84, 0x85, 0x86, 0x88, 0x8a, 0x8c, 0x8d,
-    0x8e, 0x90, 0x91, 0x94, 0x95, 0x96, 0x98, 0x99, 0x9a, 0x9d, 0xa0, 0xa1, 0xa2, 0xa4, 0xa5, 0xa6,
-    0xa8, 0xa9, 0xaa, 0xac, 0xad, 0xae, 0xb0, 0xb1, 0xb4, 0xb5, 0xb6, 0xb8, 0xb9, 0xba, 0xbc, 0xbd,
-    0xbe, 0xc0, 0xc1, 0xc4, 0xc5, 0xc6, 0xc8, 0xc9, 0xca, 0xcc, 0xcd, 0xce, 0xd0, 0xd1, 0xd5, 0xd6,
-    0xd8, 0xd9, 0xdd, 0xde, 0xe0, 0xe1, 0xe4, 0xe5, 0xe6, 0xe8, 0xe9, 0xea, 0xec, 0xed, 0xee, 0xf0,
-    0xf1, 0xf5, 0xf6, 0xf8, 0xf9, 0xfd, 0xfe,
-];
+const HEADER: &str = "opcode,arg1,arg2,a,x,y,p,sp,memaddr,memvalue,out_pc,out_a,out_x,out_y,out_p,out_sp,out_memvalue";
+const SNAPSHOT: &str = include_str!("../../../CPUExamples.sha256");
+const LAST_RAM: u16 = 0x07ff;
 
-fn parse_row(line: &str) -> Result<[u16; 17], String> {
-    let fields: Vec<_> = line.split('\t').collect();
-    if fields.len() != 17 {
-        return Err(format!("expected 17 columns, got {}", fields.len()));
-    }
-    let mut row = [0u16; 17];
-    for (i, value) in fields.iter().enumerate() {
-        row[i] = value
-            .parse()
-            .map_err(|_| format!("column {} is not a u16: {value:?}", i + 1))?;
-        if i != 8 && i != 10 && row[i] > 255 {
-            return Err(format!("column {} exceeds byte range", i + 1));
-        }
-    }
-    if !OPCODES.contains(&(row[0] as u8)) {
-        return Err(format!("unsupported opcode ${:02X}", row[0]));
-    }
-    if row[6] & 0x30 != 0x20 {
-        return Err("status requires U=1 and B=0".into());
-    }
-    if row[8] > 0x7ff {
-        return Err("memaddr must be canonical work RAM ($0000-$07FF)".into());
-    }
-    let addr = match row[0] {
-        0x06 | 0x46 | 0x26 | 0x66 | 0x24 | 0xe4 | 0xc4 | 0xa5 | 0xa6 | 0xa4 | 0x85 | 0x86
-        | 0x84 | 0xe6 | 0xc6 | 0x65 | 0xe5 | 0xc5 | 0x25 | 0x05 | 0x45 => Some(row[1]),
-        0xb6 | 0x96 => Some((row[1] + row[5]) & 255),
-        0xb5 | 0x95 | 0xb4 | 0x94 | 0x16 | 0x36 | 0x56 | 0x76 | 0xf6 | 0xd6 | 0x15 | 0x35
-        | 0x55 | 0x75 | 0xd5 | 0xf5 => Some((row[1] + row[4]) & 255),
-        0xa1 | 0x81 | 0x61 | 0xe1 | 0xc1 | 0x21 | 0x01 | 0x41 => {
-            let ptr = (row[1] + row[4]) & 255;
-            let byte = |a| if a == row[8] { row[9] } else { 0 };
-            Some(byte(ptr) + 256 * byte((ptr + 1) & 255))
-        }
-        0xb1 | 0x91 | 0x71 | 0xf1 | 0xd1 | 0x31 | 0x11 | 0x51 => {
-            let byte = |a| if a == row[8] { row[9] } else { 0 };
-            Some((byte(row[1]) + 256 * byte((row[1] + 1) & 255)).wrapping_add(row[5]))
-        }
-        0x2c | 0x0e | 0x2e | 0x4e | 0x6e | 0xee | 0xce | 0xec | 0xcc | 0x6c | 0xad | 0xae
-        | 0xac | 0x8d | 0x8e | 0x8c | 0x6d | 0xed | 0xcd | 0x2d | 0x0d | 0x4d => {
-            Some(row[1] + 256 * row[2])
-        }
-        0xbd | 0x9d | 0xbc | 0x1e | 0x3e | 0x5e | 0x7e | 0xfe | 0xde | 0x1d | 0x3d | 0x5d
-        | 0x7d | 0xdd | 0xfd => Some((row[1] + 256 * row[2]).wrapping_add(row[4])),
-        0xb9 | 0x99 | 0xbe | 0x19 | 0x39 | 0x59 | 0x79 | 0xd9 | 0xf9 => {
-            Some((row[1] + 256 * row[2]).wrapping_add(row[5]))
-        }
-        _ => None,
-    };
-    if addr.is_some_and(|a| a > 0x7ff) {
-        return Err("effective address must be canonical work RAM ($0000-$07FF)".into());
-    }
-    Ok(row)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Registers {
+    a: u8,
+    x: u8,
+    y: u8,
+    p: u8,
+    sp: u8,
 }
 
-fn run_case(row: &[u16; 17]) -> Result<[u16; 7], String> {
-    let mut rom = vec![0; 16 + 32768 + 8192];
-    rom[..4].copy_from_slice(b"NES\x1a");
-    rom[4] = 2;
-    rom[5] = 1;
-    rom[16..19].copy_from_slice(&[row[0] as u8, row[1] as u8, row[2] as u8]);
-    rom[16 + 0x7ffc] = 0;
-    rom[16 + 0x7ffd] = 0x80;
-    let mut deck = ControlDeck::with_config(Config::default().with_sram_dir(None));
-    deck.load_rom("cpucheck", &mut Cursor::new(rom))
-        .map_err(|e| e.to_string())?;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Input {
+    instruction: [u8; 3],
+    regs: Registers,
+    address: u16,
+    value: u8,
+}
+
+impl Input {
+    /// Validate memory accesses against the addressing mode from the independent decoder.
+    fn effective_address(self) -> Option<u16> {
+        let [opcode, lo, hi] = self.instruction;
+        let Registers { x, y, .. } = self.regs;
+        let word = u16::from_le_bytes([lo, hi]);
+        let byte = |a: u8| {
+            if u16::from(a) == self.address {
+                self.value
+            } else {
+                0
+            }
+        };
+        let pointer = |a: u8| u16::from_le_bytes([byte(a), byte(a.wrapping_add(1))]);
+        use AddrMode::*;
+        let op = Cpu::INSTR_REF[usize::from(opcode)];
+        Some(match op.addr_mode {
+            ZP0 => lo.into(),
+            ZPX => lo.wrapping_add(x).into(),
+            ZPY => lo.wrapping_add(y).into(),
+            ABS if op.instr == Instr::JMP => return None, // JMP's destination is not a data read.
+            ABS | IND => word,
+            ABX | ABXW => word.wrapping_add(x.into()),
+            ABY | ABYW => word.wrapping_add(y.into()),
+            IDX => pointer(lo.wrapping_add(x)),
+            IDY | IDYW => pointer(lo).wrapping_add(y.into()),
+            ACC | IMP | IMM | REL | OTH => return None,
+        })
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Output {
+    pc: u16,
+    regs: Registers,
+    value: u8,
+}
+
+type Error<'a> = extra::Err<Rich<'a, char>>;
+
+fn number<'a, T: FromStr>(name: &'static str) -> impl Parser<'a, &'a str, T, Error<'a>> {
+    text::digits(10)
+        .to_slice()
+        .labelled(name)
+        .try_map(move |s: &str, span| {
+            s.parse()
+                .map_err(|_| Rich::custom(span, format!("expected {name}")))
+        })
+}
+
+/// The exchange format is numeric CSV: no quoting, whitespace or empty cells.
+fn row<'a>() -> impl Parser<'a, &'a str, (Input, Output), Error<'a>> {
+    let byte = || number::<u8>("an integer in 0..255");
+    let word = || number::<u16>("an integer in 0..65535");
+    let field = || byte().then_ignore(just(','));
+    let registers = || {
+        group((field(), field(), field(), field(), field())).map(|(a, x, y, p, sp)| Registers {
+            a,
+            x,
+            y,
+            p,
+            sp,
+        })
+    };
+    let input = group((
+        field(),
+        field(),
+        field(),
+        registers(),
+        word().then_ignore(just(',')),
+        field(),
+    ))
+    .try_map(|(opcode, lo, hi, regs, address, value), span| {
+        let input = Input {
+            instruction: [opcode, lo, hi],
+            regs,
+            address,
+            value,
+        };
+        if regs.p & (Status::B | Status::U).bits() != Status::U.bits() {
+            return Err(Rich::custom(span, "status requires U=1 and B=0"));
+        }
+        if address > LAST_RAM || input.effective_address().is_some_and(|a| a > LAST_RAM) {
+            return Err(Rich::custom(
+                span,
+                "observed and effective addresses must be in $0000–$07FF",
+            ));
+        }
+        Ok(input)
+    });
+    let output = group((word().then_ignore(just(',')), registers(), byte()))
+        .map(|(pc, regs, value)| Output { pc, regs, value });
+    input.then(output)
+}
+
+fn parse(csv: &str) -> Result<Vec<(Input, Output)>, String> {
+    let parser = just(HEADER).then_ignore(text::newline()).ignore_then(
+        row()
+            .separated_by(text::newline())
+            .at_least(1)
+            .allow_trailing()
+            .collect::<Vec<_>>(),
+    );
+    parser.parse(csv).into_result().map_err(|errors| {
+        let e = &errors[0];
+        let span = ("cpu-examples.csv", e.span().into_range());
+        let mut report = Vec::new();
+        Report::build(ReportKind::Error, span.clone())
+            .with_config(
+                Config::default()
+                    .with_color(false)
+                    .with_index_type(IndexType::Byte),
+            )
+            .with_message("invalid CPU example")
+            .with_label(Label::new(span).with_message(e.to_string()))
+            .finish()
+            .write(("cpu-examples.csv", Source::from(csv)), &mut report)
+            .expect("writing to memory cannot fail");
+        String::from_utf8_lossy(&report).into_owned()
+    })
+}
+
+fn run_case(input: Input) -> Result<Output, String> {
+    let mut deck = Nrom256::program(&input.instruction)?.load("cpucheck")?;
     let bus = deck.bus_mut();
     bus.wram_mut().fill(0);
-    if !bus.poke(row[8], row[9] as u8) {
+    if !bus.poke(input.address, input.value) {
         return Err("could not initialize memory".into());
     }
     let cpu = &mut bus.cpu;
-    cpu.pc = 0x8000;
-    cpu.acc = row[3] as u8;
-    cpu.x = row[4] as u8;
-    cpu.y = row[5] as u8;
-    cpu.status = Status::from_bits_retain(row[6] as u8);
-    cpu.sp = row[7] as u8;
+    cpu.pc = Nrom256::START;
+    cpu.acc = input.regs.a;
+    cpu.x = input.regs.x;
+    cpu.y = input.regs.y;
+    cpu.status = Status::from_bits_retain(input.regs.p);
+    cpu.sp = input.regs.sp;
     deck.clock_instr().map_err(|e| e.to_string())?;
     let bus = deck.bus_mut();
     let cpu = &bus.cpu;
-    Ok([
-        cpu.pc,
-        cpu.acc.into(),
-        cpu.x.into(),
-        cpu.y.into(),
-        cpu.status.bits().into(),
-        cpu.sp.into(),
-        bus.peek(row[8]).into(),
-    ])
+    Ok(Output {
+        pc: cpu.pc,
+        regs: Registers {
+            a: cpu.acc,
+            x: cpu.x,
+            y: cpu.y,
+            p: cpu.status.bits(),
+            sp: cpu.sp,
+        },
+        value: bus.peek(input.address),
+    })
 }
 
-fn check(input: impl BufRead) -> Result<(), String> {
-    let mut lines = input.lines();
-    let header = lines
-        .next()
-        .ok_or("missing header")?
-        .map_err(|e| e.to_string())?;
-    if header != HEADER {
-        return Err("invalid TSV header".into());
-    }
-    let mut counts = BTreeMap::<u8, usize>::new();
-    let mut failures = 0;
+fn check(csv: &str) -> Result<(), String> {
+    let rows = parse(csv)?;
     let mut inputs = BTreeSet::new();
-    for (n, line) in lines.enumerate() {
-        let line = line.map_err(|e| format!("line {}: {e}", n + 2))?;
-        let row = parse_row(&line).map_err(|e| format!("line {}: {e}", n + 2))?;
-        if !inputs.insert(row[..10].to_vec()) {
-            return Err(format!("line {}: duplicate input case", n + 2));
+    let mut opcodes = BTreeSet::new();
+    for (i, (input, _)) in rows.iter().enumerate() {
+        if !inputs.insert(*input) {
+            return Err(format!("line {}: duplicate input case", i + 2));
         }
-        *counts.entry(row[0] as u8).or_default() += 1;
-        let got = run_case(&row).map_err(|e| format!("line {}: {e}", n + 2))?;
-        for (i, name) in [
-            "out_pc",
-            "out_a",
-            "out_x",
-            "out_y",
-            "out_p",
-            "out_sp",
-            "out_memvalue",
-        ]
-        .iter()
-        .enumerate()
-        {
-            if got[i] != row[10 + i] {
-                eprintln!(
-                    "line {} opcode ${:02X} {name}: formal={} tetanes={}",
-                    n + 2,
-                    row[0],
-                    row[10 + i],
-                    got[i]
-                );
-                failures += 1;
-            }
-        }
+        opcodes.insert(input.instruction[0]);
     }
-    let missing: Vec<_> = OPCODES
-        .iter()
-        .filter(|op| !counts.contains_key(op))
-        .map(|op| format!("${op:02X}"))
-        .collect();
-    for (opcode, count) in &counts {
-        println!("${opcode:02X}\t{count}");
+    // Pin coverage before running any unrecognized input against the emulator.
+    if hex::encode(Sha256::digest(csv.as_bytes())) != SNAPSHOT.trim() {
+        return Err(format!(
+            "missing or changed example: CSV differs from the reviewed snapshot ({} inputs, {} opcodes)",
+            inputs.len(),
+            opcodes.len()
+        ));
+    }
+    for (i, (input, expected)) in rows.into_iter().enumerate() {
+        let line = i + 2;
+        let got = run_case(input).map_err(|e| format!("line {line}: {e}"))?;
+        if got != expected {
+            return Err(format!(
+                "line {line} opcode ${:02X}: Lean {expected:?}, TetaNES {got:?}",
+                input.instruction[0]
+            ));
+        }
     }
     println!(
-        "total\t{}\nmismatched fields\t{failures}",
-        counts.values().sum::<usize>()
+        "{} cases, {} opcodes, 0 mismatched fields",
+        inputs.len(),
+        opcodes.len()
     );
-    for required in include_str!("../required-inputs.tsv").lines() {
-        let values: Vec<u16> = required
-            .split('\t')
-            .map(|value| value.parse().expect("valid checked-in case manifest"))
-            .collect();
-        if !inputs.contains(&values) {
-            return Err(format!("missing required input case: {required}"));
-        }
-    }
-    if !missing.is_empty() {
-        return Err(format!("missing opcode cases: {}", missing.join(", ")));
-    }
-    if failures != 0 {
-        return Err(format!("{failures} mismatched fields"));
-    }
     Ok(())
 }
 
 fn main() -> ExitCode {
-    match check(io::stdin().lock()) {
+    let mut csv = String::new();
+    // A complete CSV fits in 10 KiB. Bound malformed input before parsing.
+    let result = io::stdin()
+        .take(65537)
+        .read_to_string(&mut csv)
+        .map_err(|e| e.to_string())
+        .and_then(|n| {
+            if n > 65536 {
+                return Err("CPU examples exceed 64KiB".into());
+            }
+            check(&csv)
+        });
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("cpucheck: {e}");
+            eprintln!("lemurs-nes-cpucheck: {e}");
             ExitCode::FAILURE
         }
     }
@@ -203,19 +248,52 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
+    const LOAD: &str = "169,128,0,7,8,9,33,253,16,12,32770,128,8,9,161,253,12";
+
     #[test]
-    fn executes_immediate_load_and_preserves_other_state() {
-        let row =
-            parse_row("169\t128\t0\t7\t8\t9\t33\t253\t16\t12\t32770\t128\t8\t9\t161\t253\t12")
-                .unwrap();
-        assert_eq!(run_case(&row).unwrap(), row[10..]);
+    fn immediate_load_preserves_other_state() {
+        let (input, expected) = row().parse(LOAD).into_result().unwrap();
+        assert_eq!(run_case(input).unwrap(), expected);
     }
 
     #[test]
-    fn rejects_invalid_inputs() {
-        assert!(parse_row("2\t0\t0\t0\t0\t0\t32\t253\t16\t0\t0\t0\t0\t0\t0\t0\t0").is_err());
-        assert!(parse_row("169\t0\t0\t0\t0\t0\t32\t253\t8192\t0\t0\t0\t0\t0\t0\t0\t0").is_err());
-        assert!(check(io::Cursor::new("wrong header\n")).is_err());
-        assert!(check(io::Cursor::new(format!("{HEADER}\n"))).is_err());
+    fn reports_bad_bytes_at_their_position() {
+        for value in ["256", "999999", "-1", "1.0", "÷", ""] {
+            let csv = format!(
+                "{HEADER}\n{LOAD}\n{}",
+                LOAD.replace("128,0", &format!("{value},0"))
+            );
+            let error = parse(&csv).unwrap_err();
+            assert!(error.contains("cpu-examples.csv:3:"), "{error}");
+        }
+    }
+
+    #[test]
+    fn rejects_incorrect_headers_missing_cells_and_out_of_range_words() {
+        for text in [
+            format!("wrong\n{LOAD}"),
+            format!("{HEADER}\n"),
+            format!("{HEADER}\n{LOAD},1"),
+            format!("{HEADER}\n{}", LOAD.trim_end_matches(",12")),
+            format!("{HEADER}\n{}", LOAD.replace("32770", "65536")),
+            format!("{HEADER}\n{}", LOAD.replace(",33,", ",16,")),
+            format!("{HEADER}\n{}", LOAD.replace(",16,", ",2048,")),
+            format!("{HEADER}\n{}", LOAD.replace("169,128,0", "173,0,32")),
+        ] {
+            assert!(parse(&text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn rejects_duplicate_inputs_even_with_different_outputs() {
+        let csv = format!("{HEADER}\n{LOAD}\n{}", LOAD.replace("32770", "32769"));
+        assert!(check(&csv).unwrap_err().contains("duplicate input"));
+    }
+
+    #[test]
+    fn rejects_a_short_or_replaced_suite() {
+        let short = format!("{HEADER}\n{LOAD}\n");
+        assert!(check(&short).unwrap_err().contains("missing or changed"));
+        assert!(check(&short.replace("169,", "2,")).is_err());
     }
 }

@@ -25,6 +25,14 @@ games independent of each other. Prefer executable Lean definitions. Use
 Rust where it helps and Python for occasional checks or scripts. Keep
 interfaces typed. See the [architecture guide](docs/architecture.md).
 
+Name shared Rust packages `lemurs-<purpose>` and platform packages
+`lemurs-<platform>-<purpose>`, such as `lemurs-nes-cpucheck`. Keep
+the directory name short when the path already identifies the platform.
+
+For custom grammars, prefer typed Chumsky parsers and Ariadne diagnostics
+that point to the offending text. Both are workspace dependencies. Opt in
+from crates that use them. Keep standard formats on established decoders.
+
 ## Run a game locally
 
 Use Git, Rust with rustup, and Lean with [elan](https://lean-lang.org/install/).

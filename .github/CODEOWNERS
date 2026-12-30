@@ -2,8 +2,6 @@
 * @cadebrown
 
 /Lemurs/Core/ @cadebrown
+/Lemurs/NES/ @cadebrown
 /Lemurs/NES/Games/Switchback/ @cadebrown
 /site/ @cadebrown
-
-/Lemurs/NES/CPU* @cadebrown
-/Lemurs/NES/crates/cpucheck/ @cadebrown
