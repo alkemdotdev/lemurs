@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="548" viewBox="0 0 816 548">
+<title>NES sprite pixels at the right and top edges</title>
+<desc>Frame 5 of three synthetic programs. Each strip shows ten pixels. TetaNES misses the last pixel for sprites starting at 248 and 254, and repeats a bottom sprite on the top line.</desc>
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+<rect width="24" height="24" fill="none" stroke="white" stroke-width="2"/></pattern></defs>
+<rect width="816" height="548" fill="#fffaf0"/>
+<g fill="#282523" font-family="Arial,sans-serif" font-size="21">
+<text x="28" y="44" font-size="33" font-weight="bold">Where the sprite pixels differ</text>
+<rect x="28" y="65" width="20" height="20" fill="#9c361d"/>
+<text x="58" y="83">Sprite ($17)</text>
+<rect x="205" y="65" width="20" height="20" fill="#e1e9e7"/>
+<text x="235" y="83">Background ($22)</text>
+<text x="784" y="83" text-anchor="end">Synthetic NROM · Frame 5</text>
+<g font-weight="bold">
+<text x="28" y="132">X = 246–255</text>
+<text x="270" y="132">Lean</text>
+<text x="544" y="132">TetaNES 1.0.0</text>
+<text x="28" y="429">X = 63–72</text>
+</g>
+<path stroke="#acaba6" d="M28 391H784"/>
+<g transform="translate(0 150)"><text x="28" y="20">Last bit · X = 248</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M216 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+<g transform="translate(0 188)"><text x="28" y="20">Last bit · X = 247</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+<g transform="translate(0 226)"><text x="28" y="20">Solid · X = 247</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M24 0h24v24h-24ZM48 0h24v24h-24ZM72 0h24v24h-24ZM96 0h24v24h-24ZM120 0h24v24h-24ZM144 0h24v24h-24ZM168 0h24v24h-24ZM192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M24 0h24v24h-24ZM48 0h24v24h-24ZM72 0h24v24h-24ZM96 0h24v24h-24ZM120 0h24v24h-24ZM144 0h24v24h-24ZM168 0h24v24h-24ZM192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+<g transform="translate(0 264)"><text x="28" y="20">Solid · X = 248</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M48 0h24v24h-24ZM72 0h24v24h-24ZM96 0h24v24h-24ZM120 0h24v24h-24ZM144 0h24v24h-24ZM168 0h24v24h-24ZM192 0h24v24h-24ZM216 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M48 0h24v24h-24ZM72 0h24v24h-24ZM96 0h24v24h-24ZM120 0h24v24h-24ZM144 0h24v24h-24ZM168 0h24v24h-24ZM192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+<g transform="translate(0 302)"><text x="28" y="20">Solid · X = 254</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M192 0h24v24h-24ZM216 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+<g transform="translate(0 340)"><text x="28" y="20">Solid · X = 255</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M216 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M216 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+<g transform="translate(0 448)"><text x="28" y="20">Bottom · Y = 239</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M24 0h24v24h-24ZM48 0h24v24h-24ZM72 0h24v24h-24ZM96 0h24v24h-24ZM120 0h24v24h-24ZM144 0h24v24h-24ZM168 0h24v24h-24ZM192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M24 0h24v24h-24ZM48 0h24v24h-24ZM72 0h24v24h-24ZM96 0h24v24h-24ZM120 0h24v24h-24ZM144 0h24v24h-24ZM168 0h24v24h-24ZM192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+<g transform="translate(0 486)"><text x="28" y="20">Top · Y = 0</text><g transform="translate(270 0)"><rect width="240" height="24" fill="#e1e9e7"/><rect width="240" height="24" fill="url(#grid)"/></g><g transform="translate(544 0)"><rect width="240" height="24" fill="#e1e9e7"/><path fill="#9c361d" d="M24 0h24v24h-24ZM48 0h24v24h-24ZM72 0h24v24h-24ZM96 0h24v24h-24ZM120 0h24v24h-24ZM144 0h24v24h-24ZM168 0h24v24h-24ZM192 0h24v24h-24Z"/><rect width="240" height="24" fill="url(#grid)"/></g></g>
+</g>
+</svg>

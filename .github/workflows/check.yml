@@ -99,6 +99,14 @@ jobs:
             PPURender PPU PPUTests PPURenderTests; do
             lake env leanchecker "Lemurs.NES.$module"
           done
+      - name: Compare NES sprite edges
+        run: |
+          set -o pipefail
+          lake build Lemurs.NES.SpriteEdges
+          lake env leanchecker Lemurs.NES.SpriteEdges
+          cargo build --locked -p lemurs-nes-tetanes --example sprite-edges
+          lake env lean --run Lemurs/NES/SpriteEdges.lean "${CARGO_TARGET_DIR:-target}/debug/examples/sprite-edges" |
+            diff -u Lemurs/NES/sprite-edges.svg -
       - name: Check NES audio channels
         run: |
           lake build Lemurs.NES.APUTests Lemurs.NES.APUChannelsTests
