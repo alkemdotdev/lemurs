@@ -1,14 +1,18 @@
 import { getCollection } from 'astro:content';
+import { gamePages } from './game-pages';
 
 export const repo = 'https://github.com/alkemdotdev/lemurs';
 export const game = '/games/nes/switchback/';
-export const smb1 = '/games/nes/smb1/';
 export const story = game + 'boost-timing/';
 export const sections = [
   ['/games/', 'Games'], ['/blog/', 'Blog'], ['/guide/', 'Guide'], ['/docs/', 'Docs'],
 ];
 export const pageLinks = [
-  [smb1, 'Super Mario Bros. World 1-1', 'Compare the first changes in memory, the picture and Mario’s position when you hold Right.'],
+  ...gamePages.flatMap(g => [
+    [g.href, g.title, g.summary],
+    ...g.articles.map(a => [a.href, a.title, a.summary]),
+    ...(g.ledger?.results.length ? [[g.href + 'runs/', g.title + ' runs', 'Category rules, authors and sources.']] : []),
+  ]),
   [game, 'Switchback for the NES', 'Compare both routes, replay the race and inspect controller inputs.'],
   [story, 'Switchback — Boost past all three hazards', 'See how one racing tick changes the first landing.'],
   ['/guide/', 'Get started with Lemurs', 'Step through a replay and compare two runs.'],

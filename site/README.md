@@ -20,6 +20,35 @@ is busy.
 - [Read the style guide](../docs/brand/README.md) or open `/style/` locally.
 - [Check automatic deployment](../infra/README.md#publishing-and-deployment).
 
+## Add a game page
+
+Work in the game directory. Astro discovers [Super Mario Bros.](../Lemurs/NES/Games/SMB1/overview.json)
+under `Lemurs/NES/Games/SMB1/` and builds `/games/nes/smb1/`, the Games
+listing and search links. Use the same structure for another game.
+
+| File | What it supplies |
+| --- | --- |
+| `overview.json` | Title, one-sentence summary, system, publisher, year, article labels in reading order and resource links |
+| `cover.astro` | Optional decorative illustration for the game and directory |
+| `articles/<slug>.astro` | Article body with exported `title` and `summary` for the heading, search and page metadata |
+| `runs.json` | Optional dated snapshot of categories and individual recordings with credits and sources |
+
+Start with empty `articles` and `links` objects if necessary. To add an article,
+use its filename without the extension as the key in `articles`. For example,
+`"movement": "Movement and subpixels"` links to
+[the article](../Lemurs/NES/Games/SMB1/articles/movement.astro). Use
+`legacyFrameArticle` only when moving a comparison with existing frame URLs.
+
+Keep one row per published recording in [the run data](../Lemurs/NES/Games/SMB1/runs.json).
+Give each category and version its own metric ID, unit, rule and ranking
+direction. Store the published movie duration in integer milliseconds and
+the length in frames. For a count, also supply `value` and an `evidence` link.
+The build derives the best row for each metric and the latest submissions.
+It never treats the last movie frame as a measured finish.
+
+Run `npm run build` and `npm test -- tests/smb1 tests/records` to check the
+example. The build reads checked-in data without fetching external records.
+
 ## Check the NES measurement guide
 
 Open [the guide](src/pages/guide/nes-measurements/index.astro) at

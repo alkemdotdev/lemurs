@@ -1,0 +1,72 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import Site from '../../../../layouts/Site.astro';
+import Intro from '../../../../components/Intro.astro';
+import { gamePages } from '../../../../lib/game-pages';
+import { clock, shortDate } from '../../../../lib/records';
+
+export function getStaticPaths() {
+  return gamePages.flatMap(g => g.ledger?.results.length ? [{
+    params:g.params, props:{ name:g.title, href:g.href, ledger:g.ledger },
+  }] : []);
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { name, href, ledger } = Astro.props;
+const title = name + ' runs';
+const summary = 'These tables rank published movies by category and version, using the recording length for time.';
+---
+<Site {title} description={summary}>
+  <article class="wrap page">
+    <Intro {title} {summary} back={href} label={name}/>
+    <p>
+      <a href={ledger.source}>{ledger.publisher}</a> listed these runs on {shortDate(ledger.asOf)}.
+      A recording can end before or after the game finishes. Lemurs hasn’t graded these runs.
+    </p>
+    <nav aria-label="Categories">
+      {ledger.records.map(m=><a href={'#'+m.id}>{m.category} · {m.version}</a>)}
+    </nav>
+    {ledger.records.map(m=><section id={m.id}>
+      <h2>{m.category} · {m.version}</h2>
+      <p>{m.rule}</p>
+      <div class="scroll" role="region" tabindex="0" aria-label={m.category+' · '+m.version}>
+        <table>
+          <thead><tr><th>Run</th><th>Submitted</th><th>Authors</th><th>Movie length</th><th>Movie time</th>{m.unit!=='ms'&&<th>{m.label}</th>}</tr></thead>
+          <tbody>
+            {m.rows.map(r=><tr id={r.id}>
+              <th scope="row"><a href={r.url}>{r.id}</a></th>
+              <td><time datetime={r.submitted}>{shortDate(r.submitted)}</time></td>
+              <td>{r.authors.join(', ')}</td>
+              <td>{r.movieFrames.toLocaleString('en-US')} frames</td>
+              <td>{clock(r.movieMs)}</td>
+              {m.unit!=='ms'&&<td><a href={r.evidence}>{r.result}</a></td>}
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+    </section>)}
+    <p><a href={ledger.archive}>Source metadata</a> · <a href={href}>Back to {name}</a></p>
+  </article>
+</Site>
+<style>
+  article :global(.intro){margin-bottom:20px}
+  article>p{max-width:76ch}
+  nav{display:flex;flex-wrap:wrap;gap:9px 28px;margin:22px 0 32px}
+  section{border-top:2px solid;padding:24px 0 38px}
+  h2{font-size:clamp(25px,3vw,36px)}
+  section p{margin:8px 0 12px}
+  .scroll{overflow:auto}
+  th,td,td:not(:first-child){font:inherit;font-size:16px;white-space:nowrap}
+  th,th:not(:first-child){font-weight:620;font-size:15px}
+  tr :nth-child(-n+3){text-align:left}
+  tr :nth-child(3){white-space:normal;min-width:130px;width:43%}
+  section:target h2{color:var(--red)}
+  tr:target{background:#f6ddb1}
+  @media(max-width:710px){
+    table,thead,tbody,tr{display:block}
+    thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    tr{padding:14px 4px;border-block-end:var(--line)}
+    tr :is(td,th),td:not(:first-child),tr :nth-child(3){display:block;width:auto;min-width:0;white-space:normal;border:0;text-align:left;padding:2px}
+    td:nth-child(4)::before{content:'Length · '}
+    td:nth-child(5)::before{content:'Time · '}
+  }
+</style>

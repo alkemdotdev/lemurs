@@ -1,0 +1,57 @@
+---
+export const title = 'Super Mario Bros. and the 21-frame rule';
+export const summary = 'Finishing a stage one frame earlier can save 21 frames or none, depending on when the game checks the exit timer.';
+const interval = 21;
+const samples = [20, 21, 22];
+const next = (frame: number) => Math.ceil(frame / interval) * interval;
+---
+<p>
+  Many stage transitions wait for a timer that repeats every 21 frames.
+  If two attempts become ready during the same interval, the next stage
+  can start on the same frame for both.
+</p>
+
+<h2>Move the finish by one frame</h2>
+<p>Take a timer that checks on frames 21 and 42. Compare three exits that become ready one frame apart.</p>
+<figure>
+  <div class="ticks" aria-hidden="true">
+    {samples.map(frame => <div class="line">
+      <b>Ready at {frame}</b>
+      <div class="ruler">
+        {Array.from({length:42},(_,j)=>j+1).map(t=>
+          <i class:list={{wait: t>frame && t<next(frame), start:t===frame, finish:t===next(frame)}}/>
+        )}
+      </div>
+      <b>→ {next(frame)}</b>
+    </div>)}
+  </div>
+  <figcaption>Each cell represents one frame. Gold marks the exit, blue marks the wait and the outline marks the check.</figcaption>
+</figure>
+<table>
+  <thead><tr><th>Exit ready</th><th>Wait</th><th>Check</th></tr></thead>
+  <tbody>{samples.map(f=>
+    <tr><th scope="row">Frame {f}</th><td>{next(f)-f} {next(f)-f===1?'frame':'frames'}</td><td>Frame {next(f)}</td></tr>)}</tbody>
+</table>
+<p>
+  Moving from frame 21 to frame 20 changes the wait but leaves the check at 21.
+  Moving from frame 22 to frame 21 catches the earlier check.
+  That saves 21 frames, about 349ms on an NTSC NES.
+</p>
+<h2>The last stage</h2>
+<p>
+  At the axe in 8-4 there is no next stage to load. A run timed to axe contact
+  can gain one frame there. The final button press, axe contact and the ending
+  text can all fall on different frames. The <a href="../../runs/">movie archive</a>
+  reports recording lengths.
+</p>
+<p><a href="https://arstechnica.com/gaming/2021/04/new-super-mario-bros-record-breaks-speedrunnings-four-minute-mile/">How the frame rule affects full-game runs</a> · Kyle Orland, <cite>Ars Technica</cite></p>
+<style>
+  .ticks{background:var(--night);padding:22px;color:var(--cream);border-radius:5px;box-shadow:0 4px var(--shadow)}
+  .line{display:grid;grid-template-columns:110px 1fr 55px;gap:12px;align-items:center;margin:9px 0}
+  .ruler{display:grid;grid-template-columns:repeat(42,1fr);gap:2px}
+  i{display:block;background:#604c40;height:29px}
+  .start{background:#ffbc56}
+  .wait{background:#9dc7bf}
+  .finish{outline:2px solid #fff2d2;outline-offset:1px}
+  @media(max-width:600px){.ticks{padding:12px}.line{grid-template-columns:1fr auto;margin:12px 0 18px;font-size:15px}.ruler{grid-row:2;grid-column:1/-1;gap:1px}}
+</style>

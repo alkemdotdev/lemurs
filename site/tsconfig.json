@@ -3,6 +3,6 @@
   "compilerOptions": {
     "paths": { "astro/jsx-runtime": ["./node_modules/astro/jsx-runtime.d.ts"] }
   },
-  "include": [".astro/types.d.ts", "**/*", "../Lemurs/*/Games/*/*.ts", "../Lemurs/*/Games/*/*.astro"],
+  "include": [".astro/types.d.ts", "**/*", "../Lemurs/*/Games/*/*.ts", "../Lemurs/*/Games/*/**/*.astro"],
   "exclude": ["dist", "src/lib/nes/generated"]
 }

@@ -143,6 +143,13 @@ for search and independent review.
 - Replay the accepted best in CI. Under unchanged rules, require a tie or
   improvement. Version changed rules and preserve prior evidence.
 
+## Organize game pages
+
+Lead with one sentence about the whole game. Show records by metric and
+version, then article links and a short table of recent results. Derive
+both tables from the same run data. Keep credits and sources with each run.
+Put physics, world maps, enemies and individual replays in separate articles.
+
 ## Keep media reproducible
 
 - For a one-off illustration, photo or decorative image, commit a single

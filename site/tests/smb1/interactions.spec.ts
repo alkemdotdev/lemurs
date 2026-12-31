@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const route = '/games/nes/smb1/';
+const home = '/games/nes/smb1/';
+const route = home + 'articles/first-step/';
 
 test('find Super Mario Bros. by its game ID in both searches', async ({ page }) => {
   await page.goto('/games/');
   const field = page.getByRole('searchbox', { name: 'Find a game' });
-  const game = page.locator('a.game[href="' + route + '"]');
+  const game = page.locator('a.game[href="' + home + '"]');
   await field.fill('Super Mario Bros.');
   await expect(game).toBeVisible();
   await field.fill('  SMB1  ');
@@ -24,6 +25,8 @@ test('find Super Mario Bros. by its game ID in both searches', async ({ page }) 
 test('open the World 1-1 comparison and inspect the first changes', async ({ page }) => {
   await page.goto('/games/');
   await page.getByRole('link', { name: /Super Mario Bros/ }).click();
+  await expect(page).toHaveURL(new RegExp(home + '$'));
+  await page.getByRole('link', { name: 'World 1-1 frame comparison' }).click();
   await expect(page).toHaveURL(new RegExp(route + '$'));
   const slider = page.getByLabel('Comparison frame');
   const counters = page.locator('.values span');

@@ -1,0 +1,108 @@
+---
+import { frames, measure } from '../opening';
+
+export const title = 'Super Mario Bros. movement and subpixels';
+export const summary = 'At full walking speed, Mario covers 1.5 px per frame by carrying half a pixel from one frame to the next.';
+
+const code = 'https://github.com/Xkeeper0/smb1/blob/1cc3c92cbbe8cda44903657f3da332688e806a89/src/prg.asm';
+const recording = 'https://github.com/alkemdotdev/lemurs/blob/52a72581cf908ee40572b26428781a3450526029/Lemurs/NES/Games/SMB1/opening-comparison.csv#L341-L345';
+const walk = frames.slice(340 - 1, 344);
+const start = walk[0].right.x;
+const distance = walk[walk.length - 1].right.x - start;
+---
+<p>
+  In the <a href="../first-step/">World 1-1 replay</a>, the player holds Right from frame 300.
+  By frame 340, Mario has reached walking speed. Watch his horizontal position (X)
+  over the next four frames.
+</p>
+
+<figure>
+  <div class="walk">
+    {walk.map(({ frame, right }, i) => {
+      const previous = i === 0 ? start : walk[i - 1].right.x;
+      return (
+        <a href={`../first-step/?frame=${frame}#comparison`}>
+          <span>Frame {frame}</span>
+          <svg viewBox={`0 0 ${distance * 20} 16`} preserveAspectRatio="none" aria-hidden="true">
+            {Array.from({ length: distance }, (_, j) => (
+              <rect x={j * 20 + 1} y="1" width="18" height="14" vector-effect="non-scaling-stroke"
+                class={start + j < previous ? 'past' : start + j < right.x ? 'step' : 'ahead'}/>
+            ))}
+          </svg>
+          <span>{measure(right.x, 'px')}</span>
+          <strong>{i === 0 ? 'Start' : '+' + measure(right.x - previous, 'px')}</strong>
+        </a>
+      );
+    })}
+  </div>
+  <figcaption>
+    Each block represents 1 px of travel. The solid blocks show the latest step.
+    Select a frame to compare it with the neutral controller or
+    <a href={recording}>check the recorded positions</a>.
+  </figcaption>
+</figure>
+
+<p>
+  Mario covers 6 px in four frames. The steps alternate between 1 px and 2 px
+  because the game keeps the fraction of a pixel left over after each step.
+  That fraction is called a <strong>subpixel</strong>.
+</p>
+
+<h2>Where the half pixel goes</h2>
+<p>
+  Imagine starting exactly at 72 px. One frame at walking speed takes Mario to
+  73.5 px. The whole-pixel counter reads 73 px. Add another 1.5 px and he reaches
+  75 px. The replay records only whole pixels, so we can’t read the starting
+  fraction from it.
+</p>
+<p>
+  Hold Right and B on level ground to run. At top speed, Mario moves
+  <strong>2.5 px per frame</strong>. He still carries half a pixel between steps,
+  but now he covers 5 px every two frames instead of 3 px.
+</p>
+
+<details>
+  <summary>How the NES game adds speed and position</summary>
+  <p>
+    In doppelganger’s disassembly, the <a href={code + '#L4735-L4744'}>ground routine</a>
+    updates speed first. As Mario accelerates straight ahead on dry ground, each
+    update adds 152/4,096 px per frame to his walking speed or 228/4,096 px per
+    frame to his running speed. The game <a href={code + '#L4991-L5047'}>chooses different values</a>
+    when he turns or swims.
+  </p>
+  <p>
+    The game <a href={code + '#L5103-L5114'}>saves the remainder</a> until the gain
+    adds up to another sixteenth of a pixel per frame. The
+    <a href={code + '#L4870-L4878'}>speed limits</a> are 24/16 px per frame for walking
+    and 40/16 px per frame for running. The <a href={code + '#L6492-L6528'}>position routine</a>
+    adds those sixteenths to X and carries each full pixel into the whole-pixel counter.
+  </p>
+</details>
+
+<style>
+  .walk {
+    background:var(--lemurs-sleeve);
+    padding:10px clamp(8px,2vw,20px);
+    border-bottom:4px solid var(--brick);
+  }
+  .walk a {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) 5ch 6ch;
+    gap:clamp(6px,2vw,20px);
+    align-items:center;
+    min-height:46px;
+    color:var(--cream);
+    font:var(--lemurs-code);
+    font-size:clamp(13px,2vw,16px);
+    text-align:right;
+    text-decoration:none;
+  }
+  .walk a span:first-child {text-decoration:underline}
+  .walk a:hover, .walk a:focus-visible {color:var(--gold);outline-color:var(--gold)}
+  .walk strong {color:var(--gold);font-weight:inherit}
+  .walk svg {width:100%;height:22px}
+  .ahead {fill:none;stroke:var(--cream);stroke-dasharray:3 3}
+  .past {fill:none;stroke:var(--cream);stroke-width:2}
+  .step {fill:var(--gold)}
+  details p + p {margin-top:14px}
+</style>
