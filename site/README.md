@@ -20,6 +20,47 @@ is busy.
 - [Read the style guide](../docs/brand/README.md) or open `/style/` locally.
 - [Check automatic deployment](../infra/README.md#publishing-and-deployment).
 
+## Add a game page
+
+Work in the game directory. Astro discovers [Super Mario Bros.](../Lemurs/NES/Games/SMB1/overview.json)
+under `Lemurs/NES/Games/SMB1/` and builds `/games/nes/smb1/`, the Games
+listing and search links. Use the same structure for another game.
+
+| File | What it supplies |
+| --- | --- |
+| `overview.json` | Title, one-sentence summary, system, publisher, year, article labels in reading order and resource links |
+| `cover.astro` | Optional decorative illustration for the game and directory |
+| `articles/<slug>.astro` | Article body with exported `title` and `summary` for the heading, search and page metadata |
+| `runs.json` | Optional dated snapshot of categories and individual recordings with credits and sources |
+
+Start with empty `articles` and `links` objects if necessary. To add an article,
+use its filename without the extension as the key in `articles`. For example,
+`"movement": "Movement and subpixels"` links to
+[the article](../Lemurs/NES/Games/SMB1/articles/movement.astro). Use
+`legacyFrameArticle` only when moving a comparison with existing frame URLs.
+
+For a new leaderboard, [survey the sources](../.agents/skills/lemurs-baseline/SKILL.md)
+first. Keep the [dated comparison](../Lemurs/NES/Games/SMB1/Baseline.md)
+and [run data](../Lemurs/NES/Games/SMB1/runs.json) with the game.
+
+- Give each category, version and clock its own metric ID. Record integer
+  frames and milliseconds. Use `movieFrames` and `movieMs` for a recording
+  or `elapsedFrames` and `elapsedMs` for an inclusive interval. For a count,
+  also supply `value` and an `evidence` link.
+- Put each distinct recording in `runs` once. Use the source date, author,
+  URL and either a replay receipt or a reason why it remains unverified.
+  Reference the best report and strongest available input from each source
+  by ID in `sources[].leaders`. Mark historical exceptions with
+  `excluded: true` and explain why. Never drop a candidate silently.
+- The build ranks the reviewed contenders for each metric. It requires
+  matching repeat finishes and a category review across at least two hosts to promote
+  a starting input. The host check only catches single-site imports.
+  Reviewers still check coverage, duplicates and independence. CI validates
+  the saved observations without fetching movies or running commercial games.
+
+Run `npm run build` and `npm test -- tests/smb1 tests/records` to check the
+example. The build reads checked-in data without fetching external records.
+
 ## Check the NES measurement guide
 
 Open [the guide](src/pages/guide/nes-measurements/index.astro) at

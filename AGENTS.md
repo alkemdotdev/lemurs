@@ -122,11 +122,32 @@ completed batch.
 
 ## Check the claim
 
-Start each new game, category or game research question with current online
-research, even with a seed. Save a dated record of comparable runs, links,
-exclusions and gaps. Reuse it only for that question and rule set.
-Refresh before ranking or publishing. Offline work stays provisional.
-Withhold record claims until you can check the sources.
+### Seed every game and category
+
+1. Define the revision, region, legal inputs, allowed techniques, clock,
+   finish and ranking rule. Repeat the search for each category. A supplied
+   movie or a prior result is one lead.
+2. Search every relevant source. Check TASVideos publications, submissions,
+   UserFiles and forums, toolAssisted.run, Speedrun.com, Runs.TAS.Bot,
+   game-specific boards and wikis, emulator and solver repositories, runner
+   sites, videos, regional communities and recent work in progress. Follow
+   citations, search native titles and challenge the leading time by name,
+   frame count and technique. Record any gap or blocked source.
+3. In the game directory, save a dated source table with each source's
+   strongest match per category, direct evidence, clock and eligibility.
+   Record no matches, private leads, rejections and duplicate uploads.
+   Refresh before ranking or publishing. Keep offline work provisional.
+4. Verify every source leader. Check the original inputs, then replay each
+   distinct eligible recording twice from a fresh start. Compare the exact
+   finish and route against independent evidence. Document failures and
+   inaccessible inputs alongside faster reports.
+5. Start search from the best verified input under those rules. Keep ties.
+   If none qualifies, leave the seed unset. Show a faster reported run
+   separately. An archive import or a private report alone cannot seed a
+   search. Reserve world-record claims for the governing board and clock.
+
+Use the [baseline guide](.agents/skills/lemurs-baseline/SKILL.md) for the
+source checklist and the Super Mario Bros. example.
 
 Use the same [evidence standard](.agents/skills/lemurs-evidence/SKILL.md)
 for search and independent review.
@@ -142,6 +163,13 @@ for search and independent review.
   exactly which model and assumptions a proof covers.
 - Replay the accepted best in CI. Under unchanged rules, require a tie or
   improvement. Version changed rules and preserve prior evidence.
+
+## Organize game pages
+
+Lead with one sentence about the whole game. Show records by metric and
+version, then article links and a short table of recent results. Derive
+both tables from the same run data. Keep credits and sources with each run.
+Put physics, world maps, enemies and individual replays in separate articles.
 
 ## Keep media reproducible
 

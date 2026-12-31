@@ -1,0 +1,138 @@
+import { z } from 'astro/zod';
+
+const id = z.string().regex(/^[a-zA-Z0-9-]+$/);
+const text = z.string().trim().min(1);
+const url = z.url({protocol: /^https$/});
+const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+
+const metric = z.object({
+  id, category: text, version: text, label: text, rule: text,
+  clock: z.enum(['elapsed', 'movie']),
+  unit: z.enum(['ms', 'presses', 'coins', 'points', 'frames']),
+  direction: z.enum(['min', 'max']),
+}).strict();
+
+const replay = z.object({
+  inputSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  emulator: text, movieRows: count.positive(), start: count, finishes: z.array(count).min(2),
+}).strict();
+
+const common = {
+  id, metric: id, date: z.iso.date(), authors: z.array(text).min(1), url,
+  value: count.optional(), evidence: url.optional(),
+  replay: replay.optional(), reason: text.optional(), excluded: z.literal(true).optional(),
+};
+const run = z.union([
+  z.object({ ...common, movieFrames: count.positive(), movieMs: count.positive() }).strict(),
+  z.object({ ...common, elapsedFrames: count.positive(), elapsedMs: count.positive() }).strict(),
+]);
+
+const archive = z.object({
+  asOf: z.iso.date(), review: url,
+  sources: z.array(z.object({ name: text, url, leaders: z.array(id), note: text }).strict()),
+  metrics: z.array(metric), runs: z.array(run),
+}).strict();
+
+type Metric = z.infer<typeof metric>;
+type Run = z.infer<typeof run>;
+
+export function clock(ms: number) {
+  const seconds = String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  const minutes = Math.floor(ms / 60_000);
+  const whole = minutes < 60 ? minutes : Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0');
+  return whole + ':' + seconds + '.' + String(ms % 1000).padStart(3, '0');
+}
+
+export function formatResult(n: number, unit: Metric['unit']) {
+  if (unit === 'ms') return clock(n);
+  const singular = { presses: 'press', coins: 'coin', frames: 'frame', points: 'point' };
+  return n.toLocaleString('en-US') + ' ' + (n === 1 ? singular[unit] : unit);
+}
+
+// A recording can contain setup or trailing input. Only elapsed intervals
+// use the inclusive difference between the two observed frame counters.
+function measure(rule: Metric, r: Run) {
+  const timing = 'movieFrames' in r
+    ? { basis: 'movie', frames: r.movieFrames, ms: r.movieMs }
+    : { basis: 'elapsed', frames: r.elapsedFrames, ms: r.elapsedMs };
+  if (timing.basis !== rule.clock) throw new Error(r.id + ': wrong clock for ' + rule.id);
+  if (!!r.reason === !!r.replay) throw new Error(r.id + ': provide a replay or explain the gap');
+  if (r.replay) {
+    if (r.excluded) throw new Error(r.id + ': excluded rows require a reason');
+    const { start, finishes, movieRows } = r.replay;
+    if (rule.clock === 'movie' && movieRows !== timing.frames) {
+      throw new Error(r.id + ': movie length disagrees with replay');
+    }
+    if (finishes.some(f => f < start || f !== finishes[0])) throw new Error(r.id + ': inconsistent finishes');
+    if (rule.clock === 'elapsed' && finishes[0] - start + 1 !== timing.frames) {
+      throw new Error(r.id + ': elapsed frame count disagrees with replay');
+    }
+  }
+  if (rule.unit === 'ms') {
+    if (r.value !== undefined) throw new Error(r.id + ': duplicate time');
+    return { ...timing, amount: timing.ms };
+  }
+  if (r.value === undefined || !r.evidence) throw new Error(r.id + ': missing count or evidence');
+  return { ...timing, amount: r.value };
+}
+
+export function readRecords(input: unknown) {
+  const { metrics, runs, asOf, review, sources } = archive.parse(input);
+  const byId = new Map(metrics.map(m => [m.id, m]));
+  if (byId.size !== metrics.length) throw new Error('Duplicate metric ID');
+  const seen = new Set<string>();
+  const inputs = new Set<string>();
+  const results = runs.map(r => {
+    if (seen.has(r.id) || byId.has(r.id)) throw new Error('Duplicate record ID ' + r.id);
+    seen.add(r.id);
+    if (r.date > asOf) throw new Error(r.id + ': dated after the snapshot');
+    const rule = byId.get(r.metric);
+    if (!rule) throw new Error(r.id + ': unknown metric ' + r.metric);
+    const measured = measure(rule, r);
+    if (r.replay) {
+      const key = r.metric + '/' + r.replay.inputSha256;
+      if (inputs.has(key)) throw new Error(r.id + ': duplicate input in ' + rule.id);
+      inputs.add(key);
+    }
+    return { ...r, rule, ...measured, result: formatResult(measured.amount, rule.unit) };
+  }).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+
+  const leaders = new Set(sources.flatMap(s => s.leaders));
+  for (const key of leaders) if (!seen.has(key)) throw new Error('Unknown source leader ' + key);
+  for (const r of results) {
+    if (r.excluded && leaders.has(r.id)) throw new Error(r.id + ': excluded source leader');
+    if (!r.excluded && !leaders.has(r.id)) throw new Error(r.id + ': missing source review');
+  }
+  const records = metrics.flatMap(m => {
+    const direction = m.direction === 'min' ? 1 : -1;
+    const rows = results.filter(r => r.metric === m.id);
+    const contenders = rows.filter(r => !r.excluded).sort((a, b) => a.frames - b.frames);
+    if (!contenders.length) return [];
+    // Check the published times before comparing exact frame counts. A
+    // difference in clocks needs a separate category or a documented exclusion.
+    for (const [i, r] of contenders.entries()) {
+      const prev = contenders[i - 1];
+      if (prev && (r.ms < prev.ms || (r.frames === prev.frames && r.ms !== prev.ms))) {
+        throw new Error(m.id + ': conflicting frame counts and times for ' + prev.id + ' and ' + r.id);
+      }
+    }
+    const compare = (a: typeof rows[number], b: typeof rows[number]) =>
+      direction * (m.unit === 'ms' ? a.frames - b.frames : a.amount - b.amount) || a.frames - b.frames;
+    contenders.sort(compare);
+    const verified = contenders.filter(r => r.replay);
+    const seeds = verified.filter(r => compare(r, verified[0]) === 0);
+    // This catches single-site imports. A reviewer checks independence.
+    const coverage = sources.filter(s => contenders.some(r => s.leaders.includes(r.id)));
+    const hosts = new Set(coverage.map(s => new URL(s.url).hostname.replace(/^www\./, '')));
+    if (seeds.length && hosts.size < 2) throw new Error(m.id + ': check another source before seeding');
+    return [{ ...m, rows: [...contenders, ...rows.filter(r => r.excluded)], best: contenders[0], seeds }];
+  });
+  const versions = new Set(records.map(r => r.version));
+  const version = versions.size === 1 ? records[0].version : undefined;
+  return { asOf, review, sources, results, records, version };
+}
+
+const dates = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+});
+export const shortDate = (date: string) => dates.format(new Date(date));

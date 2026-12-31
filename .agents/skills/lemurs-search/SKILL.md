@@ -5,7 +5,9 @@ description: "Improve game routes, branch emulator states or budget a search."
 
 # Search for a better route
 
-1. Find the strongest comparable baseline and state the hypothesis. Fix
+1. Read the dated source comparison and [verify the seed](../lemurs-baseline/SKILL.md).
+   Choose the best reproduced input across all sources. Record any gap to
+   a stronger unverified report. State the hypothesis and fix
    the legal start, hardware, actions, ports, resets, lag, clock and scoring
    event. Name the last shared state and the input interval you can change.
 2. Keep the original candidate through every filter. Generate routes from

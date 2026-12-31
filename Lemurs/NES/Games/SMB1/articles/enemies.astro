@@ -1,0 +1,128 @@
+---
+export const title = 'Super Mario Bros. enemy spawning';
+export const summary = 'The game checks up to 48 px beyond the screen, so enemies can walk toward Mario before he sees them.';
+
+const source = 'https://github.com/Xkeeper0/smb1/blob/1cc3c92cbbe8cda44903657f3da332688e806a89/src/';
+const code = source + 'prg.asm';
+const column = 16;
+const goomba = 22 * column;
+const left = 16 * column;
+const right = 23 * column;
+const position = (x: number) => 100 * (x - left) / (right - left) + '%';
+const ticks = Array.from({ length: 8 }, (_, i) => left + i * column);
+const cases = [48, 49].map(scroll => {
+  const edge = scroll + 255;
+  const reach = Math.floor((edge + 48) / column) * column;
+  return { scroll, edge, reach, eligible: edge <= goomba && goomba <= reach };
+});
+---
+<p>
+  In World 1-1, the first Goomba stays out of play while the camera has moved only 48 px.
+  One more pixel puts it in range. Stop there and the Goomba can walk into view on its own.
+</p>
+
+<figure>
+  <fieldset aria-labelledby="goomba-camera">
+    <div class="choices">
+      <strong id="goomba-camera">Camera scroll in World 1-1</strong>
+      {cases.map(({ scroll, eligible }) => (
+        <label>
+          <input type="radio" name="goomba-scroll" value={scroll} checked={eligible} />
+          {scroll} px
+        </label>
+      ))}
+    </div>
+    {cases.map(({ scroll, edge, reach, eligible }) => (
+      <div class="scan" data-scroll={scroll}>
+        <svg width="100%" height="136" aria-hidden="true">
+          <rect x="0" y="56" width={position(reach)} height="24" fill="var(--gold)" />
+          <rect x="0" y="56" width={position(edge)} height="24" fill="var(--cream)" />
+          {ticks.map(x => (
+            <line x1={position(x)} x2={position(x)} y1="52" y2="84" stroke="var(--paper)" />
+          ))}
+          <line x1={position(edge)} x2={position(edge)} y1="45" y2="56" stroke="var(--cream)" stroke-width="2" />
+          <line x1={position(edge)} x2={position(edge)} y1="56" y2="80" stroke="var(--night)" stroke-width="3" />
+          <text x={position(edge)} y="18">Screen edge</text>
+          <text x={position(edge)} y="38">{edge} px</text>
+          <text x={position(goomba)} y="18">Goomba</text>
+          <text x={position(goomba)} y="38">{goomba} px</text>
+          <line x1={position(goomba)} x2={position(goomba)} y1="45" y2="68" stroke="var(--cream)" stroke-width="2" />
+          <circle cx={position(goomba)} cy="68" r="7" stroke="var(--cream)" stroke-width="2"
+            fill={eligible ? 'var(--cream)' : 'var(--night)'} />
+          <line x1={position(reach)} x2={position(reach)} y1="81" y2="101" stroke="var(--gold)" stroke-width="2" />
+          <text x={position(reach)} y="123">Checks to {reach} px</text>
+        </svg>
+        <p>
+          <strong>{eligible ? 'In range.' : 'Out of range.'}</strong>{' '}
+          At {scroll} px of scroll, the screen ends at {edge} px.
+          Adding 48 px gives {edge + 48} px.
+          {eligible ? 'That’s the Goomba’s column.' : `Rounding down to a column gives ${reach} px.`}
+        </p>
+      </div>
+    ))}
+  </fieldset>
+  <figcaption>
+    Each tick marks a 16 px column. The light strip shows the last part of the screen.
+    Gold shows how far ahead the game checks. The dot marks the Goomba’s starting position.
+  </figcaption>
+</figure>
+
+<h2>Why one pixel matters</h2>
+<p>
+  The <a href={source + 'levels/enemies.asm#L89-L94'}>World 1-1 enemy list</a>
+  puts the first Goomba in column 22. The level starts at column 0,
+  so the Goomba starts at 22 × 16 px = 352 px.
+  The <a href={code + '#L4254-L4262'}>rightmost pixel</a> of the 256 px screen
+  sits 255 px to the right of the camera’s left edge.
+</p>
+<p>
+  The game <a href={code + '#L6878-L6886'}>adds 48 px and rounds down</a>
+  to the nearest column. Moving the camera from 48 px to 49 px takes the
+  <a href={code + '#L6914-L6936'}>last column in range</a> from 336 px to 352 px.
+  That’s the earliest the Goomba can spawn. It still needs a free enemy slot,
+  and the game <a href={code + '#L6726-L6739'}>skips the check</a> during one step of loading the level.
+</p>
+<p>
+  In <a href={code + '#L7141-L7152'}>normal mode</a>, the Goomba walks left
+  <a href={code + '#L6492-L6529'}>1 px every two frames</a>.
+  Stand still for 32 frames while it walks and it closes the gap by one whole block.
+</p>
+
+<h2>Why only one Goomba sometimes appears</h2>
+<p>
+  For a group, the listed column tells the game when to try.
+  The <a href={code + '#L7792-L7832'}>group routine</a> places the first enemy
+  at the screen’s right edge and the next one 24 px farther right.
+  It checks five slots. If only one is free, the game creates one enemy
+  and moves on to the next entry.
+</p>
+<p>
+  <a href="https://frameadvance.net/claims/smb1/#world-1-1-enemies">Frame Advance</a> reports
+  seeing this in a Mesen replay of World 1-1. The pair at column 131 produced
+  just one Goomba. That run saw 16 of the level’s 17 listed enemies.
+</p>
+<p class="small">
+  The diagram uses the loading rules in
+  <a href={code + '#L6858-L6886'}>doppelganger’s disassembly</a> of the NES World release.
+  It calculates when the Goomba comes into range. The first visible frame depends on how you play.
+</p>
+
+<style>
+  fieldset { border-radius:5px; box-shadow:0 4px var(--shadow) }
+  fieldset { min-width:0; margin:0; padding:16px; border:0; background:var(--night); color:var(--cream) }
+  .choices { display:flex; flex-wrap:wrap; align-items:center; gap:0 16px }
+  .choices strong { margin-right:auto }
+  label { display:flex; align-items:center; gap:6px; min-height:44px; cursor:pointer; white-space:nowrap }
+  input { width:18px; height:18px; margin:0; accent-color:var(--gold) }
+  input:focus-visible { outline-color:var(--gold) }
+  fieldset:has(input[value="48"]:checked) [data-scroll="49"],
+  fieldset:has(input[value="49"]:checked) [data-scroll="48"] { display:none }
+  .scan { padding-top:10px; font-variant-numeric:tabular-nums }
+  svg { height:136px; fill:currentColor; font-size:16px; text-anchor:end }
+  .scan p { margin-top:8px; border-top:1px solid var(--gold); padding-top:12px; font-size:16px }
+  @media (max-width:560px) {
+    fieldset { padding:12px }
+    .choices strong { width:100% }
+    svg { font-size:14px }
+  }
+</style>

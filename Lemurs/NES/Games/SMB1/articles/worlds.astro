@@ -1,0 +1,65 @@
+---
+export const title = 'Super Mario Bros. worlds and Warp Zones';
+export const summary = 'Two shortcuts let Mario reach the princess in eight stages instead of 32.';
+
+const zones = [
+  { name: '1-2 ceiling', from: 1, to: [2, 3, 4], path: 'Ride a rising platform and run along the ceiling past the exit pipe.' },
+  { name: '4-2 ceiling', from: 4, to: [5], path: 'Use the platforms after the short staircase near the end of the stage to reach the ceiling.' },
+  { name: '4-2 vine', from: 4, to: [6, 7, 8], path: 'Hit the hidden vine block past the first moving platform. Climb the vine to the pipes above ground.' },
+];
+---
+<p>
+  The first quest has four stages per world. The fourth is a castle.
+  A warp pipe takes Mario to the first stage of another world, bypassing
+  the rest of the current one. Two different choices in 4-2 lead to different sets of pipes.
+</p>
+<figure>
+  <fieldset>
+    <legend>Choose a Warp Zone</legend>
+    {zones.map((z, index) => (
+      <label><input type="radio" name="zone" value={index} checked={index === 0}/> {z.name}</label>
+    ))}
+    {zones.map((z, index) => (
+      <div class="zone" data-zone={index}>
+        <div class="map" aria-hidden="true">
+          {Array.from({ length: 8 }, (_, i) => i+1).map(world => (
+            <div>
+              <b>{world}</b>
+              {[1,2,3,4].map(stage => <span class:list={{
+                exit: stage === 2 && z.from === world, entry: stage === 1 && z.to.includes(world),
+              }}>{stage === 2 && z.from === world ? '↑' : stage === 1 && z.to.includes(world) ? '↓' : ''}</span>)}
+            </div>
+          ))}
+        </div>
+        <strong>From {z.name} to {z.to.map(n => n + '-1').join(' / ')}</strong>
+        <p>{z.path}</p>
+      </div>
+    ))}
+  </fieldset>
+  <figcaption>Each column is a world. Read its stages from top to bottom. ↑ marks the exit and ↓ marks each possible entrance.</figcaption>
+</figure>
+<h2>The eight-stage route</h2>
+<p>
+  Take the pipe marked 4 in 1-2 to reach 4-1. Two more exits take him
+  through 4-2 to 8-1. World 8 has no ordinary warp, so he still needs all
+  four stages there. Count each warp pipe as one exit.
+</p>
+<p>
+  See <a href="https://www.thonky.com/super-mario-bros-1/list-of-warp-zones">all three Warp Zones</a> for the pipe locations.
+</p>
+<style>
+  fieldset{margin:0;padding:20px;border:0;border-radius:5px;background:var(--night);color:var(--cream);min-width:0;box-shadow:0 4px var(--shadow)}
+  legend{float:left;width:100%;padding:0;margin-bottom:10px;font-weight:680}
+  label{display:inline-flex;align-items:center;gap:5px;min-height:42px;margin-right:18px;cursor:pointer}
+  input{width:17px;height:17px;accent-color:#ffb950;margin:0}
+  input:focus-visible{outline-color:var(--cream)}
+  .zone{display:none}
+  fieldset:has([value="0"]:checked) [data-zone="0"],fieldset:has([value="1"]:checked) [data-zone="1"],fieldset:has([value="2"]:checked) [data-zone="2"]{display:block}
+  .map{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(5px,1.2vw,12px);margin:14px 0 20px;text-align:center}
+  .map div{display:grid;gap:4px}
+  .map span{height:24px;background:#59473f;border-radius:2px;color:var(--night);font-weight:730;line-height:22px}
+  .map .exit{background:#f4b953}
+  .map .entry{background:#93c9bc}
+  .zone p{margin-top:6px}
+  @media(max-width:520px){fieldset{padding:15px}label{font-size:16px;margin-right:9px}}
+</style>

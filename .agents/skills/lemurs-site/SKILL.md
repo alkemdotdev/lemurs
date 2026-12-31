@@ -19,6 +19,20 @@ proof on the page. Link the exact frame, rule or declaration.
 | Guide | Teach one task from the first step to a checkable outcome. |
 | Docs | Connect Lean, Rust and tool references to examples, proofs, callers and source. |
 
+## Build a game overview
+
+Use the [shared game layout](../../../site/README.md#add-a-game-page). Keep
+the introduction to one sentence about the game. Lead with a table of
+reported results by metric and version. Check [every source leader](../lemurs-baseline/SKILL.md)
+before publishing. Link each row to the credited runs and the dated source
+comparison. Distinguish the fastest report from the best replayed input.
+Give each clock a plain label. Never promote an imported time by default.
+Show article titles and recent results next. Omit sections without data.
+
+Give movement, level maps, enemy behavior and individual replays their
+own articles. For example, link **Movement and subpixels** from Super
+Mario Bros. and let the article link each measured step to its replay frame.
+
 ## Explain the move
 
 1. Number the setup, cue, inputs, hold lengths, release and recovery.

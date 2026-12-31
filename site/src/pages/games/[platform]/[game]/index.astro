@@ -1,0 +1,175 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import Site from '../../../../layouts/Site.astro';
+import Icon from '../../../../components/Icon.astro';
+import { gamePages } from '../../../../lib/game-pages';
+import { shortDate } from '../../../../lib/records';
+
+export function getStaticPaths() {
+  return gamePages.map(game => ({ params: game.params, props: { game } }));
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { game } = Astro.props;
+const { title, summary, ledger, articles, legacy, href, Cover } = game;
+const archive = href + 'runs/';
+const timed = ledger?.records.every(m => m.unit === 'ms');
+const preview = 5;
+const total = ledger?.results.length ?? 0;
+---
+<Site {title} description={summary}>
+  {legacy && <script is:inline define:vars={{ destination: legacy.href }}>
+    // Keep shared links to the old game-level comparison working.
+    const frame = new URLSearchParams(location.search).get('frame');
+    if (frame !== null || location.hash === '#comparison') {
+      const url = new URL(destination, location.origin);
+      if (frame !== null) url.searchParams.set('frame', frame);
+      url.hash = 'comparison';
+      location.replace(url);
+    }
+  </script>}
+  <article class="wrap overview">
+    <header>
+      {Cover && <div class="sleeve"><Cover/></div>}
+      <div class="meta">
+        <a href="/games/">Games</a> <span>›</span> {game.params.platform.toUpperCase()} · {game.publisher} · {game.year}
+      </div>
+      <h1>{title}</h1>
+      <p><strong>TL;DR</strong> {summary}</p>
+    </header>
+
+    {ledger && ledger.records.length > 0 && (
+      <section aria-labelledby="records">
+        <div class="row">
+          <h2 id="records">{ledger.version ? ledger.version + ' records' : 'Records'}</h2>
+          <a class="text-link" href={archive}>{total === 1 ? 'View run' : 'All ' + total + ' runs'} <Icon name="arrow" size={17}/></a>
+        </div>
+        <p class="source">Tool-assisted runs · <a href={archive + '#sources'}>Sources and timing</a> · <time datetime={ledger.asOf}>{shortDate(ledger.asOf)}</time></p>
+        <table aria-labelledby="records" id="board">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="metric">{timed ? 'Clock' : 'Metric'}</th>
+              <th>Reported</th><th>Replayed here</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ledger.records.map((m, i) => (
+              <tr data-extra={i >= preview || undefined}>
+                <th scope="row">
+                  <a href={archive + '#' + m.id}>{m.category}{!ledger.version && ' · ' + m.version}</a>
+                  <small>{m.label}</small>
+                </th>
+                <td class="metric">{m.label}</td>
+                <td><data value={m.best.amount} data-unit={m.unit}>{m.best.result}</data></td>
+                <td>{m.seeds.length
+                  ? <a href={archive + '#' + m.seeds[0].id}>{m.seeds[0].result}</a>
+                  : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {ledger.records.length > preview && (
+          <button hidden data-expand aria-expanded="false" aria-controls="board">Show all {ledger.records.length} categories</button>
+        )}
+      </section>
+    )}
+
+    <div class="columns">
+      {articles.length > 0 && <section aria-labelledby="articles">
+        <h2 id="articles">Articles</h2>
+        {articles.map(a=><a class="story" id={a.key === legacy?.key ? 'comparison' : undefined} href={a.href}>
+          {a.label}<Icon name="arrow" size={17}/>
+        </a>)}
+      </section>}
+      {ledger && ledger.results.length > 0 && <section aria-labelledby="recent">
+        <h2 id="recent">Recent results</h2>
+        <table aria-labelledby="recent">
+          <thead><tr><th>Date</th><th>Category</th><th>Result</th><th>Run</th></tr></thead>
+          <tbody>
+            {ledger.results.slice(0,4).map(r=>(
+              <tr>
+                <td><time datetime={r.date}>{shortDate(r.date)}</time></td>
+                <th scope="row">{r.rule.category}{!ledger.version && ' · ' + r.rule.version}</th>
+                <td>{r.result}</td>
+                <td><a href={archive + '#' + r.id}>{r.id}</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>}
+    </div>
+    {Object.keys(game.links).length > 0 && <nav aria-label={title + ' resources'}>
+      {Object.entries(game.links).map(([label, link]) => <a href={link}>{label}<Icon name="external" size={16}/></a>)}
+    </nav>}
+  </article>
+</Site>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-expand]');
+  if (toggle) {
+    const rows = document.querySelectorAll<HTMLTableRowElement>('#board [data-extra]');
+    const original = toggle.textContent;
+    const update = (open: boolean) => {
+      rows.forEach(row => row.hidden = !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Show fewer categories' : original;
+    };
+    update(false);
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => update(toggle.getAttribute('aria-expanded') !== 'true'));
+  }
+</script>
+<style>
+  .overview{padding-top:clamp(25px,3vw,40px)}
+  header{padding-bottom:25px;display:flow-root}
+  .sleeve{float:right;width:clamp(92px,11vw,138px);margin:0 2% 0 5%;transform:rotate(6deg);filter:drop-shadow(4px 5px var(--ink))}
+  .meta{font-size:16px;font-weight:530;color:var(--muted)}
+  .meta span{padding:0 6px}
+  h1{margin:12px 0 15px}
+  header p{font-size:clamp(17px,1.6vw,21px);max-width:74ch;line-height:1.4;text-wrap:pretty}
+  section,nav{border-top:2px solid var(--ink);padding:23px 0}
+  h2{font-size:clamp(27px,2.9vw,36px)}
+  .row,nav,nav a,.story{display:flex;align-items:center}
+  .row,.story{justify-content:space-between;gap:8px}
+  .source{color:var(--muted);font-size:16px;margin:8px 0 9px}
+  time{font-size:inherit;line-height:inherit}
+  .source time{white-space:nowrap}
+  .columns{display:grid;grid-template-columns:0.86fr 1.4fr;gap:4.5%}
+  .columns h2{margin-bottom:12px}
+  .story{border-bottom:var(--line);padding:12px 0;font-weight:610;text-decoration:none}
+  .story:hover{text-decoration:underline}
+  nav{flex-wrap:wrap;gap:12px 26px}
+  nav a{font-size:16px;gap:5px}
+  th,td,td:not(:first-child),th:not(:first-child){font:inherit;text-align:left;padding-block:10px;line-height:1.35}
+  th:last-child,td:last-child,table:not(#board) :is(td,th):nth-child(3){text-align:right}
+  thead th,thead th:not(:first-child){font:610 15px var(--lemurs-book)}
+  #board th:first-child{width:32%}
+  #board :is(th,td):nth-last-child(2){text-align:right}
+  #board td:last-child a{font-weight:665}
+  #board a{font-weight:575}
+  .columns table{font-size:16px}
+  table:not(#board) th,table:not(#board) td{padding-inline:4px}
+  table:not(#board) thead th:first-child{width:23%}
+  .columns section:only-child{grid-column:1/-1}
+  small{display:none}
+  button{font-size:16px;color:var(--red);font-weight:650;padding:12px 0 0;text-decoration:underline;text-underline-offset:.18em}
+  button:after{content:' ↓'}button[aria-expanded='true']:after{content:' ↑'}
+  @media(max-width:940px){.columns{display:block}}
+  @media(max-width:620px){
+    header{padding-bottom:20px}
+    .sleeve{width:clamp(54px,15vw,80px);margin:0 4px 0 10px;filter:drop-shadow(2px 3px var(--ink))}
+    header p{clear:both}
+    h1{font-size:clamp(32px,7.9vw,38px);text-wrap:wrap}
+    section,nav{padding:19px 0}
+    .meta,.source,.text-link,button,nav a{font-size:15px}
+    #board .metric{display:none}
+    #board th:first-child{width:40%}
+    #board :is(th,td){padding-inline:3px}
+    #board thead th{font-size:clamp(13px,3.8vw,15px)}
+    small{display:block;color:var(--muted);margin-top:3px;font-size:14px}
+    #board{font-size:clamp(14px,4vw,16px)}
+    .story{font-size:16px}
+    .columns table,.columns table thead th{font-size:clamp(13px,3.75vw,15px)}
+    .columns table td:nth-child(3){white-space:nowrap}
+    .columns table th,.columns table td{padding-inline:3px}
+  }
+</style>

@@ -1,6 +1,6 @@
 ---
 name: lemurs-baseline
-description: "Find comparable runs, rules and existing techniques for a new game question or record claim."
+description: "Seed a game or category, add a leaderboard, find source leaders and verify the strongest starting input."
 ---
 
 # Find a comparable run
@@ -19,7 +19,15 @@ tool-assisted runs. Check resets, difficulty, lives and allowed tricks.
 | [TASVideos](https://tasvideos.org/) | Game pages, publications, submissions, judging notes, UserFiles, author links and forum threads. Include pending and superseded work. |
 | [toolAssisted.run](https://toolassisted.run/) | Category, timing, verification and original source for imported runs. |
 | [Speedrun.com](https://www.speedrun.com/) and game communities | Variables, category rules, verified and pending runs, specialist boards and wikis. |
-| Independent work | Author sites, videos and regional communities. Read descriptions, check multipart endings and distinguish uploader from runner. |
+| [Runs.TAS.Bot](https://runs.tas.bot/runs.html) and console verification projects | Hardware confirmations, verifier credit, input conversion, revision and obsolete runs. |
+| Game specialists | Series boards, speedrun wikis, strategy guides, community spreadsheets, forum posts and public discussion archives. Follow referrals to original authors. |
+| Emulator and solver projects | GitHub, GitLab, release files, issues, research logs, verification reports and input archives. Check unpublished improvements and the exact event the author timed. |
+| Runner channels | Author sites, YouTube, Twitch highlights, Bilibili and Niconico. Read descriptions, check multipart endings and distinguish uploader from runner. |
+| Regional archives | Search the native title, local platform name and category terms. Include score boards such as MARP or Twin Galaxies when they cover the game and metric. |
+
+These are starting points. Add sources specific to the game. Keep following
+new leads until every relevant source has a recorded outcome. Private
+communities require authorized access. Record a gap when access is missing.
 
 1. Search alternate spellings, native titles, platform, category and technique.
    Repeat without the English category. Respect source rate limits.
@@ -45,3 +53,37 @@ confirm the clocks and rules match. Reaching the same goal reliably with
 the published input establishes reproduction. Verify official rank with the
 governing leaderboard.
 Keep game images and private inputs out of the report.
+
+
+## Select the starting input
+
+For every category, put the strongest result from **each** source in a
+table. Record the URL, search date, category, author, original input,
+measurement, status and next check. Give a reason when a source has no
+match. Keep better private or disputed results visible. Treat mirrors of
+the same input as one run. Two links to that run do not prove two replays.
+
+1. Check each source leader against the exact rules. If it fails, check
+   the next candidate on that source. Compare counts only within a shared
+   clock. Preserve original times alongside any independently timed result.
+2. Run each distinct eligible input twice from power-on or its legal
+   starting state. Record input and game SHA-256, emulator version, setup,
+   route and first qualifying event. Check the previous frame, a near miss
+   and an independent implementation or physical replay. Retain the reason
+   for any mismatch. Never silently edit a movie to make it synchronize.
+3. Pick the strongest reproduced input across sources by the declared
+   objective and tie rule. Store its ID and evidence with the game.
+   If a faster report lacks inputs, use the strongest reproducible seed
+   and report the gap. With no verified input, keep the category unseeded.
+4. Have another reviewer search for a stronger run before promotion.
+   Repeat on a rules change, new lead, record claim or publication.
+   Run the local checks and replay the accepted input where CI has access.
+
+### Super Mario Bros. on NTSC
+
+An unrestricted Any% ending and a finish at the World 8-4 axe answer
+different questions. Check both. A private 3,389-frame report can lead
+the unrestricted table while a public 3,416-frame run supplies the input.
+HappyLee’s 4:57.310 movie and 4:54.032 on the real-time clock describe
+one performance. Preserve both labels. Never subtract a fixed offset from
+other movies to infer their finish times.

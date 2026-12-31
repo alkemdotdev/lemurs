@@ -7,7 +7,9 @@ description: "Classify run results, reproduce finishes, check scores or independ
 
 Start with the game revision, category, setup, legal inputs, start, first
 qualifying finish, clock and objective. For a new investigation, look up
-current sources. Record the author, URL, date, rule version, input digest,
+the best result on each source using the [baseline guide](../lemurs-baseline/SKILL.md).
+Verify each distinct source leader before selecting a starting input.
+Record the author, URL, date, rule version, input digest,
 game SHA-256, emulator and hardware profile. Keep private material local.
 
 Keep captures as native-size lossless WebP. Check native decoded RGBA digests
