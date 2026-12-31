@@ -2,6 +2,10 @@
 
 **TL;DR** Run `python3 infra/benchmarks.py` to check seven workloads and see how long each takes on your machine.
 
+For complete NTSC runs, use the [replay profiler](replay/). It produces
+a speed timeline, a breakdown of the time spent in the engine and the
+judge, and a trace for Perfetto.
+
 ## Run the same inputs twice
 
 Run the command from the repository root. Add `--base-dir ../other-checkout`

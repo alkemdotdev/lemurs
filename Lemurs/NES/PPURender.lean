@@ -63,9 +63,13 @@ private def putPixel (p : PixelState) (i : Nat) (color emphasis : UInt8) : Pixel
   { p with framebuffer, emphasis }
 
 private def outputPixel (s : State) (index : Nat) : State :=
+  -- Pixel storage is write-only from the machine's perspective. Preserve
+  -- all sprite shifting, collisions, fetches and vblank even without a sink.
+  if s.scanline < s.pixels.firstRow then s else
   let color := s.palette[index]! &&& (if s.mask &&& 1 != 0 then 0x30 else 0x3f : UInt8)
   -- Nat.shiftLeft_eq: a fixed stride avoids allocating a big integer per pixel.
-  let i := (s.scanline * 256) + (s.dot - 1)
+  let i := (s.scanline - s.pixels.firstRow) * 256 + (s.dot - 1)
+  if i ≥ s.pixels.framebuffer.size then s else
   { s with pixels := putPixel s.pixels i color (s.mask >>> 5) }
 
 private def visiblePixel (s : State) : State :=

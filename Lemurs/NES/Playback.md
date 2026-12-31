@@ -2,6 +2,18 @@
 
 **TL;DR** Run `cargo lemurs playback` with a local NTSC image to check both pads, reset timing, work RAM and video over the whole recording.
 
+## Choose a replay engine
+
+For reviewed movies, `cargo lemurs replay` uses Lean by default.
+Add `--engine native` for accelerated NTSC NROM playback, or
+`--engine compare` to check both engines at every picture. Add
+`--headless` to save only the rows required by the game’s judge.
+See the [engine contract](crates/accelerator/) and
+[profiling guide](../../benchmarks/replay/).
+
+The generic `playback` command below uses literal controller rows on the
+reference console. It has no game-specific finish test.
+
 ## Compare two recordings
 
 Keep the image, movies and traces in an ignored directory. Record the

@@ -1,0 +1,551 @@
+//! Dot-for-dot NTSC renderer for NROM with CHR ROM, following PPU.lean,
+//! PPURegisters.lean and PPURender.lean. NROM observes no address edges
+//! and reads have no mapper side effects, so a fetch is a memory read.
+mod sprites;
+#[cfg(test)]
+mod tests;
+
+include!(concat!(env!("OUT_DIR"), "/ppu_generated.rs"));
+
+/// A row span has no backing storage until a caller requests pixels.
+/// Both planes contain exactly `height * 256` bytes, with row zero at `first`.
+#[derive(Clone, Default)]
+struct Video {
+    first: u16,
+    height: u16,
+    pixels: Box<[u8]>,
+    emphasis: Box<[u8]>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Ppu {
+    pub(crate) scanline: u16,
+    pub(crate) dot: u16,
+    pub(crate) frame: u64,
+    pub(crate) cycles: u64,
+    pub(crate) status: u8,
+    pub(crate) latch: u8,
+    video: Video,
+
+    ctrl: u8,
+    mask: u8,
+    warming: bool,
+    suppress: bool,
+    low_at: u64,
+    bit5_at: u64,
+    high_at: u64,
+    v: u16,
+    t: u16,
+    fine_x: u8,
+    second_write: bool,
+    pending_addr: u16,
+    addr_at: u64,
+    pending_mask: u8,
+    mask_at: u64,
+    buffer: u8,
+    refill_at: u64,
+    oam_addr: u8,
+    oam_data: u8,
+    frozen_oam_row: u8,
+    oam: [u8; 256],
+    sprites: sprites::Units,
+
+    hit_pending: bool,
+    fetch_addr: u16,
+    tile: u8,
+    tile_attr: u8,
+    pattern: u8,
+    bg_lo: u16,
+    bg_hi: u16,
+    attr_lo: u16,
+    attr_hi: u16,
+    palette: [u8; 32],
+    vertical: bool,
+    ciram: [u8; 2048],
+    chr: Box<[u8; 8192]>,
+}
+
+#[inline]
+fn inc_x(v: u16) -> u16 {
+    v ^ X_DELTA[usize::from(v & 31)]
+}
+
+#[inline]
+fn inc_y(v: u16) -> u16 {
+    let row = ((v >> 5) & 31) | ((v >> 7) & 0xe0);
+    v ^ Y_DELTA[usize::from(row)]
+}
+
+#[inline]
+fn palette_index(addr: u16) -> usize {
+    usize::from(PALETTE_INDEX[usize::from(addr & 31)])
+}
+
+impl Ppu {
+    pub(crate) fn new(chr: &[u8], vertical: bool) -> Self {
+        Self {
+            scanline: 0,
+            dot: 0,
+            frame: 0,
+            cycles: 0,
+            status: 0,
+            latch: 0,
+            video: Video::default(),
+            ctrl: 0,
+            mask: 0,
+            warming: true,
+            suppress: false,
+            low_at: 0,
+            bit5_at: 0,
+            high_at: 0,
+            v: 0,
+            t: 0,
+            fine_x: 0,
+            second_write: false,
+            pending_addr: 0,
+            addr_at: 0,
+            pending_mask: 0,
+            mask_at: 0,
+            buffer: 0,
+            refill_at: 0,
+            oam_addr: 0,
+            oam_data: 0,
+            frozen_oam_row: 0,
+            oam: [0; 256],
+            sprites: sprites::Units::new(),
+            hit_pending: false,
+            fetch_addr: 0,
+            tile: 0,
+            tile_attr: 0,
+            pattern: 0,
+            bg_lo: 0,
+            bg_hi: 0,
+            attr_lo: 0,
+            attr_hi: 0,
+            palette: [0; 32],
+            vertical,
+            ciram: [0; 2048],
+            chr: Box::new(chr.try_into().expect("NROM needs 8192 CHR ROM bytes")),
+        }
+    }
+
+    /// Select output before advancing to the next picture. Every emitted
+    /// pixel is overwritten, including those produced during forced blank.
+    pub(crate) fn prepare_rows(&mut self, first: u16, end: u16) {
+        assert!(first < end && end <= 240);
+        let height = end - first;
+        if height != self.video.height {
+            let size = usize::from(height) * 256;
+            self.video.pixels = vec![0; size].into_boxed_slice();
+            self.video.emphasis = vec![0; size].into_boxed_slice();
+        }
+        self.video.first = first;
+        self.video.height = height;
+    }
+
+    pub(crate) fn prepare_video(&mut self) {
+        self.prepare_rows(0, 240);
+    }
+
+    /// Buffers persist across state-only pictures. Only expose them to
+    /// callers after a complete picture with video enabled.
+    pub(crate) fn planes(&self) -> Option<(&[u8], &[u8])> {
+        (self.video.height != 0).then_some((&self.video.pixels, &self.video.emphasis))
+    }
+
+    #[inline]
+    pub(crate) fn nmi(&self) -> bool {
+        self.ctrl & self.status & 0x80 != 0
+    }
+
+    #[inline]
+    fn rendering(&self) -> bool {
+        self.mask & 0x18 != 0
+    }
+
+    #[inline]
+    fn render_line(&self) -> bool {
+        self.scanline < 240 || self.scanline == 261
+    }
+
+    #[inline]
+    fn background_fetch(&self) -> bool {
+        matches!(self.dot, 1..=256 | 321..=336)
+    }
+
+    #[inline]
+    fn nt_offset(&self, addr: u16) -> usize {
+        usize::from(if self.vertical {
+            addr & 0x7ff
+        } else {
+            ((addr >> 1) & 0x400) | (addr & 0x3ff)
+        })
+    }
+
+    #[inline]
+    fn read(&self, addr: u16) -> u8 {
+        match addr & 0x3fff {
+            a @ 0..=0x1fff => self.chr[usize::from(a)],
+            a @ 0x2000..=0x3eff => self.ciram[self.nt_offset(a)],
+            _ => 0,
+        }
+    }
+
+    fn open_bus(&self) -> u8 {
+        let retained = |last: u64, mask| {
+            if self.cycles - last < DECAY_DOTS {
+                self.latch & mask
+            } else {
+                0
+            }
+        };
+        retained(self.low_at, 0x1f) | retained(self.bit5_at, 0x20) | retained(self.high_at, 0xc0)
+    }
+
+    fn drive(&mut self, value: u8) -> u8 {
+        self.latch = value;
+        self.low_at = self.cycles;
+        self.bit5_at = self.cycles;
+        self.high_at = self.cycles;
+        value
+    }
+
+    fn increment(&mut self) {
+        if self.rendering() && self.render_line() {
+            self.v = inc_y(inc_x(self.v));
+        } else {
+            self.v = (self.v + if self.ctrl & 4 == 0 { 1 } else { 32 }) & 0x7fff;
+        }
+    }
+
+    fn read_data(&mut self) -> u8 {
+        if self.rendering() && self.render_line() {
+            self.refill_at = self.cycles + 5;
+            return self.drive(self.buffer);
+        }
+        let addr = self.v & 0x3fff;
+        let value = if addr >= 0x3f00 {
+            let mask = if self.mask & 1 == 0 { 0x3f } else { 0x30 };
+            let v = (self.open_bus() & 0xc0) | (self.palette[palette_index(addr)] & mask);
+            self.buffer = self.read(addr - 0x1000);
+            self.latch = v;
+            self.low_at = self.cycles;
+            self.bit5_at = self.cycles;
+            v
+        } else {
+            let v = self.drive(self.buffer);
+            self.buffer = self.read(addr);
+            v
+        };
+        self.increment();
+        value
+    }
+
+    pub(crate) fn cpu_read(&mut self, addr: u16) -> u8 {
+        match addr & 7 {
+            2 => {
+                self.suppress |= self.scanline == 241 && self.dot == 0;
+                self.latch = (self.status & 0xe0) | (self.open_bus() & 31);
+                self.bit5_at = self.cycles;
+                self.high_at = self.cycles;
+                self.status &= 0x60;
+                self.second_write = false;
+                self.latch
+            }
+            4 => {
+                let v = if self.rendering() && self.render_line() {
+                    self.oam_data
+                } else {
+                    self.oam[usize::from(self.oam_addr)]
+                };
+                self.drive(v)
+            }
+            7 => self.read_data(),
+            _ => self.open_bus(),
+        }
+    }
+
+    pub(crate) fn cpu_write(&mut self, addr: u16, value: u8) {
+        self.drive(value);
+        let b = u16::from(value);
+        match addr & 7 {
+            0 | 1 | 5 | 6 if self.warming => {}
+            0 => {
+                self.ctrl = value;
+                self.t = (self.t & 0x73ff) | ((b & 3) << 10);
+            }
+            1 => {
+                self.pending_mask = value;
+                self.mask_at = self.cycles + 2;
+            }
+            3 => self.oam_addr = value,
+            4 if self.rendering() && self.render_line() => {
+                self.oam_addr = self.oam_addr.wrapping_add(4) & 0xfc;
+            }
+            4 => {
+                self.oam[usize::from(self.oam_addr)] = if self.oam_addr & 3 == 2 {
+                    value & 0xe3
+                } else {
+                    value
+                };
+                self.oam_addr = self.oam_addr.wrapping_add(1);
+            }
+            5 => {
+                if self.second_write {
+                    self.t = (self.t & 0x0c1f) | ((b >> 3) << 5) | ((b & 7) << 12);
+                } else {
+                    self.t = (self.t & 0x7fe0) | (b >> 3);
+                    self.fine_x = value & 7;
+                }
+                self.second_write = !self.second_write;
+            }
+            6 => {
+                if self.second_write {
+                    self.t = (self.t & 0x7f00) | b;
+                    self.pending_addr = self.t;
+                    self.addr_at = self.cycles + 2;
+                } else {
+                    self.t = (self.t & 255) | ((b & 63) << 8);
+                }
+                self.second_write = !self.second_write;
+            }
+            7 => {
+                match self.v & 0x3fff {
+                    a @ 0x2000..=0x3eff => self.ciram[self.nt_offset(a)] = value,
+                    a @ 0x3f00..=0x3fff => self.palette[palette_index(a)] = value & 63,
+                    _ => {} // CHR ROM is immutable.
+                }
+                self.increment();
+            }
+            _ => {}
+        }
+    }
+
+    #[inline]
+    fn background_addr(&self, phase: u16) -> u16 {
+        let v = self.v;
+        match phase {
+            1 => 0x2000 | (v & 0xfff),
+            3 => 0x23c0 | (v & 0xc00) | ((v >> 4) & 0x38) | ((v >> 2) & 7),
+            _ => {
+                (u16::from(self.ctrl & 16) << 8)
+                    | (u16::from(self.tile) << 4)
+                    | (if phase == 7 { 8 } else { 0 })
+                    | ((v >> 12) & 7)
+            }
+        }
+    }
+
+    #[inline]
+    fn background_tick(&mut self, clock: bool) {
+        if clock {
+            self.bg_lo <<= 1;
+            self.bg_hi = (self.bg_hi << 1) | 1;
+            self.attr_lo <<= 1;
+            self.attr_hi <<= 1;
+        }
+        let phase = self.dot & 7;
+        if phase & 1 != 0 {
+            if self.rendering() {
+                self.fetch_addr = self.background_addr(phase);
+            }
+        } else if clock {
+            let data = self.read(self.fetch_addr);
+            match phase {
+                2 => self.tile = data,
+                4 => {
+                    let quadrant = ((self.v >> 4) & 4) | (self.v & 2);
+                    self.tile_attr = (data >> quadrant) & 3;
+                }
+                6 => self.pattern = data,
+                _ => {
+                    self.v = inc_x(self.v);
+                    if self.dot == 256 {
+                        self.v = inc_y(self.v);
+                    }
+                    self.bg_lo = (self.bg_lo & 0xff00) | u16::from(self.pattern);
+                    self.bg_hi = (self.bg_hi & 0xff00) | u16::from(data);
+                    self.attr_lo = (self.attr_lo & 0xff00) | (u16::from(self.tile_attr & 1) * 255);
+                    self.attr_hi = (self.attr_hi & 0xff00) | (u16::from(self.tile_attr >> 1) * 255);
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn output(&mut self, index: usize) {
+        let row = self.scanline.wrapping_sub(self.video.first);
+        if row < self.video.height {
+            let i = usize::from(row) * 256 + usize::from(self.dot) - 1;
+            self.video.pixels[i] =
+                self.palette[index] & if self.mask & 1 == 0 { 0x3f } else { 0x30 };
+            self.video.emphasis[i] = self.mask >> 5;
+        }
+    }
+
+    #[inline]
+    fn visible_pixel<const VIDEO: bool>(&mut self) {
+        let left = self.dot <= 8;
+        let bg = if self.mask & 8 != 0 && (!left || self.mask & 2 != 0) {
+            let bit = 0x8000 >> self.fine_x;
+            u8::from(self.bg_lo & bit != 0)
+                | (u8::from(self.bg_hi & bit != 0) << 1)
+                | (u8::from(self.attr_lo & bit != 0) << 2)
+                | (u8::from(self.attr_hi & bit != 0) << 3)
+        } else {
+            0
+        };
+        let early = self.dot == 1 && self.scanline == 0 && self.frame & 1 == 0;
+        let enabled = self.mask & 16 != 0 && (!left || self.mask & 4 != 0);
+        let sp = self.sprites.pixel_and_shift(early, enabled);
+        let mixed = MIX[(usize::from(sp) << 4) | usize::from(bg)];
+        self.hit_pending = mixed & 0x80 != 0 && self.dot != 256;
+        if VIDEO {
+            self.output(usize::from(mixed & 31));
+        }
+    }
+
+    #[inline]
+    fn render_tick<const VIDEO: bool>(&mut self, bg_clock: bool) {
+        if self.hit_pending {
+            self.status |= 0x40;
+            self.hit_pending = false;
+        }
+        if !self.rendering() {
+            if bg_clock && self.background_fetch() {
+                self.background_tick(true);
+            }
+            self.sprites.step_secondary();
+            if self.scanline < 240 && (1..=256).contains(&self.dot) {
+                self.sprites.blank();
+                if VIDEO {
+                    let i = if self.v & 0x3f00 == 0x3f00 {
+                        palette_index(self.v)
+                    } else {
+                        0
+                    };
+                    self.output(i);
+                }
+            }
+        } else {
+            match self.dot {
+                0 => self.sprite_idle(),
+                1..=256 => {
+                    if self.scanline < 240 {
+                        self.visible_pixel::<VIDEO>();
+                    }
+                    self.evaluate_sprites();
+                    self.background_tick(bg_clock);
+                }
+                257..=320 => {
+                    if self.scanline == 261 && (280..=304).contains(&self.dot) {
+                        self.v = (self.v & 0x041f) | (self.t & 0x7be0);
+                    }
+                    self.fetch_sprite(bg_clock);
+                }
+                _ => {
+                    self.sprite_idle();
+                    if self.dot <= 336 {
+                        self.background_tick(bg_clock);
+                    } else if self.dot & 1 != 0 {
+                        self.fetch_addr = self.background_addr(1);
+                    } else {
+                        self.tile = self.read(self.fetch_addr);
+                    }
+                }
+            }
+        }
+    }
+
+    #[cold]
+    fn apply_mask(&mut self) {
+        if self.rendering() && self.pending_mask & 0x18 == 0 {
+            self.frozen_oam_row = if self.render_line() && self.dot <= 64 {
+                ((self.dot >> 1) & 31) as u8
+            } else {
+                0
+            };
+        }
+        self.mask = self.pending_mask;
+    }
+
+    #[cold]
+    fn apply_address(&mut self) {
+        self.v = self.pending_addr;
+        if self.rendering() && self.render_line() && self.dot & 1 != 0 && self.fetch_addr >= 0x2000
+        {
+            let high = if self.dot & 7 == 3 && self.background_fetch() {
+                0x2300 | (self.v & 0xc00)
+            } else {
+                0x2000 | (self.v & 0xf00)
+            };
+            self.fetch_addr = high | (self.fetch_addr & 255);
+        }
+    }
+
+    #[cold]
+    fn refill<const VIDEO: bool>(&mut self, bg_clock: bool) {
+        if !self.render_line() || !self.rendering() {
+            let a = self.v & 0x3fff;
+            self.buffer = self.read(if a >= 0x3f00 { a - 0x1000 } else { a });
+            self.increment();
+            if self.render_line() {
+                self.render_tick::<VIDEO>(bg_clock);
+            }
+            return;
+        }
+        let old = self.fetch_addr;
+        self.render_tick::<VIDEO>(bg_clock);
+        if self.dot & 1 != 0 {
+            self.fetch_addr = (self.fetch_addr & 0x3f00) | u16::from(self.read(old));
+        }
+        self.buffer = self.read(self.fetch_addr);
+        if !(bg_clock && self.background_fetch() && self.dot & 7 == 0) {
+            self.v = inc_x(self.v);
+        }
+        if !(bg_clock && self.dot == 256) {
+            self.v = inc_y(self.v);
+        }
+    }
+
+    /// Events occur at the new position, before a same-dot CPU access.
+    /// VIDEO controls only output stores. Sprite-zero collisions, counters,
+    /// fetches and all register side effects remain active in either mode.
+    #[inline(always)]
+    pub(crate) fn tick<const VIDEO: bool>(&mut self) {
+        self.cycles += 1;
+        self.dot += 1;
+        if self.dot == 341
+            || (self.dot == 340 && self.scanline == 261 && self.frame & 1 != 0 && self.rendering())
+        {
+            self.dot = 0;
+            self.scanline += 1;
+            if self.scanline == 262 {
+                self.scanline = 0;
+                self.frame += 1;
+            }
+        } else if self.dot == 1 {
+            if self.scanline == 241 {
+                if !self.suppress {
+                    self.status |= 0x80;
+                }
+                self.suppress = false;
+            } else if self.scanline == 261 {
+                self.status = 0;
+                self.warming = false;
+            }
+        }
+        let bg_clock = self.rendering();
+        if self.cycles == self.mask_at {
+            self.apply_mask();
+        }
+        if self.cycles == self.refill_at {
+            self.refill::<VIDEO>(bg_clock);
+        } else if self.render_line() {
+            self.render_tick::<VIDEO>(bg_clock);
+        }
+        if self.cycles == self.addr_at {
+            self.apply_address();
+        }
+    }
+}

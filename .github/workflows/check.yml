@@ -55,6 +55,8 @@ jobs:
           cargo clippy --workspace --all-targets --locked -- -D warnings
           lake build nes-playback
           cargo test --workspace --locked
+      - name: Compare the Lean and native NTSC engines on an original cartridge
+        run: lake exe nes-frame-check
       - name: Check registered games against the event base
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}

@@ -1,0 +1,65 @@
+{
+  "host": "Apple M3 Max, arm64, macOS",
+  "method": "Fresh processes, prebuilt executable, native engine with full rendering and profiler. Times in seconds from /usr/bin/time -p include process launch, controller decoding, emulation, Lean verification and profile output. Concurrent machine load varied. Each headlessSeconds value is one additional trial with only the closing rows captured.",
+  "runs": [
+    {
+      "name": "Any%",
+      "id": "ratnes",
+      "pictures": 6056,
+      "seconds": [
+        8.74,
+        6.84,
+        6.85
+      ],
+      "headlessSeconds": 6.37
+    },
+    {
+      "name": "Any% (no ACE)",
+      "id": "M1715",
+      "pictures": 18577,
+      "seconds": [
+        24.66,
+        20.69,
+        20.62
+      ],
+      "headlessSeconds": 19.08
+    },
+    {
+      "name": "Warpless",
+      "id": "M3728",
+      "pictures": 67827,
+      "seconds": [
+        74.41,
+        74.6,
+        73.32
+      ],
+      "headlessSeconds": 68.99
+    }
+  ],
+  "samples": [
+    {
+      "name": "Every picture · verification stream",
+      "total": 3588,
+      "io": 2098,
+      "video": 769,
+      "bus": 599,
+      "cpu": 79
+    },
+    {
+      "name": "Finish checks · timing run",
+      "total": 4148,
+      "io": 151,
+      "video": 2137,
+      "bus": 1637,
+      "cpu": 166
+    }
+  ],
+  "earlyWarpless": {
+    "seconds": 163.08,
+    "label": "Earlier instrumented trial with concurrent work, before headless support"
+  },
+  "leanAny": {
+    "seconds": 184.94,
+    "label": "One full CLI trial under concurrent load, before headless support"
+  }
+}

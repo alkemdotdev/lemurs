@@ -1,4 +1,5 @@
-import Lemurs.NES.FCEUX
+import Lemurs.NES.ReplayProfile
+import Lemurs.NES.FrameReplay
 import Lemurs.NES.Games.SMB1.ReplayIO
 
 /-! Cold replay of the checked NTSC inputs. Observe the transition into victory
@@ -94,16 +95,14 @@ private def lineMatches (rom pixels : ByteArray) (tiles : Array Nat) (x y : Nat)
 private def prompt := #[25,30,28,17,36,11,30,29,29,24,23,36,11]
 private def selectWorld := #[29,24,36,28,14,21,14,12,29,36,10,36,32,24,27,21,13]
 
-def hasEnding (rom pixels : ByteArray) : Bool := Id.run do
-  if rom.size != 40976 || pixels.size != 256 * 240 then return false
+def hasEnding (rom pixels : ByteArray) (firstRow : Nat := 0) : Bool := Id.run do
+  if rom.size != 40976 || firstRow > 144 || pixels.size < 256 * (168 - firstRow) then
+    return false
   for x in [:256 - selectWorld.size * 8 + 1] do
-    if lineMatches rom pixels selectWorld x 160 && lineMatches rom pixels prompt (x+16) 144 then
+    if lineMatches rom pixels selectWorld x (160-firstRow) &&
+        lineMatches rom pixels prompt (x+16) (144-firstRow) then
       return true
   return false
-
-/-- Dots at the picture boundary, excluding the rest of the CPU instruction.
-    A DMA stall can finish more than one scanline after this boundary. -/
-def boundary (p : PPU.State) : Nat := p.cycles - ((p.scanline - 240) * 341 + p.dot)
 
 /-- NTSC master frequency 236250000/11 Hz, four master ticks per dot.
     Round once to the nearest nanosecond. -/
@@ -160,6 +159,8 @@ def step (category : Route) (p : Progress) (picture : Nat) (sample : Sample)
 structure Receipt where
   recording : String
   metric : String
+  engine : String
+  headless : Bool
   game_sha256 : String
   input_sha256 : String
   profile : String
@@ -180,56 +181,73 @@ structure Receipt where
 /-- A continued neutral tail confirms the end screen only. It cannot score
     a victory after the recording has stopped. -/
 def replay (rom rows : ByteArray) (gameSha : String) (listing : Listing)
-    (ref : Reference) (clock : Clock) : IO Receipt := do
+    (ref : Reference) (clock : Clock) (engine : FrameReplay.Engine)
+    (profile : Option System.FilePath) (headless : Bool) : IO Receipt := do
   let start ← IO.ofExcept (firstStart rows)
   let count := rows.size / 3
   let category ← IO.ofExcept (route listing.metric)
   unless count == ref.movieRows && FCEUX.movieRow start == ref.start do
     throw <| IO.userError s!"expected {ref.movieRows} rows and Start on row {ref.start}, got {count} and {start+1}"
-  let cart ← IO.ofExcept (Cartridge.parseWith .compatibility rom)
-  let mut s := FCEUX.power cart
-  let mut p : Progress := {}
-  let mut beginDots := 0
-  let mut elapsedDots := 0
-  let mut last := 0
-  for i in [1:count + 900] do
-    if i ≥ count && p.confirmed then break
-    let row := FCEUX.movieRow i
-    let where_ := s!"{listing.id} picture {i}, FM2 row {row}"
-    if i == start then beginDots := boundary s.bus.ppu
-    let one := if i < count then rows[3*i+1]! else 0
-    let two := if i < count then rows[3*i+2]! else 0
-    s ← IO.ofExcept ((Console.runFrame s one two).mapError fun e ↦ s!"{where_}: {e}")
-    last := i
-    let sample := observe s.bus.ram
-    if i ≤ start && sample.mode != (if i == start then 1 else 0) then
-      throw <| IO.userError s!"{where_}: Start and first gameplay disagree"
-    let ending := p.victory.isSome && !p.confirmed && hasEnding rom s.bus.ppu.pixels.framebuffer
-    p ← IO.ofExcept ((step category p i sample ending).mapError fun e ↦ s!"{where_}: {e}")
-    if p.victory == some i then
-      elapsedDots := boundary s.bus.ppu - beginDots
-      unless row == ref.finishes[0]! do
-        throw <| IO.userError s!"{where_}: expected victory on FM2 row {ref.finishes[0]!}"
-    if row == ref.finishes[0]! && p.victory.isNone then
-      throw <| IO.userError s!"{where_}: expected victory, got {sample.world}-{sample.stage} mode {sample.mode}"
-  let some victory := p.victory | throw <| IO.userError "recording ended before victory"
-  let some shown := p.prompt | throw <| IO.userError "missing closing prompt"
-  unless p.confirmed do throw <| IO.userError "unconfirmed closing prompt"
-  let elapsed := victory - start + 1
-  let interval := clock == .elapsed
-  let value := if interval then elapsed else count
-  unless (if interval then listing.elapsedFrames else listing.movieFrames) == some value do
-    throw <| IO.userError s!"{listing.id}: published count differs from {value} frames"
-  return {
-    recording := listing.id, metric := listing.metric
-    game_sha256 := gameSha, input_sha256 := ref.inputSha256
-    profile := "NTSC / FCEUX idle reset / put first / dot 0"
-    clock := if interval then "first Start through victory inclusive" else "complete FM2 recording"
-    value_frames := value, movie_rows := count, pictures := last
-    start_row := start + 1, victory_row := victory + 1
-    start_picture := start, victory_picture := victory, prompt_picture := shown
-    start_to_victory_frames := elapsed, start_to_victory_ppu_dots := elapsedDots
-    start_to_victory_ns := nanoseconds elapsedDots
-  }
+  let result ← FrameReplay.withEngine engine rom fun advance ↦ do
+    let mut stats : ReplayProfile.Data := {}
+    let mut p : Progress := {}
+    let mut beginDots := 0
+    let mut elapsedDots := 0
+    let mut last := 0
+    for i in [1:count + 900] do
+      if i ≥ count && p.confirmed then break
+      let row := FCEUX.movieRow i
+      let where_ := s!"{listing.id} picture {i}, FM2 row {row}"
+      let one := if i < count then rows[3*i+1]! else 0
+      let two := if i < count then rows[3*i+2]! else 0
+      let needPrompt := p.victory.isSome && !p.confirmed
+      let capture : FrameReplay.Capture := match headless, needPrompt with
+        | false, false => .state
+        | false, true => .video
+        | true, false => .ram
+        | true, true => .rows 144 168
+      let before ← if profile.isSome then IO.monoNanosNow else pure 0
+      let frame ← try advance i one two capture catch e =>
+        throw <| IO.userError s!"{where_}: {e}"
+      let after ← if profile.isSome then IO.monoNanosNow else pure 0
+      if i + 1 == start then beginDots := frame.boundary
+      last := i
+      let sample := observe frame.ram
+      if i ≤ start && sample.mode != (if i == start then 1 else 0) then
+        throw <| IO.userError s!"{where_}: Start and first gameplay disagree"
+      let ending := needPrompt && hasEnding rom frame.colors (if headless then 144 else 0)
+      p ← IO.ofExcept ((step category p i sample ending).mapError fun e ↦ s!"{where_}: {e}")
+      if p.victory == some i then
+        elapsedDots := frame.boundary - beginDots
+        unless row == ref.finishes[0]! do
+          throw <| IO.userError s!"{where_}: expected victory on FM2 row {ref.finishes[0]!}"
+      if row == ref.finishes[0]! && p.victory.isNone then
+        throw <| IO.userError s!"{where_}: expected victory, got {sample.world}-{sample.stage} mode {sample.mode}"
+      if profile.isSome then
+        let stop ← IO.monoNanosNow
+        stats := ReplayProfile.record stats i (after - before) (stop - after)
+    let some victory := p.victory | throw <| IO.userError "recording ended before victory"
+    let some shown := p.prompt | throw <| IO.userError "missing closing prompt"
+    unless p.confirmed do throw <| IO.userError "unconfirmed closing prompt"
+    let elapsed := victory - start + 1
+    let interval := clock == .elapsed
+    let value := if interval then elapsed else count
+    unless (if interval then listing.elapsedFrames else listing.movieFrames) == some value do
+      throw <| IO.userError s!"{listing.id}: published count differs from {value} frames"
+    let receipt : Receipt := {
+      recording := listing.id, metric := listing.metric, engine := engine.name, headless
+      game_sha256 := gameSha, input_sha256 := ref.inputSha256
+      profile := "NTSC / FCEUX idle reset / put first / dot 0"
+      clock := if interval then "first Start through victory inclusive" else "complete FM2 recording"
+      value_frames := value, movie_rows := count, pictures := last
+      start_row := start + 1, victory_row := victory + 1
+      start_picture := start, victory_picture := victory, prompt_picture := shown
+      start_to_victory_frames := elapsed, start_to_victory_ppu_dots := elapsedDots
+      start_to_victory_ns := nanoseconds elapsedDots
+    }
+    return (receipt, stats)
+  if let some path := profile then
+    ReplayProfile.save path engine.name listing.id headless result.2
+  return result.1
 
 end Lemurs.NES.Games.SMB1.FullGame

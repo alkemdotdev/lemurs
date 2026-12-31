@@ -82,6 +82,33 @@ fn movie_rejects_non_files_and_other_reference_modes() {
     }
 }
 
+#[test]
+fn engine_requires_a_movie_and_a_known_engine() {
+    let args = ["replay", "nes/smb1", "--rom", "Lemurs.lean"];
+    rejects(
+        ".",
+        &[&args[..], &["--engine", "native"]].concat(),
+        "--movie",
+    );
+    rejects(
+        ".",
+        &[&args[..], &["--movie", "Cargo.toml", "--engine", "unknown"]].concat(),
+        "expected lean, native or compare",
+    );
+    for flags in [&["--cross-check"][..], &["--compare", "."]] {
+        rejects(
+            ".",
+            &[
+                &args[..],
+                &["--movie", "Cargo.toml", "--engine", "compare"],
+                flags,
+            ]
+            .concat(),
+            "cannot be used with",
+        );
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn replay_movie_resolves_both_paths_before_running_the_game_target() {
@@ -111,24 +138,78 @@ response = {version = 1}
     let lake = root.join("lake");
     fs::write(&lake, "#!/bin/sh\npwd -P\nprintf '%s\\n' \"$@\"\n").unwrap();
     fs::set_permissions(&lake, fs::Permissions::from_mode(0o700)).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_lemurs"))
-        .current_dir(&game)
-        .env("PATH", &root)
-        .args(["replay", "--rom", "local image", "--movie", "local movie"])
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+    let expected = format!(
+        "{}\nexe\nexample-replay\n{}/local image\n--movie\n{}/local movie\n",
+        root.display(),
+        game.display(),
+        game.display()
     );
-    assert_eq!(
-        String::from_utf8(out.stdout).unwrap(),
-        format!(
-            "{}\nexe\nexample-replay\n{}/local image\n--movie\n{}/local movie\n",
-            root.display(),
-            game.display(),
-            game.display()
-        )
+    let check = |engine: Option<&str>, profile: bool, headless: bool| {
+        let mut replay = Command::new(env!("CARGO_BIN_EXE_lemurs"));
+        replay.current_dir(&game).env("PATH", &root).args([
+            "replay",
+            "--rom",
+            "local image",
+            "--movie",
+            "local movie",
+        ]);
+        // Deliberately pass options out of order to check the Lake interface.
+        if headless {
+            replay.arg("--headless");
+        }
+        if profile {
+            replay.args(["--profile", "run.json"]);
+        }
+        let mut args = expected.clone();
+        if let Some(engine) = engine {
+            replay.args(["--engine", engine]);
+            args.push_str(&format!("--engine\n{engine}\n"));
+        }
+        if profile {
+            args.push_str(&format!("--profile\n{}/run.json\n", game.display()));
+        }
+        if headless {
+            args.push_str("--headless\n");
+        }
+        let out = replay.output().unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(String::from_utf8(out.stdout).unwrap(), args);
+    };
+    for engine in [None, Some("lean"), Some("native"), Some("compare")] {
+        for profile in [false, true] {
+            check(engine, profile, false);
+            check(engine, profile, true);
+        }
+    }
+}
+
+#[test]
+fn headless_requires_a_movie() {
+    rejects(
+        ".",
+        &["replay", "nes/smb1", "--rom", "Lemurs.lean", "--headless"],
+        "--movie",
+    );
+}
+
+#[test]
+fn profiles_require_a_movie_and_new_output() {
+    let args = [
+        "replay",
+        "nes/smb1",
+        "--rom",
+        "Lemurs.lean",
+        "--profile",
+        "Cargo.toml",
+    ];
+    rejects(".", &args, "--movie");
+    rejects(
+        ".",
+        &[&args[..], &["--movie", "Cargo.toml"]].concat(),
+        "new file for --profile",
     );
 }

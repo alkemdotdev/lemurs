@@ -177,10 +177,12 @@ structure PowerOn where
   dot : Fin 3 := 0
   getFirst : Bool := true
 
-def powerWith (cart : Cartridge.State) (profile : PowerOn) : State :=
+def powerWith (cart : Cartridge.State) (profile : PowerOn) (video := true) : State :=
   let cpu : CPU.State := ⟨0,0,0,0,0x24,0,fun _ => 0⟩
   let ram : ByteArray := ⟨Array.ofFn profile.ram⟩
-  let ppu := { PPU.init cart with dot := profile.dot.val, cycles := profile.dot.val }
+  let initial : PPU.State := if video then PPU.init cart else
+    { cart, warming := true, pixels := { framebuffer := ByteArray.empty, emphasis := ByteArray.empty } }
+  let ppu := { initial with dot := profile.dot.val, cycles := profile.dot.val }
   -- Shift the entire audio clock. Flipping just the DMA bit would put
   -- the DMC shifter and frame sequencer on the wrong half-cycle.
   let apu := if profile.getFirst then APU.init else APU.tick APU.init

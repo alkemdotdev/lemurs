@@ -38,6 +38,12 @@ Keep Overview short even when the rest of the PR needs depth.
   Mark the event, branch or boundary that explains the fix. A dependency
   chart alone cannot show that the screen drew correctly.
 - **Performance.** Plot matched measurements and include the exact table.
+  For replay work, include the speed timeline and a cost breakdown from
+  `node infra/profile_charts.ts FILE DIR`. Identify slow ranges by picture,
+  show repeated measurements and keep below-target trials visible.
+  Distinguish startup, transfers, emulator work and judgment. Never treat
+  a sampling percentage as a causal speedup. Link the raw aggregate data
+  and explain how to rerun it. Keep private traces off GitHub.
   For a small wording change, a short diff can show the entire effect.
 
 Use cleared captures or run the same renderer with a public synthetic

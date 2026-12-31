@@ -2,6 +2,8 @@
 namespace Lemurs.NES.PPU
 
 structure PixelState where
+  -- Output begins at this scanline. Empty planes request state only.
+  firstRow : Nat := 0
   -- Row-major visible output. Color codes include greyscale. Emphasis is PPUMASK[7:5].
   framebuffer : ByteArray := ByteArray.mk (Array.replicate (256 * 240) 0)
   emphasis : ByteArray := ByteArray.mk (Array.replicate (256 * 240) 0)

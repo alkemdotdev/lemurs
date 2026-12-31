@@ -1,0 +1,79 @@
+# NTSC NES replay with Lean-generated Rust
+
+**TL;DR** Use the native engine for fast frame-by-frame replay of supported NROM recordings and compare it with Lean before relying on a new workload.
+
+## Choose the observation
+
+| Command option | Work performed | Check |
+| --- | --- | --- |
+| `--engine lean` (default) | Lean CPU, bus, video and audio logic | Reference execution and game judge |
+| `--engine native` | Lean-generated CPU dispatch, lookup tables and a Rust execution loop | Same Lean game judge and published counters |
+| `--engine compare` | Both engines from fresh starts with the same controller bytes | Fail at the first different observation |
+| `--headless` | Either engine can leave pixel storage empty until a judge requests specific rows | Same clock, stage sequence, finish and confirmation |
+
+All engines execute a picture to the first instruction boundary at or after
+scanline 240, dot 0. The frame contract includes PC, A, X, Y, stack pointer,
+status, elapsed CPU cycles, scanline, dot and all 2,048 bytes of work RAM.
+A video request adds the selected color and emphasis planes. Full comparison
+checks 61,440 bytes in each plane per picture.
+
+The accelerated board accepts NTSC NROM-256 with 32 KiB PRG ROM, 8 KiB CHR
+ROM and horizontal or vertical mirroring. It rejects trainers, ambiguous
+headers, other mappers and unsupported RAM layouts. The reference covers
+more boards and exposes bus cycles. Native replay preserves the audio
+unit’s CPU-visible lengths, interrupts and sample DMA. It does not mix sound.
+The differential tests establish agreement for the observed workloads.
+They do not prove equivalence for every program.
+
+## Replay a movie
+
+The [Super Mario Bros. guide](../../Games/SMB1/Baseline.md) identifies the
+supported movie and cartridge hashes. Set `MOVIE` and `SMB1_ROM` locally.
+The first build runs Lake with the pinned Lean toolchain.
+
+```sh
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine native
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine native --headless
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare
+```
+
+For a RAM-only judge, request `FrameReplay.Capture.ram` from Lean or
+`Output::State` from Rust. Neither writes a pixel. Both still evaluate
+sprites and collisions, update scroll and flags, clock DMA, and poll the
+controllers. Disabling the whole video chip would change game timing.
+
+Super Mario Bros. needs the closing prompt. In headless mode, it requests
+only scanlines 144–167 during confirmation. That is 6,144 bytes per
+plane instead of 61,440. The judge requires two consecutive matches and
+stops timing at the earlier victory transition. It never awards a finish
+on an unconfirmed RAM flag. Full rendering always builds the complete
+picture, even when the judge skips transferring unused video.
+
+## Follow the generated code
+
+[Generate.lean](../../Accelerator/Generate.lean) writes into Cargo’s private
+build directory. No game input participates in generation.
+
+| Source | Generated result |
+| --- | --- |
+| [Cpu.lean](../../Accelerator/Cpu.lean) | Specialized Rust dispatch for 256 opcodes and 1,024 expected instruction traces from the Lean CPU |
+| [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
+| [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables and sample periods computed through the reference audio unit |
+| [FCEUX.lean](../../FCEUX.lean) | Initial memory pattern and clock phase |
+
+Rust supplies the [bus](src/bus.rs), [instruction primitives](src/cpu.rs),
+[video pipeline](src/ppu.rs) and [audio timing](src/apu.rs).
+To inspect generated Rust locally, run the following at the repository root.
+
+```sh
+mkdir -p .local/nes-generated
+lake exe nes-codegen .local/nes-generated
+cargo test --locked -p lemurs-nes-accelerator
+lake exe nes-frame-check
+```
+
+The public test cartridge covers both mirroring modes, both controllers,
+vblank interrupts, sprite transfer and sample DMA. It also switches between
+RAM-only, partial and full pictures on the same machine. The first subsequent
+full picture must still match. The [performance guide](../../../../benchmarks/replay/)
+explains profiling and how to investigate a mismatch.

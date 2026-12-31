@@ -20,7 +20,8 @@ def init (c : Cartridge.State) : State := { cart := c, warming := true }
 
 /-- Reset the beam and control logic without resetting elapsed time or external memory. -/
 def softReset (s : State) : State :=
-  let pixels : PixelState := { framebuffer := s.pixels.framebuffer, emphasis := s.pixels.emphasis }
+  let pixels : PixelState := { firstRow := s.pixels.firstRow, framebuffer := s.pixels.framebuffer,
+                               emphasis := s.pixels.emphasis }
   presentV { s with scanline := 0, dot := 0, odd := false, warming := true
                     ctrl := 0, mask := 0, status := s.status &&& 0x80, suppress := false, frozenOamRow := 0
                     t := 0, fineX := 0, w := false, buffer := 0
