@@ -56,3 +56,44 @@ unit for all scores. A tie keeps the same score. The result carries no run ID.
 
 An untested route can still win. Global optimality needs a separate
 argument that the search covered every eligible route.
+
+## Match source rows, frames and polls
+
+[ReplayClock](ReplayClock.lean) expands each source row into the frames
+that hold its input. Each entry in `pollsPerFrame` gives the number of
+controller polls in one frame. The caller supplies this schedule.
+
+| Source index | Input | Schedule | Frame indices | Poll indices |
+| ---: | --- | --- | --- | --- |
+| 0 | A | `[]` | Skipped | None |
+| 1 | Neutral | `[1]` | 0 | 0 |
+| 2 | Neutral | `[]` | Skipped | None |
+| 3 | A | `[0, 4]` | 1, 2 | 1 through 4, all in frame 2 |
+| 4 | Neutral | `[1]` | 3 | 5 |
+
+Frame 1 advances without a poll. For a capture numbering polls from 1,
+`lookup recording ⟨5⟩ (-1)` finds A in frame 2. Using offset 0 finds
+neutral in frame 3. Underflow and past-the-end labels return `none`.
+`lookup_source` proves every returned input came from its indexed
+source row and a frame with at least one poll.
+
+Use `Ratio.convert` only for a known fixed ratio. At an example rate of
+60 ticks/s, 3 ticks give 50ms. A single tick has no whole millisecond
+equivalent, so conversion returns `none`. Exact conversions preserve order.
+
+## Check a route certificate
+
+[Route](Route.lean) takes a machine, start, input rule and finish test.
+`replay` verifies every post-frame observation and the first finish.
+`optimal` also checks membership and compares the legal finishes in the
+supplied list. A tie qualifies. The verifier chooses this list and the rules.
+
+The [synthetic example](ReplayTests.lean) checks the held button each
+frame, independently of the poll schedule. Start neutral, then hold A for
+2 consecutive frames. The table above supplies 4 frames and finishes after
+3 frames. Waiting 1 more frame finishes after 4 frames. Releasing A between
+presses misses the finish. These claims concern the synthetic machine only.
+
+Run `lake build Lemurs.Core.ReplayTests` and
+`lake env leanchecker --fresh Lemurs.Core.ReplayTests` to check the examples,
+the `optimal_iff` theorem and their dependencies.
