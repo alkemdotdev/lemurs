@@ -1,4 +1,5 @@
 mod media;
+mod movie;
 
 use clap::{Parser, Subcommand};
 use lemurs_replay::trace::{Level, Trace};
@@ -25,6 +26,9 @@ enum Command {
     /// Inspect, compare, optimize and verify project media.
     #[command(subcommand)]
     Media(media::Media),
+    /// Inspect and convert NES input movies without a game image.
+    #[command(subcommand)]
+    Movie(movie::MovieCommand),
     /// Replay a local image through the selected game's Lean model.
     Replay {
         game: Option<String>,
@@ -111,6 +115,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         Command::Media(command) => command.run()?,
+        Command::Movie(command) => command.run()?,
         Command::Replay {
             game,
             rom,

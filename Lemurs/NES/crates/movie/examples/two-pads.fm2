@@ -1,0 +1,15 @@
+version 3
+emuVersion 20700
+rerecordCount 0
+palFlag 0
+romFilename synthetic
+romChecksum base64:AAAAAAAAAAAAAAAAAAAAAA==
+guid 00000000-0000-4000-8000-000000000001
+fourscore 0
+port0 1
+port1 1
+port2 0
+comment author Example
+|0|R......A|....TS..||
+|1|........|.......A||
+|2|........|........||
