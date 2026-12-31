@@ -1,5 +1,7 @@
 //! Discover Lemurs games and compare their declared cases with an executable Lean model.
 
+mod receipt;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -29,6 +31,7 @@ pub struct Game {
     pub id: String,
     target: String,
     replay: Option<String>,
+    grader: Option<String>,
     cases: Vec<Case>,
     #[serde(skip)]
     directory: PathBuf,
@@ -100,6 +103,10 @@ impl Workspace {
                         .replay
                         .as_deref()
                         .is_some_and(|target| !valid_target(target))
+                    || game
+                        .grader
+                        .as_deref()
+                        .is_some_and(|target| !valid_target(target))
                     || game.cases.is_empty()
                 {
                     return Err(Error::Message(format!(
@@ -168,6 +175,33 @@ impl Workspace {
             return Err(Error::Message(format!("{}: replay failed", game.id)));
         }
         Ok(())
+    }
+
+    /// Pass only the local image and the original recording to a game-owned grader.
+    pub fn grade(&self, game: &Game, image: &Path, input: &Path) -> Result<String, Error> {
+        let target = game
+            .grader
+            .as_deref()
+            .ok_or_else(|| Error::Message(format!("{} has no grader", game.id)))?;
+        let local_file = |path: &Path, flag: &str| {
+            path.canonicalize()
+                .ok()
+                .filter(|p| p.is_file())
+                .ok_or_else(|| Error::Message(format!("expected a local file for {flag}")))
+        };
+        let image = local_file(image, "--rom")?;
+        let input = local_file(input, "--input")?;
+        let result = Command::new("lake")
+            .current_dir(&self.root)
+            .args(["exe", target])
+            .arg(&image)
+            .arg(&input)
+            .stderr(Stdio::inherit())
+            .output()?;
+        if !result.status.success() {
+            return Err(Error::Message(format!("{}: grading failed", game.id)));
+        }
+        receipt::validate(result.stdout, &game.id, &image, &input)
     }
 
     /// Send each case to a fresh Lean executable and check the complete JSON reply.

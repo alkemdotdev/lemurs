@@ -122,6 +122,11 @@ jobs:
       - name: Check NES World 1-1 replay
         run: |
           lake build nes-smb1 smb1-opening
+          lake build smb1-stage Lemurs.NES.Games.SMB1.StageTests
+          lake env lean --run Lemurs/NES/Games/SMB1/RevisionCheck.lean
+          for module in ReplayIO Stage StageTests StageMain; do
+            lake env leanchecker "Lemurs.NES.Games.SMB1.$module"
+          done
           lake env leanchecker Lemurs.NES.Games.SMB1.Opening
           lake env leanchecker Lemurs.NES.Games.SMB1.Main
           cargo lemurs check nes/smb1
