@@ -1,0 +1,72 @@
+---
+// The fourth CPU cycle reads PPUSTATUS on its second video dot.
+// The trace records the position just before the four-cycle load.
+const reads = [
+  { name: 'Put first', before: 329, result: '80 → 81' },
+  { name: 'Get first', before: 332, result: '80 → 80' },
+];
+const lineLength = 341;
+const dots = [338, 339, 340, 341, 342, 343, 344];
+---
+<details>
+  <summary>Why the Warpless run can miss an input in World 3-1</summary>
+  <p>
+    On picture 17,408 of <a href="../../runs/#M3728">HappyLee and Mars608’s run</a>,
+    the game reads the video chip’s status just as the picture ends.
+    The NES alternates two kinds of CPU cycles, called get and put.
+    Which one comes first at power-on shifts this read by one cycle.
+  </p>
+  <figure>
+    <div class="trace">
+      <div class="scale"><span>Video dot</span><b>Line 240</b><b>Line 241</b></div>
+      <div class="ticks" aria-hidden="true">
+        <span></span>{dots.map(d => <span>{d % lineLength}</span>)}
+      </div>
+      {reads.map(({ name, before, result }) => (
+        <div class="ticks">
+          <strong>{name}</strong>
+          {dots.map(d => <span class:list={['dot', {flag: d === lineLength + 1, read: d === before + 11}]} />)}
+          <span class="result">{result}</span>
+        </div>
+      ))}
+      <div class="key"><span>Read</span><span>Blanking flag set</span><span>Game counter</span></div>
+    </div>
+    <figcaption>
+      One CPU cycle spans three video dots. Put first reads at line 240, dot 340.
+      Get first reads at line 241, dot 2.
+    </figcaption>
+  </figure>
+  <p>
+    The chip raises a flag at dot 1 of line 241. Reading the status clears it.
+    The early read leaves the new flag intact, so the game gets its interrupt
+    and reads the controller. The late read erases the flag. The movie advances
+    while the game counter stays at 80.
+  </p>
+</details>
+<style>
+  details{margin-top:28px}
+  summary{font-weight:620}
+  figure{margin:18px 0}
+  .trace{background:var(--night);color:var(--cream);padding:18px;border-radius:5px;box-shadow:0 4px var(--shadow);font-size:16px}
+  .scale,.ticks,.key{display:grid;grid-template-columns:5.4em repeat(7,minmax(0,1fr)) 5.5em;gap:4px;align-items:center;text-align:center;font-variant-numeric:tabular-nums}
+  .scale b{border-bottom:1px solid;padding-bottom:4px;grid-column:span 3}
+  .scale b:last-child{grid-column:span 4}
+  .ticks{margin:6px 0}
+  .scale span,.ticks strong,.key span:first-child{text-align:left}
+  .dot{position:relative;height:28px;background:#59473f}
+  .flag{background:#93c9bc}
+  .read{background:#f4b953}
+  .result,.key span:last-child{text-align:right}
+  .key{margin-top:14px;display:flex;gap:15px;flex-wrap:wrap;font-size:14px}
+  .key span:last-child{margin-left:auto}
+  .key span:not(:last-child)::before{content:'';display:inline-block;width:10px;height:10px;background:#f4b953;margin-right:6px}
+  .key span:nth-child(2)::before{background:#93c9bc}
+  @media(max-width:570px){
+    .trace{padding:12px 9px;font-size:clamp(12px,3.3vw,15px)}
+    .scale,.ticks{grid-template-columns:4.5em repeat(7,minmax(0,1fr)) 4.4em;gap:2px}
+    .dot{height:22px}
+    .ticks[aria-hidden] span:nth-child(3){visibility:hidden}
+    .key{font-size:12px;gap:4px 12px}
+    .key span:last-child{display:none}
+  }
+</style>

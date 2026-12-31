@@ -30,6 +30,11 @@ test('open the public Any% input while preserving the faster private report', as
   await expect(page.locator('#elian')).toContainText('Private input');
   await expect(page.locator('tr:target')).toContainText('3,416 frames');
   await expect(page.locator('tr:target')).toContainText('Starting input');
+  await expect(page.locator('main summary').filter({hasText: 'Lean NES + FCEUX 2.7.0'})).toHaveCount(3);
+  await page.locator('#ratnes summary').click();
+  await expect(page.locator('#ratnes dd')).toHaveText(['42', '3,457', '3,416 frames', '6,057 frames']);
+  await page.locator('#M1715 summary').click();
+  await expect(page.locator('#M1715 dd')).toHaveText(['42', '17,867', '17,826 frames', '17,868 frames']);
   await expect(page.locator('main section h2')).toHaveText(['Any%', 'Any% (no ACE)', 'Warpless', 'Sources and timing']);
   await expect(page.locator('main tbody tr')).toHaveCount(5);
   await expect(page.locator('#warps tbody a')).toHaveText(['M1715', 'M663']);
@@ -72,5 +77,9 @@ test.describe('read the game and compare mechanics without scripts', () => {
     await page.goBack();
     await page.getByRole('link', { name: 'The 21-frame rule' }).click();
     await expect(page.locator('tbody tr td:last-child')).toHaveText(['Frame 21','Frame 21','Frame 42']);
+    await expect(page.locator('#clocks + p + ul')).toContainText('first Start press');
+    await page.getByText('Why the Warpless run can miss an input in World 3-1').click();
+    await expect(page.locator('details .result')).toHaveText(['80 → 81', '80 → 80']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 });

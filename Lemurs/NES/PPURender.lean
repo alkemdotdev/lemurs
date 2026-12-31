@@ -14,7 +14,7 @@ private def backgroundAddress (s : State) (phase : Nat) : Nat :=
   else if phase == 3 then
     0x23c0 ||| (v &&& 0xc00) ||| ((v >>> 4) &&& 0x38) ||| ((v >>> 2) &&& 7)
   else
-    ((s.ctrl.toNat &&& 16) <<< 8) ||| (s.pixels.tile.toNat <<< 4) |||
+    ((s.ctrl.toNat &&& 16) * 256) ||| (s.pixels.tile.toNat * 16) |||
       (if phase == 7 then 8 else 0) ||| ((v >>> 12) &&& 7)
 
 private def shift (p : PixelState) : PixelState :=
@@ -64,7 +64,8 @@ private def putPixel (p : PixelState) (i : Nat) (color emphasis : UInt8) : Pixel
 
 private def outputPixel (s : State) (index : Nat) : State :=
   let color := s.palette[index]! &&& (if s.mask &&& 1 != 0 then 0x30 else 0x3f : UInt8)
-  let i := (s.scanline <<< 8) + (s.dot - 1)
+  -- Nat.shiftLeft_eq: a fixed stride avoids allocating a big integer per pixel.
+  let i := (s.scanline * 256) + (s.dot - 1)
   { s with pixels := putPixel s.pixels i color (s.mask >>> 5) }
 
 private def visiblePixel (s : State) : State :=

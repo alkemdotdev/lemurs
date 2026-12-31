@@ -6,5 +6,6 @@ license = "MIT"
 publish = false
 
 [dependencies]
+lemurs-nes-movie = { path = "../../../../crates/movie" }
 lemurs-nes-tetanes = { path = "../../../../crates/lemurs-tetanes" }
 lemurs-replay = { path = "../../../../../../crates/lemurs-replay" }
