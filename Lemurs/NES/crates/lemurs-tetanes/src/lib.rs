@@ -1,5 +1,6 @@
 //! A fresh, deterministic TetaNES instance for frame-by-frame NES replay.
 mod frame_end;
+mod instruction;
 pub use frame_end::FrameEnd;
 use std::io::Cursor;
 use tetanes_core::{
@@ -115,6 +116,40 @@ mod tests {
         }
         rom
     }
+    #[test]
+    fn long_instruction_runs_preserve_dma_timing_and_clock_phase() {
+        let mut rom = cartridge();
+        // LDA #2 / STA $4014 three times / JMP $8002. The first DMA
+        // would cross u32::MAX if stepping retained the old clock origin.
+        rom[16..30].copy_from_slice(&[
+            0xa9, 2, 0x8d, 0x14, 0x40, 0x8d, 0x14, 0x40, 0x8d, 0x14, 0x40, 0x4c, 2, 0x80,
+        ]);
+        for boot in [Nes::new, Nes::new_aligned] {
+            let mut control = boot(&rom).unwrap();
+            let mut late = boot(&rom).unwrap();
+            let bus = late.0.bus_mut();
+            bus.cpu.master_clock += 0xffff_f000;
+            bus.ppu.master_clock += 0xffff_f000;
+
+            for _ in 0..12 {
+                control.0.clock_instr().unwrap();
+                assert!(!late.step_instruction().unwrap());
+                // Fail before entering a wrapping PPU loop if the guard is removed.
+                let a = late.0.bus();
+                let b = control.0.bus();
+                assert!(a.ppu.master_clock < 0xffff_f000);
+                assert_eq!(late.frame_end(), control.frame_end());
+                assert_eq!(
+                    a.cpu.master_clock - a.ppu.master_clock,
+                    b.cpu.master_clock - b.ppu.master_clock
+                );
+                assert_eq!(a.apu.master_clock, b.apu.master_clock);
+                assert_eq!(a.apu.cpu_cycle, b.apu.cpu_cycle);
+            }
+            assert!(late.frame_end().cycles > 4096);
+        }
+    }
+
     #[test]
     fn alignment_only_shifts_phase_and_parity_at_boot() {
         let rom = cartridge();

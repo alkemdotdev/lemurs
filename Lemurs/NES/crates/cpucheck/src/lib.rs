@@ -9,6 +9,7 @@ use std::{
     thread,
 };
 
+pub mod console;
 pub mod nrom;
 pub mod programs;
 mod reply;

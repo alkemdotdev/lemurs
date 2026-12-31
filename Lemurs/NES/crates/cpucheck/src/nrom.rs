@@ -52,6 +52,19 @@ impl Nrom256 {
         Ok(())
     }
 
+    /// Drive the PPU latch during warm-up. Loop over LDA $2002 / LDA #0 / JMP
+    /// $8005 across the pre-render line. Pass zero for a matched control.
+    pub fn latch_probe(drive: u8) -> Result<Self, String> {
+        Self::program(&[
+            0xa9, drive, 0x8d, 0, 0x20, 0xad, 2, 0x20, 0xa9, 0, 0x4c, 5, 0x80,
+        ])
+    }
+
+    /// The complete iNES image, including the reset vector and CHR bank.
+    pub fn into_image(self) -> Vec<u8> {
+        self.image
+    }
+
     /// Boot a fresh TetaNES instance with no save directory.
     pub fn load(self, name: &str) -> Result<ControlDeck, String> {
         let mut deck = ControlDeck::with_config(Config::default().with_sram_dir(None));
