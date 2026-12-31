@@ -1,6 +1,6 @@
 import Lean.Data.Json
 import Lemurs.Core.Fixture
-import Lemurs.NES.Console
+import Lemurs.NES.Games.SMB1.RegisterCheck
 
 /-! Replay the World 1-1 opening from power-on. The ROM and comparison streams stay local.
     See LeanReplay.md for the independent capture and the exact sampling boundary. -/
@@ -41,26 +41,30 @@ private structure Reference where
   pixels : String
   timing : String
   leanRegisters : String
+  tetaRegisters : String
 
 -- Work RAM comes from the original TetaNES replay. The independent capture
 -- checked the RGBA digests and supplied palette indices and aligned PC/clock rows.
--- The last digest pins Lean’s own complete register stream, including known differences.
+-- The last two digests pin the complete raw register streams, including known differences.
 private def reference : Trial → Reference
   | .neutral => ⟨"neutral",
       "4ebe84345e0e7b9b2d87e44e6cde32fee0cca79790d392ee1def3b1e46ea773a",
       "83fc73ff1040007451d56489a5df6edb5619b1f0a71c670240a07d8acf2a8f2b",
       "a9dfdc5e814bb5614ea4ff0949e8959dcd55a7ae6fc0c3ac50078faf2e7446ca",
-      "d231763ff5f13e78b929695b8aa5d1d680101375622eaabefd37b7202deb1749"⟩
+      "d231763ff5f13e78b929695b8aa5d1d680101375622eaabefd37b7202deb1749",
+      "ba4d7fd2655cb47c21b04115cbfff7c92fefe0216f46e63b87970f9d2ec37e99"⟩
   | .right => ⟨"right",
       "cac7a03d5cadd570b9aff27d5f82b3e894ad393d0c91c8cd8fa2e27e67833c7c",
       "0e34bd45e3fe4dd51825974dd598f5444c68e1ad9829ee92019d88a18787b6a8",
       "a9afdacecd42767d210e92b1242840876dc13a9020c0da6933a015418ab0fe97",
-      "1867a46800779aa5c6bf8f695dfefc02a8cb7cfef6f865abfe3473ae3e8c03b6"⟩
+      "1867a46800779aa5c6bf8f695dfefc02a8cb7cfef6f865abfe3473ae3e8c03b6",
+      "a3c5e061a84c02ee5163ce448e9d57d10ce1dc418f7129723eca5df5f3a38ba6"⟩
   | .nostart => ⟨"nostart",
       "82601ebd55ffaa454d271f444cfbb32eb1377e7e0caa3078b6b3c85e667decf9",
       "b86e293eb122c02ede7aca99a2074e9cfc0c704bf525b7d54082d0db81e304bd",
       "621059d67bba5aa8e9abeafa7bfc8e7516cea9cd53a039e77bb9fa894216fba8",
-      "6f0f8187ddf25f88d205fb0b7d1274fd0516ff50e3b25d94f0dd3222b0214add"⟩
+      "6f0f8187ddf25f88d205fb0b7d1274fd0516ff50e3b25d94f0dd3222b0214add",
+      "1814f291ceeeae72e93a42e62655c5ed2bea0935dfa67256cd462929169d3900"⟩
 
 private structure Pads where
   neutral : UInt8
@@ -110,6 +114,7 @@ private structure Trace where
   ram : ByteArray
   pixels : ByteArray
   x : Array Nat := #[]
+  registers : Option (Array FrameEnd) := none
 
 private def row (stream : ByteArray) (size i : Nat) : ByteArray :=
   stream.extract (i * size) ((i + 1) * size)
@@ -163,7 +168,7 @@ private def cargoEnv : IO (Array (String × Option String)) := do
   return env
 
 /-- The reference gets only the verified cartridge and the same controller bytes.
-    Collect RAM and palette indices in memory, without leaving a dump on disk. -/
+    Collect RAM, palette indices and aligned registers in memory without a dump on disk. -/
 private def freshReference (rom : ByteArray) (pads : Array Pads) (trial : Trial) : IO Trace := do
   let env ← cargoEnv
   let child ← do
@@ -179,9 +184,14 @@ private def freshReference (rom : ByteArray) (pads : Array Pads) (trial : Trial)
   let bytes ← child.stdout.readBinToEnd
   unless (← child.wait) == 0 do throw <| IO.userError "TetaNES reference replay failed"
   let boundary := frames * 2048
-  unless bytes.size == boundary + frames * area do
+  let endPixels := boundary + frames * area
+  unless bytes.size > endPixels do
     throw <| IO.userError "incomplete TetaNES reference stream"
-  return { ram := bytes.extract 0 boundary, pixels := bytes.extract boundary bytes.size }
+  let registers ← IO.ofExcept (FrameEnd.decode (bytes.extract endPixels bytes.size) frames)
+  return {
+    ram := bytes.extract 0 boundary, pixels := bytes.extract boundary endPixels
+    registers := some registers
+  }
 
 private def capture (rom : ByteArray) (trial : Trial) (mode : Comparison)
     (summary : Bool) : IO Trace := do
@@ -192,8 +202,11 @@ private def capture (rom : ByteArray) (trial : Trial) (mode : Comparison)
     | .fresh =>
       try
         some <$> freshReference rom pads trial
-      catch _ =>
-        throw <| IO.userError s!"{r.name}: TetaNES cross-check failed. Check the Rust build and the reference stream."
+      catch e =>
+        let detail := match e with
+          | .userError message => message
+          | _ => "check the Rust build and the reference stream"
+        throw <| IO.userError s!"{r.name}: TetaNES cross-check failed, {detail}"
     | .localFiles root => do
       let ram ← Lemurs.Fixture.load (root / s!"{r.name}.wram") "RAM" (frames * 2048) r.ram
       let pixels ← Lemurs.Fixture.load (root / s!"{r.name}.pixels") "pixels"
@@ -205,20 +218,20 @@ private def capture (rom : ByteArray) (trial : Trial) (mode : Comparison)
   let mut x := #[]
   let mut timing := ByteArray.empty
   let mut registers := ByteArray.empty
-  let mut second := ""
+  let mut tetaRegisters := ByteArray.empty
+  let mut result : RegisterCheck.Summary := {}
   for i in [:frames] do
     let label := s!"{r.name} frame {i + 1}"
     s ← IO.ofExcept ((Console.runFrame s (pads[i]!.input trial) 0).mapError fun e ↦ s!"{label} {e}")
-    let pos ← IO.ofExcept ((observe s trial i ref).mapError fun e ↦
-      s!"{label} PC=${s.cpu.pc.toUInt16.toBitVec.toHex} cycle={s.bus.cycles} {e}")
-    let cpu := s.cpu
-    let ppu := s.bus.ppu
-    let pc := cpu.pc.toUInt16.toBitVec.toHex
-    let clock := s!"{i + 1} {pc} {s.bus.cycles} {ppu.scanline} {ppu.dot}"
-    timing := timing ++ (clock ++ "\n").toUTF8
-    let values := s!"{cpu.a} {cpu.x} {cpu.y} {cpu.p} {cpu.sp}"
-    registers := registers ++ (clock ++ " " ++ values ++ "\n").toUTF8
-    if i == 1 then second := s!"A=${cpu.a.toUInt8.toBitVec.toHex} Z={(cpu.p >>> 1) &&& 1}"
+    let sample := FrameEnd.observe (i + 1) s
+    let contextualize := fun e ↦ s!"{r.name} {sample.location} {e}"
+    if let some rows := ref.bind (·.registers) then
+      let other := rows[i]!
+      result ← IO.ofExcept ((RegisterCheck.check result sample other).mapError contextualize)
+      tetaRegisters := tetaRegisters ++ (other.row ++ "\n").toUTF8
+    let pos ← IO.ofExcept ((observe s trial i ref).mapError contextualize)
+    timing := timing ++ (sample.timing ++ "\n").toUTF8
+    registers := registers ++ (sample.row ++ "\n").toUTF8
     x := x.push pos
     ram := ram ++ s.bus.ram
     pixels := pixels ++ s.bus.ppu.pixels.framebuffer
@@ -226,12 +239,15 @@ private def capture (rom : ByteArray) (trial : Trial) (mode : Comparison)
   Lemurs.Fixture.verify pixels s!"{r.name} pixels" r.pixels
   Lemurs.Fixture.verify timing s!"{r.name} aligned TetaNES PC and clocks" r.timing
   Lemurs.Fixture.verify registers s!"{r.name} Lean registers" r.leanRegisters
+  if mode == .fresh then
+    Lemurs.Fixture.verify tetaRegisters s!"{r.name} TetaNES registers" r.tetaRegisters
   if summary then
     IO.println s!"{r.name} matched {frames} frames of inputs, work RAM and palette indices"
-    if mode == .fresh then IO.println "Fresh TetaNES RAM and pixels matched byte for byte"
-    IO.println s!"Stored aligned TetaNES trace matched PC and clocks for {frames} frames"
-    IO.println s!"Frame 2 PPU open bus difference, Lean {second}, TetaNES A=$00 Z=1"
-    IO.println "Status bit 5 differs from frame 7 onward (register representation)"
+    if mode == .fresh then
+      IO.println "Fresh aligned TetaNES 1.0.0 matched RAM, pixels, PC and clocks"
+      IO.println result.report
+    else
+      IO.println s!"Stored aligned TetaNES trace matched PC and clocks for {frames} frames"
     if trial == .nostart then IO.println "No-Start control stayed out of gameplay"
   return { ram, pixels, x }
 

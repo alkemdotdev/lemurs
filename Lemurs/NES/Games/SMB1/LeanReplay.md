@@ -1,6 +1,6 @@
 # Super Mario Bros. World 1-1 — Replay the opening in Lean
 
-**TL;DR** Lean matched work RAM and every visible color index for 1,095 frames, while matching TetaNES frame timing required two startup settings.
+**TL;DR** Lean and aligned TetaNES matched RAM, pixels and clocks at all 1,095 frame ends, but the accumulator and zero flag differed on frame 2 of each trial.
 
 ![Holding Right changes RAM on frame 300, the picture on frame 301 and X on frame 306.](opening-comparison.svg)
 
@@ -43,10 +43,27 @@ cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --cross-check
 The first command runs Lean against stored observations. The second
 also boots [TetaNES](crates/reference/src/main.rs) in a new local
 process per trial. Lean passes the verified cartridge bytes and 365 pad
-bytes through a pipe. The local reference returns work RAM and palette
-indices without writing dumps to disk. Lean reports the first differing
-address or pixel with the frame, program counter and CPU cycle. The
-clock comparison still uses the aligned recording described below.
+bytes through a pipe. The [adapter](../../crates/lemurs-tetanes/src/frame_end.rs)
+advances the initial CPU master clock by one tick and flips initial PPU
+frame parity. The returned stream contains work RAM, palette indices and
+all ten [frame-end fields](../../FrameEnd.lean). It stays in memory.
+
+The first trial prints these lines. For each pair, read Lean first and
+TetaNES second. The first difference affects the zero flag (Z). The
+later difference affects only the raw status byte (P).
+
+```text
+Register rows: 5 identical, 1 CPU-visible, 359 raw P only
+First CPU-visible difference (Lean/TetaNES) frame 2 PC=$800f cycle=57063 A=$10/$00 P=$24/$26 P&$CF=$04/$06 Z=0/1
+CPU registers agree again at frame 3 PC=$90df cycle=86842
+First raw P only (Lean/TetaNES) frame 7 PC=$8057 cycle=205964 P=$a5/$85
+```
+
+The [opening check](RegisterCheck.lean) stops at the first unexpected
+difference. It names the trial, frame, program counter (PC), CPU cycle
+and changed fields or the first differing RAM address or pixel. It also
+rejects a missing or reversed difference. The default and file modes
+use recorded timing and omit the fresh register comparison.
 
 To use existing capture files instead, replace `--cross-check` with
 `--compare "$REFERENCE_DIR"`. Omit `nes/smb1` inside this game’s folder.
@@ -94,6 +111,7 @@ frame 300 the started runs must have mode 1 at `$0770` and zero at both
 | `pixels` | 365 consecutive 256×240 arrays of palette indices per trial, one byte per pixel, left to right and top to bottom |
 | `timing` | The first five fields of each aligned TetaNES row, with spaces and a final LF |
 | `leanRegisters` | The ten fields of each Lean row in the same format |
+| `tetaRegisters` | The ten fields of each aligned TetaNES row, checked in `--cross-check` mode |
 
 Lean reconstructs the chart from the measured Neutral and Right runs.
 Row 1 represents frame 1. The JSON uses UTF-8, one object per line, two
@@ -207,10 +225,20 @@ Two differences remained in the accumulator (A) and processor status (P).
   is represented. Of the six CPU flags N, V, D, I, Z and C, only Z differed
   on frame 2.
 
-The checker compares every PC and clock reading with the aligned TetaNES
-digest. A separate digest checks every Lean register row against the
-original Lean run. Both full traces retain all eight bits of P. The console
-output reports the known differences from the independent capture.
+A separate instruction trace narrows the interval. On CPU cycle 29,669,
+the instruction at `$800F` read `$2002` as `$10` in Lean and `$00` in
+TetaNES. By cycle 57,189 both held `A=$00` and `P=$26`. On cycle 188,336,
+RTI at `$8181` pulled `$A5`. [TetaNES clears bits 4 and 5 on restore][restore].
+The frame-end checker samples the results of those instructions. It
+cannot determine the first differing bus cycle or how long a physical
+PPU holds [the low five bits][bus].
+
+The checker compares `P & $CF` for the six flags and retains every bit of
+P for the raw comparison. No mask applies to RAM or stack bytes. Only
+the exact frame 2 pair and the one-way bit 5 difference on frames 7
+through 365 are expected for these recordings. Both complete raw traces
+must also reproduce the published SHA-256 values. Matching shifts in
+both emulators would still fail those digests.
 
 ## Regenerate the TetaNES observations
 
@@ -311,6 +339,8 @@ lake exe nes-smb1 "$SMB1_ROM" --compare "$REFERENCE_DIR"
 [interrupts]: https://www.nesdev.org/wiki/Interrupts
 [timing]: https://www.nesdev.org/wiki/PPU_frame_timing
 [latch]: https://www.nesdev.org/wiki/PPU_registers
+[bus]: https://github.com/christopherpow/nes-test-roms/blob/95d8f621ae55cee0d09b91519a8989ae0e64753b/ppu_open_bus/readme.txt#L6-L30
+[restore]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/cpu.rs#L396-L398
 [opening]: https://github.com/alkemdotdev/lemurs/blob/8dfdf1c00a94e43b3542632f2df2da6d01cd8d80/Lemurs/NES/Games/SMB1/Opening.md
 [digests]: https://github.com/alkemdotdev/lemurs/blob/8dfdf1c00a94e43b3542632f2df2da6d01cd8d80/Lemurs/NES/Games/SMB1/digests.toml
 [pairs]: https://github.com/alkemdotdev/lemurs/blob/8dfdf1c00a94e43b3542632f2df2da6d01cd8d80/Lemurs/NES/Games/SMB1/opening.json

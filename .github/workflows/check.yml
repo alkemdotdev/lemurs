@@ -121,6 +121,8 @@ jobs:
           lake env leanchecker Lemurs.NES.Games.SMB1.Main
           cargo lemurs check nes/smb1
           (cd Lemurs/NES/Games/SMB1 && cargo lemurs check)
+          lake env leanchecker Lemurs.NES.FrameEnd
+          lake env leanchecker Lemurs.NES.Games.SMB1.RegisterCheck
           lake env leanchecker Lemurs.NES.Games.SMB1.LeanReplay
           game=Lemurs/NES/Games/SMB1
           lake env lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" | diff -u "$game/opening-comparison.svg" -
