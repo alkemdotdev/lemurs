@@ -84,3 +84,8 @@ root = "Lemurs.NES.Playback"
 [[lean_exe]]
 name = "nes-instructions"
 root = "Lemurs.NES.Instructions"
+
+[[lean_exe]]
+name = "smb1-stage"
+root = "Lemurs.NES.Games.SMB1.StageMain"
+needs = ["smb1Cartridge"]

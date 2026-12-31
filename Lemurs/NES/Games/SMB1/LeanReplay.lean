@@ -1,29 +1,11 @@
-import Lean.Data.Json
+import Lemurs.NES.Games.SMB1.ReplayIO
 import Lemurs.Core.Fixture
 import Lemurs.NES.Games.SMB1.RegisterCheck
 
 /-! Replay the World 1-1 opening from power-on. The ROM and comparison streams stay local.
     See LeanReplay.md for the independent capture and the exact sampling boundary. -/
 namespace Lemurs.NES.Games.SMB1.LeanReplay
-
--- The Rust identifier reads this same game-owned file.
-private structure Revision where
-  name : String
-  mapper : Nat
-  file_sha256 : String
-  payload_sha256 : String
-  deriving Lean.FromJson
-
-private def revision : Except String Revision := do
-  let manifest ← Lean.Json.parse (include_str "cartridge.json")
-  let r ← Lean.fromJson? (α := Revision) manifest
-  unless r.mapper == 0 do throw "the World 1-1 replay needs a mapper 0 cartridge"
-  for sha in [r.file_sha256, r.payload_sha256] do
-    unless sha.length == 64 && sha.toList.all (fun c ↦ "0123456789abcdef".contains c) do
-      throw "invalid SHA-256 in cartridge.json"
-  return r
-
-#guard revision.isOk
+open ReplayIO
 
 -- SHA-256 of the 17,584 UTF-8 bytes of opening.json from #16, including its final LF.
 -- This identifies the paired chart, independently of the 40,976-byte game image above.
@@ -119,20 +101,6 @@ private structure Trace where
 private def row (stream : ByteArray) (size i : Nat) : ByteArray :=
   stream.extract (i * size) ((i + 1) * size)
 
-/-- Give the first failing byte when local reference streams are available. -/
-private def compareRow (name : String) (actual expected : ByteArray) : Except String Unit := do
-  if actual == expected then return
-  unless actual.size == expected.size do throw s!"{name} length mismatch"
-  for i in [:actual.size] do
-    if actual[i]! != expected[i]! then
-      let pos := if name == "RAM" then s!"${i.toUInt16.toBitVec.toHex}"
-                 else s!"({i % 256}, {i / 256})"
-      throw s!"{name} {pos} expected {expected[i]!}, got {actual[i]!}"
-
-#guard (compareRow "RAM" ⟨#[0, 1]⟩ ⟨#[0, 1]⟩).isOk
-#guard !(compareRow "RAM" ⟨#[0, 1]⟩ ⟨#[0, 2]⟩).isOk
-#guard !(compareRow "pixel" ⟨#[0]⟩ ⟨#[0, 1]⟩).isOk
-
 private def observe (s : Console.State) (trial : Trial) (i : Nat) (ref : Option Trace) :
     Except String Nat := do
   let p := s.bus.ppu.pixels
@@ -154,18 +122,6 @@ private inductive Comparison where
   | localFiles (directory : System.FilePath)
   | fresh
   deriving BEq
-
--- Lake prepends its own LLVM search paths. Keep the caller's other entries
--- so a Rust compiler built for another LLVM version finds its own libraries.
-private def cargoEnv : IO (Array (String × Option String)) := do
-  let some root ← IO.getEnv "LEAN_SYSROOT" | return #[]
-  let lib := System.FilePath.mk root / "lib"
-  let mut env := #[]
-  for key in ["DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH"] do
-    if let some raw ← IO.getEnv key then
-      let rest := (System.SearchPath.parse raw).filter fun p ↦ p != lib && p != lib / "lean"
-      env := env.push (key, if rest.isEmpty then none else some (System.SearchPath.toString rest))
-  return env
 
 /-- The reference gets only the verified cartridge and the same controller bytes.
     Collect RAM, palette indices and aligned registers in memory without a dump on disk. -/
@@ -334,12 +290,7 @@ def cli (args : List String) : IO UInt32 := do
   let path :: rest := args | do IO.eprintln usage; return 2
   let some (trial, mode, output) := options rest | do IO.eprintln usage; return 2
   try
-    unless (← (System.FilePath.mk path).metadata).type == .file do
-      throw <| IO.userError "expected a regular cartridge file"
-    let id ← IO.ofExcept revision
-    let rom ← Lemurs.Fixture.load path id.name 40976 id.file_sha256
-    -- The World image has a 16-byte iNES header and no trainer.
-    Lemurs.Fixture.verify (rom.extract 16 rom.size) "PRG and CHR" id.payload_sha256
+    let (_, rom) ← loadImage path
     if let some t := trial then
       discard <| capture rom t mode true
     else

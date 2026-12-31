@@ -6,6 +6,8 @@ use lemurs_nes_tetanes::Nes;
 use lemurs_replay::{Decision, Outcome, replay};
 use std::io::{self, IsTerminal, Read, Write};
 
+mod stage;
+
 const ROM: usize = 40_976;
 const FRAMES: usize = 365;
 const RAM: usize = 2_048;
@@ -77,7 +79,11 @@ fn main() -> io::Result<()> {
     if io::stdin().is_terminal() || io::stdout().is_terminal() {
         return Err(io::Error::other("use cargo lemurs replay --cross-check"));
     }
-    run(io::stdin().lock(), io::stdout().lock())
+    match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [] => run(io::stdin().lock(), io::stdout().lock()),
+        [mode] if mode == "--stage" => stage::run(io::stdin().lock(), io::stdout().lock()),
+        _ => Err(io::Error::other("unknown reference mode")),
+    }
 }
 
 #[cfg(test)]

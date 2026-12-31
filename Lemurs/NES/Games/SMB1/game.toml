@@ -1,6 +1,7 @@
 id = "nes/smb1"
 target = "smb1-opening"
 replay = "nes-smb1"
+grader = "smb1-stage"
 
 # Observe each boundary and its preceding frame, then check the full recording.
 

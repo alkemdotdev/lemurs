@@ -39,3 +39,5 @@ decides which boards and hardware features it can run.
 To repeat the public checks without a cartridge, run
 `cargo test --locked -p lemurs-nes-cartridge` and
 `cargo test --locked -p lemurs-cli --test identify`.
+
+To time a complete World 1-1 recording, see [the local stage grader](Stage.md).
