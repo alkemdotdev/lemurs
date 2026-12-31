@@ -1,18 +1,20 @@
 ---
+interface Props { held?: string }
+const { held } = Astro.props;
 const arrow=['Up','Right','Down','Left'];
 ---
-<svg class="pad" viewBox="0 0 270 82" role="img" aria-label="Controller" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<svg class="pad" viewBox="0 0 270 82" role="img" aria-label={held === undefined ? 'Controller' : held ? 'Held ' + held : 'No buttons held'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
   <rect x="2" y="2" width="266" height="78" rx="12" opacity=".66"/>
-  {arrow.map((name,i)=><path data-key={name} d="M44 11 54 22H49V34H39V22H34Z" transform={'rotate('+i*90+' 44 41)'}/>)}
+  {arrow.map((name,i)=><path data-key={name} class:list={{ held: name === held }} d="M44 11 54 22H49V34H39V22H34Z" transform={'rotate('+i*90+' 44 41)'}/>)}
   {['Select','Start'].map((name,i)=>
     <g transform={'translate('+(108+43*i)+',0)'}>
       <text x="0" y="36">{name}</text>
-      <rect data-key={name} x="-12" y="44" width="24" height="8" rx="4" />
+      <rect data-key={name} class:list={{ held: name === held }} x="-12" y="44" width="24" height="8" rx="4" />
     </g>
   )}
   {['B','A'].map((name,i)=>
     <g transform={'translate('+(198+42*i)+',46)'}>
-      <circle data-key={name} r="16"/><text class="ab" x="0" y="6">{name}</text>
+      <circle data-key={name} class:list={{ held: name === held }} r="16"/><text class="ab" x="0" y="6">{name}</text>
     </g>
   )}
 </svg>

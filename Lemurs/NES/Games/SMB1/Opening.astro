@@ -1,0 +1,190 @@
+---
+import Pad from '../../../../site/src/components/Pad.astro';
+import Icon from '../../../../site/src/components/Icon.astro';
+import cartridge from './cartridge.json';
+import { differences, frames, measure, tracks, windowAt } from './opening';
+
+interface Props { repo: string }
+const source = Astro.props.repo + '/blob/4a4425beff9f39bd76b3dd0b0c67e0858bdd219e/Lemurs/NES/Games/SMB1/';
+const still = frames[301 - 1];
+const windowRows = windowAt(still.frame);
+const events = [
+  [300, 'Memory', 'Hold Right in one run. Leave the pad neutral in the other. The screens match, but 16 bytes of work RAM differ.'],
+  [301, 'Picture', 'The screens differ at 110 pixels. Both runs still put Mario at X = 40 px.'],
+  [306, 'Position', 'With Right held, Mario reaches X = 41 px. With no buttons held, he stays at 40 px.'],
+] as const;
+---
+<div id="comparison">
+  <figure aria-label="Neutral and Right comparison">
+    <div class="player" data-frame={still.frame}>
+      <div class="runs">
+        {tracks.map(run => (
+          <div data-run={run}>
+            <h3>{run === 'neutral' ? 'Neutral' : 'Right'}</h3>
+            <Pad held={still[run].held}/>
+            <div class="reading">
+              <span data-held data-empty={!still[run].held || undefined}>{still[run].held || 'Released'}</span>
+              <span data-x>X {measure(still[run].x, 'px')}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="plot">
+        <div class="labels" aria-hidden="true">{differences.map(d => <span>{d.label}</span>)}</div>
+        <div class="grid" aria-hidden="true">
+          {windowRows.map(row => (
+            <div class="sample" data-selected={row.frame === still.frame || undefined}>
+              <span>{row.frame}</span>
+              {differences.map(d => <i data-different={row[d.field] > 0 || undefined}/>)}
+            </div>
+          ))}
+        </div>
+        <div class="values">{differences.map(d => <span role="img" aria-label={d.label + ' difference, ' + measure(still[d.field], d.unit)}>{measure(still[d.field], d.unit)}</span>)}</div>
+      </div>
+      <div class="controls" hidden>
+        <input type="range" aria-label="Comparison frame" min="1" max={frames.length} value={still.frame}/>
+        <div class="transport">
+          <button data-play aria-label="Play"><Icon name="play"/><Icon name="pause"/></button>
+          <button data-prev aria-label="Previous frame"><Icon name="prev"/></button>
+          <button data-next aria-label="Next frame"><Icon name="next"/></button>
+          <button data-reset aria-label="Restart"><Icon name="reset"/></button>
+          <output>Frame {still.frame}</output>
+          <select aria-label="Playback speed">
+            <option value="1">1 frame/s</option>
+            <option value="4" selected>4 frames/s</option>
+            <option value="15">15 frames/s</option>
+            <option value="30">30 frames/s</option>
+          </select>
+        </div>
+      </div>
+      <noscript>Frame {still.frame}. Enable JavaScript to step through the recording.</noscript>
+    </div>
+    <figcaption>Each column shows one frame. Circles mark matches and bars mark differences. The counts at right refer to the highlighted frame.</figcaption>
+  </figure>
+  <section>
+    <h2>What changes first?</h2>
+    {events.map(([frame, name, explanation]) => (
+      <div class="event">
+        <h3>{name}</h3>
+        <a href={'?frame=' + frame + '#comparison'} data-jump>Frame {frame} <Icon name="arrow" size={18}/></a>
+        <p>{explanation}</p>
+      </div>
+    ))}
+  </section>
+</div>
+<section class="chapter rule split">
+  <div class="prose">
+    <h2>Repeat both runs</h2>
+    <ol>
+      <li>Power on the NTSC model with zeroed work RAM. Count the first frame as frame 1. Leave both controllers neutral.</li>
+      <li>On controller 1, press Start on <a href="?frame=120#comparison" data-jump>frame 120</a> only. Release it on frame 121.</li>
+      <li>In the Right run, hold Right from frame 300 through <a href="?frame=365#comparison" data-jump>frame 365</a>. Leave both controllers neutral for the rest of the Neutral run.</li>
+    </ol>
+    <p>A third run held Right on the same frames but skipped Start. It never entered gameplay. The recording ends before the level does, so there’s no finish time to rank.</p>
+  </div>
+  <div>
+    <table>
+      <caption>Mario’s horizontal position</caption>
+      <thead><tr><th scope="col">After</th><th scope="col">Neutral</th><th scope="col">Right</th></tr></thead>
+      <tbody>
+        {[299, 300, 301, 305, 306, 365].map(frame => (
+          <tr>
+            <th scope="row"><a href={'?frame=' + frame + '#comparison'} data-jump>Frame {frame}</a></th>
+            {tracks.map(run => <td>{measure(frames[frame - 1][run].x, 'px')}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="small">X comes from two bytes of work RAM at <code>$006D</code> and <code>$0086</code>. It measures whole pixels.</p>
+  </div>
+</section>
+<section class="chapter rule split">
+  <div class="prose">
+    <h2>Check the measurements</h2>
+    <p>After each frame, the replay compares the color index of every pixel on the 256 px × 240 px screen. The screen count tells you how many pixels differ, but it can’t tell you where they are.</p>
+    <p>Run the <a href={source + 'Opening.lean#L41-L50'}>Lean check</a> from the repository root. It starts at frame 1 and stops at each frame in the table. At frame 305 it should find a difference in memory and on screen. At frame 306 it should also find a difference in X.</p>
+    <pre><code>cargo lemurs check nes/smb1</code></pre>
+    <p>The check reads recorded values without running the game. It doesn’t prove how soon Mario can move with other inputs or on a physical NES.</p>
+  </div>
+  <aside class="prose">
+    <h3>Sources</h3>
+    <p>Super Mario Bros. (World) by Nintendo. Cade Brown contributed the <a href={source + 'LeanReplay.md'}>World 1-1 experiment</a> to Lemurs. The <a href={source + 'LeanReplay.lean#L131-L145'}>Lean replay</a> and TetaNES 1.0.0 agreed on work RAM and every visible color index across all three runs.</p>
+    <ul>
+      <li><a href={source + 'opening-inputs.csv'}>Controller inputs</a></li>
+      <li><a href={source + 'opening-comparison.csv'}>All 365 frame comparisons</a></li>
+      <li><a href={source + 'LeanReplay.md#reproduce-the-three-runs'}>Replay with a local cartridge</a></li>
+    </ul>
+    <details>
+      <summary>Cartridge SHA-256</summary>
+      <code>{cartridge.file_sha256}</code>
+    </details>
+  </aside>
+</section>
+
+<script>import './player';</script>
+<style>
+#comparison {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.player {--amber:#efb951;--divider:1px solid #6a5748;background:var(--night);color:var(--cream);padding:24px clamp(14px,2vw,32px) 18px;border-radius:12px;box-shadow:4px 5px var(--shadow)}
+.runs {display:grid;grid-template-columns:1fr 1fr;gap:8%;text-align:center}
+.runs h3 {color:var(--cream);margin-bottom:14px}
+.reading {display:flex;gap:4px 10px;justify-content:space-between;flex-wrap:wrap;max-width:290px;margin:8px auto 0;font-size:16px}
+[data-x],.values,output,.sample span {font:var(--lemurs-code);font-size:16px}
+[data-held]:not([data-empty]),.values,.sample[data-selected] {color:var(--amber)}
+.plot {--row:36px;display:flex;gap:16px;align-items:end;border-top:var(--divider);margin-top:20px;padding-top:12px}
+.labels,.values,.sample {display:grid;grid-auto-rows:var(--row);align-items:center}
+.labels {font-weight:600;font-size:16px}
+.values {text-align:right;min-width:8ch}
+.grid {display:grid;grid-template-columns:repeat(11,minmax(0,1fr));flex:1}
+.sample {grid-template-columns:minmax(0,1fr);justify-items:center;position:relative;padding-bottom:6px;margin-bottom:-6px;border-radius:5px}
+.sample[data-selected] {background:#4a3427;outline:2px solid var(--amber)}
+.sample span {font-size:14px}
+.split {align-items:start}
+.split .prose > :first-child {margin-top:0}
+.sample i {width:8px;aspect-ratio:1;border:1.5px solid var(--lemurs-lettering);border-radius:50%}
+.sample i[data-different] {width:82%;height:16px;aspect-ratio:auto;background:var(--cream);border:none;border-radius:2px}
+.sample[data-selected] i[data-different] {background:var(--amber)}
+input {width:100%;height:44px;display:block;accent-color:var(--amber);cursor:ew-resize;margin:10px 0 0}
+.transport {display:flex;align-items:center;gap:4px}
+button {display:grid;place-items:center;width:44px;height:44px;border-radius:4px}
+button:hover:enabled {background:var(--ink);color:var(--amber)}
+button:disabled {opacity:.4;cursor:default}
+[data-play] {background:var(--brick);color:#fff1d7}
+[data-play] :global(svg + svg),[data-running] [data-play] :global(svg:first-child) {display:none}
+[data-running] [data-play] :global(svg + svg) {display:block}
+select {border:1px solid #927f6b;background:var(--night);font-size:16px;min-height:44px;padding:4px;border-radius:4px}
+output {margin-inline:auto}
+figcaption,.small {margin-top:16px}
+h2 {font-size:clamp(28px,3vw,38px)}
+.event {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;border-top:var(--line);margin-top:16px;padding-top:8px}
+.event h3 {font-size:25px}
+.event a {display:flex;align-items:center;gap:6px;min-height:44px;font-weight:620;font-size:16px}
+.event p {grid-column:1/-1}
+caption {text-align:left;font-weight:680}
+@media(max-width:1080px) {
+  .sample:nth-child(even) span {visibility:hidden}
+  .sample[data-selected] {outline:none;background:transparent}
+  .sample[data-selected]::after {content:"";position:absolute;inset:var(--row) 0 0;border-radius:3px;outline:2px solid var(--amber)}
+}
+@media(max-width:900px) {
+  #comparison {grid-template-columns:1fr}
+}
+@media(max-width:580px) {
+  .player {padding:16px 12px}
+  .runs {gap:12px}
+  .runs h3 {font-size:21px;margin-bottom:10px}
+  .plot {--row:28px;gap:8px;margin-top:14px;padding-top:6px}
+  [data-x],.reading,.labels,.values,.sample span {font-size:13px}
+  .sample i {width:6px}
+  .sample i[data-different] {width:72%;height:12px}
+  .transport {display:grid;grid-template-columns:repeat(4,44px) 1fr;gap:0}
+  output {grid-row:1;grid-column:1/-1}
+  select {justify-self:end;font-size:15px}
+}
+@media(max-width:370px) {
+  .reading {display:grid;justify-content:center}
+  .sample span {font-size:11px}
+  .transport {grid-template-columns:repeat(4,1fr);justify-items:center}
+  output {grid-column:1/3}
+  select {grid-row:1;grid-column:3/5;font-size:14px}
+}
+</style>

@@ -93,6 +93,8 @@ function attach(player:HTMLElement) {
   }
   function tick(now:number) {
     // 1× is a viewing speed of 60 video frames/s. Race times use the recorded ticks.
+    // The first paint timestamp can precede the click. Never step back to frame 0.
+    now=Math.max(now,last);
     remainder += (now-last) * Number(speed.value) * 60 / 1000;
     last=now;
     const count=Math.floor(remainder);

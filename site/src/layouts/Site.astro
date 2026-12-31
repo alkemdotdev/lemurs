@@ -66,13 +66,15 @@ const results = [...pageLinks, ...(await posts()).map(({id,data})=>['/blog/'+id+
     </div>
   </dialog>
   <script>
+    import { linkMatches } from '../lib/search';
+
     const modal = document.querySelector<HTMLDialogElement>('#search')!;
     const input = modal.querySelector('input')!;
     const links = Array.from(modal.querySelectorAll('a'));
     const message = modal.querySelector('p')!;
     function filter() {
-      const words = input.value.toLowerCase().trim().split(/\s+/);
-      for (const a of links) a.hidden = !words.every(word => (a.textContent + ' ' + a.pathname).toLowerCase().includes(word));
+      const matches = linkMatches(input.value);
+      for (const link of links) link.hidden = !matches(link);
       message.hidden = links.some(a=>!a.hidden);
     }
     function openSearch() {

@@ -1,0 +1,20 @@
+---
+import Site from '../../../../layouts/Site.astro';
+import Intro from '../../../../components/Intro.astro';
+import { repo } from '../../../../lib/library';
+import Opening from '../../../../../../Lemurs/NES/Games/SMB1/Opening.astro';
+
+const title = 'Super Mario Bros. World 1-1';
+const summary = 'When you hold Right from frame 300, the picture changes 5 frames before Mario’s X coordinate does.';
+---
+<Site {title} description={summary}>
+  <article class="wrap page">
+    <Intro {title} {summary} back="/games/" label="Games"/>
+    <Opening {repo}/>
+  </article>
+</Site>
+<style>
+@media(max-width:580px) {
+  article :global(h1) {text-wrap:wrap;font-size:clamp(30px,9vw,38px)}
+}
+</style>
