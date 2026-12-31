@@ -1,0 +1,556 @@
+{
+  "schema": 1,
+  "workload": "ntsc-background-v1",
+  "baseline": "TetaNES 1.0.0",
+  "rom_sha256": "8f07f816d0c70d61a077ad3809c424c69c2e433a5fecb98727cb350264d1a52d",
+  "frames": 600,
+  "rounds": 7,
+  "platform": "macos aarch64",
+  "cpu": "Apple M3 Max",
+  "commit": "70df6beabececf54f30316f6913ed2d114ba5339",
+  "dirty": false,
+  "unix_seconds": 1798754930,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "lean": "leanprover/lean4:v4.33.1",
+  "engines": [
+    {
+      "name": "Lemurs Lean",
+      "kind": "native",
+      "sha256": "03ec78c808782fbea0d845c158e1bdbd7cb5d186f631d0f467faafbb34257988",
+      "samples": [
+        {
+          "name": "Lemurs Lean",
+          "elapsed_ns": 10047876833,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs Lean",
+          "elapsed_ns": 10152811375,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs Lean",
+          "elapsed_ns": 9811326167,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs Lean",
+          "elapsed_ns": 10166548083,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs Lean",
+          "elapsed_ns": 10176788042,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs Lean",
+          "elapsed_ns": 10170014917,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs Lean",
+          "elapsed_ns": 10343011375,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        }
+      ]
+    },
+    {
+      "name": "Lemurs native",
+      "kind": "native",
+      "sha256": "d2e15cd427f5e3e7949ccd7e0779b7de5c4358862e29e25e0b5cee16bc4ccf87",
+      "samples": [
+        {
+          "name": "Lemurs native",
+          "elapsed_ns": 676573792,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs native",
+          "elapsed_ns": 670492833,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs native",
+          "elapsed_ns": 677478959,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs native",
+          "elapsed_ns": 680534667,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs native",
+          "elapsed_ns": 682300834,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs native",
+          "elapsed_ns": 668678333,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Lemurs native",
+          "elapsed_ns": 663439750,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        }
+      ]
+    },
+    {
+      "name": "TetaNES 1.0.0",
+      "kind": "native",
+      "sha256": "d2e15cd427f5e3e7949ccd7e0779b7de5c4358862e29e25e0b5cee16bc4ccf87",
+      "samples": [
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 591265833,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 597746917,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 579366333,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 600926875,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 604600417,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 595667125,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 583929375,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "video_format": "PPU"
+        }
+      ]
+    },
+    {
+      "name": "FCEUmm (SVN)dac51b8",
+      "kind": "libretro",
+      "sha256": "d0f2e47f20b5c3fbb5100a0b7f62b24e6356f43b7719e3c5564b1f1d5f07ad8d",
+      "samples": [
+        {
+          "name": "FCEUmm (SVN)dac51b8",
+          "elapsed_ns": 28696542,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479186,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8",
+          "elapsed_ns": 29251041,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479186,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8",
+          "elapsed_ns": 28550167,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479186,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8",
+          "elapsed_ns": 32520167,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479186,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8",
+          "elapsed_ns": 29552584,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479186,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8",
+          "elapsed_ns": 29272458,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479186,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8",
+          "elapsed_ns": 29025833,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479186,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        }
+      ]
+    },
+    {
+      "name": "Mesen 0.9.9",
+      "kind": "libretro",
+      "sha256": "8ba6bbd5d1501d1fe2e089712dc698fa6091dbae86294a0e1f24f44aaf398d7b",
+      "samples": [
+        {
+          "name": "Mesen 0.9.9",
+          "elapsed_ns": 750028167,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479210,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9",
+          "elapsed_ns": 746244416,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479210,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9",
+          "elapsed_ns": 727511125,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479210,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9",
+          "elapsed_ns": 741716291,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479210,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9",
+          "elapsed_ns": 759100500,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479210,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9",
+          "elapsed_ns": 745594333,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479210,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9",
+          "elapsed_ns": 740197500,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479210,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        }
+      ]
+    },
+    {
+      "name": "Nestopia 2.0.0f7f5868",
+      "kind": "libretro",
+      "sha256": "4b22a7ca3d6009a8d64c8e52b60bf667096ed61b6637cfa4882c677735da8bc5",
+      "samples": [
+        {
+          "name": "Nestopia 2.0.0f7f5868",
+          "elapsed_ns": 153956708,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479211,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868",
+          "elapsed_ns": 153439667,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479211,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868",
+          "elapsed_ns": 151417208,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479211,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868",
+          "elapsed_ns": 154051250,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479211,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868",
+          "elapsed_ns": 157045500,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479211,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868",
+          "elapsed_ns": 155314417,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479211,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868",
+          "elapsed_ns": 153759125,
+          "warmup": 29,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479211,
+          "audio_rate_hz": 48000.0,
+          "video_format": "XRGB8888"
+        }
+      ]
+    },
+    {
+      "name": "QuickNES 1.0-WIPa3bcb8f",
+      "kind": "libretro",
+      "sha256": "a0c9e7e3447233e521af6f4d1c8befcb9ddb91ad31333303317ee9c7aae24193",
+      "samples": [
+        {
+          "name": "QuickNES 1.0-WIPa3bcb8f",
+          "elapsed_ns": 14823750,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479316,
+          "audio_rate_hz": 48000.0,
+          "video_format": "RGB565"
+        },
+        {
+          "name": "QuickNES 1.0-WIPa3bcb8f",
+          "elapsed_ns": 14804041,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479316,
+          "audio_rate_hz": 48000.0,
+          "video_format": "RGB565"
+        },
+        {
+          "name": "QuickNES 1.0-WIPa3bcb8f",
+          "elapsed_ns": 15030208,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479316,
+          "audio_rate_hz": 48000.0,
+          "video_format": "RGB565"
+        },
+        {
+          "name": "QuickNES 1.0-WIPa3bcb8f",
+          "elapsed_ns": 14929375,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479316,
+          "audio_rate_hz": 48000.0,
+          "video_format": "RGB565"
+        },
+        {
+          "name": "QuickNES 1.0-WIPa3bcb8f",
+          "elapsed_ns": 14736167,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479316,
+          "audio_rate_hz": 48000.0,
+          "video_format": "RGB565"
+        },
+        {
+          "name": "QuickNES 1.0-WIPa3bcb8f",
+          "elapsed_ns": 14823083,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479316,
+          "audio_rate_hz": 48000.0,
+          "video_format": "RGB565"
+        },
+        {
+          "name": "QuickNES 1.0-WIPa3bcb8f",
+          "elapsed_ns": 14462083,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 479316,
+          "audio_rate_hz": 48000.0,
+          "video_format": "RGB565"
+        }
+      ]
+    }
+  ]
+}

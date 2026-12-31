@@ -1,6 +1,28 @@
 # Compare NTSC NES emulator speed
 
-**TL;DR** Run one original scrolling cartridge on Lean, Lemurs native, TetaNES and any supported libretro cores, then compare wall times within each output group.
+**TL;DR** Each test measures NES emulator speed against TetaNES 1.0.0, which sets the 1.00× baseline for that case.
+
+## Speed by workload
+
+Run `cargo lemurs bench-nesemu` to compare all four cases. The default
+compares Lean, Lemurs native and TetaNES. All three can produce raw NES
+pixels or run without drawing. We measure TetaNES again for each case.
+
+| Case | Lemurs vs TetaNES | Lemurs native | TetaNES |
+| --- | ---: | ---: | ---: |
+| [Scrolling with 64 sprites](example/scroll/speed.svg) | **0.91×** | 876.1 frames/s | 960.0 frames/s |
+| [Scrolling background only](example/background/speed.svg) | **0.88×** | 886.8 frames/s | 1,007.3 frames/s |
+| [64 moving sprites only](example/sprites/speed.svg) | **0.95×** | 926.3 frames/s | 972.7 frames/s |
+| [Scrolling with 64 sprites, no video](example/headless/speed.svg) | **0.95×** | 923.5 frames/s | 972.7 frames/s |
+
+The [samples](example/) come from seven rounds of 600 frames on an Apple
+M3 Max. The first three cases also include four libretro cores. They
+convert pixels to RGB and mix audio. The headless case measures only
+engines that can skip drawing and audio.
+
+![NES emulator speed while scrolling the background and moving 64 sprites](example/scroll/speed.svg)
+
+## Test cartridge
 
 | Start of timing · interrupt 24 | 16 frames later · interrupt 40 |
 | --- | --- |
@@ -18,16 +40,18 @@ out=$(mktemp -d)
 cargo lemurs bench-nesemu --out "$out/builtins"
 ```
 
-The default runs 300 frames in each of three rounds. The CLI builds the
-release worker, compiles the [Lean reference](../NesEmu.lean) and generates
+The default runs three rounds of 300 frames per case. To measure just one,
+add `--case scroll`, `--case background`, `--case sprites` or `--case headless`.
+The CLI builds the release worker, compiles the [Lean reference](../NesEmu.lean) and generates
 the [cartridge](../../Lemurs/NES/BenchScene.lean). Use a fresh output directory.
 Omit `--out` for a Markdown report on standard output.
 
 | Output | Contents |
 | --- | --- |
-| `speed.svg` | Every trial and the speed from median wall time on a logarithmic scale |
-| `summary.md` | Wall time, speed, boot alignment, video format and audio output |
-| `raw.json` | Nanoseconds per trial, CPU, toolchains, checkout revision, dirty flag and SHA-256 of the cartridge and binaries |
+| `summary.md` | Lemurs native speed against TetaNES for each case |
+| `<case>/speed.svg` | Emulator speeds relative to the TetaNES median |
+| `<case>/summary.md` | All engine speeds and a folded table of trial times and output settings |
+| `<case>/raw.json` | Individual samples, baseline, CPU, toolchains, revision and SHA-256 hashes |
 
 For a complete game with input decoding and ending checks, use the
 [replay profiler](../replay/). Its end-to-end clock includes work that
@@ -54,7 +78,7 @@ code in its own process with the caller's permissions.
 ```sh
 out=$(mktemp -d)
 python3 benchmarks/nesemu/build_cores.py --out-dir "$out/cores"
-cargo lemurs bench-nesemu --frames 1200 --rounds 7 \
+cargo lemurs bench-nesemu --frames 600 --rounds 7 \
   --out "$out/seven" --core "$out"/cores/*_libretro.dylib
 ```
 
@@ -67,34 +91,30 @@ and one uncropped 256 px × 240 px software frame per call. It requests
 overscan and disables Nestopia's analog TV filter. Verify output settings
 when adding a new core.
 
-## Seven engines on one Apple M3 Max
+## Measurement method
 
-![Seven rounds of 1,200 frames per emulator, split by video and audio output.](example/speed.svg)
-
-The [individual samples](example/raw.json) include all 49 trials. We used
-the pinned release builds on macOS arm64. Runs were sequential. Each
-engine occupied each position once. Background load can still vary.
+The [Apple M3 Max measurements](example/) include 168 timed trials.
 Apple Clang 21 built QuickNES, FCEUmm and Nestopia at `-O2` and Mesen at
-`-O3` with link-time optimization. The builds used upstream defaults.
-The Rust report test regenerates this figure from the measured times.
-
-## What the clock measures
+`-O3` with link-time optimization. The Rust report test redraws the
+four charts from the recorded times.
 
 1. Start a new process and load the same NROM-256 image. Hold **A** on
-   controller one and leave controller two neutral. The scene scrolls
-   two nametables, transfers 64 sprites and updates a page of object data.
-2. Wait for the cartridge's 24th video interrupt. FCEUmm needed 29 startup
-   pictures on the test machine. The other six engines needed 28. Starting
+   controller one and leave controller two neutral. The background case skips
+   sprite transfers. The sprite case disables the background. Headless
+   runs the combined cartridge without storing new pixels.
+2. Wait for the cartridge’s 24th video interrupt. FCEUmm needed 29 startup
+   pictures. Nestopia also needed 29 in the background-only case. The remaining boots took 28. Starting
    every timer on picture 28 would measure different stretches of the scene.
 3. Measure a continuous loop with a monotonic clock. Include controller
-   input, full rendering and the six-byte RAM check on every frame.
+   input, the selected output mode and a six-byte RAM check on every frame.
    Exclude compilation, boot, warmup, file I/O and report generation.
 4. Rotate the first engine by one position per round. Use as many rounds
-   as engines for equal time in every position. Use longer runs to reduce
+   as engines to give each one a turn in every position. Use longer runs to reduce
    noise on fast cores. Compare the same frame count, host, build flags
    and output path. Keep slow samples.
-5. Divide the frame count by median wall time. For the real-time ratio,
-   divide again by 39,375,000/655,171 frames/s.
+5. Divide the median TetaNES wall time by the engine's median wall time
+   for the same number of frames. A result of 2.00× means twice the
+   throughput. A result of 0.90× means 10% fewer frames per second.
 
 **Raw pixels** include the Lean console, Lemurs native and TetaNES. These
 engines return NES color codes without mixing audio. **Libretro** cores
@@ -102,7 +122,7 @@ also convert colors and supply audio to callbacks. We count the audio
 frames and discard them. RGB formats and mixing costs can differ.
 A speed result applies to this scene and output configuration.
 
-## Which failures invalidate a run?
+## Correctness checks
 
 The first measured update has interrupt counter 25. For each expected
 counter `n`, the cartridge must report the following values.
@@ -115,19 +135,22 @@ counter `n`, the cartridge must report the following values.
 | `$05` | Low byte of `n × (n + 1) / 2 + 17 × n` |
 
 A missed update, stale input, inconsistent output, blank probe or failed
-worker stops the comparison. The probe checks that the picture contains
-more than one color. It cannot establish pixel or cycle equivalence.
+worker stops the comparison. Video tests require a nonblank picture.
+Headless tests check state without reading a picture. TetaNES keeps
+an unused internal pixel buffer in this mode. These checks cover
+cartridge progress. They do not establish pixel or cycle equivalence.
 Run `lake exe nes-frame-check` for the separate Lean/native comparison.
 
 ## CI and history
 
-Ordinary checks run the three built-in engines for 240 frames in each
-of three rounds. The manual **Checks** workflow also offers
+Ordinary checks run each case on the three built-in engines for 240
+frames in each of three rounds. The manual **Checks** workflow also offers
 `compare_libretro` for the four pinned source builds. That run measures
 600 frames in each of seven rounds. Timing stays advisory. Incorrect
 output fails the job.
 
 Download the `nesemu` artifact for the complete report. Successful pushes
 to `main` attach the built-in samples to the existing [benchmark history](../).
-Its reader exposes the optional `nesemu` field. Match the cartridge digest,
+Its reader returns the baseline and each engine's `speed_ratio` in
+`nesemu_cases`. Older single-scene reports still use `nesemu`. Match the cartridge digest,
 workload version, runner, trial length and output before comparing revisions.

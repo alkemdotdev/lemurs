@@ -143,6 +143,34 @@ pub fn summary(results: &[(Case, Report)]) -> Result<String> {
         )
         .unwrap();
     }
+    // Include the other requested engines even without an output directory.
+    if let Some((_, first)) = results.first() {
+        let mut extra = first
+            .engines
+            .iter()
+            .filter(|e| e.kind == "libretro")
+            .peekable();
+        if extra.peek().is_some() {
+            md.push_str("\nRGB video with audio · Speed relative to TetaNES with raw pixels and no audio\n\n| Engine | Scroll | Background | Sprites |\n| --- | ---: | ---: | ---: |\n");
+            for entry in extra {
+                write!(md, "| {} |", cell(&entry.name)).unwrap();
+                for (_, r) in results.iter().filter(|(case, _)| *case != Case::Headless) {
+                    let measured = r
+                        .engines
+                        .iter()
+                        .find(|e| e.sha256 == entry.sha256)
+                        .context("missing external engine")?;
+                    write!(
+                        md,
+                        " {} |",
+                        relative(Comparison::new(r)?.reference / median(measured))
+                    )
+                    .unwrap();
+                }
+                md.push('\n');
+            }
+        }
+    }
     Ok(md)
 }
 
@@ -157,6 +185,11 @@ fn short_name(entry: &Entry) -> &str {
 }
 
 pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
+    ensure!(
+        report.workload == format!("ntsc-{}-v1", case.id()),
+        "wrong measurements for {}",
+        case.id()
+    );
     let compare = Comparison::new(report)?;
     let speed = relative(compare.speed());
     let gap = difference(compare.speed());
@@ -338,6 +371,7 @@ mod tests {
 
     fn fixture() -> Report {
         Report {
+            workload: "ntsc-scroll-v1".into(),
             baseline: BASELINE.into(),
             frames: 1,
             rounds: 2,
@@ -373,9 +407,11 @@ mod tests {
     fn reports_slower_tied_and_faster_cases_separately() {
         let mut data = fixture();
         data.engines[0] = entry(NATIVE, &[2_000_000, 2_000_000]);
+        data.workload = "ntsc-sprites-v1".into();
         let (_, svg) = render(Case::Sprites, &data).unwrap();
         assert!(svg.contains("0.50× · 50.0% slower"));
         data.engines[0] = entry(NATIVE, &[1_000_000, 1_000_000]);
+        data.workload = "ntsc-headless-v1".into();
         let (_, svg) = render(Case::Headless, &data).unwrap();
         assert!(svg.contains("State only"));
         assert!(svg.contains("1.00× · Within 0.1%"));
@@ -387,10 +423,11 @@ mod tests {
     #[test]
     fn never_substitute_a_different_reference() {
         let mut data = fixture();
+        assert!(render(Case::Background, &data).is_err());
         data.engines[1].kind = "libretro".into();
-        assert!(render(Case::Background, &data).is_err());
+        assert!(render(Case::Scroll, &data).is_err());
         data.engines.pop();
-        assert!(render(Case::Background, &data).is_err());
+        assert!(render(Case::Scroll, &data).is_err());
         data.engines.push(entry(BASELINE, &[1, 1]));
         data.engines.push(entry(BASELINE, &[2, 2]));
         assert!(render(Case::Scroll, &data).is_err());
@@ -400,5 +437,35 @@ mod tests {
     fn engine_names_cannot_inject_elements_or_cells() {
         assert_eq!(xml("A<B & C>"), "A&lt;B &amp; C&gt;");
         assert_eq!(cell("<b>|\n[link]"), "&#60;b&#62;&#124; &#91;link&#93;");
+    }
+
+    #[test]
+    fn published_results_name_the_workload_and_match_each_case() {
+        use clap::ValueEnum;
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../benchmarks/nesemu/example");
+        for &case in Case::value_variants() {
+            let folder = base.join(case.id());
+            let r: Report =
+                serde_json::from_slice(&std::fs::read(folder.join("raw.json")).unwrap()).unwrap();
+            assert_eq!(r.workload, format!("ntsc-{}-v1", case.id()));
+            assert!(!r.dirty);
+            assert_eq!(r.engines.len(), if case == Case::Headless { 3 } else { 7 });
+            for entry in &r.engines {
+                assert_eq!(entry.samples.len(), r.rounds as usize);
+                assert!(
+                    entry.samples.iter().all(|s| s.elapsed_ns > 0
+                        && (s.video_format == "State") == (case == Case::Headless))
+                );
+            }
+            let (md, svg) = render(case, &r).unwrap();
+            assert!(md.contains("vs TetaNES"));
+            assert!(svg.contains(&format!(">NES emulator speed · {}</text>", case.title())));
+            assert!(svg.contains(&format!(">NTSC · Baseline · {BASELINE} = 1.00×</text>")));
+            assert_eq!(
+                svg,
+                std::fs::read_to_string(folder.join("speed.svg")).unwrap()
+            );
+        }
     }
 }

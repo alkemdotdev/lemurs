@@ -3,8 +3,8 @@
 **TL;DR** Run `python3 infra/benchmarks.py` to check seven workloads and see how long each takes on your machine.
 
 For cross-emulator speed, run `cargo lemurs bench-nesemu` on the
-[same scrolling NTSC cartridge](nesemu/). The history reader includes an
-optional `nesemu` field for these measurements.
+[four NTSC workloads](nesemu/). The history reader includes an
+optional `nesemu_cases` field for these measurements.
 
 For complete NTSC runs, use the [replay profiler](replay/). It produces
 a speed timeline, a breakdown of the time spent in the engine and the
