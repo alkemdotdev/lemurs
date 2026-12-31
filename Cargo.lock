@@ -562,12 +562,23 @@ name = "lemurs-nes-tetanes"
 version = "0.1.0"
 dependencies = [
  "lemurs-replay",
+ "lemurs-search",
  "sha2",
  "tetanes-core",
 ]
 
 [[package]]
 name = "lemurs-replay"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "lemurs-search"
 version = "0.1.0"
 dependencies = [
  "serde",
