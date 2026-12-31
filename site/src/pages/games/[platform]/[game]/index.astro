@@ -12,7 +12,7 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { game } = Astro.props;
 const { title, summary, ledger, articles, legacy, href, Cover } = game;
 const archive = href + 'runs/';
-const movieTimesOnly = ledger?.records.every(m => m.unit === 'ms');
+const timed = ledger?.records.every(m => m.unit === 'ms');
 const preview = 5;
 const total = ledger?.results.length ?? 0;
 ---
@@ -40,27 +40,30 @@ const total = ledger?.results.length ?? 0;
     {ledger && ledger.records.length > 0 && (
       <section aria-labelledby="records">
         <div class="row">
-          <h2 id="records">Records</h2>
+          <h2 id="records">{ledger.version ? ledger.version + ' records' : 'Records'}</h2>
           <a class="text-link" href={archive}>{total === 1 ? 'View run' : 'All ' + total + ' runs'} <Icon name="arrow" size={17}/></a>
         </div>
-        <p class="source">Tool-assisted runs from <a href={ledger.source}>{ledger.publisher}</a> · <time datetime={ledger.asOf}>{shortDate(ledger.asOf)}</time></p>
+        <p class="source">Tool-assisted runs · <a href={archive + '#sources'}>Sources and timing</a> · <time datetime={ledger.asOf}>{shortDate(ledger.asOf)}</time></p>
         <table aria-labelledby="records" id="board">
           <thead>
             <tr>
-              <th>Category</th><th>Version</th>
-              {!movieTimesOnly && <th>Metric</th>}
-              <th>{movieTimesOnly ? 'Best movie time' : 'Best listed'}</th>
+              <th>Category</th>
+              <th class="metric">{timed ? 'Clock' : 'Metric'}</th>
+              <th>Reported</th><th>Replayed here</th>
             </tr>
           </thead>
           <tbody>
             {ledger.records.map((m, i) => (
               <tr data-extra={i >= preview || undefined}>
                 <th scope="row">
-                  <a href={archive + '#' + m.id} aria-label={m.category + ' · ' + m.version}>{m.category}</a>
-                  <small>{m.version}{!movieTimesOnly && ' · ' + m.label}</small>
+                  <a href={archive + '#' + m.id}>{m.category}{!ledger.version && ' · ' + m.version}</a>
+                  <small>{m.label}</small>
                 </th>
-                <td>{m.version}</td>{!movieTimesOnly && <td>{m.label}</td>}
+                <td class="metric">{m.label}</td>
                 <td><data value={m.best.amount} data-unit={m.unit}>{m.best.result}</data></td>
+                <td>{m.seeds.length
+                  ? <a href={archive + '#' + m.seeds[0].id}>{m.seeds[0].result}</a>
+                  : '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -81,12 +84,12 @@ const total = ledger?.results.length ?? 0;
       {ledger && ledger.results.length > 0 && <section aria-labelledby="recent">
         <h2 id="recent">Recent results</h2>
         <table aria-labelledby="recent">
-          <thead><tr><th>Submitted</th><th>Category</th><th>Result</th><th>Run</th></tr></thead>
+          <thead><tr><th>Date</th><th>Category</th><th>Result</th><th>Run</th></tr></thead>
           <tbody>
             {ledger.results.slice(0,4).map(r=>(
               <tr>
-                <td><time datetime={r.submitted}>{shortDate(r.submitted)}</time></td>
-                <th scope="row">{r.rule.category} · {r.rule.version}</th>
+                <td><time datetime={r.date}>{shortDate(r.date)}</time></td>
+                <th scope="row">{r.rule.category}{!ledger.version && ' · ' + r.rule.version}</th>
                 <td>{r.result}</td>
                 <td><a href={archive + '#' + r.id}>{r.id}</a></td>
               </tr>
@@ -139,8 +142,9 @@ const total = ledger?.results.length ?? 0;
   th,td,td:not(:first-child),th:not(:first-child){font:inherit;text-align:left;padding-block:10px;line-height:1.35}
   th:last-child,td:last-child,table:not(#board) :is(td,th):nth-child(3){text-align:right}
   thead th,thead th:not(:first-child){font:610 15px var(--lemurs-book)}
-  #board th:first-child{width:37%}
-  #board td:last-child{font-weight:665}
+  #board th:first-child{width:32%}
+  #board :is(th,td):nth-last-child(2){text-align:right}
+  #board td:last-child a{font-weight:665}
   #board a{font-weight:575}
   .columns table{font-size:16px}
   table:not(#board) th,table:not(#board) td{padding-inline:4px}
@@ -157,10 +161,12 @@ const total = ledger?.results.length ?? 0;
     h1{font-size:clamp(32px,7.9vw,38px);text-wrap:wrap}
     section,nav{padding:19px 0}
     .meta,.source,.text-link,button,nav a{font-size:15px}
-    #board :is(td,th):not(:first-child,:last-child){display:none}
-    #board th:first-child{width:54%}
+    #board .metric{display:none}
+    #board th:first-child{width:40%}
+    #board :is(th,td){padding-inline:3px}
+    #board thead th{font-size:clamp(13px,3.8vw,15px)}
     small{display:block;color:var(--muted);margin-top:3px;font-size:14px}
-    #board{font-size:16px}
+    #board{font-size:clamp(14px,4vw,16px)}
     .story{font-size:16px}
     .columns table,.columns table thead th{font-size:clamp(13px,3.75vw,15px)}
     .columns table td:nth-child(3){white-space:nowrap}

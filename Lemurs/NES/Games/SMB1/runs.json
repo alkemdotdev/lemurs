@@ -1,72 +1,145 @@
 {
   "asOf": "2026-12-31",
-  "source": "https://toolassisted.run/games/nes/super-mario-bros/",
-  "archive": "https://github.com/ToolAssisted-run/archive/tree/e9c77f1f7e975f1d100d0d964fc6ae7e4db3d05b/games/nes/super-mario-bros",
+  "review": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/SMB1/Baseline.md",
+  "sources": [
+    {
+      "name": "ratnes",
+      "url": "https://github.com/mikolalysenko/ratnes/blob/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce/docs/optimality.md#the-3389-frame-replay",
+      "leaders": ["elian", "ratnes", "M1715"],
+      "note": "Elián’s fastest input is private. Mikola Lysenko’s public run takes 27 more frames. The project also times the route to the axe."
+    },
+    {
+      "name": "0 FPS",
+      "url": "https://0fps.net/2026/12/30/finding-code-execution-in-world-1-2-of-super-mario-bros/",
+      "leaders": ["elian", "ratnes"],
+      "note": "Lysenko reports both finishes from World 1-2."
+    },
+    {
+      "name": "toolAssisted.run",
+      "url": "https://toolassisted.run/games/nes/super-mario-bros/",
+      "leaders": ["M1715", "M3728"],
+      "note": "The NTSC warps and Warpless boards list M1715 and M3728."
+    },
+    {
+      "name": "Runs.TAS.Bot",
+      "url": "https://runs.tas.bot/runs.html",
+      "leaders": ["M1715", "M3728"],
+      "note": "The console verification catalog credits micro500 and GhostSonic."
+    },
+    {
+      "name": "HappyLee",
+      "url": "https://www.youtube.com/watch?v=mDUmUW346sA",
+      "leaders": ["M1715"],
+      "note": "The same run takes 4:57.310 on the movie clock and 4:54.032 under real-time timing."
+    },
+    {
+      "name": "TASVideos",
+      "url": "https://www.youtube.com/watch?v=TjVwAZRRIZA",
+      "leaders": ["M3728"],
+      "note": "The Warpless publication rounds 18:36.777 to 18:36.78."
+    }
+  ],
   "metrics": [
     {
-      "id": "warps",
+      "id": "any",
       "category": "Any%",
       "version": "NTSC",
-      "label": "Movie time",
+      "label": "Start to victory",
+      "clock": "elapsed",
       "unit": "ms",
       "direction": "min",
-      "rule": "Finish the game as fast as possible. You can use Warp Zones."
+      "rule": "Reach the ending by any route, including glitches and arbitrary code execution (ACE). Count from the first Start press through the victory frame, including both."
+    },
+    {
+      "id": "warps",
+      "category": "Any% (no ACE)",
+      "version": "NTSC",
+      "label": "Movie time",
+      "clock": "movie",
+      "unit": "ms",
+      "direction": "min",
+      "rule": "Reach the axe in World 8-4 without arbitrary code execution. Warp Zones and other glitches are allowed."
     },
     {
       "id": "warpless",
       "category": "Warpless",
       "version": "NTSC",
       "label": "Movie time",
+      "clock": "movie",
       "unit": "ms",
       "direction": "min",
-      "rule": "Finish the game as fast as possible without using Warp Zones."
-    },
-    {
-      "id": "pal-warps",
-      "category": "Any%",
-      "version": "PAL",
-      "label": "Movie time",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Finish the game as fast as possible. You can use Warp Zones."
+      "rule": "Clear all 32 stages in order and reach the axe in World 8-4 without using Warp Zones."
     }
   ],
   "runs": [
     {
+      "id": "elian",
+      "metric": "any",
+      "date": "2026-12-28",
+      "authors": ["Elián"],
+      "elapsedFrames": 3389,
+      "elapsedMs": 56390,
+      "url": "https://github.com/mikolalysenko/ratnes/blob/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce/docs/optimality.md#the-3389-frame-replay",
+      "reason": "Private input. The ratnes team reported the replay."
+    },
+    {
+      "id": "ratnes",
+      "metric": "any",
+      "date": "2026-12-25",
+      "authors": ["Mikola Lysenko"],
+      "elapsedFrames": 3416,
+      "elapsedMs": 56839,
+      "url": "https://github.com/mikolalysenko/ratnes/tree/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce#best-runs",
+      "replay": {
+        "inputSha256": "1bf7fefecce9ec603baccada5c25d371f4add1404445a85749592ff40ba11d4e",
+        "emulator": "FCEUX 2.7.0",
+        "movieRows": 6057,
+        "start": 42,
+        "finishes": [3457, 3457]
+      }
+    },
+    {
       "id": "M1715",
       "metric": "warps",
-      "submitted": "2011-01-06",
+      "date": "2011-01-06",
       "authors": ["HappyLee"],
       "movieFrames": 17868,
       "movieMs": 297310,
-      "url": "https://toolassisted.run/runs/M1715/"
+      "url": "https://toolassisted.run/runs/M1715/",
+      "replay": {
+        "inputSha256": "66f28af696f95f642ae962829d51a4d7071ee3255cf39b277c84c6f3ff6e191b",
+        "emulator": "FCEUX 2.7.0",
+        "movieRows": 17868,
+        "start": 42,
+        "finishes": [17867, 17867]
+      }
     },
     {
       "id": "M663",
       "metric": "warps",
-      "submitted": "2004-01-14",
+      "date": "2004-01-14",
       "authors": ["Bisqwit"],
       "movieFrames": 18783,
       "movieMs": 313050,
-      "url": "https://toolassisted.run/runs/M663/"
+      "url": "https://toolassisted.run/runs/M663/",
+      "excluded": true,
+      "reason": "Historical Famtasia movie at 60 frames/s. Excluded from ranking."
     },
     {
       "id": "M3728",
       "metric": "warpless",
-      "submitted": "2018-06-16",
+      "date": "2018-06-16",
       "authors": ["HappyLee", "Mars608"],
       "movieFrames": 67117,
       "movieMs": 1116777,
-      "url": "https://toolassisted.run/runs/M3728/"
-    },
-    {
-      "id": "M6622",
-      "metric": "pal-warps",
-      "submitted": "2025-07-01",
-      "authors": ["HappyLee"],
-      "movieFrames": 14760,
-      "movieMs": 295159,
-      "url": "https://toolassisted.run/runs/M6622/"
+      "url": "https://toolassisted.run/runs/M3728/",
+      "replay": {
+        "inputSha256": "a9a3403b639cd30bd06d721ebb44449555ac64f979d95b3ce1c77642bc4ba423",
+        "emulator": "FCEUX 2.7.0",
+        "movieRows": 67117,
+        "start": 42,
+        "finishes": [67116, 67116]
+      }
     }
   ]
 }

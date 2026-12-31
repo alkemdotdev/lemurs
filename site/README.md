@@ -39,12 +39,24 @@ use its filename without the extension as the key in `articles`. For example,
 [the article](../Lemurs/NES/Games/SMB1/articles/movement.astro). Use
 `legacyFrameArticle` only when moving a comparison with existing frame URLs.
 
-Keep one row per published recording in [the run data](../Lemurs/NES/Games/SMB1/runs.json).
-Give each category and version its own metric ID, unit, rule and ranking
-direction. Store the published movie duration in integer milliseconds and
-the length in frames. For a count, also supply `value` and an `evidence` link.
-The build derives the best row for each metric and the latest submissions.
-It never treats the last movie frame as a measured finish.
+For a new leaderboard, [survey the sources](../.agents/skills/lemurs-baseline/SKILL.md)
+first. Keep the [dated comparison](../Lemurs/NES/Games/SMB1/Baseline.md)
+and [run data](../Lemurs/NES/Games/SMB1/runs.json) with the game.
+
+- Give each category, version and clock its own metric ID. Record integer
+  frames and milliseconds. Use `movieFrames` and `movieMs` for a recording
+  or `elapsedFrames` and `elapsedMs` for an inclusive interval. For a count,
+  also supply `value` and an `evidence` link.
+- Put each distinct recording in `runs` once. Use the source date, author,
+  URL and either a replay receipt or a reason why it remains unverified.
+  Reference the best report and strongest available input from each source
+  by ID in `sources[].leaders`. Mark historical exceptions with
+  `excluded: true` and explain why. Never drop a candidate silently.
+- The build ranks the reviewed contenders for each metric. It requires
+  matching repeat finishes and a category review across at least two hosts to promote
+  a starting input. The host check only catches single-site imports.
+  Reviewers still check coverage, duplicates and independence. CI validates
+  the saved observations without fetching movies or running commercial games.
 
 Run `npm run build` and `npm test -- tests/smb1 tests/records` to check the
 example. The build reads checked-in data without fetching external records.

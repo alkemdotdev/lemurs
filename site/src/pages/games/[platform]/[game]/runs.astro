@@ -3,7 +3,7 @@ import type { InferGetStaticPropsType } from 'astro';
 import Site from '../../../../layouts/Site.astro';
 import Intro from '../../../../components/Intro.astro';
 import { gamePages } from '../../../../lib/game-pages';
-import { clock, shortDate } from '../../../../lib/records';
+import { shortDate } from '../../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.flatMap(g => g.ledger?.results.length ? [{
@@ -12,39 +12,48 @@ export function getStaticPaths() {
 }
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { name, href, ledger } = Astro.props;
-const title = name + ' runs';
-const summary = 'These tables rank published movies by category and version, using the recording length for time.';
+const title = name + (ledger.version ? ' ' + ledger.version : '') + ' runs';
+const summary = 'Each category lists the fastest reported result and the best input we could replay from a fresh start.';
+const label = (m: {category:string, version:string}) => ledger.version ? m.category : m.category + ' · ' + m.version;
 ---
 <Site {title} description={summary}>
   <article class="wrap page">
     <Intro {title} {summary} back={href} label={name}/>
-    <p>
-      <a href={ledger.source}>{ledger.publisher}</a> listed these runs on {shortDate(ledger.asOf)}.
-      A recording can end before or after the game finishes. Lemurs hasn’t graded these runs.
-    </p>
     <nav aria-label="Categories">
-      {ledger.records.map(m=><a href={'#'+m.id}>{m.category} · {m.version}</a>)}
+      {ledger.records.map(m=><a href={'#'+m.id}>{label(m)}</a>)}
+      <a href="#sources">Sources and timing</a>
     </nav>
     {ledger.records.map(m=><section id={m.id}>
-      <h2>{m.category} · {m.version}</h2>
+      <h2>{label(m)}</h2>
       <p>{m.rule}</p>
-      <div class="scroll" role="region" tabindex="0" aria-label={m.category+' · '+m.version}>
+      <div class="scroll" role="region" tabindex="0" aria-label={label(m)}>
         <table>
-          <thead><tr><th>Run</th><th>Submitted</th><th>Authors</th><th>Movie length</th><th>Movie time</th>{m.unit!=='ms'&&<th>{m.label}</th>}</tr></thead>
+          <thead><tr><th>Run</th><th>Date</th><th>Authors</th><th>Frames</th><th>{m.label}</th><th>Evidence</th></tr></thead>
           <tbody>
             {m.rows.map(r=><tr id={r.id}>
               <th scope="row"><a href={r.url}>{r.id}</a></th>
-              <td><time datetime={r.submitted}>{shortDate(r.submitted)}</time></td>
+              <td><time datetime={r.date}>{shortDate(r.date)}</time></td>
               <td>{r.authors.join(', ')}</td>
-              <td>{r.movieFrames.toLocaleString('en-US')} frames</td>
-              <td>{clock(r.movieMs)}</td>
-              {m.unit!=='ms'&&<td><a href={r.evidence}>{r.result}</a></td>}
+              <td>{r.frames.toLocaleString('en-US')} frames</td>
+              <td data-label={m.label}>{r.evidence ? <a href={r.evidence}>{r.result}</a> : r.result}</td>
+              <td>{r.replay
+                ? (m.seeds.includes(r) ? 'Starting input' : 'Replayed') + ' · ' + r.replay.emulator
+                : r.reason}</td>
             </tr>)}
           </tbody>
         </table>
       </div>
     </section>)}
-    <p><a href={ledger.archive}>Source metadata</a> · <a href={href}>Back to {name}</a></p>
+    <section id="sources">
+      <h2>Sources and timing</h2>
+      <p>We checked {ledger.version && ledger.version + ' '}results on {shortDate(ledger.asOf)}.
+        Movie time counts the full recording. A finish can occur before or after the final input.</p>
+      <ul>
+        {ledger.sources.map(s=><li><a href={s.url}>{s.name}</a> — {s.note}</li>)}
+      </ul>
+      <a href={ledger.review}>Research and replay checks</a>
+    </section>
+    <a href={href}>Back to {name}</a>
   </article>
 </Site>
 <style>
@@ -58,15 +67,17 @@ const summary = 'These tables rank published movies by category and version, usi
   th,td,td:not(:first-child){font:inherit;font-size:16px;white-space:nowrap}
   th,th:not(:first-child){font-weight:620;font-size:15px}
   tr :nth-child(-n+3){text-align:left}
-  tr :nth-child(3){white-space:normal;min-width:130px;width:43%}
+  tr :nth-child(3){white-space:normal;min-width:120px;width:21%}
+  tr :is(td,th):last-child{white-space:normal;text-align:left;width:28%;min-width:160px}
+  ul{padding-left:1.2em;max-width:78ch;margin-bottom:1em}
+  li+li{margin-top:10px}
   section:target h2{color:var(--red)}
   tr:target{background:#f6ddb1}
-  @media(max-width:710px){
+  @media(max-width:930px){
     table,thead,tbody,tr{display:block}
     thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     tr{padding:14px 4px;border-block-end:var(--line)}
-    tr :is(td,th),td:not(:first-child),tr :nth-child(3){display:block;width:auto;min-width:0;white-space:normal;border:0;text-align:left;padding:2px}
-    td:nth-child(4)::before{content:'Length · '}
-    td:nth-child(5)::before{content:'Time · '}
+    tr :is(td,th),td:not(:first-child),tr :nth-child(3),tr :is(td,th):last-child{display:block;width:auto;min-width:0;white-space:normal;border:0;text-align:left;padding:2px}
+    td:nth-child(5)::before{content:attr(data-label) ' · '}
   }
 </style>

@@ -23,7 +23,10 @@ proof on the page. Link the exact frame, rule or declaration.
 
 Use the [shared game layout](../../../site/README.md#add-a-game-page). Keep
 the introduction to one sentence about the game. Lead with a table of
-best results by metric and version. Link each row to the credited runs.
+reported results by metric and version. Check [every source leader](../lemurs-baseline/SKILL.md)
+before publishing. Link each row to the credited runs and the dated source
+comparison. Distinguish the fastest report from the best replayed input.
+Give each clock a plain label. Never promote an imported time by default.
 Show article titles and recent results next. Omit sections without data.
 
 Give movement, level maps, enemy behavior and individual replays their

@@ -9,33 +9,38 @@ test('show records, recent results and articles on the game home', async ({ page
   await expect(main.locator('input[type=range], figure')).toHaveCount(0);
   await expect(main).not.toContainText('HappyLee');
   await expect(main.locator('header p')).toHaveCount(1);
-  const records = main.getByRole('table', { name: 'Records' });
-  await expect(records.locator('tbody a')).toHaveText(['Any%', 'Warpless', 'Any%']);
-  await expect(records.locator('tbody data:visible')).toHaveText(['4:57.310', '18:36.777', '4:55.159']);
-  await expect(records.getByRole('columnheader', { name: 'Best movie time' })).toBeVisible();
-  await expect(main.getByRole('link', { name: 'All 4 runs' })).toBeVisible();
+  await expect(main).not.toContainText('PAL');
+  const records = main.getByRole('table', { name: 'NTSC records' });
+  await expect(records.locator('tbody th a')).toHaveText(['Any%', 'Any% (no ACE)', 'Warpless']);
+  await expect(records.locator('tbody data:visible')).toHaveText(['0:56.390', '4:57.310', '18:36.777']);
+  await expect(records.locator('tbody td:last-child a')).toHaveText(['0:56.839', '4:57.310', '18:36.777']);
+  await expect(main.getByRole('link', { name: 'All 5 runs' })).toBeVisible();
   await expect(main.locator('[data-expand]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   const recent = main.getByRole('table', { name: 'Recent results' });
-  await expect(recent.locator('tbody a')).toHaveText(['M6622', 'M3728', 'M1715', 'M663']);
+  await expect(recent.locator('tbody a')).toHaveText(['elian', 'ratnes', 'M3728', 'M1715']);
   await expect(main.getByRole('region', { name: 'Articles' }).getByRole('link')).toHaveCount(5);
 });
 
-test('Any% keeps NTSC and PAL separate and credits each run', async ({ page }) => {
+test('open the public Any% input while preserving the faster private report', async ({ page }) => {
   await page.goto(home);
-  await page.getByRole('link', { name: 'Any% · NTSC' }).click();
-  await expect(page).toHaveURL(/\/runs\/#warps$/);
-  await expect(page.locator('main section h2')).toHaveText(['Any% · NTSC', 'Warpless · NTSC', 'Any% · PAL']);
-  await expect(page.locator('main tbody tr')).toHaveCount(4);
+  await page.getByRole('link', { name: '0:56.839' }).click();
+  await expect(page).toHaveURL(/\/runs\/#ratnes$/);
+  await expect(page.locator('main')).not.toContainText('PAL');
+  await expect(page.locator('#elian')).toContainText('Private input');
+  await expect(page.locator('tr:target')).toContainText('3,416 frames');
+  await expect(page.locator('tr:target')).toContainText('Starting input');
+  await expect(page.locator('main section h2')).toHaveText(['Any%', 'Any% (no ACE)', 'Warpless', 'Sources and timing']);
+  await expect(page.locator('main tbody tr')).toHaveCount(5);
   await expect(page.locator('#warps tbody a')).toHaveText(['M1715', 'M663']);
-  const best = page.locator('#M1715');
-  await expect(best).toContainText('HappyLee');
-  await expect(best).toContainText('17,868 frames');
-  await expect(best).toContainText('4:57.310');
+  await expect(page.locator('#M1715')).toContainText('HappyLee');
+  await expect(page.locator('#M1715')).toContainText('17,868 frames');
+  await expect(page.locator('#M1715')).toContainText('4:57.310');
+  await expect(page.locator('#sources')).toContainText('4:54.032');
   await page.goBack();
-  await page.getByRole('link', { name: 'M6622' }).click();
-  await expect(page.locator('#pal-warps tr:target')).toContainText('4:55.159');
-  await expect(page.getByRole('link', { name: 'M6622' })).toHaveAttribute('href', 'https://toolassisted.run/runs/M6622/');
+  await page.getByRole('link', { name: 'M3728' }).click();
+  await expect(page.locator('#warpless tr:target')).toContainText('18:36.777');
+  await expect(page.getByRole('link', { name: 'M3728' })).toHaveAttribute('href', 'https://toolassisted.run/runs/M3728/');
 });
 
 test('old bookmarks and movement steps open the intended replay frame', async ({ page }) => {
