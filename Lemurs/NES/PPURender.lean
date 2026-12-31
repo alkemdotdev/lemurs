@@ -39,7 +39,8 @@ private def backgroundTick (s : State) (clock : Bool) : State :=
     observe { s with pixels := { p with fetchAddr := addr } } addr
   else if !clock then s
   else
-    let data := Cartridge.ppuRead s.cart p.fetchAddr
+    let (data, cart) := Cartridge.ppuFetch s.cart p.fetchAddr
+    let s := { s with cart }
     if phase == 2 then { s with pixels := { p with tile := data } }
     else if phase == 4 then
       let quadrant := ((s.v >>> 4) &&& 4) ||| (s.v &&& 2)
@@ -107,7 +108,8 @@ def renderTick (s : State) (bgClock : Bool := rendering s) : State :=
     let s := if s.scanline == 261 && s.dot >= 280 && s.dot <= 304 then
         { s with v := (s.v &&& 0x041f) ||| (s.t &&& 0x7be0) }
       else s
-    fetchSpriteTick s
+    -- bgClock samples rendering before the mask change on this dot.
+    fetchSpriteTick s bgClock
   else
     let s := spriteIdle s
     if s.dot <= 336 then backgroundTick s bgClock

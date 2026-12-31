@@ -130,4 +130,71 @@ private def eight : State := Id.run do
   let s := clocks { testPPU with scanline := 261, oamAddr := 29, oam } 8
   s.oam.extract 0 8 == oam.extract 24 32 && s.pixels.used == 0
 
+-- During a refill on an address dot the renderer still drives MMC3 A12.
+#guard
+  let cart : Cartridge.State := { mapper := 4, latch := 5 }
+  let s := tick { testPPU with cart, ctrl := 16, dot := 4, cycles := 10, refillAt := 11 }
+  s.cart.a12 && s.cart.counter == 5
+
+-- The first tile has one high-plane pixel in bank 0. Bank 1 has a
+-- low-plane pixel for tile 0 and no high-plane pixel for tile $FE.
+private def pxrom : Cartridge.State :=
+  let chr := ((testPPU.cart.chr.set! 0xfe8 0x80).set! 0x1000 0x80).set! 0xfef 0xff
+  let c := Cartridge.cpuWrite { mapper := 9, chr, chrRam := false } 0xc000 1
+  Cartridge.cpuWrite c 0xe000 1
+
+-- The address dot alone cannot move the latch. A simultaneous PPUDATA
+-- refill and the shifter both get the old byte. The next tile uses bank 1.
+#guard
+  let cart := Cartridge.ppuWrite pxrom 0x2000 0xfe
+  let s := clocks { testPPU with cart, ctrl := 16, scanline := 261, dot := 320 } 7
+  let t := tick { s with refillAt := s.cycles + 1 }
+  let u := clocks (tick s) (13 + 9)
+  s.pixels.fetchAddr == 0x1fe8 && !s.cart.mmc2.highSelectFE &&
+    t.cart.mmc2.highSelectFE && t.buffer == 0x80 && t.pixels.bgHi &&& 255 == 0x80 &&
+    photo u 0 9 == [2,0,0,0,0,0,0,0,1]
+
+-- The first sprite's high plane switches the low table for the second sprite.
+#guard
+  let oam := (ByteArray.mk #[0,0xfe,0,0,0,0,0,8]).copySlice 0 testPPU.oam 0 8
+  let s := clocks { testPPU with cart := pxrom, oam } 263
+  let t := tick s
+  s.pixels.fetchAddr == 0x0fe8 && !s.cart.mmc2.lowSelectFE &&
+    t.cart.mmc2.lowSelectFE && photo (clocks t (77 + 9)) 256 9 == [18,0,0,0,0,0,0,0,17]
+
+-- Blank on the data dot of the first sprite. Point the CPU port elsewhere,
+-- then resume on a data dot whose address dot was blank. Only the next
+-- complete fetch may select FE or load the high plane.
+#guard
+  let oam := (ByteArray.mk #[1,0xfe,0,0,1,0xfe,0,8]).copySlice 0 testPPU.oam 0 8
+  let start := { testPPU with cart := pxrom, mask := 0x18, oam, scanline := 1, cycles := 89683 }
+  let off := cpuWrite (clocks start 262) 0x2001 0
+  let addr := cpuWrite (clocks off 12) 0x2006 0
+  let addr := cpuWrite (clocks addr 12) 0x2006 0
+  let on := cpuWrite (clocks addr 24) 0x2001 0x18
+  let resumed := clocks on 2
+  let next := clocks resumed 8
+  (tick off).pixels.fetchAddr == 0x0fe8 && !(clocks off 2).cart.mmc2.lowSelectFE &&
+    on.v == 0 && !rendering (tick on) && resumed.dot == 312 && rendering resumed &&
+    !resumed.cart.mmc2.lowSelectFE && resumed.pixels.spriteHi == 0 &&
+    next.cart.mmc2.lowSelectFE && next.pixels.spriteHi == 0x8000000000000000
+
+-- The first unused 8×16 slot reads tile $FF with both flip bits set.
+-- Scanline 7 reaches $1FEF, even though no bits reach the sprite shifters.
+#guard
+  let render := fun line => clocks { testPPU with cart := pxrom, ctrl := 0x20, scanline := line } 264
+  let s := render 7
+  !(render 6).cart.mmc2.highSelectFE && s.pixels.fetchAddr == 0x1fef &&
+    s.cart.mmc2.highSelectFE && s.pixels.spriteHi == 0
+
+-- $2006 presents a trigger address. Only the $2007 read moves the latch,
+-- and the CPU receives that trigger's old-bank byte one read later.
+#guard
+  let s := cpuWrite (cpuWrite { testPPU with cart := pxrom, mask := 0 } 0x2006 0x0f) 0x2006 0xe8
+  let a := clocks s 2
+  let (before, b) := cpuRead a 0x2007
+  let (trigger, _) := cpuRead b 0x2007
+  !a.cart.mmc2.lowSelectFE && before == 0 && trigger == 0x80 &&
+    b.cart.mmc2.lowSelectFE && Cartridge.ppuRead b.cart 0 == 0x80
+
 end Lemurs.NES.PPU.RenderTests

@@ -51,8 +51,8 @@ private def readData (s : State) : UInt8 × State :=
     (value, increment { s with buffer, latch := value, lowAt := s.cycles, bit5At := s.cycles })
   else
     let value := s.buffer
-    let buffer := Cartridge.ppuRead s.cart addr
-    (value, increment (drive { s with buffer } value))
+    let (buffer, cart) := Cartridge.ppuFetch s.cart addr
+    (value, increment (drive { s with buffer, cart } value))
 
 private def writeData (s : State) (value : UInt8) : State :=
   let addr := s.v &&& 0x3fff

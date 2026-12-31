@@ -1,7 +1,7 @@
 /-!
-NTSC NROM, CNROM and ordinary TxROM (Sharp MMC3B/C).
+NTSC NROM, CNROM, PxROM (MMC2) and ordinary TxROM (Sharp MMC3B/C).
 The PPU presents addresses with `observe` separately from transferring data.
-The profile starts with zero RAM, linear CHR slots and enabled WRAM. Save files
+The profile starts with zero RAM, linear MMC3 CHR slots and enabled WRAM. Save files
 and battery persistence across power cycles are outside the machine state.
 
 * https://www.nesdev.org/wiki/INES
@@ -9,12 +9,25 @@ and battery persistence across power cycles are outside the machine state.
 * https://www.nesdev.org/wiki/Submapper
 * https://www.nesdev.org/wiki/NROM
 * https://www.nesdev.org/wiki/CNROM
+* https://www.nesdev.org/wiki/MMC2
 * https://www.nesdev.org/wiki/MMC3
 -/
 
 namespace Lemurs.NES.Cartridge
 
 private def zeros (n : Nat) : ByteArray := ⟨Array.replicate n 0⟩
+
+/-- Each half of the pattern table has two bank registers. Power-on values
+are a profile choice. Both halves start on FD, with all banks set to zero. -/
+structure MMC2 where
+  prg : UInt8 := 0
+  lowFD : UInt8 := 0
+  lowFE : UInt8 := 0
+  highFD : UInt8 := 0
+  highFE : UInt8 := 0
+  lowSelectFE : Bool := false
+  highSelectFE : Bool := false
+  deriving Inhabited
 
 /-- The default is a blank NROM-256 development board with CHR RAM. -/
 structure State where
@@ -29,6 +42,7 @@ structure State where
   fourScreen : Bool := false
   conflicts : Bool := true
   chrBank : UInt8 := 0
+  mmc2 : MMC2 := {}
   select : UInt8 := 0
   banks : ByteArray := ⟨#[0, 2, 4, 5, 6, 7, 0, 1]⟩
   ramControl : UInt8 := 0x80
@@ -43,7 +57,10 @@ structure State where
   deriving Inhabited
 
 private def prgOffset (c : State) (addr : Nat) : Nat :=
-  if c.mapper != 4 then (addr - 0x8000) % c.prg.size
+  if c.mapper == 9 then
+    if addr < 0xa000 then ((c.mmc2.prg.toNat <<< 13) + (addr &&& 0x1fff)) % c.prg.size
+    else c.prg.size - (0x10000 - addr)
+  else if c.mapper != 4 then (addr - 0x8000) % c.prg.size
   else
     let slot := (addr >>> 13) &&& 3
     let count := c.prg.size >>> 13
@@ -59,6 +76,18 @@ def cpuRead (c : State) (addr : Nat) (openBus : UInt8) : UInt8 :=
     c.wram[(addr - 0x6000) % c.wram.size]!
   else openBus
 
+private def writeMMC2 (c : State) (addr : Nat) (v : UInt8) : State :=
+  let m := c.mmc2
+  let bank := v &&& 0x1f
+  match addr >>> 12 with
+  | 0xa => { c with mmc2 := { m with prg := v &&& 0xf } }
+  | 0xb => { c with mmc2 := { m with lowFD := bank } }
+  | 0xc => { c with mmc2 := { m with lowFE := bank } }
+  | 0xd => { c with mmc2 := { m with highFD := bank } }
+  | 0xe => { c with mmc2 := { m with highFE := bank } }
+  | 0xf => { c with vertical := v &&& 1 == 0 }
+  | _ => c
+
 def cpuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
   if addr < 0x6000 || addr > 0xffff then c
   else if addr < 0x8000 then
@@ -66,6 +95,7 @@ def cpuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
     else { c with wram := c.wram.set! ((addr - 0x6000) % c.wram.size) v }
   else if c.mapper == 3 then
     { c with chrBank := if c.conflicts then v &&& cpuRead c addr 0 else v }
+  else if c.mapper == 9 then writeMMC2 c addr v
   else if c.mapper != 4 then c
   else match addr &&& 0xe001 with
     | 0x8000 => { c with select := v }
@@ -85,6 +115,11 @@ private def chrOffset (c : State) (addr : Nat) : Nat :=
       else c.banks[slot - 2]!.toNat
     ((bank <<< 10) + (addr &&& 0x3ff)) % c.chr.size
   else if c.mapper == 3 then ((c.chrBank.toNat <<< 13) + addr) % c.chr.size
+  else if c.mapper == 9 then
+    let m := c.mmc2
+    let bank := if addr < 0x1000 then (if m.lowSelectFE then m.lowFE else m.lowFD)
+      else if m.highSelectFE then m.highFE else m.highFD
+    ((bank.toNat <<< 12) + (addr &&& 0xfff)) % c.chr.size
   else addr % c.chr.size
 
 private def ntOffset (c : State) (addr : Nat) : Nat :=
@@ -92,11 +127,25 @@ private def ntOffset (c : State) (addr : Nat) : Nat :=
   else if c.vertical then addr &&& 0x7ff
   else ((addr >>> 1) &&& 0x400) ||| (addr &&& 0x3ff)
 
+/-- Inspect the current mapping without asserting the read strobe. -/
 def ppuRead (c : State) (addr : Nat) : UInt8 :=
   let a := addr &&& 0x3fff
   if a < 0x2000 then c.chr[chrOffset c a]!
   else if a < 0x3f00 then c.ciram[ntOffset c a]!
   else 0
+
+private def latchMMC2 (c : State) (a : Nat) : State :=
+  let m := c.mmc2
+  if a == 0x0fd8 then { c with mmc2 := { m with lowSelectFE := false } }
+  else if a == 0x0fe8 then { c with mmc2 := { m with lowSelectFE := true } }
+  else if a >= 0x1fd8 && a <= 0x1fdf then { c with mmc2 := { m with highSelectFE := false } }
+  else if a >= 0x1fe8 && a <= 0x1fef then { c with mmc2 := { m with highSelectFE := true } }
+  else c
+
+/-- Complete a PPU read. The triggering byte comes from the old bank.
+Only the next transfer sees the new MMC2 selection. -/
+@[inline] def ppuFetch (c : State) (addr : Nat) : UInt8 × State :=
+  (ppuRead c addr, if c.mapper == 9 then latchMMC2 c (addr &&& 0x3fff) else c)
 
 def ppuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
   let a := addr &&& 0x3fff
@@ -128,7 +177,7 @@ def softReset (c : State) : State := c
 
 /-- iNES byte 8 seldom distinguishes absent RAM from one 8 KiB bank.
 Compatibility follows the iNES convention on every supported mapper. Board
-default omits unrequested WRAM on NROM and CNROM and assumes one bank
+default omits unrequested WRAM on NROM, CNROM and PxROM and assumes one bank
 on TxROM. Both honor battery, trainer and explicit sizes.
 NES 2.0 always uses the sizes in the header. -/
 inductive LegacyRAM where
@@ -171,7 +220,8 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
   let mapper := (b 6 >>> 4) ||| (b 7 &&& 240) ||| (if nes2 then (b 8 &&& 15) <<< 8 else 0)
   let submapper := if nes2 then b 8 >>> 4 else 0
   unless (mapper == 0 && submapper == 0) || (mapper == 3 && submapper <= 2) ||
-      (mapper == 4 && (submapper == 0 || submapper == 2)) do
+      (mapper == 4 && (submapper == 0 || submapper == 2)) ||
+      (mapper == 9 && submapper == 0) do
     throw s!"unsupported mapper {mapper}.{submapper}"
   let hi := if nes2 then b 9 else 0
   let prgSize := romBytes 16384 (b 4) (hi &&& 15)
@@ -189,9 +239,14 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
     pure (if b 8 == 0 && noDefault then 0 else max 1 (b 8) * 8192)
   let chrRamSize ← if nes2 then ramBytes (b 11) else pure (if chrSize == 0 then 8192 else 0)
   if wramSize > 8192 || (trainer && wramSize < 512) then throw "unsupported WRAM size"
-  if !chipSize prgSize (if mapper == 4 then 32768 else 16384)
-      (if mapper == 4 then 524288 else 32768) then throw "unsupported PRG ROM size"
-  let chrMax := if mapper == 4 then 262144 else if mapper == 3 then 2097152 else 8192
+  if mapper == 9 && (chrSize == 0 || b 6 &&& 8 != 0) then
+    throw "MMC2 requires CHR ROM and switchable two-screen mirroring"
+  let (prgMin, prgMax, chrMax) := match mapper with
+    | 3 => (16384, 32768, 2097152)
+    | 4 => (32768, 524288, 262144)
+    | 9 => (32768, 131072, 131072)
+    | _ => (16384, 32768, 8192)
+  if !chipSize prgSize prgMin prgMax then throw "unsupported PRG ROM size"
   if (chrSize == 0) == (chrRamSize == 0) ||
       !chipSize (chrSize + chrRamSize) 8192 chrMax then
     throw "expected one addressable CHR ROM or CHR RAM"
