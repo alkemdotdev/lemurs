@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "bash build-nes.sh",
+    "precheck": "bash build-nes.sh",
+    "prebuild": "bash build-nes.sh",
     "dev": "astro dev",
     "check": "astro check",
     "build": "astro build",

@@ -56,6 +56,11 @@ impl Nes {
         Ok(Self(deck))
     }
 
+    /// Continue from the same cold start with low-level debugger controls.
+    pub fn into_deck(self) -> ControlDeck {
+        self.0
+    }
+
     /// Apply raw port-one buttons for one complete frame; port two is neutral.
     pub fn step(&mut self, port1: u8) -> Result<(), StepError> {
         self.0.joypad_mut(Player::One).buttons = JoypadBtnState::from_bits_retain(port1.into());
