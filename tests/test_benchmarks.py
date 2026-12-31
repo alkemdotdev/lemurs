@@ -1,8 +1,12 @@
+import gzip
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -37,44 +41,248 @@ class BenchmarkTest(unittest.TestCase):
             patch.object(
                 bench.subprocess,
                 "run",
-                side_effect=subprocess.CalledProcessError(1, "bench"),
+                return_value=subprocess.CompletedProcess([], 1, "", "wrong pixel"),
             ),
-            self.assertRaises(subprocess.CalledProcessError),
+            self.assertRaisesRegex(RuntimeError, "wrong pixel"),
         ):
-            bench.run("ignored", 2)
+            bench.run(Path("ignored"), 2)
+
+    def make_record(self, root):
+        executable = root / "fake"
+        executable.write_text(
+            '#!/bin/sh\ni=0\nwhile [ "$i" -lt 11 ]; do echo "100 20"; i=$((i+1)); done\n'
+        )
+        executable.chmod(0o755)
+        out = root / "out"
+        sha = "a" * 40
+        base = "b" * 40
+        nes = root / "nes"
+        nes.write_text(executable.read_text().replace("100 20", "200 90 40"))
+        nes.chmod(0o755)
+        groups = [
+            (executable, 10000, bench.DASH),
+            (nes, None, bench.NES),
+            (executable, None, bench.RUST),
+        ]
+        with (
+            patch.object(
+                sys,
+                "argv",
+                ["benchmarks.py", "--base-dir", str(root), "--out-dir", str(out)],
+            ),
+            patch.object(bench, "compatible", return_value=True),
+            patch.object(
+                bench,
+                "toolchains",
+                return_value={"lean": "test", "cargo": "test", "rust": "test"},
+            ),
+            patch.object(bench, "command", side_effect=[sha, "", base, ""]),
+            patch.object(bench, "build", return_value=groups),
+            patch("builtins.print"),
+        ):
+            bench.main()
+        return json.loads((out / "raw.json").read_text())
 
     def test_real_cli_artifacts_and_baseline(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            executable = root / "fake"
-            executable.write_text(
-                '#!/bin/sh\ni=0\nwhile [ "$i" -lt 11 ]; do echo "100 20"; i=$((i+1)); done\n'
-            )
-            executable.chmod(0o755)
-            out = root / "out"
             sha = "a" * 40
-            subprocess.run(
-                [
-                    sys.executable,
-                    str(SCRIPT),
-                    "--head",
-                    str(executable),
-                    "--revision",
-                    sha,
-                    "--baseline",
-                    str(executable),
-                    "--baseline-revision",
-                    sha,
-                    "--out-dir",
-                    str(out),
-                ],
-                check=True,
-            )
-            data = json.loads((out / "raw.json").read_text())
+            base = "b" * 40
+            out = root / "out"
+            data = self.make_record(root)
             self.assertEqual([len(r["samples"]) for r in data["runs"]], [33, 33])
+            self.assertEqual([r["revision"] for r in data["runs"]], [sha, base])
             self.assertIn("100ns", (out / "summary.md").read_text())
+            self.assertIn(
+                "Each workload has its own scale", (out / "summary.md").read_text()
+            )
             self.assertIn("<svg ", (out / "timing.svg").read_text())
             self.assertNotIn(str(root), (out / "raw.json").read_text())
+            asset = root / f"{sha}.json.gz"
+            asset.write_bytes(gzip.compress((out / "raw.json").read_bytes()))
+            line = subprocess.check_output(
+                [sys.executable, str(SCRIPT), "--history", str(asset)]
+            )
+            self.assertEqual(json.loads(line)["median_ns"]["cpu_ns"], 200)
+            self.assertEqual(json.loads(line)["revision"], sha)
+            for field, bad in [
+                ("revision", base),
+                ("dirty", True),
+                ("label", "Baseline"),
+                ("samples", []),
+            ]:
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    invalid = {**data, "runs": [{**data["runs"][0], field: bad}]}
+                    asset.write_bytes(gzip.compress(json.dumps(invalid).encode()))
+                    bench.read_history(asset)
+
+            data["runs"][1]["samples"][-1]["cpu_ns"] = False
+            asset.write_bytes(gzip.compress(json.dumps(data).encode()))
+            with self.assertRaisesRegex(ValueError, "Baseline sample 33"):
+                bench.read_history(asset)
+
+    def test_missing_changed_and_mismatched_baselines(self):
+        head = SCRIPT.parents[1]
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            self.assertFalse(bench.compatible(head, base))
+            for name in (
+                "benchmarks/Dash.lean",
+                "benchmarks/NES.lean",
+                bench.TRACE,
+                "infra/benchmarks.py",
+                "lean-toolchain",
+                "rust-toolchain.toml",
+            ):
+                (base / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(head / name, base / name)
+            with patch.object(bench, "toolchains", return_value={"lean": "test"}):
+                self.assertTrue(bench.compatible(head, base))
+            with patch.object(
+                bench, "toolchains", side_effect=[{"rust": "1"}, {"rust": "2"}]
+            ):
+                self.assertFalse(bench.compatible(head, base))
+            (base / bench.TRACE).write_text("changed")
+            self.assertFalse(bench.compatible(head, base))
+
+    def test_bad_history_reports_filename_and_field(self):
+        with tempfile.TemporaryDirectory() as temp:
+            asset = Path(temp) / ("a" * 40 + ".json.gz")
+            asset.write_bytes(gzip.compress(b'{"schema":2,"runs":[{"revision":"a"}]}'))
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--history", str(asset)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(asset.name, result.stderr)
+            self.assertIn("workload", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_release_job_preserves_history_and_recovers_empty_assets(self):
+        workflow = (SCRIPT.parents[1] / ".github/workflows/check.yml").read_text()
+        check, archive = workflow.split("\n  history:\n")
+        self.assertNotIn("contents: write", check)
+        self.assertIn(
+            "github.event_name == 'push' && github.ref == 'refs/heads/main'", archive
+        )
+        self.assertIn("python3 infra/benchmarks.py --history", check)
+        for forbidden in ("--clobber", "actions/checkout", "DELETE"):
+            self.assertNotIn(forbidden, archive)
+        script = textwrap.dedent(archive.split("run: |\n")[1])
+        validate = textwrap.dedent(
+            check[
+                check.index('          raw="$RUNNER_TEMP/measurements') : check.index(
+                    "          count=$(git rev-list"
+                )
+            ]
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sha = "a" * 40
+            (root / "measurements").mkdir()
+            (root / "data").mkdir()
+            raw = root / "measurements/raw.json"
+            output = root / "outputs"
+            # Intercept every GitHub command. The reader, checksum, jq and gzip run for real.
+            fake = """
+gh() {
+  case "$1 $2" in
+    'run download') return 0 ;;
+    'release view') test -f tag || return 1; echo 1 ;;
+    'release create') echo "$*" >tag ;;
+    'api --paginate') echo "$ASSETS" ;;
+    'release upload') echo "$*" >>uploads ;;
+    *) return 1 ;;
+  esac
+}
+"""
+
+            def execute(source, cwd, **env):
+                return subprocess.run(
+                    ["bash", "-eo", "pipefail", "-c", source],
+                    check=False,
+                    cwd=cwd,
+                    env={
+                        "PATH": os.environ["PATH"],
+                        "GITHUB_SHA": sha,
+                        "BATCH": "1",
+                        "RUNNER_TEMP": temp,
+                        "GITHUB_OUTPUT": str(output),
+                        "GITHUB_RUN_ID": "42",
+                        "GITHUB_RUN_ATTEMPT": "3",
+                        **env,
+                    },
+                    capture_output=True,
+                    text=True,
+                )
+
+            raw.write_text(
+                json.dumps(
+                    {
+                        "schema": 2,
+                        "runs": [{"label": "Head", "revision": sha, "dirty": False}],
+                    }
+                )
+            )
+            self.assertNotEqual(execute(validate, SCRIPT.parents[1]).returncode, 0)
+            self.assertFalse(output.exists())
+            data = self.make_record(root)
+            raw.write_text(json.dumps(data))
+            wrong = execute(validate, SCRIPT.parents[1], GITHUB_SHA="b" * 40)
+            self.assertNotEqual(wrong.returncode, 0)
+            self.assertIn("measured revision", wrong.stderr)
+            self.assertFalse(output.exists())
+            result = execute(validate, SCRIPT.parents[1])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            digest = output.read_text().strip().removeprefix("digest=")
+
+            def archive_run(assets):
+                return execute(
+                    fake + script, root, DIGEST=digest, ASSETS=json.dumps(assets)
+                )
+
+            downloaded = root / "data/raw.json"
+            downloaded.write_text("{}")
+            self.assertNotEqual(archive_run([]).returncode, 0)
+            self.assertFalse((root / "tag").exists())
+            shutil.copyfile(raw, downloaded)
+            name = f"{sha}.json.gz"
+            fallback = f"{sha}-42-3.json.gz"
+            uploads = root / "uploads"
+            for assets, expected in [
+                ([], name),
+                ([{"state": "uploaded", "name": name, "size": 42}], None),
+                ([{"state": "starter", "name": name, "size": 0}], fallback),
+                ([{"state": "uploaded", "name": name, "size": 0}], fallback),
+                (
+                    [
+                        {"state": "starter", "name": name, "size": 0},
+                        {"state": "uploaded", "name": fallback, "size": 42},
+                    ],
+                    None,
+                ),
+            ]:
+                with self.subTest(assets=assets):
+                    uploads.write_text("")
+                    result = archive_run(assets)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(
+                        uploads.read_text().splitlines(),
+                        [f"release upload benchmark-history-1 {expected}"]
+                        if expected
+                        else [],
+                    )
+                    if expected:
+                        self.assertEqual(
+                            bench.read_history(root / expected)["revision"], sha
+                        )
+            self.assertIn("--prerelease --latest=false", (root / "tag").read_text())
+            result = archive_run([{"state": "starter", "name": name, "size": 7}])
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Unexpected asset state", result.stderr)
+            self.assertFalse(uploads.read_text())
 
     def test_saved_chart_matches_original_samples(self):
         example = SCRIPT.parents[1] / "benchmarks/examples/dash"
@@ -91,26 +299,6 @@ class BenchmarkTest(unittest.TestCase):
         self.assertTrue(bench.slower([samples([120, 122, 125]), base], "full_ns"))
         self.assertFalse(bench.slower([samples([120, 97, 125]), base], "full_ns"))
         self.assertFalse(bench.slower([base, base], "full_ns"))
-
-    def test_invalid_revision_does_not_write(self):
-        with tempfile.TemporaryDirectory() as temp:
-            out = Path(temp) / "out"
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    str(SCRIPT),
-                    "--head",
-                    "ignored",
-                    "--revision",
-                    "<script>",
-                    "--out-dir",
-                    str(out),
-                ],
-                check=False,
-                capture_output=True,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":

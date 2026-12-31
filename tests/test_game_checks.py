@@ -223,7 +223,7 @@ class WorkflowTests(unittest.TestCase):
             "lake build nes-smb1",
             "lake exe nes-accuracy",
             "python3 infra/nes_diagnostics.py --fetch",
-            "lake build bench-dash",
+            "python3 infra/benchmarks.py",
             "(cd Lemurs/Toy/Games/Dash && cargo lemurs check)",
         ]:
             self.assertIn(expected, workflow)

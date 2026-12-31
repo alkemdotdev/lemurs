@@ -99,6 +99,11 @@ impl Trace {
         self.rows.len()
     }
 
+    /// Borrow the decoded observations in their original sampling order.
+    pub fn rows(&self) -> &[Observation] {
+        &self.rows
+    }
+
     /// No clock is declared for a legacy frame array.
     pub fn clock(&self) -> Option<&str> {
         self.clock.as_deref()
