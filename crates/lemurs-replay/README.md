@@ -69,6 +69,66 @@ The adapter must advance exactly one frame per successful step. The game
 owns the legal start, input restrictions, finish event, clock and ranking
 rule. Use the frame count for ordering. A score may use a different clock.
 
+## Grade a complete recording
+
+Use [`grade::Rules`](src/grade.rs) when a category checks **all** input rows and ranks
+the first finish. The game pins the image SHA-256 and supplies four
+functions. Check each raw row, start a fresh machine, step one frame and
+judge the completed frame. Check any state-dependent input restriction
+at the start of the step, before the machine can change the input.
+
+In this example, hold A for 2 consecutive frames. Releasing A breaks
+the streak. A recording can finish before its last input.
+
+```rust
+use lemurs_replay::{Decision, grade::{Consecutive, Objective, Rules}};
+use sha2::{Digest, Sha256};
+use std::convert::Infallible;
+
+let rules = Rules {
+    game: "toy/hold", game_sha256: Sha256::digest(b"hold").into(),
+    category: "hold A", version: 1, profile: "toy 1, cold boot",
+    clock: "completed frames from boot", unit: "frames", objective: Objective::Minimize,
+};
+let run = |rows: &[[u8; 1]]| {
+    let mut held = Consecutive::new(2.try_into().unwrap());
+    rules.grade(
+        b"hold", rows,
+        |_| Ok::<_, Infallible>(false),
+        |&[raw], _| if raw <= 1 { Ok(()) } else { Err(raw) },
+        |pressed, [raw]| { *pressed = raw == 1; Ok::<_, Infallible>(()) },
+        |&pressed, frame| Ok::<_, Infallible>(if held.observe(pressed) {
+            Decision::Finish(frame)
+        } else {
+            Decision::Continue
+        }),
+    )
+};
+let baseline = run(&[[0], [0], [1], [1]]).unwrap();
+let candidate = run(&[[0], [1], [1], [0]]).unwrap();
+assert_eq!(candidate.input_frames(), 4);
+assert_eq!(candidate.require_tie_or_better(&baseline), Ok(1));
+assert!(run(&[[1], [1], [2]]).is_err());
+```
+
+Each row has a fixed byte width. The input digest covers the concatenated
+rows, including the tail. A grade keeps the recording length, the first
+finish frame and the integer score separate. Use `Maximize` to rank points.
+The comparison rejects incomplete runs and any difference in the declared
+rules. The game must name the actual machine profile, clock origin and
+sampling boundary. Change the version when any rule changes, even if the
+score still uses the same unit.
+
+The [synthetic NES test](../../Lemurs/NES/crates/lemurs-tetanes/tests/grade.rs)
+also requires a neutral first frame. It reads RAM with `read`, checks bit 0
+of the controller register and uses `Region::pixels` to inspect a
+16 px × 16 px patch. `agree` rejects a conflicting observation on the first
+frame it appears. If a game's display lags RAM, align the observations
+in the game's judge before requiring agreement.
+
+Run `cargo test --locked -p lemurs-nes-tetanes --test grade` to replay
+the two finishes, an interrupted hold and a cartridge with a wrong color.
+
 ## Compare traces by cycle, instruction or frame
 
 A matching program counter does not guarantee matching memory or input.

@@ -4,6 +4,7 @@ use std::convert::Infallible;
 use thiserror::Error;
 
 pub mod compare;
+pub mod grade;
 pub mod trace;
 
 /// The validator's decision after a completed frame.
