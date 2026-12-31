@@ -45,10 +45,15 @@ private data inside an allowed format.
 
 After deployment, build the same revision locally and run
 `node scripts/smoke.ts https://lemurs.alkem.dev`. This optional check compares
-HTTP status, content type and bytes for the Switchback trace, one frame sheet
-and any built WebAssembly modules. It also checks the status and bytes of
-Latch when present. To test interactions on the live site, run
-`LEMURS_TEST_ORIGIN=https://lemurs.alkem.dev npm test`.
+the Switchback trace, a frame sheet and the Latch download with the local bytes.
+
+Rust can generate a different debugger filename on another build host. The build
+writes `nes-debugger.json` with the Git revision, module name and SHA-256.
+The smoke check requires the deployed revision to match the checkout, then checks
+the served module against that deployment’s digest and validates the WebAssembly.
+This detects stale or incomplete delivery. It does not establish identical output
+across compilers or verify the emulator’s behavior. Run the browser tests with
+`LEMURS_TEST_ORIGIN=https://lemurs.alkem.dev npm test -- tests/nes.spec.ts`.
 
 ## Step through the NES demo
 
