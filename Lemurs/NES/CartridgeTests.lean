@@ -98,6 +98,53 @@ private def mirroring : Bool := Id.run do
 
 #guard mirroring
 
+-- PxROM has one 8 KiB PRG window. Check all four slot boundaries after
+-- writing a mirrored address in $Axxx.
+#guard Id.run do
+  let r := image 8 16 0x90
+  let .ok c := parse r | return false
+  let .ok d := parseWith .compatibility r | return false
+  let .ok n := parse (r.set! 7 8) | return false
+  let b := cpuWrite (cpuWrite c 0xafff 0xfa) 0x9fff 0xff
+  let boundaries := [0x8000, 0x9fff, 0xa000, 0xbfff, 0xc000, 0xdfff, 0xe000, 0xffff]
+  let v := cpuWrite b 0xf000 0xfe
+  let h := cpuWrite v 0xffff 0xff
+  return cpuBanks c == [0, 13, 14, 15] && !c.conflicts && c.wram.isEmpty &&
+    d.wram.size == 8192 && n.wram.isEmpty && cpuRead (cpuWrite c 0x6000 1) 0x6000 42 == 42 &&
+    boundaries.map (fun a => cpuRead b a 0) == [10, 10, 13, 13, 14, 14, 15, 15] &&
+    nametables v == [3, 4, 3, 4] && nametables h == [2, 2, 4, 4] &&
+    cpuBanks (softReset h) == [10, 13, 14, 15] && !irq h
+
+#guard [image 1 1 0x90, image 16 1 0x90, image 2 32 0x90, image 2 0 0x90,
+        image 2 1 0x98, ((image 2 1 0x90).set! 7 8).set! 8 0x10].all rejects
+
+-- Tag every byte with its 4 KiB bank so a premature switch changes the
+-- triggering byte itself. The upper table responds on all eight rows.
+private def pxrom : State :=
+  let chr : ByteArray := ⟨(Array.range 131072).map fun i => (i >>> 12).toUInt8⟩
+  let c := cpuWrite { mapper := 9, chr, chrRam := false } 0xbfff 0xe1
+  cpuWrite (cpuWrite (cpuWrite c 0xc000 0xe2) 0xdabc 0xe3) 0xefff 0xff
+
+private def pair (c : State) : List UInt8 := [ppuRead c 0, ppuRead c 0x1fff]
+
+#guard (List.range 8).all fun row =>
+  let (a, c) := ppuFetch pxrom (0x1fe8 + row)
+  let (b, d) := ppuFetch c (0x1fd8 + row)
+  let (_, e) := ppuFetch pxrom (0x0fe8 + row)
+  let (_, f) := ppuFetch (ppuFetch pxrom 0x0fe8).2 (0x0fd8 + row)
+  a == 3 && b == 31 && pair c == [1, 31] && pair d == [1, 3] &&
+    pair e == [if row == 0 then 2 else 1, 3] && pair f == [if row == 0 then 1 else 2, 3]
+
+#guard
+  let e := (ppuFetch (ppuFetch pxrom 0x0fe8).2 0x1fe8).2
+  let misses := fun c addresses => addresses.all fun a => pair (ppuFetch c a).2 == pair c
+  misses pxrom [0x0fe7, 0x0ff0, 0x1fe7, 0x1ff0, 0x2fe8] &&
+    misses e [0x0fd7, 0x0fe0, 0x1fd7, 0x1fe0, 0x2fd8] &&
+    pair (observe (ppuWrite pxrom 0x0fe8 99) 0x1fe8 10) == [1, 3] &&
+    ppuRead (ppuWrite pxrom 0x0fe8 99) 0x0fe8 == 1 &&
+    pair (softReset (cpuWrite e 0xb000 7)) == [2, 31] &&
+    pair (cpuWrite e 0xe000 7) == [2, 7]
+
 private def bankWrite (c : State) (reg value : UInt8) : State :=
   cpuWrite (cpuWrite c 0x9ffe reg) 0x9fff value
 

@@ -71,11 +71,14 @@ See https://github.com/100thCoin/AccuracyCoin#2007-stress-test. -/
 @[noinline] private def refill (s : State) (bgClock : Bool) : State :=
   if !renderLine s || !rendering s then
     let addr := s.v &&& 0x3fff
-    let buffer := Cartridge.ppuRead s.cart (if addr >= 0x3f00 then addr - 0x1000 else addr)
+    let (buffer, cart) := Cartridge.ppuFetch s.cart (if addr >= 0x3f00 then addr - 0x1000 else addr)
     let delta := if s.ctrl &&& 4 == 0 then 1 else 32
-    let s := presentV { s with buffer, v := (s.v + delta) &&& 0x7fff }
+    let s := presentV { s with buffer, cart, v := (s.v + delta) &&& 0x7fff }
     if renderLine s then renderTick s bgClock else s
   else
+    -- A coincident data dot and refill sample one bus transfer. Both
+    -- consumers must see the mapping from before the renderer's fetch.
+    let cart := s.cart
     let oldAddr := s.pixels.fetchAddr
     let s := renderTick s bgClock
     let addr := s.pixels.fetchAddr
@@ -83,10 +86,14 @@ See https://github.com/100thCoin/AccuracyCoin#2007-stress-test. -/
         let low := (Cartridge.ppuRead s.cart oldAddr).toNat
         { s with pixels := { s.pixels with fetchAddr := (addr &&& 0x3f00) ||| low } }
       else s
-    let buffer := Cartridge.ppuRead s.cart s.pixels.fetchAddr
+    let (buffer, cart) := if s.dot &&& 1 != 0 || s.dot == 0 then
+        -- An address or idle dot has no renderer read. Keep the address
+        -- edges it already presented to the cartridge, including MMC3 A12.
+        Cartridge.ppuFetch s.cart s.pixels.fetchAddr
+      else (Cartridge.ppuRead cart s.pixels.fetchAddr, s.cart)
     -- A counter already clocked by the renderer cannot increment twice on this dot.
     let v := if bgClock && backgroundFetch s.dot && s.dot &&& 7 == 0 then s.v else incX s.v
-    { s with buffer, v := if bgClock && s.dot == 256 then v else incY v }
+    { s with buffer, cart, v := if bgClock && s.dot == 256 then v else incY v }
 
 /-- One dot, including blanking, internal transfer delays and rendering memory accesses. -/
 def tick (s : State) : State :=

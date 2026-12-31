@@ -116,7 +116,7 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 | Video | NTSC 2C02, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
 | Audio | [Early RP2A03G](APU.lean), get first, deterministic DMC phase | Late G/H double fetches and analog output |
 | Input | NES-001, two standard controllers | Famicom wiring, light guns and expansion devices |
-| Cartridge | [NROM, CNROM and Sharp MMC3B/C](Cartridge.lean) | Other boards, battery persistence and PAL timing |
+| Cartridge | [NROM, CNROM, MMC2 and Sharp MMC3B/C](Cartridge.lean) | Other boards, battery persistence and PAL timing |
 
 The PPU [data latch](PPURegisters.lean) uses a fixed 600ms decay estimate.
 Temperature and chip revision can change the actual decay. The initial
@@ -145,3 +145,59 @@ open bus and simultaneous sprite and sample DMA.
 
 [immediate]: https://github.com/christopherpow/nes-test-roms/blob/95d8f621ae55cee0d09b91519a8989ae0e64753b/instr_test-v5/source/03-immediate.s
 [buffer]: https://github.com/christopherpow/nes-test-roms/blob/95d8f621ae55cee0d09b91519a8989ae0e64753b/ppu_read_buffer/source/common/text_out.s#L3-L26
+
+## Check an MMC2 bank switch
+
+On [PxROM][mmc2] (mapper 9.0), read `$0FE8` with the lower pattern table
+on bank 1 and its FE register set to bank 2. The PPU receives bank 1’s
+byte. The next read uses bank 2. Presenting the address with `$2006` alone
+leaves bank 1 selected.
+
+| Pattern table | Select FD after reading | Select FE after reading | Bank registers |
+| --- | --- | --- | --- |
+| Lower | `$0FD8` | `$0FE8` | `$Bxxx` and `$Cxxx` |
+| Upper | `$1FD8–$1FDF` | `$1FE8–$1FEF` | `$Dxxx` and `$Exxx` |
+
+The [PPU tests](PPURenderTests.lean) check background and sprite pixels.
+Even an empty 8×16 sprite slot can select FE when it fetches tile `$FF`.
+Use `Cartridge.ppuFetch` for a read and `Cartridge.ppuRead` to inspect the
+current mapping. The MMC3 counter still uses address edges from `observe`.
+
+The [board tests](CartridgeTests.lean) cover the 8KiB switchable PRG window,
+the fixed last 24KiB and the mirroring bit at `$Fxxx`. This profile starts
+both latches on FD, all bank registers at zero and mirroring as declared
+in the header. Reset preserves those registers. The cold values are a
+deterministic choice. The loader accepts power-of-two PRG ROM sizes from
+32KiB to 128KiB and CHR ROM sizes from 8KiB to 128KiB.
+
+### Compare the same program in two emulators
+
+```sh
+set -o pipefail
+lake build Lemurs.NES.Console Lemurs.NES.CartridgeTests Lemurs.NES.PPURenderTests
+lake env lean --run Lemurs/NES/Tests/MMC2.lean |
+  cargo run --quiet --locked -p lemurs-nes-tetanes --example mmc2
+```
+
+The [synthetic cartridge](Tests/MMC2.lean) waits for two vertical blanks,
+records 22 bank samples in zero page and draws tiles FE, 00, FD and 00.
+The [checker](crates/lemurs-tetanes/examples/mmc2.rs) verifies the image
+digest and runs TetaNES 1.0.0 from power-on. Both NTSC machines use neutral
+pads. At frame 4, all 61,440 color codes and 15 of 22 bank samples match.
+
+| Sample | Lean | TetaNES |
+| --- | --- | --- |
+| Point to `$0FE8`, then read `$0000` | Bank 1 | Bank 2 |
+| Read `$0FE8` after selecting FD | Bank 1 | Bank 2 |
+| Read the next byte | Bank 2 | Bank 2 |
+
+The first difference is the address-only control at RAM `$0005`.
+TetaNES [reports the address change][address] to the [MMC2 latch][latch]
+before the CPU requests data. Six trigger bytes also differ. The checker
+lists all seven disagreements and fails on any change to their positions
+or values, any further difference or a pixel mismatch. Lean follows
+[NESdev’s read order][mmc2]. A physical cartridge trace remains unchecked.
+
+[mmc2]: https://www.nesdev.org/wiki/MMC2#CHR_banking
+[address]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/ppu.rs#L1785-L1792
+[latch]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/mapper/m009_pxrom.rs#L67-L78

@@ -139,8 +139,9 @@ private def latchSprite (p : PixelState) (phase : Nat) (offset : UInt64) (b : UI
   | _ => p
 
 /-- Each slot reads Y, tile, attributes and X, then holds X. Blanking can
-interrupt any of these reads or either pattern load independently. -/
-def fetchSpriteTick (s : State) : State :=
+interrupt any of these reads or either pattern load independently. The
+previous dot must have presented a pattern address to complete a read. -/
+def fetchSpriteTick (s : State) (wasRendering : Bool) : State :=
   let phase := (s.dot - 1) &&& 7
   let offset := ((s.dot - 257) &&& 56).toUInt64
   let p := stepSecondary s.pixels
@@ -154,13 +155,15 @@ def fetchSpriteTick (s : State) : State :=
   if phase &&& 1 == 0 then
     let addr := if phase < 4 then nt else spriteAddress s
     observe { s with pixels := { p with fetchAddr := addr } } addr
-  else if phase < 4 then s
+  else if phase < 4 || !wasRendering then s
   else
-    let bits := if spriteInRange s then Cartridge.ppuRead s.cart p.fetchAddr else 0
+    -- Even empty slots read pattern bytes and can switch an MMC2 bank.
+    let (bits, cart) := Cartridge.ppuFetch s.cart p.fetchAddr
+    let bits := if spriteInRange s then bits else 0
     let bits := if p.spriteAttr &&& 0x40 != 0 then reflect bits else bits
     let p := if phase == 5 then { p with spriteLo := putLane p.spriteLo offset bits }
       else { p with spriteHi := putLane p.spriteHi offset bits }
-    { s with pixels := p }
+    { s with pixels := p, cart }
 
 /-- The final X address advances on dot 321. Only a rendered dot 339 arms
 the counters for the next line. Otherwise the shifters stay active at X=0. -/
