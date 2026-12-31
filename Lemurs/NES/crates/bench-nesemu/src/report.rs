@@ -218,6 +218,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn published_comparison_uses_the_checked_samples() {
+        let raw = include_str!("../../../../../benchmarks/nesemu/example/raw.json");
+        let report: Report = serde_json::from_str(raw).unwrap();
+        assert_eq!(report.rounds, 7);
+        assert_eq!(report.frames, 1200);
+        assert_eq!(report.engines.len(), 7);
+        assert!(!report.dirty);
+        for entry in &report.engines {
+            assert_eq!(entry.samples.len(), report.rounds as usize);
+            assert!(
+                entry
+                    .samples
+                    .iter()
+                    .all(|sample| sample.elapsed_ns > 0
+                        && (sample.width, sample.height) == (256, 240))
+            );
+        }
+        assert_eq!(
+            render(&report).1,
+            include_str!("../../../../../benchmarks/nesemu/example/speed.svg")
+        );
+    }
+
+    #[test]
     fn exact_median_even_odd_and_single() {
         assert_eq!(ns(median_twice(vec![1])), "1ns");
         assert_eq!(ns(median_twice(vec![45, 1, 12])), "12ns");

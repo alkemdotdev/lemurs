@@ -67,6 +67,17 @@ and one uncropped 256 px × 240 px software frame per call. It requests
 overscan and disables Nestopia's analog TV filter. Verify output settings
 when adding a new core.
 
+## Seven engines on one Apple M3 Max
+
+![Seven rounds of 1,200 frames per emulator, split by video and audio output.](example/speed.svg)
+
+The [individual samples](example/raw.json) include all 49 trials. We used
+the pinned release builds on macOS arm64. Runs were sequential. Each
+engine occupied each position once. Background load can still vary.
+Apple Clang 21 built QuickNES, FCEUmm and Nestopia at `-O2` and Mesen at
+`-O3` with link-time optimization. The builds used upstream defaults.
+The Rust report test regenerates this figure from the measured times.
+
 ## What the clock measures
 
 1. Start a new process and load the same NROM-256 image. Hold **A** on

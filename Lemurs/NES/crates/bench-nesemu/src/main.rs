@@ -62,6 +62,7 @@ struct Sample {
 }
 
 #[derive(Default, Serialize)]
+#[cfg_attr(test, derive(Deserialize))]
 struct Entry {
     name: String,
     kind: String,
@@ -70,6 +71,7 @@ struct Entry {
 }
 
 #[derive(Default, Serialize)]
+#[cfg_attr(test, derive(Deserialize))]
 struct Report {
     schema: u32,
     workload: String,
