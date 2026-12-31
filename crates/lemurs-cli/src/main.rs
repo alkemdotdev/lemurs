@@ -19,6 +19,12 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Compare full-frame performance on the same NTSC benchmark cartridge.
+    #[command(name = "bench-nesemu", disable_help_flag = true)]
+    BenchNesemu {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<std::ffi::OsString>,
+    },
     /// Compare CPU cycles, generated programs or an NES cartridge. See "lemurs difftest --help".
     #[command(disable_help_flag = true)]
     Difftest {
@@ -98,6 +104,23 @@ fn main() -> std::process::ExitCode {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     match cli.command {
+        Command::BenchNesemu { args } => {
+            let status = std::process::Command::new("cargo")
+                .args([
+                    "run",
+                    "--release",
+                    "--quiet",
+                    "--locked",
+                    "-p",
+                    "bench-nesemu",
+                    "--",
+                ])
+                .args(args)
+                .status()?;
+            if !status.success() {
+                return Err("NES benchmark failed".into());
+            }
+        }
         Command::Difftest { args } => {
             use std::process::Command;
             let workspace = Workspace::find(&std::env::current_dir()?)?;

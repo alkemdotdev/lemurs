@@ -47,7 +47,7 @@ class BenchmarkTest(unittest.TestCase):
         ):
             bench.run(Path("ignored"), 2)
 
-    def make_record(self, root):
+    def make_record(self, root, *options):
         executable = root / "fake"
         executable.write_text(
             '#!/bin/sh\ni=0\nwhile [ "$i" -lt 11 ]; do echo "100 20"; i=$((i+1)); done\n'
@@ -68,7 +68,14 @@ class BenchmarkTest(unittest.TestCase):
             patch.object(
                 sys,
                 "argv",
-                ["benchmarks.py", "--base-dir", str(root), "--out-dir", str(out)],
+                [
+                    "benchmarks.py",
+                    "--base-dir",
+                    str(root),
+                    "--out-dir",
+                    str(out),
+                    *options,
+                ],
             ),
             patch.object(bench, "compatible", return_value=True),
             patch.object(
@@ -120,6 +127,152 @@ class BenchmarkTest(unittest.TestCase):
             asset.write_bytes(gzip.compress(json.dumps(data).encode()))
             with self.assertRaisesRegex(ValueError, "Baseline sample 33"):
                 bench.read_history(asset)
+
+    def test_optional_nesemu_history_checks_head_and_all_samples(self):
+        with tempfile.TemporaryDirectory() as temp:
+            record = self.make_record(Path(temp))
+        revision = record["runs"][0]["revision"]
+        filename = f"{revision}.json.gz"
+        self.assertNotIn("nesemu", bench.history_record(record, filename))
+        sample = {
+            "name": "Test",
+            "warmup": 28,
+            "width": 256,
+            "height": 240,
+            "audio_frames": 0,
+            "audio_rate_hz": 0,
+            "video_format": "PPU",
+        }
+        rows = [dict(sample, elapsed_ns=t) for t in (1_000_000, 3_000_000)]
+        core = {"name": "Test", "kind": "native", "sha256": "b" * 64, "samples": rows}
+        extra = {
+            "schema": 1,
+            "workload": "ntsc-scroll-v1",
+            "commit": revision,
+            "dirty": False,
+            "cpu": "test",
+            "frames": 2,
+            "rounds": 2,
+            "rom_sha256": "a" * 64,
+            "engines": [core],
+        }
+        record["nesemu"] = extra
+        result = bench.history_record(record, filename)["nesemu"]
+        self.assertEqual(result["engines"]["Test"]["frames_per_second"], 1000)
+        for key, value in [
+            ("commit", "f" * 40),
+            ("dirty", True),
+            ("rounds", 3),
+            ("frames", False),
+            ("rom_sha256", ""),
+            ("engines", [core, core]),
+            ("engines", []),
+        ]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                bench.nesemu_history({**extra, key: value}, revision)
+        rows[-1]["elapsed_ns"] = 0
+        with self.assertRaisesRegex(ValueError, "invalid NES trial"):
+            bench.history_record(record, filename)
+
+    def nesemu_cases(self):
+        def engine(name, times, headless):
+            rows = [
+                {
+                    "name": name,
+                    "warmup": 28,
+                    "width": 0 if headless else 256,
+                    "height": 0 if headless else 240,
+                    "audio_frames": 0,
+                    "audio_rate_hz": 0,
+                    "video_format": "State" if headless else "PPU",
+                    "elapsed_ns": t,
+                }
+                for t in times
+            ]
+            return {"name": name, "kind": "native", "sha256": "b" * 64, "samples": rows}
+
+        return {
+            key: {
+                "schema": 1,
+                "workload": f"ntsc-{key}-v1",
+                "baseline": "TetaNES 1.0.0",
+                "commit": "a" * 40,
+                "dirty": False,
+                "cpu": "test",
+                "frames": 240,
+                "rounds": 2,
+                "rom_sha256": digest * 64,
+                "engines": [
+                    engine("Test", (6_000_001, 4_000_000), key == "headless"),
+                    engine("TetaNES 1.0.0", (8_000_000, 8_000_001), key == "headless"),
+                ],
+            }
+            for key, digest in zip(
+                ("scroll", "background", "sprites", "headless"), "abca"
+            )
+        }
+
+    def test_nesemu_file_and_directory_round_trip(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cases = self.nesemu_cases()
+            for key, report in cases.items():
+                (root / key).mkdir()
+                (root / key / "raw.json").write_text(json.dumps(report))
+            single = self.make_record(root, "--nesemu", str(root / "headless/raw.json"))
+            self.assertEqual(single["nesemu"], cases["headless"])
+            data = self.make_record(root, "--nesemu", str(root))
+            self.assertNotIn("nesemu", data)
+            self.assertEqual(data["nesemu_cases"], cases)
+            asset = root / ("a" * 40 + ".json.gz")
+            asset.write_bytes(gzip.compress(json.dumps(data).encode()))
+            history = bench.read_history(asset)["nesemu_cases"]
+            self.assertEqual(history.keys(), cases.keys())
+            for case in history.values():
+                self.assertEqual(case["baseline"], "TetaNES 1.0.0")
+                self.assertEqual(case["engines"]["TetaNES 1.0.0"]["speed_ratio"], 1)
+                self.assertEqual(
+                    case["engines"]["Test"]["speed_ratio"], 16_000_001 / 10_000_001
+                )
+
+    def test_nesemu_cases_fail_closed(self):
+        revision = "a" * 40
+        for key, value in [
+            ("workload", "ntsc-background-v1"),
+            ("baseline", "Test"),
+            ("commit", "f" * 40),
+            ("frames", 120),
+            ("rounds", 3),
+            ("cpu", "other"),
+            ("rom_sha256", "c" * 64),
+        ]:
+            cases = self.nesemu_cases()
+            cases["headless"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                bench.nesemu_cases_history(cases, revision)
+        for key, value in [
+            ("video_format", "PPU"),
+            ("width", 256),
+            ("height", 240),
+            ("audio_frames", 1),
+            ("audio_rate_hz", 48000),
+        ]:
+            cases = self.nesemu_cases()
+            cases["headless"]["engines"][0]["samples"][1][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                bench.nesemu_cases_history(cases, revision)
+        for path in [
+            ("scroll", "baseline"),
+            ("sprites", "engines", 1),
+            ("background",),
+        ]:
+            cases = self.nesemu_cases()
+            target = cases
+            for key in path[:-1]:
+                target = target[key]
+            del target[path[-1]]
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                bench.nesemu_cases_history(cases, revision)
 
     def test_missing_changed_and_mismatched_baselines(self):
         head = SCRIPT.parents[1]

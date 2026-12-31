@@ -44,12 +44,16 @@ pub struct Nes(ControlDeck);
 impl Nes {
     /// Load a cartridge into a fresh machine without persistent SRAM.
     pub fn new(rom: &[u8]) -> Result<Self, tetanes_core::control_deck::Error> {
+        Self::load(rom, HeadlessMode::NO_AUDIO)
+    }
+
+    fn load(rom: &[u8], mode: HeadlessMode) -> Result<Self, tetanes_core::control_deck::Error> {
         let mut deck = ControlDeck::with_config(
             Config::default()
                 .with_sram_dir(None)
                 .with_region(NesRegion::Ntsc)
                 .with_ram_state(RamState::AllZeros)
-                .with_headless_mode(HeadlessMode::NO_AUDIO)
+                .with_headless_mode(mode)
                 .with_filter(VideoFilter::Pixellate),
         );
         deck.load_rom("cartridge", &mut Cursor::new(rom))?;
@@ -103,6 +107,31 @@ impl Nes {
     }
 }
 
+/// State-only playback. TetaNES keeps a backing buffer even when it skips
+/// drawing. Never expose those stale pixels as a completed frame.
+pub struct Headless {
+    nes: Nes,
+}
+
+impl Headless {
+    pub fn new(rom: &[u8]) -> Result<Self, tetanes_core::control_deck::Error> {
+        let nes = Nes::load(rom, HeadlessMode::NO_VIDEO | HeadlessMode::NO_AUDIO)?;
+        Ok(Self { nes })
+    }
+
+    /// Advance a full frame and return only CPU work RAM.
+    pub fn step(&mut self, port1: u8) -> Result<&[u8], StepError> {
+        self.nes.step(port1)?;
+        Ok(self.nes.wram())
+    }
+
+    /// Check the active PPU and audio mixer flags after loading the cartridge.
+    pub fn output_disabled(&self) -> bool {
+        let bus = self.nes.0.bus();
+        bus.ppu.skip_rendering && bus.apu.skip_mixing
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,6 +150,20 @@ mod tests {
         }
         rom
     }
+    #[test]
+    fn headless_keeps_the_same_controller_clock_and_ram() {
+        let rom = cartridge();
+        let mut video = Nes::new(&rom).unwrap();
+        let mut state = Headless::new(&rom).unwrap();
+        assert!(state.output_disabled());
+        for pad in [0, 1, 1, 0] {
+            video.step(pad).unwrap();
+            assert_eq!(state.step(pad).unwrap(), video.wram());
+            assert_eq!(state.nes.frame_end(), video.frame_end());
+        }
+        assert!(state.output_disabled());
+    }
+
     #[test]
     fn long_instruction_runs_preserve_dma_timing_and_clock_phase() {
         let mut rom = cartridge();

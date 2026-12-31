@@ -17,6 +17,10 @@ from pathlib import Path
 
 SAMPLES = 11
 ROUNDS = 3
+NESEMU_BASELINE = "TetaNES 1.0.0"
+NESEMU_CASES = {
+    key: f"ntsc-{key}-v1" for key in ("scroll", "background", "sprites", "headless")
+}
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,13 +86,13 @@ def render(data):
         for key, label in variants.items()
         for r in runs
     ]
-    title = "Workload time" if suite else "Dash trace time"
+    title = "Dash, NES emulation and trace processing time" if suite else "Dash trace time"
     paired = suite and len(runs) == 2
     subtitle = (
-        "Each workload has its own scale"
+        f"Head {runs[0]['revision'][:7]} vs. baseline {runs[1]['revision'][:7]} · Each workload has its own scale"
         if paired
         else (
-            "One scale for all workloads"
+            f"Revision {runs[0]['revision'][:7]} · One scale for all workloads"
             if suite
             else f"{data['steps']:,} steps per trace"
         )
@@ -96,10 +100,11 @@ def render(data):
     origin = 405 if suite else 245
     count = len(runs) if paired else len(rows)
     height = 96 + 48 * len(rows)
+    size = 23 if suite else 30
     svg = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="{height}" viewBox="0 0 860 {height}" role="img" aria-label="Median time per {"workload" if suite else "Dash trace"} in nanoseconds">',
         '<rect width="100%" height="100%" fill="#211b19"/>',
-        f'<text x="26" y="43" fill="#e6cda6" font-family="Georgia,serif" font-weight="bold" font-size="30">{title}</text>',
+        f'<text x="26" y="43" fill="#e6cda6" font-family="Georgia,serif" font-weight="bold" font-size="{size}">{title}</text>',
         f'<text x="27" y="70" fill="#d4bfa3" font-family="Arial,sans-serif" font-size="17">Median of {SAMPLES * ROUNDS} runs · {subtitle}</text>',
     ]
     for n, col in enumerate(["#c18f45", "#b46233", "#a54636", "#793f49", "#425f65"]):
@@ -287,6 +292,120 @@ def read_history(path):
         raise ValueError(f"{path.name}: invalid benchmark record ({error})") from error
 
 
+def nesemu_history(report, revision):
+    """Keep continuous playback separate from the original microbenchmarks."""
+    frames = report["frames"]
+    rounds = report["rounds"]
+    headless = report["workload"] == NESEMU_CASES["headless"]
+    size = (0, 0) if headless else (256, 240)
+    if (
+        report["schema"] != 1
+        or report["workload"] not in NESEMU_CASES.values()
+        or report["commit"] != revision
+        or report["dirty"] is not False
+        or not re.fullmatch("[0-9a-f]{64}", report["rom_sha256"])
+        or type(frames) is not int
+        or not 1 <= frames <= 65511
+        or type(rounds) is not int
+        or not 1 <= rounds <= 31
+    ):
+        raise ValueError("incompatible NES emulator measurement")
+    speeds = {}
+    medians = {}
+    if not isinstance(report["engines"], list) or not report["engines"]:
+        raise ValueError("missing NES emulator samples")
+    for engine in report["engines"]:
+        name = engine["name"]
+        rows = engine["samples"]
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or name in speeds
+            or engine["kind"] not in ("native", "libretro")
+            or (headless and engine["kind"] != "native")
+            or not re.fullmatch("[0-9a-f]{64}", engine["sha256"])
+            or not isinstance(rows, list)
+            or len(rows) != rounds
+        ):
+            raise ValueError("invalid NES engine or missing trial")
+        formats = ("State",) if headless else ("PPU",)
+        if engine["kind"] == "libretro":
+            formats = ("RGB565", "XRGB8888", "0RGB1555")
+        for row in rows:
+            if (
+                row["name"] != name
+                or type(row["elapsed_ns"]) is not int
+                or not 0 < row["elapsed_ns"] < 2**64
+                or type(row["width"]) is not int
+                or type(row["height"]) is not int
+                or (row["width"], row["height"]) != size
+                or type(row["warmup"]) is not int
+                or not 24 <= row["warmup"] <= 64
+                or row["warmup"] != rows[0]["warmup"]
+                or type(row["audio_frames"]) is not int
+                or row["audio_frames"] < 0
+                or (row["audio_frames"] > 0) != (engine["kind"] == "libretro")
+                or type(row["audio_rate_hz"]) not in (float, int)
+                or not 0 <= row["audio_rate_hz"] <= 1_000_000
+                or (row["audio_rate_hz"] > 0) != (engine["kind"] == "libretro")
+                or row["video_format"] not in formats
+                or row["video_format"] != rows[0]["video_format"]
+                or row["audio_rate_hz"] != rows[0]["audio_rate_hz"]
+            ):
+                raise ValueError(f"invalid NES trial for {name}")
+        # Keep twice the median as an integer, including half-nanosecond medians.
+        times = sorted(row["elapsed_ns"] for row in rows)
+        medians[name] = times[(rounds - 1) // 2] + times[rounds // 2]
+        speeds[name] = {
+            "output": engine["kind"],
+            "video_format": rows[0]["video_format"],
+            "audio_rate_hz": rows[0]["audio_rate_hz"],
+            "sha256": engine["sha256"],
+            "frames_per_second": frames * 2_000_000_000 / medians[name],
+        }
+    result = {
+        "workload": report["workload"],
+        "rom_sha256": report["rom_sha256"],
+        "cpu": report["cpu"],
+        "frames": frames,
+        "rounds": rounds,
+        "engines": speeds,
+    }
+    # Only the original standalone scroll format omitted the baseline.
+    if "baseline" in report or report["workload"] != NESEMU_CASES["scroll"]:
+        baseline = report.get("baseline")
+        if (
+            baseline != NESEMU_BASELINE
+            or baseline not in speeds
+            or speeds[baseline]["output"] != "native"
+        ):
+            raise ValueError("missing or incorrect NES baseline")
+        result["baseline"] = baseline
+        for name, speed in speeds.items():
+            speed["speed_ratio"] = medians[baseline] / medians[name]
+    return result
+
+
+def nesemu_cases_history(reports, revision):
+    if not isinstance(reports, dict) or reports.keys() != NESEMU_CASES.keys():
+        raise ValueError(
+            "expected scroll, background, sprites and headless NES reports"
+        )
+    cases = {}
+    for key, workload in NESEMU_CASES.items():
+        report = reports[key]
+        if report["workload"] != workload or report.get("baseline") != NESEMU_BASELINE:
+            raise ValueError(f"incorrect workload or baseline for NES {key}")
+        cases[key] = nesemu_history(report, revision)
+    scroll = cases["scroll"]
+    for key, case in cases.items():
+        if any(case[k] != scroll[k] for k in ("frames", "rounds", "cpu")):
+            raise ValueError(f"inconsistent NES {key} frames, rounds or CPU")
+    if cases["headless"]["rom_sha256"] != scroll["rom_sha256"]:
+        raise ValueError("headless and scroll must use the same cartridge")
+    return cases
+
+
 def history_record(data, filename):
     if (
         data["schema"] != 2
@@ -337,7 +456,7 @@ def history_record(data, filename):
     if not re.fullmatch(revision + r"(-[0-9]+-[0-9]+)?[.]json[.]gz", filename):
         raise ValueError("filename does not match measured revision")
     samples = runs[0]["samples"]
-    return {
+    result = {
         "revision": revision,
         "measured_at": data["measured_at"],
         "workload": data["workload"],
@@ -346,6 +465,13 @@ def history_record(data, filename):
         "toolchains": data["toolchains"],
         "median_ns": {key: statistics.median(s[key] for s in samples) for key in CASES},
     }
+    if "nesemu_cases" in data:
+        if "nesemu" in data:
+            raise ValueError("ambiguous NES benchmark format")
+        result["nesemu_cases"] = nesemu_cases_history(data["nesemu_cases"], revision)
+    elif "nesemu" in data:
+        result["nesemu"] = nesemu_history(data["nesemu"], revision)
+    return result
 
 
 def main():
@@ -356,6 +482,13 @@ def main():
     )
     parser.add_argument(
         "--history", type=Path, nargs="+", help="Print one JSON line per .json.gz asset"
+    )
+    parser.add_argument(
+        "--nesemu",
+        type=Path,
+        metavar="PATH",
+        help="Include one bench-nesemu raw.json or a directory with scroll, "
+        "background, sprites and headless reports for the same clean head",
     )
     args = parser.parse_args()
     if args.history:
@@ -398,6 +531,24 @@ def main():
         },
         "runs": measure(roots),
     }
+    if args.nesemu:
+        revision = data["runs"][0]["revision"]
+        try:
+            if args.nesemu.is_dir():
+                reports = {
+                    key: json.loads(
+                        (args.nesemu / key / "raw.json").read_text(encoding="utf-8")
+                    )
+                    for key in NESEMU_CASES
+                }
+                nesemu_cases_history(reports, revision)
+                data["nesemu_cases"] = reports
+            else:
+                report = json.loads(args.nesemu.read_text(encoding="utf-8"))
+                nesemu_history(report, revision)
+                data["nesemu"] = report
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            parser.error(f"--nesemu: {error}")
     if len(roots) == 1:
         data["baseline_note"] = note
     svg, summary = render(data)
