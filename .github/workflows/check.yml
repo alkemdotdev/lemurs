@@ -31,41 +31,25 @@ jobs:
           fi
           cargo lemurs media check "${args[@]}"
           cargo lemurs media stats "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Test CI helpers
-        run: python3 -m unittest discover -s tests
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           auto-config: false
           use-github-cache: false
           use-mathlib-cache: false
           build: true
-      - name: Replay the Lean declarations and check Rust
+      - name: Test CI helpers
+        run: python3 -m unittest discover -s tests
+      - name: Audit Lean axioms and replay the shared imports in a fresh kernel
+        run: lake env lean --run infra/ProofAudit.lean
+      - name: Check Dash documentation, CPU programs and Rust
         run: |
-          lake env leanchecker Lemurs.Core.Machine
-          lake env leanchecker Lemurs.Core.FirstHit
-          lake env leanchecker Lemurs.Core.Search
-          lake env leanchecker Lemurs.Toy.Games.Dash.TraceExample
-          lake env leanchecker Lemurs.NES.Hardware
-          lake env leanchecker Lemurs.NES.Timing.PPUClock
-          lake env leanchecker Lemurs.NES.Timing.Clock
-          lake env leanchecker Lemurs.Toy.Games.Dash.Model
           set -o pipefail
           lake env lean Lemurs/Toy/Games/Dash/Docs.lean | diff -u site/src/lib/dash-docs.json -
-          lake build mos6502-functional
-          lake env leanchecker Lemurs.Hardware.MOS6502.Step
-          lake env leanchecker Lemurs.Hardware.MOS6502.Functional
           lake exe mos6502-functional --fetch
-          lake env leanchecker Lemurs.NES.CPU
-          lake build Lemurs.NES.BusExamples
-          lake env leanchecker Lemurs.NES.Bus
-          lake env leanchecker Lemurs.NES.BusExamples
-          lake build cpu-examples
-          lake env leanchecker Lemurs.NES.CPUExamples
           lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           lake build nes-playback
-          lake env leanchecker Lemurs.NES.Playback
           cargo test --workspace --locked
       - name: Check registered games against the event base
         env:
@@ -77,57 +61,24 @@ jobs:
       - name: Compare 512 bus traces and 4,096 seeded instructions
         run: |
           lake build mos6502-oracle nestest
-          lake env leanchecker Lemurs.Hardware.MOS6502.Oracle
-          lake env leanchecker Lemurs.NES.Nestest
           cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- smoke
           cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- random --seed 24 --programs 16 --steps 256
       - name: Compare NES consoles at instruction boundaries
         run: |
           lake build nes-instructions
-          lake env leanchecker Lemurs.NES.Instructions
           cargo test --locked -p lemurs-nes-cpucheck --test console -- --ignored
-      - name: Check NES cartridge boards
-        run: |
-          lake build Lemurs.NES.CartridgeTests
-          for module in Cartridge CartridgeTests; do
-            lake env leanchecker "Lemurs.NES.$module"
-          done
-      - name: Check NES video output
-        run: |
-          lake build Lemurs.NES.PPUTests Lemurs.NES.PPURenderTests
-          for module in PPUPixelTypes PPUTypes PPURegisters PPUSprites \
-            PPURender PPU PPUTests PPURenderTests; do
-            lake env leanchecker "Lemurs.NES.$module"
-          done
       - name: Compare NES sprite edges
         run: |
           set -o pipefail
-          lake build Lemurs.NES.SpriteEdges
-          lake env leanchecker Lemurs.NES.SpriteEdges
           cargo build --locked -p lemurs-nes-tetanes --example sprite-edges
           lake env lean --run Lemurs/NES/SpriteEdges.lean "${CARGO_TARGET_DIR:-target}/debug/examples/sprite-edges" |
             diff -u Lemurs/NES/sprite-edges.svg -
-      - name: Check NES audio channels
-        run: |
-          lake build Lemurs.NES.APUTests Lemurs.NES.APUChannelsTests
-          for module in APUChannels APUChannelsTests APUTypes APU APUTests; do
-            lake env leanchecker "Lemurs.NES.$module"
-          done
-      - name: Check NES console bus
-        run: |
-          lake build Lemurs.NES.ConsoleTests
-          lake build Lemurs.NES.ConsoleFigure
-          lake env lean --run Lemurs/NES/ConsoleFigure.lean | diff -u Lemurs/NES/console-figure.svg -
-          for module in Console ConsoleTests ConsoleFigure; do
-            lake env leanchecker "Lemurs.NES.$module"
-          done
       - name: Build the NTSC latch cartridge and check both readouts
         run: |
           probe=Lemurs/NES/Instruments/Latch
           /usr/bin/python3 "$probe/test_record.py"
           python3 "$probe/build.py" --output "$RUNNER_TEMP/latch.nes"
           /usr/bin/python3 "$probe/verify.py" "$RUNNER_TEMP/latch.nes"
-          lake env leanchecker Lemurs.NES.Instruments.Latch.Probe
           (cd "$RUNNER_TEMP" && sha256sum latch.nes > latch.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -137,36 +88,19 @@ jobs:
             ${{ runner.temp }}/latch.sha256
           if-no-files-found: error
           retention-days: 90
-      - name: Check NES test runners
+      - name: Check the console figure and build NES test runners
         run: |
+          set -o pipefail
+          lake env lean --run Lemurs/NES/ConsoleFigure.lean | diff -u Lemurs/NES/console-figure.svg -
           lake build nes-test nes-sprites
-          for module in DiagnosticCLI Diagnostics SpriteDiagnostics; do
-            lake env leanchecker "Lemurs.NES.$module"
-          done
       - name: Check NES World 1-1 replay
         run: |
-          lake build nes-smb1 smb1-opening
-          lake build smb1-stage Lemurs.NES.Games.SMB1.StageTests
+          lake build nes-smb1 smb1-opening smb1-stage
           lake env lean --run Lemurs/NES/Games/SMB1/RevisionCheck.lean
-          for module in ReplayIO Stage StageTests StageMain; do
-            lake env leanchecker "Lemurs.NES.Games.SMB1.$module"
-          done
-          lake env leanchecker Lemurs.NES.Games.SMB1.Opening
-          lake env leanchecker Lemurs.NES.Games.SMB1.Main
           cargo lemurs check nes/smb1
           (cd Lemurs/NES/Games/SMB1 && cargo lemurs check)
-          lake env leanchecker Lemurs.NES.FrameEnd
-          lake env leanchecker Lemurs.NES.Games.SMB1.RegisterCheck
-          lake env leanchecker Lemurs.NES.Games.SMB1.LeanReplay
           game=Lemurs/NES/Games/SMB1
           lake env lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" | diff -u "$game/opening-comparison.svg" -
-      - name: Check video ports, background and sprite timing
-        run: |
-          lake build Lemurs.NES.PPUOAMTests Lemurs.NES.PPUTransferTests \
-            Lemurs.NES.PPUSpritePipelineTests Lemurs.NES.PPUBackgroundTests nes-accuracy
-          for module in PPUOAMTests PPUTransferTests PPUSpritePipelineTests PPUBackgroundTests Accuracy; do
-            lake env leanchecker "Lemurs.NES.$module"
-          done
       - name: Check the pinned CPU programs
         run: |
           raw=https://raw.githubusercontent.com

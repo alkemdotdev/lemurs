@@ -1,4 +1,7 @@
-import Lean
+import Lean.DeclarationRange
+import Lean.CoreM
+import Lean.Data.Json
+import Lean.Util.FoldConsts
 import Lemurs.Toy.Games.Dash.TraceExample
 
 /-! Run after building the Dash modules with `lake env lean Lemurs/Toy/Games/Dash/Docs.lean`.

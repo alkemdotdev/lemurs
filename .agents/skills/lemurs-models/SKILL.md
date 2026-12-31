@@ -100,12 +100,32 @@ packages under the game and shared tools under the root `crates/`.
 ```sh
 ./check
 lake build
-lake env leanchecker Lemurs.Toy.Games.Dash.Model
+lake env lean --run infra/ProofAudit.lean
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 python3 -m unittest discover -s tests
 ```
+
+[The proof audit](../../../infra/ProofAudit.lean) builds `Lemurs.lean` and
+every tracked or unignored Lean source under `Lemurs/` and `benchmarks/`.
+New files need no CI list entry. The audit runs `lake --wfail build`, so
+even cached warnings fail the check. Leave `warn.sorry` enabled. Lean drops
+anonymous `example` proofs after elaboration, so only their build diagnostics
+reach the audit. Give a proof a theorem name for dependency checks and replay.
+
+The audit rejects project axioms, duplicate declaration names in a shared
+environment and `sorryAx` in stored definitions. It follows the dependencies of
+each theorem, including private and generated proofs, and allows only
+`propext`, `Quot.sound` and `Classical.choice`.
+
+One temporary root imports all modules without a global `main`.
+`leanchecker --fresh` replays that root and its dependencies from an empty
+environment. Programs would conflict on `main`, so one more `leanchecker`
+command replays each against its own imports. Keep model proofs in shared
+modules to get fresh replay. Both checks use Lean’s kernel. They cannot
+establish that a model matches the hardware or that its statement captures
+the intended claim.
 
 ## Measure a trace
 
