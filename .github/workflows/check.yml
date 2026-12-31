@@ -176,7 +176,7 @@ jobs:
             args+=(--base-dir "$RUNNER_TEMP/base")
           fi
           python3 infra/benchmarks.py --out-dir "$RUNNER_TEMP/measurements" \
-            --nesemu "$RUNNER_TEMP/nesemu/raw.json" "${args[@]}"
+            --nesemu "$RUNNER_TEMP/nesemu" "${args[@]}"
           cat "$RUNNER_TEMP/measurements/summary.md" >> "$GITHUB_STEP_SUMMARY"
           # Exercise the public reader before giving the archive job a digest.
           raw="$RUNNER_TEMP/measurements/raw.json"

@@ -7,6 +7,13 @@ import Lean.Data.Json
 namespace Bench.NesEmu
 open Lemurs.NES
 
+private def workload : String → IO BenchScene.Workload
+  | "scroll" => pure .scroll
+  | "background" => pure .background
+  | "sprites" => pure .sprites
+  | "headless" => pure .headless
+  | arg => throw <| IO.userError s!"unknown case '{arg}', expected scroll, background, sprites or headless"
+
 private def expected (n : Nat) : ByteArray :=
   ⟨#[n.toUInt8, (n / 256).toUInt8, 0x4c, 0x4d, 1, (n * (n+1) / 2 + 17*n).toUInt8]⟩
 
@@ -16,16 +23,16 @@ private def expected (n : Nat) : ByteArray :=
 private def advance (s : Console.State) : IO Console.State :=
   IO.ofExcept (Console.runFrame s 1 0)
 
-private def warmup : IO (Nat × Console.State) := do
-  let board ← IO.ofExcept (Cartridge.parseWith .compatibility BenchScene.image)
-  let mut s := FCEUX.power board
+private def warmup (scene : BenchScene.Workload) : IO (Nat × Console.State) := do
+  let board ← IO.ofExcept (Cartridge.parseWith .compatibility (BenchScene.imageFor scene))
+  let mut s := Console.powerWith board FCEUX.profile (scene != .headless)
   for i in [1:65] do
     s ← advance s
     if s.bus.ram.extract 0 6 == expected 24 then return (i,s)
   throw <| IO.userError "Lean did not reach interrupt 24 in 64 pictures"
 
-private def measure (frames : Nat) : IO Lean.Json := do
-  let (warm, initial) ← warmup
+private def measure (scene : BenchScene.Workload) (frames : Nat) : IO Lean.Json := do
+  let (warm, initial) ← warmup scene
   let mut state := initial
   let start ← IO.monoNanosNow
   for n in [25:25+frames] do
@@ -35,24 +42,32 @@ private def measure (frames : Nat) : IO Lean.Json := do
       throw <| IO.userError s!"Lean interrupt {n}: expected {(expected n).data}, got {got.data}"
   let stop ← IO.monoNanosNow
   let p := state.bus.ppu.pixels
-  unless p.framebuffer.size == 61440 && p.emphasis.size == 61440 &&
-      p.framebuffer.data.any (· != p.framebuffer[0]!) do
-    throw <| IO.userError "missing or blank Lean picture"
+  let headless := scene == .headless
+  if headless then
+    unless p.framebuffer.isEmpty && p.emphasis.isEmpty do
+      throw <| IO.userError "headless Lean replay stored video"
+  else
+    unless p.framebuffer.size == 61440 && p.emphasis.size == 61440 &&
+        p.framebuffer.data.any (· != p.framebuffer[0]!) do
+      throw <| IO.userError "missing or blank Lean picture"
   return Lean.Json.mkObj [
     ("name", .str "Lemurs Lean"), ("elapsed_ns", Lean.toJson (stop - start)),
-    ("warmup", Lean.toJson warm), ("width", .num 256), ("height", .num 240),
-    ("audio_frames", .num 0), ("audio_rate_hz", .num 0), ("video_format", .str "PPU")]
+    ("warmup", Lean.toJson warm),
+    ("width", .num (if headless then 0 else 256)), ("height", .num (if headless then 0 else 240)),
+    ("audio_frames", .num 0), ("audio_rate_hz", .num 0),
+    ("video_format", .str (if headless then "State" else "PPU"))]
 
 def cli (args : List String) : IO Unit := do
   match args with
-  | ["image", file] =>
-    IO.FS.withFile file .writeNew fun h => h.write BenchScene.image
-  | ["measure", count, file] =>
+  | ["image", name, file] =>
+    let scene ← workload name
+    IO.FS.withFile file .writeNew fun h => h.write (BenchScene.imageFor scene)
+  | ["measure", name, count, file] =>
     let some n := count.toNat? | throw <| IO.userError "expected a frame count"
     unless 1 ≤ n && n ≤ 65511 do throw <| IO.userError "expected 1–65511 frames"
-    let sample ← measure n
+    let sample ← measure (← workload name) n
     IO.FS.withFile file .writeNew fun h => h.putStrLn sample.compress
-  | _ => throw <| IO.userError "expected image FILE or measure FRAMES FILE"
+  | _ => throw <| IO.userError "expected image CASE FILE or measure CASE FRAMES FILE"
 
 end Bench.NesEmu
 

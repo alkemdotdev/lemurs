@@ -1,9 +1,9 @@
 //! Keep the timers inside each worker. A cold boot can take a different
 //! number of pictures, so synchronize on the cartridge's own interrupt.
-use crate::{Sample, libretro::Retro};
+use crate::{BASELINE, NATIVE, Sample, libretro::Retro};
 use anyhow::{Context, Result, bail, ensure};
-use lemurs_nes_accelerator::Machine;
-use lemurs_nes_tetanes::Nes;
+use lemurs_nes_accelerator::{Machine, Output};
+use lemurs_nes_tetanes::{Headless, Nes};
 use std::{hint::black_box, path::Path, time::Instant};
 
 const WARM: u32 = 24;
@@ -28,12 +28,13 @@ fn snapshot(ram: &[u8]) -> Result<[u8; 6]> {
 }
 
 trait Engine {
+    const STATE_ONLY: bool = false;
     fn advance(&mut self) -> Result<[u8; 6]>;
     fn video(&self) -> Result<(u32, u32)> {
-        Ok((256, 240))
+        Ok(if Self::STATE_ONLY { (0, 0) } else { (256, 240) })
     }
     fn output(&self) -> (&'static str, f64) {
-        ("PPU", 0.)
+        (if Self::STATE_ONLY { "State" } else { "PPU" }, 0.)
     }
     fn audio(&self) -> u64 {
         0
@@ -70,6 +71,33 @@ impl Engine for Machine {
         }
         black_box(f);
         Ok(bytes)
+    }
+}
+
+struct NativeState(Machine);
+
+impl Engine for NativeState {
+    const STATE_ONLY: bool = true;
+
+    fn advance(&mut self) -> Result<[u8; 6]> {
+        let f = self
+            .0
+            .advance([PAD_A, 0], Output::State)
+            .map_err(anyhow::Error::msg)?;
+        ensure!(
+            f.colors.is_empty() && f.emphasis.is_empty(),
+            "native state-only replay returned video"
+        );
+        snapshot(f.ram)
+    }
+}
+
+impl Engine for Headless {
+    const STATE_ONLY: bool = true;
+
+    fn advance(&mut self) -> Result<[u8; 6]> {
+        ensure!(self.output_disabled(), "TetaNES headless mode is inactive");
+        snapshot(self.step(PAD_A)?)
     }
 }
 
@@ -130,14 +158,26 @@ fn run(mut core: impl Engine, name: String, frames: u32) -> Result<Sample> {
     })
 }
 
-pub fn worker(rom: &[u8], frames: u32, engine: &str, path: Option<&Path>) -> Result<Sample> {
+pub fn worker(
+    rom: &[u8],
+    frames: u32,
+    engine: &str,
+    path: Option<&Path>,
+    headless: bool,
+) -> Result<Sample> {
     match (engine, path) {
         ("native", None) => {
             let machine = Machine::load(rom).map_err(anyhow::Error::msg)?;
-            run(machine, "Lemurs native".into(), frames)
+            if headless {
+                run(NativeState(machine), NATIVE.into(), frames)
+            } else {
+                run(machine, NATIVE.into(), frames)
+            }
         }
-        ("tetanes", None) => run(Nes::new(rom)?, "TetaNES 1.0.0".into(), frames),
+        ("tetanes", None) if headless => run(Headless::new(rom)?, BASELINE.into(), frames),
+        ("tetanes", None) => run(Nes::new(rom)?, BASELINE.into(), frames),
         ("libretro", Some(file)) => {
+            ensure!(!headless, "libretro requires full video");
             // SAFETY: only an explicit --core path supplied as trusted native code
             // reaches this worker. Load exactly one ABI-compatible core per process.
             let core = unsafe { Retro::load(file, rom) }?;
@@ -184,6 +224,12 @@ mod tests {
             24
         );
     }
+    #[test]
+    fn headless_rejects_libretro_before_loading_a_library() {
+        let error = worker(&[], 1, "libretro", Some(Path::new("unused")), true).unwrap_err();
+        assert_eq!(error.to_string(), "libretro requires full video");
+    }
+
     #[test]
     fn checks_counter_wrap_and_sampled_button() {
         assert_eq!(expected(24), [24, 0, 76, 77, 1, 196]);

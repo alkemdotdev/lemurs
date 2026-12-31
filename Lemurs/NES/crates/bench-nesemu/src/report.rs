@@ -1,9 +1,8 @@
 //! Both views use the throughput of the median elapsed time. Taking a
 //! median after converting to rates would disagree for an even sample count.
-use crate::Report;
+use crate::{BASELINE, Case, Entry, NATIVE, Report};
+use anyhow::{Context, Result, ensure};
 use std::fmt::Write;
-
-const NTSC: f64 = 39_375_000.0 / 655_171.0;
 
 fn median_twice(mut times: Vec<u64>) -> u128 {
     times.sort_unstable();
@@ -22,15 +21,6 @@ fn grouped(n: u128) -> String {
 fn frames_per_second(rate: f64) -> String {
     let tenths = (rate * 10.0).round() as u128;
     format!("{}.{} frames/s", grouped(tenths / 10), tenths % 10)
-}
-
-fn ns(double: u128) -> String {
-    let whole = grouped(double / 2);
-    if double % 2 == 1 {
-        format!("{whole}.5ns")
-    } else {
-        format!("{whole}ns")
-    }
 }
 
 fn xml(s: &str) -> String {
@@ -60,135 +50,241 @@ fn count(n: impl Into<u64>, unit: &str) -> String {
     format!("{} {unit}{suffix}", grouped(n.into()))
 }
 
-/// Only complete, checked trials enter the report.
-pub fn render(report: &Report) -> (String, String) {
-    let frames = count(report.frames, "frame");
-    let rounds = count(report.rounds, "round");
-    let host = format!("{} · {}", report.cpu, report.platform);
+fn median(entry: &Entry) -> f64 {
+    median_twice(entry.samples.iter().map(|s| s.elapsed_ns).collect()) as f64 / 2.0
+}
+
+fn difference(speed: f64) -> String {
+    let percent = (speed - 1.0).abs() * 100.0;
+    if percent < 0.05 {
+        return "Within 0.1%".into();
+    }
+    let change = if speed > 1.0 { "faster" } else { "slower" };
+    format!("{percent:.1}% {change}")
+}
+
+fn relative(speed: f64) -> String {
+    if speed < 0.005 {
+        "<0.01×".into()
+    } else if (speed - 1.0).abs() < 0.005 && (speed - 1.0).abs() >= 0.0005 {
+        format!("{speed:.3}×")
+    } else {
+        format!("{speed:.2}×")
+    }
+}
+
+// Never infer the reference from table position or fall back to real time.
+struct Comparison {
+    reference: f64,
+    native: f64,
+}
+
+impl Comparison {
+    fn new(r: &Report) -> Result<Self> {
+        ensure!(
+            r.baseline == BASELINE,
+            "expected {BASELINE} as the benchmark baseline"
+        );
+        let find = |name: &str| -> Result<f64> {
+            let mut entries = r
+                .engines
+                .iter()
+                .filter(|e| e.kind == "native" && e.name == name);
+            let entry = entries.next().with_context(|| format!("missing {name}"))?;
+            ensure!(
+                entries.next().is_none()
+                    && !entry.samples.is_empty()
+                    && entry.samples.len() == r.rounds as usize
+                    && entry.samples.iter().all(|s| s.elapsed_ns > 0),
+                "invalid or duplicate {name} measurements"
+            );
+            Ok(median(entry))
+        };
+        Ok(Self {
+            reference: find(BASELINE)?,
+            native: find(NATIVE)?,
+        })
+    }
+    fn speed(&self) -> f64 {
+        self.reference / self.native
+    }
+}
+
+fn rate(report: &Report, time: f64) -> String {
+    frames_per_second(f64::from(report.frames) * 1e9 / time)
+}
+
+pub fn summary(results: &[(Case, Report)]) -> Result<String> {
+    if let [(case, r)] = results {
+        return Ok(render(*case, r)?.0);
+    }
     let mut md = format!(
-        "# NTSC NES emulator speed\n\n**TL;DR** Each engine runs the same cartridge from interrupt 24 and checks progress on every timed frame.\n\n{} · {rounds} · {frames} per trial\n\nCompare engines within each output group. Speed uses the median wall time and the nominal NTSC rate of {NTSC:.3} frames/s.\n",
+        "# NES emulator speed\n\n**TL;DR** Each case compares Lemurs native with {BASELINE} at **1.00×** on the same NTSC workload.\n\n| Case | vs TetaNES | Lemurs native | TetaNES |\n| --- | ---: | ---: | ---: |\n"
+    );
+    for (case, report) in results {
+        let c = Comparison::new(report)?;
+        writeln!(
+            md,
+            "| {} | **{}** | {} | {} |",
+            case.title(),
+            relative(c.speed()),
+            rate(report, c.native),
+            rate(report, c.reference)
+        )
+        .unwrap();
+    }
+    if let Some((_, report)) = results.first() {
+        writeln!(
+            md,
+            "\n{} · {} · {} per trial",
+            cell(&report.cpu),
+            count(report.rounds, "round"),
+            count(report.frames, "frame")
+        )
+        .unwrap();
+    }
+    Ok(md)
+}
+
+fn short_name(entry: &Entry) -> &str {
+    if entry.kind == "libretro"
+        && let Some((name, version)) = entry.name.rsplit_once(' ')
+        && (version.starts_with("(SVN)") || version.starts_with(|c: char| c.is_ascii_digit()))
+    {
+        return name;
+    }
+    &entry.name
+}
+
+pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
+    let compare = Comparison::new(report)?;
+    let speed = relative(compare.speed());
+    let gap = difference(compare.speed());
+    let title = format!("NES emulator speed · {}", case.title());
+    let subtitle = format!("NTSC · Baseline · {BASELINE} = 1.00×");
+    let host = format!(
+        "{} · {} · {} per trial",
+        report.cpu,
+        count(report.rounds, "round"),
+        count(report.frames, "frame")
+    );
+    let mut md = format!(
+        "# {title}\n\n**TL;DR** Lemurs native ran at **{speed}** the speed of {BASELINE} ({gap}).\n\n{subtitle} · {}\n",
         cell(&host)
     );
     let mut details = String::from(
-        "\n<details>\n<summary>Individual trials</summary>\n\n| Engine | Round | Warmup | Wall time | Audio output |\n| --- | ---: | ---: | ---: | ---: |\n",
+        "\n<details>\n<summary>Trial times and output settings</summary>\n\n| Engine | Trial | Warmup | Wall time | Video | Audio |\n| --- | ---: | ---: | ---: | --- | --- |\n",
     );
-    let rate = |time_ns: f64| f64::from(report.frames) * 1e9 / time_ns;
-    // The reference and fast cores can be two orders of magnitude apart.
-    // Equal horizontal distances represent equal speed ratios.
-    let (mut low, mut high) = (1.0_f64, 10.0_f64);
-    for sample in report.engines.iter().flat_map(|e| &e.samples) {
-        let multiple = rate(sample.elapsed_ns as f64) / NTSC;
-        low = low.min(multiple);
-        high = high.max(multiple);
-    }
-    let x = |multiple: f64| 305.0 + 525.0 * (multiple / low).ln() / (high / low).ln();
+
+    // Signed distances from the baseline are proportional to log speed.
+    let scale = report
+        .engines
+        .iter()
+        .map(|e| (compare.reference / median(e)).log2().abs())
+        .fold(1.0_f64, f64::max);
     let mut body = String::new();
-    let mut y = 145;
-    for (kind, title, color) in [
-        ("native", "Raw NES pixels · No audio output", "#34565b"),
-        (
-            "libretro",
-            "Libretro · RGB video and core audio callbacks",
-            "#792f24",
-        ),
-    ] {
-        let mut engines = report.engines.iter().filter(|e| e.kind == kind).peekable();
-        if engines.peek().is_none() {
+    let mut y = 178;
+    let raw = if case == Case::Headless {
+        "State only"
+    } else {
+        "Raw pixels, no audio"
+    };
+    for (kind, group) in [("native", raw), ("libretro", "RGB video with audio")] {
+        let mut entries = report
+            .engines
+            .iter()
+            .filter(|e| e.kind == kind)
+            .collect::<Vec<_>>();
+        if entries.is_empty() {
             continue;
         }
-        writeln!(md, "\n## {title}\n\n| Engine | Video | Median time | Speed | NTSC |\n| --- | ---: | ---: | ---: | ---: |").unwrap();
+        // Put the reference first, then keep the candidate adjacent to it.
+        entries.sort_by_key(|e| match e.name.as_str() {
+            BASELINE => 0,
+            NATIVE => 1,
+            _ => 2,
+        });
         writeln!(
-            body,
-            r#"<text x="36" y="{y}" font-size="21" font-weight="700" fill="{color}">{title}</text>"#
+            md,
+            "\n## {group}\n\n| Engine | vs TetaNES | Speed |\n| --- | ---: | ---: |"
         )
         .unwrap();
-        y += 34;
-        writeln!(body, r#"<text x="36" y="{y}">Engine</text><text x="1044" y="{y}" text-anchor="end">Median speed</text>"#).unwrap();
-        let bottom = y + 9 + engines.clone().count() * 66;
-        for tick in [0.01, 0.1, 1., 3., 10., 30., 100., 300., 1000., 3000.] {
-            if tick < low || tick > high {
-                continue;
-            }
-            let pos = x(tick);
-            let (ink, opacity, label) = if tick == 10.0 {
-                ("#792f24", 1.0, "10× goal".to_owned())
-            } else {
-                ("#30221f", 0.25, format!("{tick}×"))
-            };
-            writeln!(body, r#"<text x="{pos:.2}" y="{y}" text-anchor="middle" fill="{ink}">{label}</text>
-<path d="M{pos:.2} {}V{bottom}" stroke="{ink}" opacity="{opacity}" stroke-dasharray="4 4" stroke-width="2"/>"#, y+9).unwrap();
-        }
-        for entry in engines {
+        let axis_top = y + 12;
+        let bottom = y + 12 + entries.len() * 58;
+        writeln!(body,r##"<g font-size="19" font-weight="700"><text x="36" y="{y}">{group}</text>
+<text x="314" y="{y}">Slower</text><text x="670" y="{y}" text-anchor="end">Faster</text>
+<text x="494" y="{y}" text-anchor="middle">1×</text>
+<text x="832" y="{y}" text-anchor="end">vs TetaNES</text><text x="1044" y="{y}" text-anchor="end">Frames/s</text></g>
+<path d="M36 {}H1044" stroke="#785946"/>"##,y+11).unwrap();
+        for entry in entries {
+            let t = median(entry);
+            let ratio = compare.reference / t;
+            let factor = relative(ratio);
             let name = cell(&entry.name);
-            let first = &entry.samples[0];
-            let median = median_twice(entry.samples.iter().map(|s| s.elapsed_ns).collect());
-            let fps = rate(median as f64 / 2.0);
-            let speed = fps / NTSC;
-            let throughput = frames_per_second(fps);
-            let pixels = format!(
-                "{} px × {} px {}",
-                first.width,
-                first.height,
-                cell(&first.video_format)
-            );
-            writeln!(
-                md,
-                "| {name} | {pixels} | {} | {throughput} | {speed:.2}× |",
-                ns(median)
-            )
-            .unwrap();
-            y += 44;
-            let name_size = if entry.name.len() <= 16 { 19 } else { 16 };
-            let (one, two) = if entry.name.len() > 20 {
-                let cut = entry.name.floor_char_boundary(20);
-                let split = entry.name[..cut]
-                    .rfind(' ')
-                    .filter(|&i| entry.name.len() - i <= 22)
-                    .unwrap_or(cut);
-                entry.name.split_at(split)
-            } else {
-                (entry.name.as_str(), "")
-            };
-            let label_y = if two.is_empty() { y + 5 } else { y - 6 };
-            writeln!(body, r#"<text x="36" y="{label_y}" font-size="{name_size}" font-weight="700">{}<tspan x="36" dy="20">{}</tspan></text>"#, xml(one), xml(two.trim_start())).unwrap();
-            writeln!(
-                body,
-                r##"<path d="M295 {y}H840" stroke="#30221f" opacity="0.25"/>"##
-            )
-            .unwrap();
-            for (i, sample) in entry.samples.iter().enumerate() {
-                let audio = if sample.audio_frames == 0 {
-                    "Off".to_owned()
+            writeln!(md, "| {name} | **{factor}** | {} |", rate(report, t)).unwrap();
+            for (i, s) in entry.samples.iter().enumerate() {
+                let audio = if s.audio_frames == 0 {
+                    "Off".into()
                 } else {
                     format!(
                         "{} at {}Hz",
-                        count(sample.audio_frames, "audio frame"),
-                        sample.audio_rate_hz
+                        count(s.audio_frames, "audio frame"),
+                        s.audio_rate_hz
                     )
                 };
                 writeln!(
                     details,
-                    "| {name} | {} | {} | {}ns | {audio} |",
+                    "| {name} | {} | {} | {}ns | {} | {audio} |",
                     i + 1,
-                    count(sample.warmup, "frame"),
-                    grouped(sample.elapsed_ns.into())
-                )
-                .unwrap();
-                let xpos = x(rate(sample.elapsed_ns as f64) / NTSC);
-                writeln!(
-                    body,
-                    r#"<circle cx="{xpos:.2}" cy="{}" r="5" fill="{color}"/>"#,
-                    y + 9
+                    count(s.warmup, "frame"),
+                    grouped(s.elapsed_ns.into()),
+                    cell(&s.video_format)
                 )
                 .unwrap();
             }
-            let mx = x(speed);
-            writeln!(body, r#"<path d="M{mx:.2} {}l7 7-7 7-7-7Z" fill="{color}"/>
-<text x="1044" y="{}" text-anchor="end" font-size="24" font-weight="700" fill="{color}">{speed:.2}×</text>
-<text x="1044" y="{}" text-anchor="end">{throughput}</text>"#, y-16, y-3, y+19).unwrap();
-            y += 22;
+            let x = 494.0 + 174.0 * ratio.log2() / scale;
+            let color = if entry.name == BASELINE {
+                "#30221f"
+            } else if ratio < 1.0 {
+                "#832f20"
+            } else {
+                "#294f50"
+            };
+            let label = short_name(entry);
+            let (a, b) = if label.len() > 22 {
+                label.split_at(label.floor_char_boundary(20))
+            } else {
+                (label, "")
+            };
+            let size = if label.len() > 17 { 17 } else { 21 };
+            let top = y + 12;
+            y += 58;
+            let mid = y - 17;
+            let text_y = if b.is_empty() { mid + 7 } else { mid - 3 };
+            if entry.name == NATIVE {
+                writeln!(
+                    body,
+                    r##"<rect x="24" y="{top}" width="1032" height="58" fill="#edd6b4"/>"##
+                )
+                .unwrap();
+            }
+            let fps = frames_per_second(f64::from(report.frames) * 1e9 / t);
+            let fps = fps.trim_end_matches(" frames/s");
+            writeln!(body,r##"<text x="36" y="{text_y}" font-size="{size}" font-weight="700">{}<tspan x="36" dy="20">{}</tspan></text>
+<path d="M314 {mid}H674" stroke="#30221f" opacity=".24"/>
+<path d="M494 {mid}H{x:.2}" stroke="{color}" stroke-width="9"/>
+<circle cx="{x:.2}" cy="{mid}" r="6" fill="{color}"/>
+<text x="832" y="{}" text-anchor="end" fill="{color}" font-weight="700" font-size="24">{}</text>
+<text x="1044" y="{}" text-anchor="end" font-size="21">{fps}</text>"##,
+                xml(a),xml(b),mid+8,xml(&factor),mid+7).unwrap();
         }
-        y += 54;
+        writeln!(
+            body,
+            r##"<path d="M494 {}V{bottom}" stroke="#30221f" stroke-width="2"/>"##,
+            axis_top
+        )
+        .unwrap();
+        y += 63;
     }
     writeln!(
         md,
@@ -196,94 +292,108 @@ pub fn render(report: &Report) -> (String, String) {
         report.rom_sha256
     )
     .unwrap();
-    let h = y + 35;
+    let h = y + 15;
+    let title_size = if title.len() > 47 { 28 } else { 32 };
     let svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{h}" viewBox="0 0 1080 {h}" role="img" aria-labelledby="heading desc" font-family="Chivo,Arial,sans-serif" font-size="17" fill="#30221f">
-<title id="heading">NTSC NES emulator speed</title><desc id="desc">Speed relative to NTSC for each engine. Video conversion and audio output affect the cost.</desc>
-<rect width="1080" height="{h}" fill="#d7bf9e"/><rect width="1080" height="110" fill="#211b19"/>
-<text x="36" y="52" fill="#f0d6ad" font-family="Fraunces,Georgia,serif" font-weight="700" font-size="38">NTSC NES emulator speed</text>
-<text x="36" y="88" fill="#f0d6ad" font-size="19">{} · {rounds} · {frames} per trial</text>
-<path d="M0 113H216" stroke-width="6" stroke="#c18f45"/><path d="M216 113H432" stroke-width="6" stroke="#b46233"/><path d="M432 113H648" stroke-width="6" stroke="#a54636"/><path d="M648 113H864" stroke-width="6" stroke="#793f49"/><path d="M864 113H1080" stroke-width="6" stroke="#425f65"/>
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{h}" viewBox="0 0 1080 {h}" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="18" fill="#30221f">
+<title id="title">{title}</title><desc id="desc">{subtitle}. Lemurs native reached {} of the baseline speed, {gap}. Equal distances represent equal speed ratios.</desc>
+<rect width="1080" height="{h}" fill="#d7bf9e"/><rect width="1080" height="124" fill="#211b19"/>
+<g fill="#f0d6ad">
+<text x="36" y="52" font-size="{title_size}" font-family="Fraunces,Georgia,serif" font-weight="700">{title}</text>
+<text x="36" y="93" font-size="23">{subtitle}</text>
+<text x="1044" y="46" text-anchor="end" font-size="21">Lemurs native</text>
+<text x="1044" y="93" text-anchor="end" font-weight="700" font-size="26">{} · {gap}</text></g>
+<path d="M0 127H216" stroke-width="6" stroke="#c18f45"/><path d="M216 127H432" stroke-width="6" stroke="#b46233"/><path d="M432 127H648" stroke-width="6" stroke="#a54636"/><path d="M648 127H864" stroke-width="6" stroke="#793f49"/><path d="M864 127H1080" stroke-width="6" stroke="#425f65"/>
 {body}
-<text x="36" y="{y}">Dots show trials. Diamonds use median wall time. Equal spacing means equal speed ratios. NTSC ≈ 60.1 frames/s.</text>
+<text x="36" y="{}" font-size="17">{} · Median speed · Log scale</text>
 </svg>
 "##,
+        xml(&speed),
+        xml(&speed),
+        y - 9,
         xml(&host)
     );
-    (md, svg)
+    Ok((md, svg))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Sample;
 
-    #[test]
-    fn published_comparison_uses_the_checked_samples() {
-        let raw = include_str!("../../../../../benchmarks/nesemu/example/raw.json");
-        let report: Report = serde_json::from_str(raw).unwrap();
-        assert_eq!(report.rounds, 7);
-        assert_eq!(report.frames, 1200);
-        assert_eq!(report.engines.len(), 7);
-        assert!(!report.dirty);
-        for entry in &report.engines {
-            assert_eq!(entry.samples.len(), report.rounds as usize);
-            assert!(
-                entry
-                    .samples
-                    .iter()
-                    .all(|sample| sample.elapsed_ns > 0
-                        && (sample.width, sample.height) == (256, 240))
-            );
+    fn entry(name: &str, times: &[u64]) -> Entry {
+        Entry {
+            name: name.into(),
+            kind: "native".into(),
+            samples: times
+                .iter()
+                .map(|&elapsed_ns| Sample {
+                    elapsed_ns,
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
         }
-        assert_eq!(
-            render(&report).1,
-            include_str!("../../../../../benchmarks/nesemu/example/speed.svg")
-        );
     }
 
-    #[test]
-    fn exact_median_even_odd_and_single() {
-        assert_eq!(ns(median_twice(vec![1])), "1ns");
-        assert_eq!(ns(median_twice(vec![45, 1, 12])), "12ns");
-        assert_eq!(ns(median_twice(vec![8, 2, 9, 3])), "5.5ns");
-        assert_eq!(
-            ns(median_twice(vec![u64::MAX, u64::MAX])),
-            "18,446,744,073,709,551,615ns"
-        );
-    }
-
-    #[test]
-    fn speed_uses_median_duration_and_every_trial_is_visible() {
-        let report = Report {
+    fn fixture() -> Report {
+        Report {
+            baseline: BASELINE.into(),
             frames: 1,
             rounds: 2,
-            platform: "A & B".to_string(),
-            engines: vec![crate::Entry {
-                name: "<test>".to_string(),
-                kind: "native".to_string(),
-                samples: [250_000, 750_000]
-                    .into_iter()
-                    .map(|elapsed_ns| crate::Sample {
-                        elapsed_ns,
-                        width: 256,
-                        height: 240,
-                        ..Default::default()
-                    })
-                    .collect(),
-                ..Default::default()
-            }],
+            cpu: "A & B".into(),
+            engines: vec![
+                entry(NATIVE, &[250_000, 750_000]),
+                entry(BASELINE, &[750_000, 1_250_000]),
+            ],
             ..Default::default()
-        };
-        let (md, svg) = render(&report);
-        assert!(md.contains("500,000ns | 2,000.0 frames/s"));
+        }
+    }
+
+    #[test]
+    fn compares_unrounded_median_durations_by_name() {
+        let mut data = fixture();
+        let (md, svg) = render(Case::Scroll, &data).unwrap();
+        assert!(md.contains("**2.00×** | 2,000.0 frames/s"));
         assert!(md.contains("750,000ns"));
-        assert!(md.contains("1 frame per trial"));
-        assert!(!md.contains("Libretro"));
-        assert!(svg.contains("2,000.0 frames/s"));
+        assert!(svg.contains("TetaNES 1.0.0 = 1.00×</text>"));
+        assert!(svg.contains("2.00× · 100.0% faster</text>"));
         assert!(svg.contains("A &amp; B"));
-        assert!(svg.contains("&lt;test&gt;"));
-        assert_eq!(svg.matches("<circle ").count(), 2);
-        assert_eq!((md, svg), render(&report));
+        assert!(!svg.contains("10× goal"));
+        data.engines.reverse();
+        assert_eq!((md, svg), render(Case::Scroll, &data).unwrap());
+        assert_eq!(median_twice(vec![1, 4, 2]), 4);
+        assert_eq!(
+            median_twice(vec![u64::MAX, u64::MAX]),
+            2 * u128::from(u64::MAX)
+        );
+    }
+
+    #[test]
+    fn reports_slower_tied_and_faster_cases_separately() {
+        let mut data = fixture();
+        data.engines[0] = entry(NATIVE, &[2_000_000, 2_000_000]);
+        let (_, svg) = render(Case::Sprites, &data).unwrap();
+        assert!(svg.contains("0.50× · 50.0% slower"));
+        data.engines[0] = entry(NATIVE, &[1_000_000, 1_000_000]);
+        let (_, svg) = render(Case::Headless, &data).unwrap();
+        assert!(svg.contains("State only"));
+        assert!(svg.contains("1.00× · Within 0.1%"));
+        let all = summary(&[(Case::Scroll, fixture()), (Case::Headless, data)]).unwrap();
+        assert!(all.contains("Scrolling with 64 sprites | **2.00×**"));
+        assert!(all.contains("no video | **1.00×**"));
+    }
+
+    #[test]
+    fn never_substitute_a_different_reference() {
+        let mut data = fixture();
+        data.engines[1].kind = "libretro".into();
+        assert!(render(Case::Background, &data).is_err());
+        data.engines.pop();
+        assert!(render(Case::Background, &data).is_err());
+        data.engines.push(entry(BASELINE, &[1, 1]));
+        data.engines.push(entry(BASELINE, &[2, 2]));
+        assert!(render(Case::Scroll, &data).is_err());
     }
 
     #[test]

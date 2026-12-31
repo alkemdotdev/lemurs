@@ -5,7 +5,7 @@ mod measure;
 mod report;
 
 use anyhow::{Context, Result, bail, ensure};
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -15,12 +15,46 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+const BASELINE: &str = "TetaNES 1.0.0";
+const NATIVE: &str = "Lemurs native";
+
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq, Debug)]
+enum Case {
+    Scroll,
+    Background,
+    Sprites,
+    Headless,
+}
+
+impl Case {
+    fn id(self) -> &'static str {
+        match self {
+            Self::Scroll => "scroll",
+            Self::Background => "background",
+            Self::Sprites => "sprites",
+            Self::Headless => "headless",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            Self::Scroll => "Scrolling with 64 sprites",
+            Self::Background => "Scrolling background only",
+            Self::Sprites => "64 moving sprites only",
+            Self::Headless => "Scrolling with 64 sprites, no video",
+        }
+    }
+}
+
 #[derive(Parser)]
 #[command(
     name = "bench-nesemu",
-    about = "Compare NTSC NES cores on one scrolling test cartridge"
+    about = "Compare NTSC NES emulator speed against TetaNES"
 )]
 struct Args {
+    /// Limit the benchmark to one case. The default runs all four.
+    #[arg(long, value_enum)]
+    case: Option<Case>,
     /// Timed pictures per fresh boot, after 24 completed interrupts.
     #[arg(long, default_value_t = 300, value_parser=clap::value_parser!(u32).range(1..=65511))]
     frames: u32,
@@ -30,7 +64,7 @@ struct Args {
     /// Trusted libretro NES libraries to run as native code, in addition to the built-ins.
     #[arg(long="core", value_name="LIBRARY", num_args=1.., action=clap::ArgAction::Append)]
     cores: Vec<PathBuf>,
-    /// Create a new directory with raw.json, summary.md and speed.svg.
+    /// Save a summary and one folder per case with raw.json, summary.md and speed.svg.
     #[arg(long, value_name = "DIR")]
     out: Option<PathBuf>,
     #[command(subcommand)]
@@ -75,6 +109,7 @@ struct Entry {
 struct Report {
     schema: u32,
     workload: String,
+    baseline: String,
     rom_sha256: String,
     frames: u32,
     rounds: u32,
@@ -152,12 +187,17 @@ struct Target {
 }
 
 impl Target {
-    fn sample(&self, frames: u32, rom: &Path, result: &Path) -> Result<Sample> {
+    fn sample(&self, case: Case, frames: u32, rom: &Path, result: &Path) -> Result<Sample> {
         let mut cmd = Command::new(&self.binary);
         if self.engine == "lean" {
-            cmd.arg("measure").arg(frames.to_string()).arg(result);
+            cmd.arg("measure")
+                .arg(case.id())
+                .arg(frames.to_string())
+                .arg(result);
         } else {
-            cmd.arg("--frames")
+            cmd.arg("--case")
+                .arg(case.id())
+                .arg("--frames")
                 .arg(frames.to_string())
                 .arg("sample")
                 .arg(self.engine)
@@ -174,8 +214,13 @@ impl Target {
             !s.name.is_empty()
                 && s.elapsed_ns > 0
                 && (24..=64).contains(&s.warmup)
-                && s.width > 0
-                && s.height > 0,
+                && if case == Case::Headless {
+                    (s.width, s.height) == (0, 0)
+                        && s.video_format == "State"
+                        && s.audio_frames == 0
+                } else {
+                    (s.width, s.height) == (256, 240) && s.video_format != "State"
+                },
             "invalid measurement"
         );
         Ok(s)
@@ -219,7 +264,13 @@ fn main() -> Result<()> {
         library,
     }) = args.worker
     {
-        let sample = measure::worker(&fs::read(rom)?, args.frames, &engine, library.as_deref())?;
+        let sample = measure::worker(
+            &fs::read(rom)?,
+            args.frames,
+            &engine,
+            library.as_deref(),
+            args.case == Some(Case::Headless),
+        )?;
         let file = fs::File::create_new(result)?;
         serde_json::to_writer(file, &sample)?;
         return Ok(());
@@ -245,8 +296,10 @@ fn main() -> Result<()> {
         );
         libraries.push(file);
     }
-    let dir = tempfile::tempdir()?;
-    let rom = dir.path().join("scene.nes");
+    ensure!(
+        args.case != Some(Case::Headless) || libraries.is_empty(),
+        "libretro benchmarks require video, omit --core for --case headless"
+    );
     let lean = root
         .join(".lake/build/bin")
         .join(format!("bench-nesemu-lean{}", env::consts::EXE_SUFFIX));
@@ -258,7 +311,7 @@ fn main() -> Result<()> {
             .success(),
         "failed to build the Lean benchmark"
     );
-    checked(Command::new(&lean).arg("image").arg(&rom), 30)?;
+
     let binary = env::current_exe()?;
     let mut targets = vec![Target {
         engine: "lean",
@@ -279,26 +332,81 @@ fn main() -> Result<()> {
             library: Some(lib),
         });
     }
+    let cases = args
+        .case
+        .as_ref()
+        .map_or(Case::value_variants(), std::slice::from_ref);
+    let mut results = Vec::new();
+    for &case in cases {
+        let selected = if case == Case::Headless {
+            &targets[..3]
+        } else {
+            &targets[..]
+        };
+        let report = benchmark(&root, selected, case, args.frames, args.rounds)
+            .with_context(|| format!("{} case failed", case.id()))?;
+        results.push((case, report));
+    }
+    let summary = report::summary(&results)?;
+    if let Some(out) = args.out {
+        if let Some(parent) = out.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::create_dir(&out)?;
+        for (case, result) in &results {
+            let (md, svg) = report::render(*case, result)?;
+            let folder = out.join(case.id());
+            fs::create_dir(&folder)?;
+            fs::write(
+                folder.join("raw.json"),
+                serde_json::to_string_pretty(result)? + "\n",
+            )?;
+            fs::write(folder.join("summary.md"), md)?;
+            fs::write(folder.join("speed.svg"), svg)?;
+        }
+        fs::write(out.join("summary.md"), &summary)?;
+    }
+    print!("{summary}");
+    Ok(())
+}
+
+fn benchmark(
+    root: &Path,
+    targets: &[Target],
+    case: Case,
+    frames: u32,
+    rounds: u32,
+) -> Result<Report> {
+    let dir = tempfile::tempdir()?;
+    let rom = dir.path().join("scene.nes");
+    checked(
+        Command::new(&targets[0].binary)
+            .arg("image")
+            .arg(case.id())
+            .arg(&rom),
+        30,
+    )?;
     let mut report = Report {
         schema: 1,
-        workload: "ntsc-scroll-v1".into(),
-        frames: args.frames,
-        rounds: args.rounds,
+        workload: format!("ntsc-{}-v1", case.id()),
+        baseline: BASELINE.into(),
+        frames,
+        rounds,
         rom_sha256: digest(&rom)?,
         platform: format!("{} {}", env::consts::OS, env::consts::ARCH),
         cpu: cpu_name(),
         unix_seconds: SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)?
             .as_secs(),
-        commit: metadata(&root, "git", &["rev-parse", "HEAD"])?,
-        dirty: !metadata(&root, "git", &["status", "--porcelain"])?.is_empty(),
-        rustc: metadata(&root, "rustc", &["--version"])?,
+        commit: metadata(root, "git", &["rev-parse", "HEAD"])?,
+        dirty: !metadata(root, "git", &["status", "--porcelain"])?.is_empty(),
+        rustc: metadata(root, "rustc", &["--version"])?,
         lean: fs::read_to_string(root.join("lean-toolchain"))?
             .trim()
             .to_owned(),
         engines: Vec::new(),
     };
-    for t in &targets {
+    for t in targets {
         let sha256 = digest(t.library.as_ref().unwrap_or(&t.binary))?;
         let kind = if t.library.is_some() {
             "libretro"
@@ -319,7 +427,7 @@ fn main() -> Result<()> {
             ..Default::default()
         });
     }
-    for round in 0..args.rounds {
+    for round in 0..rounds {
         for i in order(targets.len(), round as usize) {
             let t = &targets[i];
             let file = dir.path().join(format!("{round}-{i}.json"));
@@ -330,7 +438,7 @@ fn main() -> Result<()> {
                 .and_then(|f| f.to_str())
                 .unwrap_or(t.engine);
             let sample = t
-                .sample(args.frames, &rom, &file)
+                .sample(case, frames, &rom, &file)
                 .with_context(|| format!("{label} trial {} failed", round + 1))?;
             insert(&mut report.engines[i], sample)?;
         }
@@ -353,21 +461,7 @@ fn main() -> Result<()> {
         digest(&rom)? == report.rom_sha256,
         "cartridge changed during measurement"
     );
-    let (summary, svg) = report::render(&report);
-    if let Some(out) = args.out {
-        if let Some(parent) = out.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::create_dir(&out)?;
-        fs::write(
-            out.join("raw.json"),
-            serde_json::to_string_pretty(&report)? + "\n",
-        )?;
-        fs::write(out.join("summary.md"), &summary)?;
-        fs::write(out.join("speed.svg"), svg)?;
-    }
-    print!("{summary}");
-    Ok(())
+    Ok(report)
 }
 
 #[cfg(test)]

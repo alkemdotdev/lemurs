@@ -1,6 +1,7 @@
 /-! Original NTSC NROM-256 benchmark. Hold A on port one from power-on.
-    Each vertical blank scrolls the track one pixel and copies 64 sprites.
-    The foreground advances the sprites and simulates a page of objects.
+    Scroll moves the track one pixel per interrupt and copies 64 sprites.
+    Background omits sprites and their DMA. Sprites omits background and scroll.
+    Headless uses the same cartridge as scroll and skips storing the image.
 
     The first six bytes of work RAM identify the workload at a frame boundary.
     $00–01 count interrupts in little endian, $02–03 read "LM", $04 records A,
@@ -8,9 +9,18 @@
     Align cores on the counter because startup pictures differ between cores. -/
 namespace Lemurs.NES.BenchScene
 
+inductive Workload where
+  | scroll | background | sprites | headless
+  deriving BEq
+
+private def Workload.mask : Workload → UInt8
+  | .background => 0x0a
+  | .sprites => 0x14
+  | .scroll | .headless => 0x1e
+
 private def waitBlank : ByteArray := ⟨#[0x2c,2,0x20,0x10,0xfb]⟩  -- BIT $2002, BPL
 
-private def reset : ByteArray := Id.run do
+private def reset (scene : Workload) : ByteArray := Id.run do
   let init : ByteArray := ⟨#[
     0x78,0xd8,0xa2,0xff,0x9a,0xe8,    -- disable IRQ and decimal mode, set SP and X
     0x8e,0,0x20,0x8e,1,0x20,          -- disable NMI and rendering
@@ -26,30 +36,41 @@ private def reset : ByteArray := Id.run do
   for page in [0x84:0x8c] do
     -- Copy both horizontal nametables through $2007 with rendering off.
     program := program ++ ⟨#[0xbd,0,page.toUInt8,0x8d,7,0x20,0xe8,0xd0,0xf7]⟩
-  let sprites : ByteArray := ⟨#[0xbd,0,0x8c,0x9d,0,2,0xe8,0xd0,0xf7]⟩
+  if scene != .background then
+    program := program ++ ⟨#[0xbd,0,0x8c,0x9d,0,2,0xe8,0xd0,0xf7]⟩
   let start : ByteArray := ⟨#[
     0x8e,5,0x20,0x8e,5,0x20,           -- zero X and Y scroll
-    0xa9,0x80,0x8d,0,0x20,0xa9,0x1e,0x8d,1,0x20,
+    0xa9,0x80,0x8d,0,0x20,0xa9,scene.mask,0x8d,1,0x20,
     0x4c,0,0x82]⟩
-  return program ++ sprites ++ waitBlank ++ start
+  return program ++ waitBlank ++ start
 
-private def nmi : ByteArray := ⟨#[
-  0x48,0xa9,0,0x8d,3,0x20,0xa9,2,0x8d,0x14,0x40, -- save A, copy OAM from $0200
-  0xa9,1,0x8d,0x16,0x40,0xa9,0,0x8d,0x16,0x40,
-  0xad,0x16,0x40,0x29,1,0x85,4,                    -- latch and read A
-  0xe6,0,0xd0,2,0xe6,1,                            -- increment the interrupt count
-  0xa5,5,0x18,0x65,0,0x18,0x69,17,0x85,5,         -- checksum, discarding both carries
-  0xa5,0,0x8d,5,0x20,0xa9,0,0x8d,5,0x20,
-  0xa5,1,0x29,1,0x09,0x80,0x8d,0,0x20,             -- horizontal scroll and nametable
-  0x68,0x40]⟩
+private def nmi (scene : Workload) : ByteArray := Id.run do
+  let mut code : ByteArray := ⟨#[0x48]⟩  -- save A
+  if scene != .background then
+    code := code ++ ⟨#[0xa9,0,0x8d,3,0x20,0xa9,2,0x8d,0x14,0x40]⟩  -- DMA from $0200
+  code := code ++ ⟨#[
+    0xa9,1,0x8d,0x16,0x40,0xa9,0,0x8d,0x16,0x40,
+    0xad,0x16,0x40,0x29,1,0x85,4,                -- latch and read A
+    0xe6,0,0xd0,2,0xe6,1,                        -- interrupt count
+    0xa5,5,0x18,0x65,0,0x18,0x69,17,0x85,5]⟩     -- checksum, discarding both carries
+  if scene != .sprites then
+    code := code ++ ⟨#[
+      0xa5,0,0x8d,5,0x20,0xa9,0,0x8d,5,0x20,    -- horizontal scroll
+      0xa5,1,0x29,1,0x09,0x80,0x8d,0,0x20]⟩      -- nametable
+  return code ++ ⟨#[0x68,0x40]⟩
 
-private def foreground : ByteArray := ⟨#[
-  0xa5,0,0xc5,6,0xf0,0xfa,0x85,6,                   -- wait for a new interrupt
-  0xa2,0,0xbd,3,2,0x38,0xe9,2,0x9d,3,2,             -- move sprites two pixels left
-  0xe8,0xe8,0xe8,0xe8,0xd0,0xf1,
-  0xbd,0,2,0x45,5,0x18,0x65,0,0x2a,0x9d,0,3,       -- mix OAM and motion into $0300
-  0xe8,0xd0,0xf1,
-  0x4c,0,0x82]⟩
+private def foreground (scene : Workload) : ByteArray := Id.run do
+  let mut code : ByteArray := ⟨#[0xa5,0,0xc5,6,0xf0,0xfa,0x85,6,0xa2,0]⟩ -- wait for NMI
+  if scene != .background then
+    code := code ++ ⟨#[
+      0xbd,3,2,0x38,0xe9,2,0x9d,3,2,            -- move sprites two pixels left
+      0xe8,0xe8,0xe8,0xe8,0xd0,0xf1]⟩
+  -- Mix 256 bytes into $0300. Use the track's first page instead of OAM
+  -- if the background is running alone.
+  let page : UInt8 := if scene == .background then 0x84 else 2
+  return code ++ ⟨#[
+    0xbd,0,page,0x45,5,0x18,0x65,0,0x2a,0x9d,0,3,
+    0xe8,0xd0,0xf1,0x4c,0,0x82]⟩
 
 private def palette : ByteArray := ⟨#[
   0x0f,0x01,0x11,0x21,0x0f,0x06,0x16,0x26,0x0f,0x0c,0x1c,0x2c,0x0f,0x03,0x13,0x23,
@@ -80,17 +101,21 @@ private def patterns : ByteArray := ⟨#[
   0,0,0,0x18,0x18,0,0,0, 0,0,0,0,0,0,0,0,
   0,0x1e,0x38,0x7f,0xff,0x7c,0x1e,0, 0,0,0x18,0x3e,0x7e,0x18,0,0]⟩
 
-#guard reset.size ≤ 256 && nmi.size ≤ 256 && foreground.size ≤ 256
+#guard (reset .scroll).size ≤ 256 && (nmi .scroll).size ≤ 256 && (foreground .scroll).size ≤ 256
 
 /-- The same public cartridge bytes for every benchmark participant. -/
-def image : ByteArray := Id.run do
+def imageFor (scene : Workload) : ByteArray := Id.run do
   let header : ByteArray := ⟨#[0x4e,0x45,0x53,0x1a,2,1,1,0,0,0,0,0,0,0,0,0]⟩
   let mut prg : ByteArray := ⟨Array.replicate 32768 0xea⟩
   let vectors : ByteArray := ⟨#[0,0x81,0,0x80,0,0x81]⟩
-  for (offset, part) in [(0,reset),(0x100,nmi),(0x200,foreground),(0x300,palette),
-                            (0x400,track),(0xc00,racers),(0x7ffa,vectors)] do
+  for (offset, part) in [(0, reset scene), (0x100, nmi scene), (0x200, foreground scene),
+                          (0x300, palette), (0x400, track), (0xc00, racers), (0x7ffa, vectors)] do
     prg := part.copySlice 0 prg offset part.size
   let chr := patterns.copySlice 0 ⟨Array.replicate 8192 0⟩ 0 patterns.size
   return header ++ prg ++ chr
+
+def image := imageFor .scroll
+
+#guard imageFor .headless == image
 
 end Lemurs.NES.BenchScene
