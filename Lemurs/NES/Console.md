@@ -118,10 +118,40 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 | Input | NES-001, two standard controllers | Famicom wiring, light guns and expansion devices |
 | Cartridge | [NROM, CNROM, MMC2 and Sharp MMC3B/C](Cartridge.lean) | Other boards, battery persistence and PAL timing |
 
-The PPU [data latch](PPURegisters.lean) uses a fixed 600ms decay estimate.
-Temperature and chip revision can change the actual decay. The initial
-clock phase and frame parity can change the instruction that first sees
-an interrupt. Record both when comparing consoles.
+The initial clock phase and frame parity can change the instruction that
+first sees an interrupt. Record both when comparing consoles.
+
+### How long does a PPU latch bit stay high?
+
+Each bit defaults to 3,221,591 PPU dots, about 600ms. This is an
+[estimate from the open bus test][decay]. The test reports variation
+by console and temperature. The model lets you vary one lifetime at a
+time without changing which bits a read refreshes.
+
+This synthetic example gives D4 a lifetime of 10 dots so you can check
+a read one dot before expiry and another on the expiry dot.
+
+```lean
+import Lemurs.NES.PPU
+open Lemurs.NES.PPU
+
+#guard
+  let s := cpuWrite { cart := {}, cycles := 100, retention := { d4 := 10 } } 0x2000 0x11
+  let (before, s) := cpuRead { s with cycles := 109 } 0x2002
+  before == 0x11 && (cpuRead (tick s) 0x2002).1 == 0x01
+```
+
+Reading status drives D7–D5. Polling leaves the last write time for D4
+and D0 at dot 100. At dot 110, D4 expires and D0 stays high. A palette
+read would refresh D5–D0 instead. See the [register tests](PPUTests.lean) and the
+[proof that default reads match the original model](PPURegisters.lean).
+
+For a console run, set `bus.ppu.retention` on the loaded state before
+stepping the first instruction. Keep it fixed through resets. Report
+each override in dots and say whether it came from a measurement or
+a sensitivity test.
+
+[decay]: https://github.com/christopherpow/nes-test-roms/blob/95d8f621ae55cee0d09b91519a8989ae0e64753b/ppu_open_bus/readme.txt#L6-L30
 
 ### Two independent choices that affect a verdict
 

@@ -12,14 +12,29 @@ https://github.com/christopherpow/nes-test-roms/blob/95d8f621/ppu_open_bus/readm
 -/
 namespace Lemurs.NES.PPU
 
-/-- Approximate 600ms at the NTSC dot clock. Actual decay varies by bit and temperature. -/
-def decayDots : Nat := 3221591
+private def retained (now lastDrive lifetime : Nat) (bit : UInt8) : UInt8 :=
+  if now < lastDrive + lifetime then bit else 0
 
+/-- A floating bit reads as zero starting on its expiry dot.
+    Bits driven together share a timestamp, but can expire independently. -/
 def openBus (s : State) : UInt8 :=
-  let low := if s.cycles < s.lowAt + decayDots then s.latch &&& 0x1f else 0
-  let mid := if s.cycles < s.bit5At + decayDots then s.latch &&& 0x20 else 0
-  let high := if s.cycles < s.highAt + decayDots then s.latch &&& 0xc0 else 0
-  low ||| mid ||| high
+  let r := s.retention
+  let low := retained s.cycles s.lowAt r.d0 0x01 ||| retained s.cycles s.lowAt r.d1 0x02 |||
+             retained s.cycles s.lowAt r.d2 0x04 ||| retained s.cycles s.lowAt r.d3 0x08 |||
+             retained s.cycles s.lowAt r.d4 0x10
+  let mid := retained s.cycles s.bit5At r.d5 0x20
+  let high := retained s.cycles s.highAt r.d6 0x40 ||| retained s.cycles s.highAt r.d7 0x80
+  (s.latch &&& low) ||| (s.latch &&& mid) ||| (s.latch &&& high)
+
+/-- With the default lifetime on all lines, sampling agrees with the
+    original three-group model for every byte and set of timestamps. -/
+theorem openBus_default (s : State) :
+    openBus { s with retention := {} } =
+      (if s.cycles < s.lowAt + decayDots then s.latch &&& 0x1f else 0) |||
+      (if s.cycles < s.bit5At + decayDots then s.latch &&& 0x20 else 0) |||
+      (if s.cycles < s.highAt + decayDots then s.latch &&& 0xc0 else 0) := by
+  simp only [openBus, retained]
+  split <;> split <;> split <;> (try simp only [UInt8.and_zero, UInt8.or_zero]) <;> rfl
 
 private def drive (s : State) (value : UInt8) : State :=
   { s with latch := value, lowAt := s.cycles, bit5At := s.cycles, highAt := s.cycles }

@@ -63,6 +63,34 @@ private def endVblank : State := { blank with scanline := 261, status := 0xe0, c
   let (value, s) := cpuRead { s with cycles := decayDots - 1 } 0x2001
   value == 0x55 && (cpuRead (tick s) 0x2006).1 == 0
 
+-- Each line expires independently, even when all eight were driven together.
+#guard
+  let s := cpuWrite { blank with cycles := 100, retention := ⟨1,2,3,4,5,6,7,8⟩ } 0x2000 0xff
+  (List.range 9).map (fun i => openBus { s with cycles := 100 + i }) ==
+    [0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 0x80, 0]
+
+-- Polling status refreshes D5, but D4 still expires on dot 110.
+#guard
+  let r : LatchRetention := { d4 := 10, d5 := 10 }
+  let s := cpuWrite { blank with cycles := 100, status := 0x20, retention := r } 0x2000 0x1f
+  let (a, s) := cpuRead { s with cycles := 109 } 0x2002
+  let (b, s) := cpuRead (tick s) 0x2002
+  a == 0x3f && b == 0x2f && s.lowAt == 100 && s.bit5At == 110 && openBus (tick s) == 0x2f
+
+-- Palette refreshes D4 and D5. D6 and D7 keep their original ages.
+#guard
+  let r : LatchRetention := { d4 := 10, d5 := 10, d6 := 10, d7 := 11 }
+  let s := cpuWrite { blank with cycles := 100, v := 0x3f00, retention := r } 0x2007 0xff
+  let (v, s) := cpuRead { s with cycles := 109, v := 0x3f00 } 0x2007
+  v == 0xff && openBus (tick s) == 0xbf && openBus (tick (tick s)) == 0x3f &&
+    openBus { s with cycles := 119 } == 0x0f
+
+-- A later write of zero replaces a retained one. Reset preserves the selected lifetime.
+#guard
+  let s := cpuWrite { blank with retention.d4 := 10 } 0x2000 0x10
+  let s := softReset { s with cycles := 9 }
+  openBus s == 0x10 && openBus (tick s) == 0 && openBus (cpuWrite s 0x2000 0) == 0
+
 -- Scroll ports and loopy carry rules.
 #guard
   let s := cpuWrite (cpuWrite (cpuWrite blank 0x2000 3) 0x2005 0xff) 0x2005 0xed

@@ -6,6 +6,21 @@ The position names the last dot reached. `cycles` counts actual dots, including
 blanking and excluding the missing dot on odd rendered frames. -/
 namespace Lemurs.NES.PPU
 
+/-- Approximate 600ms at the NTSC dot clock. -/
+def decayDots : Nat := 3221591
+
+/-- Lifetime of each PPU data latch bit in dots since the last drive.
+    The defaults are estimates. Use a fixed profile throughout a run. -/
+structure LatchRetention where
+  d0 : Nat := decayDots
+  d1 : Nat := decayDots
+  d2 : Nat := decayDots
+  d3 : Nat := decayDots
+  d4 : Nat := decayDots
+  d5 : Nat := decayDots
+  d6 : Nat := decayDots
+  d7 : Nat := decayDots
+
 structure State where
   cart : Cartridge.State
   frame : Nat := 0
@@ -30,7 +45,8 @@ structure State where
   maskAt : Nat := 0
   buffer : UInt8 := 0
   refillAt : Nat := 0
-  -- Three groups suffice because each CPU read drives either D7..5, D5..0 or all bits.
+  retention : LatchRetention := {}
+  -- Three timestamps suffice because each CPU read drives either D7..5, D5..0 or all bits.
   latch : UInt8 := 0
   lowAt : Nat := 0
   bit5At : Nat := 0
