@@ -89,3 +89,7 @@ root = "Lemurs.NES.Instructions"
 name = "smb1-stage"
 root = "Lemurs.NES.Games.SMB1.StageMain"
 needs = ["smb1Cartridge"]
+
+[[lean_exe]]
+name = "nes-latch"
+root = "Lemurs.NES.Instruments.Latch.Probe"

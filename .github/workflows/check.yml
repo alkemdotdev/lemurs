@@ -20,8 +20,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - run: ./check
-      - name: Install the WebP encoder for the conversion test
-        run: sudo apt-get update && sudo apt-get install -y webp
+      - name: Install WebP tools, the NES assembler and JSON Schema validator
+        run: sudo apt-get update && sudo apt-get install -y webp cc65 python3-jsonschema
       - name: Verify media and report changes
         shell: bash
         run: |
@@ -121,6 +121,22 @@ jobs:
           for module in Console ConsoleTests ConsoleFigure; do
             lake env leanchecker "Lemurs.NES.$module"
           done
+      - name: Build the NTSC latch cartridge and check both readouts
+        run: |
+          probe=Lemurs/NES/Instruments/Latch
+          /usr/bin/python3 "$probe/test_record.py"
+          python3 "$probe/build.py" --output "$RUNNER_TEMP/latch.nes"
+          /usr/bin/python3 "$probe/verify.py" "$RUNNER_TEMP/latch.nes"
+          lake env leanchecker Lemurs.NES.Instruments.Latch.Probe
+          (cd "$RUNNER_TEMP" && sha256sum latch.nes > latch.sha256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nes-latch-v1-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/latch.nes
+            ${{ runner.temp }}/latch.sha256
+          if-no-files-found: error
+          retention-days: 90
       - name: Check NES test runners
         run: |
           lake build nes-test nes-sprites
