@@ -35,6 +35,7 @@ impl Frame {
 }
 
 /// A cold-loaded NES with zero RAM, NTSC timing, no audio and Pixellate video.
+#[derive(Clone)]
 pub struct Nes(ControlDeck);
 
 impl Nes {
