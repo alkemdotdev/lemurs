@@ -6,6 +6,7 @@ members = [
     "Lemurs/NES/crates/cartridge",
     "Lemurs/NES/crates/cpucheck",
     "Lemurs/NES/crates/lemurs-tetanes",
+    "Lemurs/NES/crates/movie",
     "crates/lemurs-cli",
     "crates/lemurs-media",
     "crates/lemurs-replay",
