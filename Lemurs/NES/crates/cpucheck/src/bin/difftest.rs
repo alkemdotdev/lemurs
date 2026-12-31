@@ -2,19 +2,19 @@
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use lemurs_nes_cpucheck::{
-    programs,
+    console, programs,
     vectors::{self, Corpus, Field, Level},
 };
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(about = "Check Lean CPU traces against independent references")]
+#[command(about = "Check Lean CPU and console traces against independent references")]
 struct Args {
     #[command(subcommand)]
     command: Check,
-    /// Path to the executable produced by lake build mos6502-oracle.
-    #[arg(long, default_value = ".lake/build/bin/mos6502-oracle")]
-    oracle: PathBuf,
+    /// Override the Lean executable (nes-instructions for console, mos6502-oracle otherwise).
+    #[arg(long)]
+    oracle: Option<PathBuf>,
 }
 #[derive(Subcommand)]
 enum Check {
@@ -41,6 +41,8 @@ enum Check {
         #[arg(long, default_value_t = 4)]
         jobs: usize,
     },
+    /// Boot an NES image in Lean and TetaNES and compare after each instruction.
+    Console(console::Options),
     /// Compare deterministic NES programs against TetaNES after each instruction.
     Random {
         #[arg(long, default_value_t = 0)]
@@ -63,8 +65,14 @@ fn parse_opcode(s: &str) -> Result<u8, String> {
 }
 fn main() -> Result<()> {
     let args = Args::parse();
-    let oracle = &args.oracle;
+    let default = if matches!(args.command, Check::Console(_)) {
+        ".lake/build/bin/nes-instructions"
+    } else {
+        ".lake/build/bin/mos6502-oracle"
+    };
+    let oracle = args.oracle.as_deref().unwrap_or(default.as_ref());
     match args.command {
+        Check::Console(options) => options.run(oracle),
         Check::Smoke => vectors::smoke(oracle),
         Check::Vectors {
             directory,

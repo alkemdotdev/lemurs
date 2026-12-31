@@ -18,7 +18,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Compare CPU cycles or generated NES programs. See "lemurs difftest --help".
+    /// Compare CPU cycles, generated programs or an NES cartridge. See "lemurs difftest --help".
     #[command(disable_help_flag = true)]
     Difftest {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -86,17 +86,22 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::Difftest { args } => {
             use std::process::Command;
             let workspace = Workspace::find(&std::env::current_dir()?)?;
+            let target = if args.first().is_some_and(|arg| arg == "console") {
+                "nes-instructions"
+            } else {
+                "mos6502-oracle"
+            };
             if !args.iter().any(|arg| arg == "--help" || arg == "-h")
                 && !Command::new("lake")
                     .current_dir(workspace.root())
-                    .args(["build", "mos6502-oracle"])
+                    .args(["build", target])
                     .status()?
                     .success()
             {
-                return Err("failed to build the CPU model".into());
+                return Err("failed to build the Lean model".into());
             }
             // Leave the working directory intact so relative fixture paths keep their meaning.
-            let oracle = workspace.root().join(".lake/build/bin/mos6502-oracle");
+            let oracle = workspace.root().join(".lake/build/bin").join(target);
             let result = Command::new("cargo")
                 .args([
                     "run",
@@ -114,7 +119,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 .args(args)
                 .status()?;
             if !result.success() {
-                return Err("CPU comparison failed".into());
+                return Err("differential check failed".into());
             }
         }
         Command::Media(command) => command.run()?,

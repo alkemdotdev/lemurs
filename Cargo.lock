@@ -562,6 +562,7 @@ dependencies = [
  "chumsky",
  "clap",
  "hex",
+ "lemurs-nes-tetanes",
  "rayon",
  "serde",
  "serde_json",

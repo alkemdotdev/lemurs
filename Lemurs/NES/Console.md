@@ -55,6 +55,50 @@ A jam, stalled transfer or missing frame boundary stops the frame runner
 with an error. At a minimum of 2 cycles per instruction, the 16,000-step
 limit exceeds the longest NTSC frame. Never score a truncated frame.
 
+## Find the first differing instruction
+
+Run a synthetic NROM cartridge without downloading any game. The first
+command checks the matching prefix. The second intentionally exits with
+an error after showing where the selected fields agree again.
+
+```sh
+cargo lemurs difftest console --steps 9887
+cargo lemurs difftest console --until-rejoin
+```
+
+The [probe](crates/cpucheck/src/nrom.rs) writes `$10` to `$2000` during
+warm-up. It then reads `$2002`, clears A and repeats. Add `--field latch-low`
+to see bit 4 differ at step 9,887 (cycle 29,668). The next load exposes
+that bit in A. Clearing A restores agreement on the default fields
+while the PPU latches still differ.
+
+| End of instruction | CPU cycle | Lean A | TetaNES A |
+| --- | ---: | ---: | ---: |
+| Read status at `$8005` | 29,672 | `$10` | `$00` |
+| Clear A at `$8008` | 29,674 | `$00` | `$00` |
+
+Supply an NTSC image that both models support to check your own case.
+The command prints the SHA-256 and runs from reset with both pads released.
+
+```sh
+cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
+```
+
+- By default, compare PC, stack pointer, A, X, Y, six flags (`P & $CF`)
+  and PPU scanline and dot. Repeat `--field` to replace that list.
+  Use `raw-p` for all eight status bits, `latch` for the full PPU latch
+  or `latch-low` for its low five bits. The printed `LDA` hint uses a
+  TetaNES peek at an absolute load. It does not record the bus transfer.
+- The [TetaNES 1.0.0 adapter](crates/lemurs-tetanes/src/frame_end.rs)
+  adds one master tick and flips the initial frame parity.
+  Reset shows dots 21 and 20. Compare dots starting after the first
+  instruction, when the correction takes effect. Use `--stock-phase` to
+  leave TetaNES unchanged.
+- TetaNES includes accepted interrupt entry in its instruction step.
+  [Lean](Instructions.lean) services its own pending poll separately
+  before comparison. A difference in entry or CPU clock always stops
+  the check. A match covers only the selected instruction boundaries.
+
 ## Check the timing
 
 - Run the [84 public diagnostics](Diagnostics.md) and [147 AccuracyCoin cases](Accuracy.md).

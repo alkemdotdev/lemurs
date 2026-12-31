@@ -80,3 +80,7 @@ text = true
 [[lean_exe]]
 name = "nes-playback"
 root = "Lemurs.NES.Playback"
+
+[[lean_exe]]
+name = "nes-instructions"
+root = "Lemurs.NES.Instructions"
