@@ -231,3 +231,57 @@ or values, any further difference or a pixel mismatch. Lean follows
 [mmc2]: https://www.nesdev.org/wiki/MMC2#CHR_banking
 [address]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/ppu.rs#L1785-L1792
 [latch]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/mapper/m009_pxrom.rs#L67-L78
+
+## Check sprite pixels at the screen edges
+
+[Three synthetic NROM cartridges](SpriteEdges.lean) isolate two differences
+between the Lean console and [TetaNES 1.0.0](crates/lemurs-tetanes/examples/sprite-edges.rs).
+Each trial starts cold with neutral pads. The checker compares all 61,440
+palette indices on frame 5 and reads the sprite zero hit flag. It checks each
+emulator against its own expected output and rejects a change in either.
+
+![Lean draws the last sprite pixel at X = 255. TetaNES misses it for sprites starting at 248 and 254, and repeats a bottom sprite at the top.](sprite-edges.svg)
+
+Each square represents one pixel. The first two strips show line 48 with
+only the last column of sprite zero opaque. The solid sprites start on
+lines 64, 80, 96 and 112. The final two strips show the same columns on
+the last and first lines. The colors distinguish palette codes.
+
+| Trial | Hit in both | Different pixels | Where |
+| --- | --- | ---: | --- |
+| Sprite zero starts at X = 248 | No | 24px | X = 255 on lines 48–55, 80–87 and 96–103 |
+| Move sprite zero left 1px | Yes | 16px | X = 255 on lines 80–87 and 96–103 |
+| One sprite starts on line 239 | No | 8px | X = 64–71 on line 0 |
+
+**Right edge.** [The PPU draws through X = 255][visible], but that column
+cannot [trigger a sprite zero hit][collision]. Moving the last opaque pixel
+from X = 255 to 254 sets the flag in both emulators. TetaNES indexes
+[sprite coverage][coverage] by dot. Dot 256 reads [slot 0][wrap], which
+sprites starting at X = 248 through 254 leave empty. A sprite starting
+at X = 255 takes a different path. Its range starts at 256 and wraps to
+slot 0, so both emulators draw that pixel.
+
+**Top edge.** A sprite with Y = 238 starts on line 239. Its entry survives
+in secondary sprite memory until the next frame. [Fiskbit’s circuit
+analysis][fetch] explains why the pre-render fetch compares its Y with
+the low byte of 261, which is 5. Lean suppresses the out-of-range pattern.
+TetaNES [selects row zero][offset] and draws eight extra pixels. These
+checks measure emulator output. We have no physical capture of these trials.
+
+From the repository root, run the following commands. A matching diagram
+produces no diff. The program sends each cartridge through a pipe.
+
+```sh
+set -o pipefail
+lake build Lemurs.NES.PPURenderTests Lemurs.NES.SpriteEdges
+cargo build --locked -p lemurs-nes-tetanes --example sprite-edges
+lake env lean --run Lemurs/NES/SpriteEdges.lean "${CARGO_TARGET_DIR:-target}/debug/examples/sprite-edges" |
+  diff -u Lemurs/NES/sprite-edges.svg -
+```
+
+[visible]: https://www.nesdev.org/wiki/PPU_signals
+[collision]: https://www.nesdev.org/wiki/PPU_registers#Sprite_0_hit
+[coverage]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/ppu.rs#L1616-L1620
+[wrap]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/memory.rs#L1029-L1058
+[fetch]: https://forums.nesdev.org/viewtopic.php?t=26291
+[offset]: https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/ppu.rs#L1578-L1618

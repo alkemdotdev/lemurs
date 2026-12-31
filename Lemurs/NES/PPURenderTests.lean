@@ -69,6 +69,25 @@ private def overlap (x attr mask : UInt8) : State :=
   a.status == 0 && b.status == 0 && c.status == 0 &&
     photo a 256 1 == [1] && photo b 256 1 == [17] && photo c 511 1 == [17]
 
+-- Flipping sprite zero puts its only opaque bit at X+7. At X=255
+-- it still wins priority over sprite one but cannot register a hit.
+#guard
+  let edge := clocks (overlap 248 0x40 0x1e) 257
+  let left := clocks (overlap 247 0x40 0x1e) 257
+  let pair := clocks (overlap 254 0 0x1e) 257
+  photo edge 510 2 == [18,17] && edge.status == 0 &&
+    photo left 510 2 == [17,1] && left.status == 0x40 &&
+    photo pair 510 2 == [17,18] && pair.status == 0x40
+
+-- Scanline 239 selects this sprite again, leaving it in secondary OAM.
+-- Pre-render must reject it because the low byte of 261 is 5.
+#guard
+  let cart := Cartridge.ppuWrite testPPU.cart 0 255
+  let oam := (ByteArray.mk #[238,0,0,64]).copySlice 0 testPPU.oam 0 4
+  let s := clocks { testPPU with cart, oam, scanline := 238 } (24 * 341 + 72)
+  photo s (239 * 256 + 64) 8 == List.replicate 8 17 &&
+    photo s 64 8 == List.replicate 8 1 && s.status &&& 0x40 == 0
+
 -- Eight Y matches, then a real ninth, a false positive from a tile byte,
 -- or a valid tenth sprite skipped by the diagonal overflow scan.
 private def eight : State := Id.run do
