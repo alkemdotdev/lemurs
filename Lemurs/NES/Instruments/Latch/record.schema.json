@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NTSC NES latch test v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "instrument", "sha256", "profile", "readings"],
+  "properties": {
+    "schema": { "const": "lemurs.readout.v1" },
+    "instrument": { "const": "nes.latch.v1" },
+    "sha256": { "const": "581fde7b8a0e310b3b2b0e0b1c6d70f425541168bad6d9d5ca0a6d98753585ed" },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "model", "cpu", "ppu", "loader", "start", "warmupSeconds", "phase"],
+      "properties": {
+        "kind": { "enum": ["hardware", "emulator"] },
+        "model": { "$ref": "#/$defs/text" },
+        "cpu": { "$ref": "#/$defs/text" },
+        "ppu": { "$ref": "#/$defs/text" },
+        "loader": { "$ref": "#/$defs/text" },
+        "start": { "enum": ["power", "reset", "menu"] },
+        "warmupSeconds": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+        "phase": { "$ref": "#/$defs/text" }
+      }
+    },
+    "readings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["BOOT", "PRE", "POST", "LATE", "SAME", "CROSS", "PLP", "RTI"],
+      "properties": {
+        "BOOT": { "$ref": "#/$defs/d4" },
+        "PRE": { "$ref": "#/$defs/d4" },
+        "POST": { "$ref": "#/$defs/d4" },
+        "LATE": { "$ref": "#/$defs/d4" },
+        "SAME": { "$ref": "#/$defs/d4" },
+        "CROSS": { "$ref": "#/$defs/d4" },
+        "PLP": { "$ref": "#/$defs/byte" },
+        "RTI": { "$ref": "#/$defs/byte" }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "maxLength": 120,
+      "pattern": "\\S",
+      "not": { "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]" }
+    },
+    "d4": { "enum": ["00", "10"] },
+    "byte": { "type": "string", "pattern": "^[0-9A-F]{2}$", "maxLength": 2 }
+  }
+}

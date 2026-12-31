@@ -1,0 +1,25 @@
+{
+  "schema": "lemurs.readout.v1",
+  "instrument": "nes.latch.v1",
+  "sha256": "581fde7b8a0e310b3b2b0e0b1c6d70f425541168bad6d9d5ca0a6d98753585ed",
+  "profile": {
+    "kind": "emulator",
+    "model": "Lemurs Lean 7dbd3bc",
+    "cpu": "2A03",
+    "ppu": "NTSC",
+    "loader": "Console.load",
+    "start": "power",
+    "warmupSeconds": 0,
+    "phase": "Console.power default"
+  },
+  "readings": {
+    "BOOT": "10",
+    "PRE": "10",
+    "POST": "10",
+    "LATE": "10",
+    "SAME": "10",
+    "CROSS": "10",
+    "PLP": "34",
+    "RTI": "34"
+  }
+}

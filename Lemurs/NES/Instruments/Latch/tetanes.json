@@ -1,0 +1,25 @@
+{
+  "schema": "lemurs.readout.v1",
+  "instrument": "nes.latch.v1",
+  "sha256": "581fde7b8a0e310b3b2b0e0b1c6d70f425541168bad6d9d5ca0a6d98753585ed",
+  "profile": {
+    "kind": "emulator",
+    "model": "TetaNES 1.0.0",
+    "cpu": "2A03",
+    "ppu": "NTSC",
+    "loader": "lemurs-nes-tetanes",
+    "start": "power",
+    "warmupSeconds": 0,
+    "phase": "ControlDeck default"
+  },
+  "readings": {
+    "BOOT": "10",
+    "PRE": "10",
+    "POST": "00",
+    "LATE": "00",
+    "SAME": "10",
+    "CROSS": "00",
+    "PLP": "34",
+    "RTI": "34"
+  }
+}

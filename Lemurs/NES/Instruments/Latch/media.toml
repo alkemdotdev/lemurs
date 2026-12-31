@@ -1,0 +1,7 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "NTSC NES latch v1, Lean frame 8 from power with neutral controllers, display palette in verify.py"
+rights = "Original Lemurs diagnostic, font and capture under the repository MIT license"
+
+[source.images]
+"screen.webp" = { width = 256, height = 240, rgba_sha256 = "931552afd799ebc9354a14a7a24167b3bb99eb2393bd4875408bbd7da094b1fa" }
