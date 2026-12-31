@@ -93,3 +93,7 @@ needs = ["smb1Cartridge"]
 [[lean_exe]]
 name = "nes-latch"
 root = "Lemurs.NES.Instruments.Latch.Probe"
+
+[[lean_exe]]
+name = "bench-nes"
+root = "benchmarks.NES"

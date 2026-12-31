@@ -1,36 +1,62 @@
 #!/usr/bin/env python3
-"""Run paired Dash traces and produce a local CI artifact and summary."""
+"""Measure checked Lean and Rust workloads, or read archived main measurements."""
 
 import argparse
+import gzip
+import hashlib
 import json
 import os
 import platform
 import re
+import shutil
 import statistics
 import subprocess
+import zlib
+from datetime import UTC, datetime
 from pathlib import Path
 
 SAMPLES = 11
 ROUNDS = 3
 
 
-def run(executable, steps):
+ROOT = Path(__file__).resolve().parents[1]
+SUITE = "lemurs-v2"
+TRACE = "crates/lemurs-replay/examples/bench-trace.rs"
+DASH = {"full_ns": "Full", "specialized_ns": "Specialized"}
+NES = {"cpu_ns": "CPU", "ppu_ns": "PPU", "frame_ns": "Frame"}
+RUST = {"parse_ns": "Parse", "compare_ns": "Compare"}
+CASES = {
+    "full_ns": "Dash full · 10,000 steps",
+    "specialized_ns": "Dash shortcut · 10,000 steps",
+    "cpu_ns": "CPU · 20,480 instructions",
+    "ppu_ns": "PPU · 82,181 dots",
+    "frame_ns": "NES · 1 frame",
+    "parse_ns": "Parse · 4,096 rows",
+    "compare_ns": "Compare · 4,096 rows",
+}
+
+
+def run(executable, steps=None, keys=DASH):
     result = subprocess.run(
-        [executable, str(steps)],
+        [executable] + ([str(steps)] if steps else []),
         capture_output=True,
         text=True,
-        check=True,
+        check=False,
         timeout=300,
     )
+    if result.returncode:
+        raise RuntimeError(f"{executable.name} failed: {result.stderr.strip()}")
     lines = result.stdout.splitlines()
     if len(lines) != SAMPLES:
         raise ValueError("benchmark must emit exactly 11 samples")
     samples = []
     for line in lines:
-        if not re.fullmatch(r"[1-9][0-9]* [1-9][0-9]*", line):
-            raise ValueError("invalid timing sample")
-        full, specialized = map(int, line.split())
-        samples.append({"full_ns": full, "specialized_ns": specialized})
+        values = line.split()
+        if len(values) != len(keys) or any(
+            not re.fullmatch("[1-9][0-9]*", v) for v in values
+        ):
+            raise ValueError(f"invalid timing sample for {list(keys)}")
+        samples.append(dict(zip(keys, map(int, values), strict=True)))
     return samples
 
 
@@ -49,121 +75,331 @@ def slower(runs, key):
 
 def render(data):
     runs = data["runs"]
-    variants = [("full_ns", "Full"), ("specialized_ns", "Specialized")]
+    suite = data["schema"] == 2
+    variants = data["cases"] if suite else DASH
     rows = [
         (r["label"], label, statistics.median(s[key] for s in r["samples"]))
+        for key, label in variants.items()
         for r in runs
-        for key, label in variants
     ]
-    maximum = max(v for _, _, v in rows)
+    title = "Workload time" if suite else "Dash trace time"
+    paired = suite and len(runs) == 2
+    subtitle = (
+        "Each workload has its own scale"
+        if paired
+        else (
+            "One scale for all workloads"
+            if suite
+            else f"{data['steps']:,} steps per trace"
+        )
+    )
+    origin = 405 if suite else 245
+    count = len(runs) if paired else len(rows)
     height = 96 + 48 * len(rows)
     svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="{height}" viewBox="0 0 860 {height}" role="img" aria-label="Median time per Dash trace in nanoseconds">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="{height}" viewBox="0 0 860 {height}" role="img" aria-label="Median time per {"workload" if suite else "Dash trace"} in nanoseconds">',
         '<rect width="100%" height="100%" fill="#211b19"/>',
-        '<text x="26" y="43" fill="#e6cda6" font-family="Georgia,serif" font-weight="bold" font-size="30">Dash trace time</text>',
-        f'<text x="27" y="70" fill="#d4bfa3" font-family="Arial,sans-serif" font-size="17">Median of {SAMPLES * ROUNDS} runs · {data["steps"]:,} steps per trace</text>',
+        f'<text x="26" y="43" fill="#e6cda6" font-family="Georgia,serif" font-weight="bold" font-size="30">{title}</text>',
+        f'<text x="27" y="70" fill="#d4bfa3" font-family="Arial,sans-serif" font-size="17">Median of {SAMPLES * ROUNDS} runs · {subtitle}</text>',
     ]
     for n, col in enumerate(["#c18f45", "#b46233", "#a54636", "#793f49", "#425f65"]):
         svg.append(
             f'<path d="M550 {n * 7 - 28}h80c70 0 70 46 150 46h80" fill="none" stroke="{col}" stroke-width="7"/>'
         )
     summary = [
-        "# Dash trace benchmark",
+        "# Checked workloads" if suite else "# Dash trace benchmark",
         "",
-        f"**TL;DR** Both models produced identical positions for every measured {data['steps']:,}-step trace.",
+        "**TL;DR** All seven workloads passed their output checks, and timings are advisory."
+        if suite
+        else f"**TL;DR** Both models produced identical positions for every measured {data['steps']:,}-step trace.",
         "",
-        "| Revision | Trace | Median | Samples |",
-        "| --- | --- | ---: | ---: |",
+        *[
+            f"- {r['label']} `{r['revision']}`"
+            + (" (local changes)" if r.get("dirty") else "")
+            for r in runs
+        ],
+        "",
     ]
+    if paired:
+        summary += [
+            f"Median of {ROUNDS * SAMPLES} runs per revision.",
+            "",
+            "| Workload | Baseline | Head | Change |",
+            "| --- | ---: | ---: | ---: |",
+        ]
+        for head, base in zip(rows[::2], rows[1::2], strict=True):
+            delta = head[2] - base[2]
+            change = (
+                "Tied"
+                if delta == 0
+                else f"{abs(delta):,}ns {'longer' if delta > 0 else 'shorter'}"
+            )
+            summary.append(f"| {head[1]} | {base[2]:,}ns | {head[2]:,}ns | {change} |")
+    else:
+        summary += ["| Workload | Median | Samples |", "| --- | ---: | ---: |"]
+        for _, label, value in rows:
+            summary.append(f"| {label} | {value:,}ns | {SAMPLES * ROUNDS} runs |")
+    bars = []
     for i, (revision, label, value) in enumerate(rows):
         y = 88 + i * 48
-        width = 400 * value / maximum
+        start = i - i % count
+        maximum = max(v for _, _, v in rows[start : start + count])
+        width = (645 - origin) * value / maximum
+        bar = "█" * round(24 * value / maximum) or "▏"
+        bars.append(f"{revision + ' ' + label:38} {bar} {value:,}ns")
         color = "#c18f45" if i % 2 == 0 else "#d4bfa3"
         svg += [
             f'<text x="26" y="{y + 18}" fill="#e6cda6" font-family="Arial,sans-serif" font-size="18">{revision} · {label}</text>',
-            f'<rect x="245" y="{y}" width="{width:.4f}" height="24" fill="{color}"/>',
+            f'<rect x="{origin}" y="{y}" width="{width:.4f}" height="24" fill="{color}"/>',
             f'<text x="828" y="{y + 18}" text-anchor="end" fill="#e6cda6" font-family="monospace" font-size="17">{value:,}ns</text>',
         ]
-        summary.append(
-            f"| {revision} | {label} | {value:,}ns | {SAMPLES * ROUNDS} runs |"
-        )
     svg.append("</svg>")
-    summary += ["", "```text"]
-    for rev, name, value in rows:
-        bar = "█" * round(32 * value / maximum) or "▏"
-        summary.append(f"{rev + ' ' + name:22} {bar} {value:,}ns")
+    if suite:
+        summary += ["", subtitle, "", "```text", *bars, "```"]
     summary += [
-        "```",
         "",
-        "Each run alternates which model goes first. Each process measures 11 pairs after 2 warmups.",
+        "Each process measures 11 samples after 2 warmups. Dash alternates the two models.",
     ]
     if len(runs) == 1:
         summary += [
             "",
-            "No comparable base measurement. This run establishes a starting point.",
+            "No comparable base measurement. "
+            + data.get("baseline_note", "This run establishes a starting point."),
         ]
     else:
         summary += [
             "",
             "Both revisions ran on the same runner. Times are advisory. A trace mismatch fails the check.",
         ]
-        for key, label in variants:
+        for key, label in variants.items():
             if slower(runs, key):
                 summary += [
                     "",
-                    f"**Retest the {label.lower()} trace.** Its median took longer in all {ROUNDS} comparisons.",
+                    f"**Retest {label}.** Its median took longer in all {ROUNDS} comparisons.",
                 ]
     return "\n".join(svg) + "\n", "\n".join(summary) + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--head", required=True)
-    parser.add_argument("--revision", required=True)
-    parser.add_argument("--out-dir", required=True, type=Path)
-    parser.add_argument("--baseline")
-    parser.add_argument("--baseline-revision")
-    parser.add_argument("--steps", type=int, default=10000)
-    args = parser.parse_args()
-    if bool(args.baseline) != bool(args.baseline_revision):
-        parser.error("--baseline and --baseline-revision must be supplied together")
-    if not 1 <= args.steps <= 100000:
-        parser.error("--steps must be between 1 and 100000")
-    for revision in [args.revision] + (
-        [args.baseline_revision] if args.baseline else []
+def command(root, *args):
+    return subprocess.check_output(args, text=True, cwd=root).strip()
+
+
+def fingerprint(root):
+    """The measured implementations may change. The inputs and timers may not."""
+    digest = hashlib.sha256()
+    for name in (
+        "benchmarks/Dash.lean",
+        "benchmarks/NES.lean",
+        TRACE,
+        "infra/benchmarks.py",
     ):
-        if not re.fullmatch(r"[0-9a-f]{40}", revision):
-            parser.error("revisions must be full lowercase Git SHA-1s")
-    runs = [{"label": "Head", "revision": args.revision, "samples": []}]
-    executables = [args.head]
-    if args.baseline:
+        digest.update(hashlib.sha256((root / name).read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def toolchains(root):
+    return {
+        "lean": command(root, "lean", "--version"),
+        "rust": command(root, "rustc", "--version"),
+        "cargo": command(root, "cargo", "--version"),
+    }
+
+
+def compatible(head, base):
+    try:
+        if fingerprint(base) != fingerprint(head):
+            return False
+        for name in ("lean-toolchain", "rust-toolchain.toml"):
+            if (base / name).read_bytes() != (head / name).read_bytes():
+                return False
+    except FileNotFoundError:
+        return False
+    return toolchains(base) == toolchains(head)
+
+
+def build(root):
+    subprocess.run(["lake", "build", "bench-dash", "bench-nes"], cwd=root, check=True)
+    output = command(
+        root,
+        "cargo",
+        "build",
+        "--locked",
+        "--release",
+        "-p",
+        "lemurs-replay",
+        "--example",
+        "bench-trace",
+        "--message-format=json-render-diagnostics",
+    )
+    # Copy before building the other revision, even with a shared CARGO_TARGET_DIR.
+    rust = root / ".local/benchmarks/bench-trace"
+    rust.parent.mkdir(parents=True, exist_ok=True)
+    products = [json.loads(line) for line in output.splitlines()]
+    [binary] = [
+        p["executable"]
+        for p in products
+        if p.get("executable") and p["target"]["name"] == "bench-trace"
+    ]
+    shutil.copy2(binary, rust)
+    folder = root / ".lake/build/bin"
+    return [
+        (folder / "bench-dash", 10000, DASH),
+        (folder / "bench-nes", None, NES),
+        (rust, None, RUST),
+    ]
+
+
+def measure(roots):
+    runs = []
+    executables = []
+    for root, label in zip(roots, ("Head", "Baseline")):
         runs.append(
-            {"label": "Baseline", "revision": args.baseline_revision, "samples": []}
+            {
+                "label": label,
+                "revision": command(root, "git", "rev-parse", "HEAD"),
+                "dirty": bool(command(root, "git", "status", "--porcelain")),
+                "samples": [],
+            }
         )
-        executables.append(args.baseline)
+        executables.append(build(root))
     for iteration in range(ROUNDS):
         order = range(len(runs)) if iteration % 2 == 0 else reversed(range(len(runs)))
         for i in order:
-            runs[i]["samples"].extend(run(executables[i], args.steps))
+            groups = [run(*args) for args in executables[i]]
+            for rows in zip(*groups, strict=True):
+                runs[i]["samples"].append(
+                    {k: v for row in rows for k, v in row.items()}
+                )
+    return runs
+
+
+def read_history(path):
+    """Validate the complete archive before computing any medians."""
+    try:
+        with gzip.open(path) as stream:
+            payload = stream.read(1_000_001)
+        if len(payload) > 1_000_000:
+            raise ValueError("record exceeds 1 MB")
+        return history_record(json.loads(payload), path.name)
+    except KeyError as error:
+        raise ValueError(f"{path.name}: missing benchmark field {error}") from error
+    except (TypeError, ValueError, OSError, EOFError, zlib.error) as error:
+        raise ValueError(f"{path.name}: invalid benchmark record ({error})") from error
+
+
+def history_record(data, filename):
+    if (
+        data["schema"] != 2
+        or data["workload"] != SUITE
+        or data["unit"] != "ns"
+        or data["cases"] != CASES
+        or data["samples_per_invocation"] != SAMPLES
+        or data["rounds"] != ROUNDS
+        or data["warmups_per_invocation"] != 2
+    ):
+        raise ValueError("incompatible benchmark format")
+    if (
+        not re.fullmatch("[0-9a-f]{64}", data["fingerprint"])
+        or not datetime.fromisoformat(data["measured_at"]).tzinfo
+    ):
+        raise ValueError("invalid fingerprint or timestamp")
+    for section, fields in {
+        "environment": ("system", "machine", "python", "runner"),
+        "toolchains": ("lean", "rust", "cargo"),
+        "clock": ("lean", "rust"),
+        "build": ("lean", "rust"),
+    }.items():
+        for field in fields:
+            value = data[section][field]
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"invalid {section}.{field}")
+    runs = data["runs"]
+    if not isinstance(runs, list) or len(runs) not in (1, 2):
+        raise ValueError("expected head and optional baseline")
+    for run, label in zip(runs, ("Head", "Baseline")):
+        if (
+            run["label"] != label
+            or run["dirty"] is not False
+            or not re.fullmatch("[0-9a-f]{40}", run["revision"])
+        ):
+            raise ValueError(f"invalid {label} revision or dirty tree")
+        samples = run["samples"]
+        if not isinstance(samples, list) or len(samples) != ROUNDS * SAMPLES:
+            raise ValueError(f"expected {ROUNDS * SAMPLES} {label} samples")
+        for i, row in enumerate(samples, 1):
+            if (
+                not isinstance(row, dict)
+                or row.keys() != CASES.keys()
+                or any(type(v) is not int or v <= 0 for v in row.values())
+            ):
+                raise ValueError(f"invalid {label} sample {i}")
+    revision = runs[0]["revision"]
+    if not re.fullmatch(revision + r"(-[0-9]+-[0-9]+)?[.]json[.]gz", filename):
+        raise ValueError("filename does not match measured revision")
+    samples = runs[0]["samples"]
+    return {
+        "revision": revision,
+        "measured_at": data["measured_at"],
+        "workload": data["workload"],
+        "fingerprint": data["fingerprint"],
+        "environment": data["environment"],
+        "toolchains": data["toolchains"],
+        "median_ns": {key: statistics.median(s[key] for s in samples) for key in CASES},
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out-dir", type=Path, default=ROOT / ".local/benchmarks")
+    parser.add_argument(
+        "--base-dir", type=Path, help="Checkout to measure on this machine"
+    )
+    parser.add_argument(
+        "--history", type=Path, nargs="+", help="Print one JSON line per .json.gz asset"
+    )
+    args = parser.parse_args()
+    if args.history:
+        for path in args.history:
+            try:
+                print(json.dumps(read_history(path)))
+            except ValueError as error:
+                parser.error(str(error))
+        return
+    roots = [ROOT]
+    note = "No base requested."
+    if args.base_dir:
+        if not args.base_dir.is_dir():
+            parser.error("--base-dir must name an existing checkout")
+        if compatible(ROOT, args.base_dir):
+            roots.append(args.base_dir.resolve())
+        else:
+            note = "The workload or toolchain changed. This is a first measurement."
     data = {
-        "schema": 1,
-        "workload": "toy/dash-v1",
-        "lean_toolchain": (Path(__file__).resolve().parents[1] / "lean-toolchain")
-        .read_text()
-        .strip(),
-        "clock": "Lean IO.monoNanosNow",
+        "schema": 2,
+        "measured_at": datetime.now(UTC).isoformat(),
+        "workload": SUITE,
+        "cases": CASES,
+        "fingerprint": fingerprint(ROOT),
+        "toolchains": toolchains(ROOT),
+        "build": {"lean": "lake build", "rust": "cargo build --release --locked"},
+        "clock": {"lean": "IO.monoNanosNow", "rust": "Instant"},
         "unit": "ns",
-        "steps": args.steps,
         "warmups_per_invocation": 2,
         "samples_per_invocation": SAMPLES,
+        "rounds": ROUNDS,
         "environment": {
             "system": platform.system(),
             "machine": platform.machine(),
             "cpu_count": os.cpu_count(),
             "python": platform.python_version(),
+            "runner": os.environ.get("ImageOS", "local"),
+            "run_id": os.environ.get("GITHUB_RUN_ID"),
+            "image_version": os.environ.get("ImageVersion"),
         },
-        "runs": runs,
+        "runs": measure(roots),
     }
+    if len(roots) == 1:
+        data["baseline_note"] = note
     svg, summary = render(data)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "raw.json").write_text(
@@ -171,6 +407,7 @@ def main():
     )
     (args.out_dir / "timing.svg").write_text(svg, encoding="utf-8")
     (args.out_dir / "summary.md").write_text(summary, encoding="utf-8")
+    print(summary)
 
 
 if __name__ == "__main__":

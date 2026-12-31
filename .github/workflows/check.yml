@@ -14,6 +14,10 @@ jobs:
     name: check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      batch: ${{ steps.measurements.outputs.batch }}
+      attempt: ${{ github.run_attempt }}
+      digest: ${{ steps.measurements.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,28 +140,87 @@ jobs:
           curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$folder/AccuracyCoin.nes"
           set -o pipefail
           lake exe nes-accuracy "$folder/AccuracyCoin.nes" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Compare Dash traces on this runner
+      - name: Compare checked workloads on this runner
+        id: measurements
         shell: bash
         run: |
-          lake build bench-dash
           args=()
-          # The first parent of the tested PR merge is its base revision.
-          if base=$(git rev-parse --verify -q HEAD^1) &&
-             git cat-file -e "$base:benchmarks/Dash.lean" 2>/dev/null &&
-             git diff --quiet "$base" HEAD -- benchmarks/Dash.lean lean-toolchain; then
+          # HEAD^1 is the tested merge's base or the main push's first parent.
+          if base=$(git rev-parse --verify -q HEAD^1); then
             git worktree add --detach "$RUNNER_TEMP/base" "$base"
-            (cd "$RUNNER_TEMP/base" && lake build bench-dash)
-            args+=(--baseline "$RUNNER_TEMP/base/.lake/build/bin/bench-dash" --baseline-revision "$base")
+            args+=(--base-dir "$RUNNER_TEMP/base")
           fi
-          python3 infra/benchmarks.py --head .lake/build/bin/bench-dash \
-            --revision "$GITHUB_SHA" --out-dir "$RUNNER_TEMP/measurements" "${args[@]}"
+          python3 infra/benchmarks.py --out-dir "$RUNNER_TEMP/measurements" "${args[@]}"
           cat "$RUNNER_TEMP/measurements/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          # Exercise the public reader before giving the archive job a digest.
+          raw="$RUNNER_TEMP/measurements/raw.json"
+          gzip -nc "$raw" > "$RUNNER_TEMP/$GITHUB_SHA.json.gz"
+          python3 infra/benchmarks.py --history "$RUNNER_TEMP/$GITHUB_SHA.json.gz" >/dev/null
+          digest=$(sha256sum "$raw")
+          echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
+          count=$(git rev-list --first-parent --count HEAD)
+          echo "batch=$(( (count - 1) / 900 + 1 ))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dash-${{ github.sha }}
+          name: benchmarks-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/measurements/raw.json
             ${{ runner.temp }}/measurements/summary.md
             ${{ runner.temp }}/measurements/timing.svg
           if-no-files-found: error
           retention-days: 90
+
+  history:
+    name: Archive main measurements
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # No checkout, build or execution of artifact contents with write permissions.
+      - name: Append the first successful measurement for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BATCH: ${{ needs.check.outputs.batch }}
+          ATTEMPT: ${{ needs.check.outputs.attempt }}
+          DIGEST: ${{ needs.check.outputs.digest }}
+        shell: bash
+        run: |
+          [[ "$BATCH" =~ ^[1-9][0-9]*$ ]]
+          tag="benchmark-history-$BATCH"
+          asset="$GITHUB_SHA.json.gz"
+          gh run download "$GITHUB_RUN_ID" -n "benchmarks-$GITHUB_SHA-$ATTEMPT" -D data
+          echo "$DIGEST  data/raw.json" | sha256sum --check -
+          gzip -nc data/raw.json > "$asset"
+
+          # Two concurrent pushes may both try to create the same batch.
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Benchmark history $BATCH" \
+              --notes "Main measurements by commit. Each gzip file contains the checked workloads and raw samples." \
+              || gh release view "$tag" >/dev/null
+          fi
+          id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+          # A failed upload can reserve the name with an empty starter asset.
+          # Leave it intact, even if another uploader is still finishing.
+          state=$(gh api --paginate "repos/$GH_REPO/releases/$id/assets?per_page=100" |
+            jq -sr --arg sha "$GITHUB_SHA" '
+              [ .[][] | select(.name | test("^" + $sha + "(-[0-9]+-[0-9]+)?[.]json[.]gz$")) ] |
+              if any(.state == "uploaded" and (.size | type == "number" and . > 0)) then "keep"
+              elif length == 0 then "new"
+              elif all(.size == 0 and (.state == "starter" or .state == "uploaded")) then "retry"
+              else error("Unexpected asset state for " + $sha + ". Inspect the release before retrying.")
+              end')
+          case "$state" in
+            keep) echo "Keeping the original measurement for $GITHUB_SHA." ;;
+            new) gh release upload "$tag" "$asset" ;;
+            retry)
+              fallback="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json.gz"
+              mv "$asset" "$fallback"
+              gh release upload "$tag" "$fallback"
+              ;;
+          esac

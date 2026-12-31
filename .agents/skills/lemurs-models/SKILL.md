@@ -129,38 +129,8 @@ the intended claim.
 
 ## Measure a trace
 
-From a clean checkout, run the following commands. Keep measurements under
-`.local/` so a local experiment stays out of Git.
-
-```sh
-lake build bench-dash
-python3 infra/benchmarks.py --head .lake/build/bin/bench-dash \
-  --revision "$(git rev-parse HEAD)" --out-dir .local/dash
-```
-
-[Example chart](../../../benchmarks/examples/dash/timing.svg) · [Raw samples from the same run](../../../benchmarks/examples/dash/raw.json)
-
-This example comes from a local Apple Silicon run. The chart test redraws
-the saved samples so a rendering change can be reviewed without treating
-another machine’s timing as a performance target.
-
-Open `.local/dash/summary.md` for medians, `timing.svg` for the chart and
-`raw.json` for individual samples, units, system and revision.
-
-Each trace uses 10,000 steps with interrupts off. Every third input moves
-right. The starting phase varies. Each process warms up twice, then measures
-11 pairs in alternating order. Three processes give 33 pairs per revision.
-The timer excludes startup, input generation, the equality check and output.
-A mismatch anywhere in the trace fails the run.
-
-GitHub checks the proposed merge and builds its first parent on the same
-runner when the workload and Lean toolchain match. Each trace gets a
-retest note if all three medians rose. Time alone cannot block a merge
-until we know the noise for that workload. A new or changed workload
-gets a first measurement. Compare the same model across revisions to
-claim a speedup. The gap between the two models answers a different question.
-
-Find the chart and raw samples under **Artifacts** on the Actions run.
-The workflow requests 90 days of retention. The commit in the artifact
-identifies the tested merge or push. Keep a durable copy of the evidence
-when publishing historical claims.
+Run `python3 infra/benchmarks.py` from the root. The [benchmark guide](../../../benchmarks/README.md)
+covers the seven workloads, paired comparisons, raw samples and main history.
+The [original Dash chart](../../../benchmarks/examples/dash/timing.svg) and
+[its raw samples](../../../benchmarks/examples/dash/raw.json) document the earlier
+Dash-only format. A test redraws that chart from the saved samples.
