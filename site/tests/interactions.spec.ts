@@ -32,16 +32,25 @@ test('home comparison and search', async ({ page }) => {
 
 test('game filters combine and clear', async ({ page }) => {
   await page.goto('/games/');
-  const item = page.locator('[data-system="nes"]');
+  const item = page.getByRole('link', { name: /Switchback/ });
+  const mario = page.getByRole('link', { name: /Super Mario Bros/ });
+  const dash = page.getByRole('link', { name: /Dash/ });
   const query = page.getByRole('searchbox', { name: 'Find a game' });
   await page.getByLabel('Platform').selectOption('nes');
+  await expect(mario).toBeVisible();
+  await expect(dash).toBeHidden();
   await query.fill('switchback');
+  await expect(mario).toBeHidden();
   await expect(item).toBeVisible();
   await query.fill('missing');
   await expect(item).toBeHidden();
   await expect(page.locator('.page [role=status]')).toBeVisible();
   await query.fill('');
   await expect(item).toBeVisible();
+  await page.getByLabel('Platform').selectOption('toy');
+  await expect(dash).toBeVisible();
+  await expect(mario).toBeHidden();
+  await expect(item).toBeHidden();
 });
 
 test('replay deep link, frame steps and controllers stay synchronized', async ({ page }) => {
@@ -145,4 +154,19 @@ test('home art loads a responsive image', async ({ page }) => {
   const mascot = page.locator('img.mascot');
   await expect.poll(() => mascot.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   expect(await mascot.evaluate(img => (img as HTMLImageElement).currentSrc)).toContain('webp');
+});
+
+test('Switchback starts when the first animation timestamp predates Play', async ({ page }) => {
+  await page.goto(game + '?frame=1#replay');
+  const player = page.locator('[data-replay]');
+  await expect(player).toHaveAttribute('data-frame', '1');
+  await player.getByRole('button', { name: 'Play', exact: true }).evaluate((button: HTMLButtonElement) => {
+    // Deliver only the first callback with the timestamp of a slightly earlier paint.
+    const original = window.requestAnimationFrame;
+    const paint = performance.now() - 1;
+    window.requestAnimationFrame = callback => original(() => callback(paint));
+    try { button.click(); } finally { window.requestAnimationFrame = original; }
+  });
+  await expect.poll(async () => Number(await player.getAttribute('data-frame'))).toBeGreaterThan(1);
+  await expect(player.getByRole('alert')).toBeHidden();
 });

@@ -2,17 +2,23 @@
 import Site from '../../layouts/Site.astro';
 import Intro from '../../components/Intro.astro';
 import Icon from '../../components/Icon.astro';
-import { game } from '../../lib/library';
-const summary='Choose a game to inspect its routes, controller inputs and finish times.';
+import { game, smb1 } from '../../lib/library';
+const summary='Choose a game to compare inputs, check a replay or read a proof.';
 ---
 <Site title="Games" description={summary}>
   <div class="wrap page">
     <Intro title="Games" summary={summary}/>
     <div class="filters">
       <label>Find a game<input type="search" placeholder="Game or platform"/></label>
-      <label>Platform<select><option value="">All platforms</option><option value="nes">NES</option></select></label>
+      <label>Platform<select><option value="">All platforms</option><option value="nes">NES</option><option value="toy">Toy</option></select></label>
     </div>
     <p role="status" hidden>No match. Try “Switchback” or clear the search.</p>
+    <a class="game" href={smb1} data-system="nes">
+      <div><h2>Super Mario Bros.</h2><p>Nintendo Entertainment System (NES)</p>
+        <p>Hold Right in World 1-1. Compare the picture with Mario’s position, one frame at a time.</p>
+        <span class="text-link">Compare the opening <Icon name="arrow" /></span>
+      </div>
+    </a>
     <a class="game" href={game} data-system="nes">
       <img src="/brand/assets/switchback.svg" alt="" width="542" height="610"/>
       <div><h2>Switchback</h2><p>Nintendo Entertainment System (NES)</p>
@@ -20,26 +26,42 @@ const summary='Choose a game to inspect its routes, controller inputs and finish
         <span class="text-link">Open game <Icon name="arrow" /></span>
       </div>
     </a>
+    <a class="game" href="/docs/lean/" data-system="toy">
+      <div><h2>Dash</h2><p>Toy machine</p>
+        <p>When can Dash skip drawing a pixel and still move correctly? Read the Lean proof and try the two-step counterexample.</p>
+        <span class="text-link">Read the proof <Icon name="arrow" /></span>
+      </div>
+    </a>
   </div>
 </Site>
 <script>
-const field=document.querySelector<HTMLInputElement>('.filters input')!;
-const select=document.querySelector<HTMLSelectElement>('.filters select')!;
-const games=Array.from(document.querySelectorAll<HTMLElement>('[data-system]'));
-function filterGames() {
-  games.forEach(g=>g.hidden=!!((select.value&&g.dataset.system!==select.value)||!g.textContent.toLowerCase().includes(field.value.trim().toLowerCase())));
-  document.querySelector<HTMLElement>('.page [role=status]')!.hidden=games.some(g=>!g.hidden);
-}
-field.oninput=select.onchange=filterGames;filterGames();
+  import { linkMatches } from '../../lib/search';
+
+  const field = document.querySelector<HTMLInputElement>('.filters input')!;
+  const select = document.querySelector<HTMLSelectElement>('.filters select')!;
+  const games = Array.from(document.querySelectorAll<HTMLAnchorElement>('a.game[data-system]'));
+
+  function filterGames() {
+    const matches = linkMatches(field.value);
+    for (const game of games) {
+      const platformMatches = !select.value || game.dataset.system === select.value;
+      game.hidden = !platformMatches || !matches(game);
+    }
+    document.querySelector<HTMLElement>('.page [role=status]')!.hidden = games.some(game => !game.hidden);
+  }
+
+  field.oninput = select.onchange = filterGames;
+  filterGames();
 </script>
 <style>
 .filters{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:32px}
 label{display:grid;gap:6px;font-size:16px;font-weight:620;min-width:0}
 input,select{background:transparent;padding:10px 14px;min-width:0;border:2px solid var(--ink);border-radius:5px;font-weight:410}
 input::placeholder{color:var(--muted)}
-.game{display:grid;grid-template-columns:20% 1fr;gap:6%;align-items:center;border-block:var(--line);padding:36px 2%;text-decoration:none;color:var(--ink)}
-.game img{width:100%;transform:rotate(-5deg);filter:drop-shadow(4px 4px var(--ink))}
-.game p{margin:8px 0 16px;max-width:48ch}
+.game{display:grid;grid-template-columns:1fr 17%;gap:6%;align-items:center;border-top:var(--line);padding:28px 0;text-decoration:none;color:var(--ink)}
+.game:last-of-type{border-bottom:var(--line)}
+.game img{order:1;width:100%;transform:rotate(-5deg);filter:drop-shadow(4px 4px var(--ink))}
+.game p{margin:8px 0 16px;max-width:60ch}
 .game:hover h2,.text-link{color:var(--red)}
-@media(max-width:580px){.game{grid-template-columns:1fr;gap:28px}.game img{width:46%;margin:auto}label{width:100%}}
+@media(max-width:580px){.game{grid-template-columns:1fr;gap:14px}.game img{width:33%;margin:auto}label{width:100%}}
 </style>
