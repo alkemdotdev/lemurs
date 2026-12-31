@@ -134,13 +134,10 @@ test('the frame inspector links the measured sample to the player', async ({ pag
   await expect(page.locator('[data-replay]')).toHaveAttribute('data-frame', '13');
 });
 
-test('Dash shows exactly when the shortcut fails', async ({ page }) => {
+test('the Dash proof and the failing input are visible in the Lean source', async ({ page }) => {
   await page.goto('/docs/lean/');
-  await expect(page.locator('[data-last]')).toHaveText(['1','1']);
-  await page.getByRole('radio',{name:'Off'}).check();
-  await expect(page.locator('[data-last]')).toHaveText(['2','2']);
-  await page.getByText('Read the Lean proof of withoutIRQ').click();
-  await expect(page.locator('details').first().locator('pre')).toContainText('induction bs');
+  await expect(page.locator('#withoutIRQ')).toContainText('induction bs generalizing s');
+  await expect(page.locator('#counterexample')).toContainText('[true, true] ≠ positions');
 });
 
 test('home art loads a responsive image', async ({ page }) => {

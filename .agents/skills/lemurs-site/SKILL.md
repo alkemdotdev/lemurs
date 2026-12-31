@@ -31,6 +31,14 @@ proof on the page. Link the exact frame, rule or declaration.
    on the final leg. Never add the leads. If only the finish is known, omit
    the splits. Attribute a gain to a move only when a control isolates it.
 
+## Show Lean source directly
+
+Open a Lean reference on the actual definitions and proofs. Show the
+checked-in text in source order, including comments and imports. Keep it
+readable without JavaScript. Link references to definitions and pin GitHub
+links to the matching lines. Test that copying the source preserves every
+line without adding gutter numbers. Put walkthroughs in the Guide.
+
 ## Show what a player could miss
 
 - Keep the authorized original frame, game and core versions, inputs,
