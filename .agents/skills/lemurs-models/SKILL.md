@@ -35,6 +35,10 @@ generated result against an independent execution of that reference.
 - Profile a single uninterrupted replay with `--profile FILE`. Use
   `node infra/profile_charts.ts FILE DIR` for a timeline, breakdown and
   trace. Keep per-batch timing distinct from the outer process clock.
+- Generate a plot for each measured case. Put the system and metric in its
+  title. Give the case and mode in its subtitle. Name the baseline beside
+  each speed ratio. State whether the clock measures a full run or just
+  the timed loop. Inspect the plot in isolation.
 - Test one optimization at a time, alternate trial order and keep slower
   samples. If a trace changes, show the first disagreement before reporting
   speed. Publish the actual sample count, output mode, units and median.

@@ -65,7 +65,7 @@ profiler such as `perf`. Check whether the top stack frames represent CPU
 work or time blocked on I/O. Compiler inlining can charge work to its caller.
 Keep samples private. Share reviewed totals and charts.
 
-## Why use a native engine?
+## Lean execution time
 
 We first tried simplifying the Lean bus. These isolated experiments used
 the [synthetic scene](../NES.lean), 27,394 CPU cycles per sample and 84
@@ -92,7 +92,7 @@ video tick reduced median time by 3.4%. Marking infrequent register updates
 cold saved another 7.5% in the next comparison. We discarded the other
 eight changes. The final checks cover the full recordings.
 
-## What the measurements show
+## Super Mario Bros. replay speed on NTSC NES
 
 ![Native replay speed across three complete runs per category](speed.svg)
 
@@ -120,7 +120,19 @@ row windows against the corresponding full pictures. These checks cover
 the recorded inputs and the [frame contract](../../Lemurs/NES/crates/accelerator/).
 They leave other programs and intermediate bus cycles open.
 
-![Wall time by measured batch of the median Warpless replay](timeline.svg)
+## Replay speed and time by category
+
+The full-video plots use the middle run by wall time. The headless plots
+use one separate run per category. Each timeline shows frames per second.
+Each time plot separates emulation and transfer from Lean finish checks.
+
+| Category | Full video | Headless |
+| --- | --- | --- |
+| Any% | [Speed](any-timeline.svg) · [Time](any-breakdown.svg) | [Speed](any-headless-timeline.svg) · [Time](any-headless-breakdown.svg) |
+| Any% (no ACE) | [Speed](no-ace-timeline.svg) · [Time](no-ace-breakdown.svg) | [Speed](no-ace-headless-timeline.svg) · [Time](no-ace-headless-breakdown.svg) |
+| Warpless | [Speed](timeline.svg) · [Time](breakdown.svg) | [Speed](warpless-headless-timeline.svg) · [Time](warpless-headless-breakdown.svg) |
+
+![Super Mario Bros. Warpless replay speed on NTSC NES with full video](timeline.svg)
 
 ![Time spent running the engine and judging the Warpless finish](breakdown.svg)
 
@@ -137,7 +149,7 @@ both video planes for verification, and 151 of 4,148 during selective
 transfer. Neither ratio is a CPU utilization percentage. The comparison
 motivates inspecting the transport before rewriting the renderer.
 
-Rebuild the figures with `node benchmarks/replay/render.ts`. The two
-[regular](warpless.json) and [slow](slow-run.json) batch profiles contain
-only aggregate timings. Run `node --test infra/profile_charts.test.ts`
+Rebuild the figures with `node benchmarks/replay/render.ts`. The six
+category profiles and the [earlier run](slow-run.json) contain only
+aggregate timings and measurement settings. Run `node --test infra/profile_charts.test.ts`
 to check the profile format, plot scales and trace spans.

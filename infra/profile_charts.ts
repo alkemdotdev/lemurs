@@ -59,9 +59,9 @@ export function readProfile(raw: unknown): Profile {
 const count = (n: number) => n.toLocaleString('en-US');
 const size = (b: Batch) => b.last - b.first + 1;
 const speed = (b: Batch) => (1e9 * size(b)) / (b.advance_ns + b.judge_ns);
-const goal = (10 * 39_375_000) / 655_171; // Mean rendered NTSC frame, alternating normal and short lines.
+const goal = (10 * 39_375_000) / 655_171; // Nominal NTSC frames/s at 10× real time.
 const range = (b: Batch) =>
-  b.first === b.last ? `Picture ${count(b.first)}` : `Pictures ${count(b.first)}–${count(b.last)}`;
+  b.first === b.last ? `Frame ${count(b.first)}` : `Frames ${count(b.first)}–${count(b.last)}`;
 const rate = (n: number) =>
   `${n > 0 && n < 10 ? compact(n) : n >= 1e6 ? compact(n / 1e6) + 'M' : count(Math.round(n))} frames/s`;
 const compact = (n: number) => (n === 0 ? '0' : Number(n.toPrecision(3)).toString());
@@ -95,37 +95,56 @@ const teal = '#34565b',
   ochre = '#c18f45';
 const xml = (v: string) => v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const pos = (n: number) => Number(n.toFixed(3));
-function label(
-  x: number,
-  y: number,
-  value: string,
-  font = 19,
-  color = ink,
-  anchor = 'start',
-  bold = false,
-) {
+function label(x: number, y: number, value: string, font = 19, color = ink, anchor = 'start', bold = false) {
   return `<text x="${pos(x)}" y="${pos(y)}" fill="${color}" font-size="${font}" text-anchor="${anchor}"${bold ? ' font-weight="bold"' : ''}>${xml(value)}</text>`;
 }
-function sheet(p: Profile, title: string, stat: string, caption: string, height: number, body: string) {
-  const engine = { lean: 'Lean', native: 'Native', compare: 'Lean + native' }[p.engine];
-  const context = `${engine}${p.headless ? ' headless' : ''} · ${count(p.pictures)} picture${p.pictures === 1 ? '' : 's'} · ${count(p.batches.length)} ${p.batches.length === 1 ? 'batch' : 'batches'}`;
-  const heading = `${p.recording} · ${title}`;
-  const font = Math.min(39, 890 / heading.length);
+// Recording IDs are part of the data. Use the names readers know in the charts.
+const categories = new Map([
+  ['ratnes', 'Any%'],
+  ['M1715', 'Any% (no ACE)'],
+  ['M3728', 'Warpless'],
+]);
+type Trial = 'median' | 'earlier' | 'single';
+
+function sheet(
+  p: Profile,
+  trial: Trial,
+  metric: string,
+  stat: string,
+  caption: string,
+  height: number,
+  body: string,
+) {
+  const engine = { lean: 'Lemurs Lean', native: 'Lemurs native', compare: 'Lemurs Lean + native' }[p.engine];
+  const category = categories.get(p.recording);
+  const subject = category ? `Super Mario Bros. ${category}` : 'NES emulator';
+  const output = p.headless ? 'Headless' : 'Full video';
+  const context = `NTSC NES · ${engine} · ${output}`;
+  const subtitle = trial === 'earlier' ? context + ' · Earlier run under load' : context;
+  const description = p.headless
+    ? 'Lean checks the finish in headless mode.'
+    : 'The engine renders every frame.';
+  const outputNote = p.headless && category ? 'RAM + 24 video rows at the finish · ' : '';
+  const trialName = trial === 'median' ? 'Median trial of 3' : 'One run';
+  const heading = `${subject} replay ${metric}`;
+  const font = Math.min(36, 1230 / heading.length);
+  const scope = `${trialName} · ${count(p.pictures)} frame${p.pictures === 1 ? '' : 's'} · ${outputNote}Excludes movie decoding and result output`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 ${height}" width="1080" height="${height}" role="img" aria-labelledby="title description" font-family="Chivo,Arial,sans-serif">
-<title id="title">${xml(heading)} · ${xml(context)}</title>
-<desc id="description">${xml(stat)} ${xml(caption)}. Each batch covers up to ${p.batch_size} pictures.</desc>
+<title id="title">${xml(heading)} · ${xml(subtitle)}</title>
+<desc id="description">${xml(scope)}. ${xml(caption)} ${xml(stat)}. ${description} Each point averages up to ${p.batch_size} frames. The first interval includes any wait for the engine.</desc>
 <rect width="1080" height="${height}" fill="${paper}"/>
 <rect width="1080" height="112" fill="${cover}"/>
 <g font-family="Fraunces,Georgia,serif">
 ${label(36, 53, heading, font, cream, 'start', true)}
-${label(1044, 53, stat, 36, cream, 'end', true)}
+${label(1044, 53, stat, 31, cream, 'end', true)}
 </g>
-${label(37, 89, context, 19, cream)}
+${label(37, 89, subtitle + (metric === 'time' ? ' · Emulation and finish checks' : ''), 19, cream)}
 ${label(1044, 89, caption, 19, cream, 'end')}
 ${[ochre, '#b46233', '#a54636', '#793f49', '#425f65']
   .map((fill, i) => `<path d="M${i * 216} 115h216" stroke="${fill}" stroke-width="6"/>`)
   .join('')}
 ${body}
+${label(36, height - 25, scope, 18)}
 </svg>\n`;
 }
 
@@ -161,7 +180,7 @@ function plot(
     svg += label(
       xx,
       bottom + 30,
-      'Picture ' + count(index + 1),
+      'Frame ' + count(index + 1),
       18,
       ink,
       i === 0 ? 'start' : i === ticks ? 'end' : 'middle',
@@ -177,36 +196,36 @@ function plot(
   return svg;
 }
 
-function timeline(p: Profile, total: number) {
+function timeline(p: Profile, total: number, trial: Trial) {
   const rates = p.batches.map(speed);
   const slowest = p.batches.reduce((a, b) => (speed(a) <= speed(b) ? a : b));
   const passed = rates.filter((n) => n >= goal).length;
   const target = rates.some((n) => n >= goal / 2) ? goal : undefined;
-  const key = target ? '10× NTSC ≈ 601 frames/s' : '10× NTSC ≈ 601 frames/s above scale';
+  const key = target ? '10× real time ≈ 601 frames/s' : '10× real time ≈ 601 frames/s above scale';
   const group =
     p.pictures === 1 || p.batch_size === 1
-      ? '1 picture'
-      : 'up to ' + count(Math.min(p.pictures, p.batch_size)) + ' pictures';
+      ? '1 frame'
+      : 'up to ' + count(Math.min(p.pictures, p.batch_size)) + ' frames';
   return sheet(
     p,
-    'Replay speed',
+    trial,
+    'speed',
     rate((1e9 * p.pictures) / total),
     'Overall average',
     536,
     `
 <path d="M36 154h38" stroke="${teal}" stroke-width="4"/>
-${label(87, 161, 'Batch average · ' + group)}
-${target ? `<path d="M731 154h38" stroke="${red}" stroke-width="3" stroke-dasharray="9 5"/>` : ''}
+${label(87, 161, 'Average over ' + group)}
+${target ? `<path d="M688 154h38" stroke="${red}" stroke-width="3" stroke-dasharray="9 5"/>` : ''}
 ${label(1044, 161, key, 19, red, 'end', true)}
 ${plot(p, rates, 197, 379, teal, rate, 4, target)}
 <path d="M36 435H1044" stroke="${ink}" opacity=".6"/>
 ${label(36, 471, 'Slowest · ' + range(slowest) + ' · ' + rate(speed(slowest)), 19, ink, 'start', true)}
-${label(1044, 471, count(passed) + ' of ' + count(rates.length) + (rates.length === 1 ? ' batch' : ' batches') + ' reached 10×', 19, red, 'end', true)}
-${label(36, 510, 'The first batch includes any wait for the engine. Timing excludes movie decoding.', 18)}`,
+${label(1044, 471, count(passed) + ' of ' + count(rates.length) + (rates.length === 1 ? ' interval' : ' intervals') + ' reached 10×', 19, red, 'end', true)}`,
   );
 }
 
-function breakdown(p: Profile, advance: number, judge: number) {
+function breakdown(p: Profile, advance: number, judge: number, trial: Trial) {
   const total = advance + judge;
   const width = pos((1008 * advance) / total);
   const row = (name: string, value: number, fill: string, y: number) =>
@@ -219,20 +238,21 @@ function breakdown(p: Profile, advance: number, judge: number) {
     ].join('');
   return sheet(
     p,
-    'Replay cost',
+    trial,
+    'time',
     duration(total),
-    'Measured wall time',
-    530,
+    'Total wall time',
+    570,
     `
 <rect x="36" y="145" width="1008" height="22" fill="${red}"/>
 <rect x="36" y="145" width="${width}" height="22" fill="${teal}"/>
 ${label(36, 201, 'Task')}${label(615, 201, 'Total', 19, ink, 'end')}
-${label(860, 201, 'Per picture', 19, ink, 'end')}${label(1044, 201, 'Share', 19, ink, 'end')}
+${label(860, 201, 'Per frame', 19, ink, 'end')}${label(1044, 201, 'Share', 19, ink, 'end')}
 <path d="M36 213H1044M36 262H1044M36 312H1044" stroke="${ink}" opacity=".5"/>
-${row('Run the engine and transfer state', advance, teal, 246)}
-${row('Check the finish in Lean', judge, red, 295)}
-${label(36, 353, 'Finish checks per picture', 24, ink, 'start', true)}
-${label(1044, 353, 'Batch averages · separate scale', 18, red, 'end')}
+${row('Emulation and data transfer', advance, teal, 246)}
+${row('Finish checks in Lean', judge, red, 295)}
+${label(36, 353, 'Finish checks per frame', 24, ink, 'start', true)}
+${label(1044, 353, `Averages of up to ${count(p.batch_size)} frames`, 18, red, 'end')}
 ${plot(
   p,
   p.batches.map((b) => b.judge_ns / size(b)),
@@ -245,7 +265,7 @@ ${plot(
   );
 }
 
-export function render(raw: unknown) {
+export function render(raw: unknown, trial: Trial = 'single') {
   const p = readProfile(raw);
   const advance = p.batches.reduce((s, b) => s + b.advance_ns, 0);
   const judge = p.batches.reduce((s, b) => s + b.judge_ns, 0);
@@ -275,7 +295,7 @@ export function render(raw: unknown) {
       ...events,
     ],
   };
-  return { timeline: timeline(p, elapsed), breakdown: breakdown(p, advance, judge), trace };
+  return { timeline: timeline(p, elapsed, trial), breakdown: breakdown(p, advance, judge, trial), trace };
 }
 
 if (import.meta.main) {

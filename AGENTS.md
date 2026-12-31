@@ -259,6 +259,24 @@ and use it consistently.
 - Use the reading face and normal paragraph size. Skip decorative labels,
   all-caps annotations and drop caps.
 
+### Make every plot stand on its own
+
+Put a visible title and subtitle **inside every plot**, including exported
+images, CI charts and PR attachments. Name the subject and the measurement
+in the title. Use the subtitle for the context that changes how to read it.
+Write directly. Skip hooks, rhetorical questions and unexplained IDs.
+
+| Title | Subtitle |
+| --- | --- |
+| Super Mario Bros. Warpless replay time | NTSC NES · Lemurs native · Full video |
+| NES emulator speed · Scrolling with 64 sprites | NTSC · TetaNES 1.0.0 = 1.00× |
+
+For speed ratios, label the baseline and its value on the plot. Compare
+the same case and output mode. Give different cases their own plots.
+Keep units on the axes or values. Put setup steps and raw timings below
+the chart. Open each image by itself before sharing it. A reader should
+know what ran, what you measured and what the comparison means.
+
 ### Choose the explanation
 
 | Reader's question | Show |

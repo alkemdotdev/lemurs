@@ -30,6 +30,13 @@ Keep Overview short even when the rest of the PR needs depth.
 
 ### Pick visual evidence for the claim
 
+Open each plot without the PR text. Require a visible title naming the test
+and metric, plus a short subtitle giving the platform and relevant settings.
+For a comparison, identify the baseline and units inside the figure. Use
+plain descriptions such as “Super Mario Bros. Warpless replay time” and
+“NTSC NES · Lemurs native · Full video”. Give each case its own plot.
+Keep IDs, trial logs and commands in Details. Skip teaser questions.
+
 - **Visual output.** Show before and after pictures at the same frame, input,
   crop and scale or the same viewport and state. When there is no earlier
   output, include a verified picture of the new result. Label what to inspect

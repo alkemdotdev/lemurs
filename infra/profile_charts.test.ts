@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { readProfile, render } from './profile_charts.ts';
+import { figures } from '../benchmarks/replay/render.ts';
 
 const batches = [
   { first: 1, last: 2, advance_ns: 1_500_000, judge_ns: 500_000 },
@@ -14,10 +15,10 @@ const fixture = { version: 1, engine: 'native', recording: 'demo', pictures: 3, 
 
 test('weight the shorter last batch by picture count and preserve measured intervals', () => {
   const { timeline, breakdown, trace } = render(fixture);
-  assert.match(render({ ...fixture, headless: true }).timeline, /Native headless/);
+  assert.match(render({ ...fixture, headless: true }).timeline, /Lemurs native · Headless/);
   assert.match(timeline, /600 frames\/s/);
-  assert.match(timeline, /1 of 2 batches reached 10×/);
-  assert.match(timeline, /Slowest · Picture 3 · 333 frames\/s/);
+  assert.match(timeline, /1 of 2 intervals reached 10×/);
+  assert.match(timeline, /Slowest · Frame 3 · 333 frames\/s/);
   assert.match(breakdown, /90.00%/);
   assert.match(breakdown, /10.00%/);
   const events = trace.traceEvents.filter((e) => e.ph === 'X');
@@ -92,10 +93,38 @@ test('CLI emits only chart and trace data, without private fields or file paths'
   }
 });
 
-test('published timing figures match the reviewed measurements', () => {
-  const read = (name: string) => readFileSync(join(import.meta.dirname, '../benchmarks/replay', name), 'utf8');
-  const measured = render(JSON.parse(read('warpless.json')));
-  assert.equal(measured.timeline, read('timeline.svg'));
-  assert.equal(measured.breakdown, read('breakdown.svg'));
-  assert.equal(render(JSON.parse(read('slow-run.json'))).timeline, read('slow-run.svg'));
+test('each chart names the run, mode and metric in the image itself', () => {
+  for (const [recording, name] of [
+    ['ratnes', 'Any%'],
+    ['M1715', 'Any% (no ACE)'],
+    ['M3728', 'Warpless'],
+  ]) {
+    for (const headless of [true, false]) {
+      const profile = render({ ...fixture, recording, headless });
+      const context = 'NTSC NES · Lemurs native · ' + (headless ? 'Headless' : 'Full video');
+      for (const [metric, svg] of [
+        ['time', profile.breakdown],
+        ['speed', profile.timeline],
+      ]) {
+        const heading = 'Super Mario Bros. ' + name + ' replay ' + metric;
+        assert.ok(svg.includes('>' + heading + '</text>'));
+        assert.ok(svg.includes('>' + context));
+        assert.ok(svg.includes('<title id="title">' + heading + ' · ' + context));
+      }
+    }
+  }
+});
+
+test('all published figures match the reviewed measurements and credits', () => {
+  const read = (name: string) =>
+    readFileSync(join(import.meta.dirname, '../benchmarks/replay', name), 'utf8');
+  const assets = figures();
+  assert.equal(Object.keys(assets).length, 15);
+  for (const [name, svg] of Object.entries(assets)) {
+    assert.equal(svg, read(name), name);
+    assert.ok(read('media.toml').includes('"' + name + '"'), name);
+  }
+  assert.match(assets['slow-run.svg'], /Earlier run under load/);
+  assert.match(assets['hotspots.svg'], /Super Mario Bros. Warpless emulator activity/);
+  assert.match(assets['speed.svg'], /Full video · Three runs per category/);
 });
