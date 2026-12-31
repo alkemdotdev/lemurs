@@ -287,6 +287,78 @@ def read_history(path):
         raise ValueError(f"{path.name}: invalid benchmark record ({error})") from error
 
 
+def nesemu_history(report, revision):
+    """Keep continuous playback separate from the original microbenchmarks."""
+    frames = report["frames"]
+    rounds = report["rounds"]
+    if (
+        report["schema"] != 1
+        or report["workload"] != "ntsc-scroll-v1"
+        or report["commit"] != revision
+        or report["dirty"] is not False
+        or not re.fullmatch("[0-9a-f]{64}", report["rom_sha256"])
+        or type(frames) is not int
+        or not 1 <= frames <= 65511
+        or type(rounds) is not int
+        or not 1 <= rounds <= 31
+    ):
+        raise ValueError("incompatible NES emulator measurement")
+    speeds = {}
+    if not isinstance(report["engines"], list) or not report["engines"]:
+        raise ValueError("missing NES emulator samples")
+    for engine in report["engines"]:
+        name = engine["name"]
+        rows = engine["samples"]
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or name in speeds
+            or engine["kind"] not in ("native", "libretro")
+            or not re.fullmatch("[0-9a-f]{64}", engine["sha256"])
+            or not isinstance(rows, list)
+            or len(rows) != rounds
+        ):
+            raise ValueError("invalid NES engine or missing trial")
+        for row in rows:
+            if (
+                row["name"] != name
+                or type(row["elapsed_ns"]) is not int
+                or not 0 < row["elapsed_ns"] < 2**64
+                or (row["width"], row["height"]) != (256, 240)
+                or type(row["warmup"]) is not int
+                or not 24 <= row["warmup"] <= 64
+                or row["warmup"] != rows[0]["warmup"]
+                or type(row["audio_frames"]) is not int
+                or row["audio_frames"] < 0
+                or (row["audio_frames"] > 0) != (engine["kind"] == "libretro")
+                or type(row["audio_rate_hz"]) not in (float, int)
+                or not 0 <= row["audio_rate_hz"] <= 1_000_000
+                or (row["audio_rate_hz"] > 0) != (engine["kind"] == "libretro")
+                or row["video_format"] not in ("PPU", "RGB565", "XRGB8888", "0RGB1555")
+                or (row["video_format"] == "PPU") != (engine["kind"] == "native")
+                or row["video_format"] != rows[0]["video_format"]
+                or row["audio_rate_hz"] != rows[0]["audio_rate_hz"]
+            ):
+                raise ValueError(f"invalid NES trial for {name}")
+        speeds[name] = {
+            "output": engine["kind"],
+            "video_format": rows[0]["video_format"],
+            "audio_rate_hz": rows[0]["audio_rate_hz"],
+            "sha256": engine["sha256"],
+            "frames_per_second": frames
+            * 1e9
+            / statistics.median(row["elapsed_ns"] for row in rows),
+        }
+    return {
+        "workload": report["workload"],
+        "rom_sha256": report["rom_sha256"],
+        "cpu": report["cpu"],
+        "frames": frames,
+        "rounds": rounds,
+        "engines": speeds,
+    }
+
+
 def history_record(data, filename):
     if (
         data["schema"] != 2
@@ -337,7 +409,7 @@ def history_record(data, filename):
     if not re.fullmatch(revision + r"(-[0-9]+-[0-9]+)?[.]json[.]gz", filename):
         raise ValueError("filename does not match measured revision")
     samples = runs[0]["samples"]
-    return {
+    result = {
         "revision": revision,
         "measured_at": data["measured_at"],
         "workload": data["workload"],
@@ -346,6 +418,9 @@ def history_record(data, filename):
         "toolchains": data["toolchains"],
         "median_ns": {key: statistics.median(s[key] for s in samples) for key in CASES},
     }
+    if "nesemu" in data:
+        result["nesemu"] = nesemu_history(data["nesemu"], revision)
+    return result
 
 
 def main():
@@ -356,6 +431,9 @@ def main():
     )
     parser.add_argument(
         "--history", type=Path, nargs="+", help="Print one JSON line per .json.gz asset"
+    )
+    parser.add_argument(
+        "--nesemu", type=Path, help="Include bench-nesemu raw.json for the same clean head"
     )
     args = parser.parse_args()
     if args.history:
@@ -398,6 +476,10 @@ def main():
         },
         "runs": measure(roots),
     }
+    if args.nesemu:
+        report = json.loads(args.nesemu.read_text(encoding="utf-8"))
+        nesemu_history(report, data["runs"][0]["revision"])
+        data["nesemu"] = report
     if len(roots) == 1:
         data["baseline_note"] = note
     svg, summary = render(data)

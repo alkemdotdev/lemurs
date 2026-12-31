@@ -32,6 +32,10 @@ generated result against an independent execution of that reference.
   `cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare`.
   Repeat with `--headless`. Confirm both pad streams, lag, rendering side
   effects, and the first picture after turning output back on.
+- Use `cargo lemurs bench-nesemu` for cross-engine timing. Align on the
+  cartridge counter, verify every update and rotate the run order. Separate
+  raw pixels, RGB with audio and headless runs. Report the workload hash
+  and output group with the [measurements](../../../benchmarks/nesemu/).
 - Profile a single uninterrupted replay with `--profile FILE`. Use
   `node infra/profile_charts.ts FILE DIR` for a timeline, breakdown and
   trace. Keep per-batch timing distinct from the outer process clock.

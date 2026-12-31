@@ -1,0 +1,8 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "TetaNES 1.0.0 Pixellate captures of Lemurs/NES/BenchScene.lean at interrupts 24 and 40 with A held"
+rights = "Original Lemurs test cartridge and images, MIT"
+
+[source.images]
+"scene-24.webp" = { width = 256, height = 240, rgba_sha256 = "53ffcfcce0dc4e2397f62799ec65f57b1a33feb70d3a1fea9788a2e89350600b" }
+"scene-40.webp" = { width = 256, height = 240, rgba_sha256 = "7b05d092a13cf38e2e75122eb1f96cebf3d1c5c3ce80814363e47105ef291323" }

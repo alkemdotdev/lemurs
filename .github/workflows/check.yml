@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      compare_libretro:
+        description: Build and measure the four pinned external NES cores
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,7 +18,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       batch: ${{ steps.measurements.outputs.batch }}
       attempt: ${{ github.run_attempt }}
@@ -142,6 +147,24 @@ jobs:
           curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$folder/AccuracyCoin.nes"
           set -o pipefail
           lake exe nes-accuracy "$folder/AccuracyCoin.nes" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Benchmark the same scrolling NES scene across engines
+        env:
+          EXTERNAL_CORES: ${{ inputs.compare_libretro }}
+        run: |
+          args=(--frames 240 --rounds 3)
+          if [[ "$EXTERNAL_CORES" == true ]]; then
+            python3 benchmarks/nesemu/build_cores.py --out-dir "$RUNNER_TEMP/cores"
+            args=(--frames 600 --rounds 7 --core "$RUNNER_TEMP"/cores/*_libretro.so)
+          fi
+          cargo lemurs bench-nesemu \
+            --out "$RUNNER_TEMP/nesemu" "${args[@]}"
+          cat "$RUNNER_TEMP/nesemu/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nesemu-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nesemu/
+          if-no-files-found: error
+          retention-days: 90
       - name: Compare checked workloads on this runner
         id: measurements
         shell: bash
@@ -152,7 +175,8 @@ jobs:
             git worktree add --detach "$RUNNER_TEMP/base" "$base"
             args+=(--base-dir "$RUNNER_TEMP/base")
           fi
-          python3 infra/benchmarks.py --out-dir "$RUNNER_TEMP/measurements" "${args[@]}"
+          python3 infra/benchmarks.py --out-dir "$RUNNER_TEMP/measurements" \
+            --nesemu "$RUNNER_TEMP/nesemu/raw.json" "${args[@]}"
           cat "$RUNNER_TEMP/measurements/summary.md" >> "$GITHUB_STEP_SUMMARY"
           # Exercise the public reader before giving the archive job a digest.
           raw="$RUNNER_TEMP/measurements/raw.json"

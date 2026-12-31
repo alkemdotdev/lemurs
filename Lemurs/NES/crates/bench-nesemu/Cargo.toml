@@ -1,0 +1,19 @@
+[package]
+name = "bench-nesemu"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Run an identical NTSC test cartridge on Lean, Rust and libretro cores"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+hex = "0.4"
+lemurs-nes-accelerator = { path = "../accelerator" }
+lemurs-nes-tetanes = { path = "../lemurs-tetanes" }
+libloading = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tempfile = "3"

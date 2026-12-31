@@ -121,6 +121,52 @@ class BenchmarkTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Baseline sample 33"):
                 bench.read_history(asset)
 
+    def test_optional_nesemu_history_checks_head_and_all_samples(self):
+        with tempfile.TemporaryDirectory() as temp:
+            record = self.make_record(Path(temp))
+        revision = record["runs"][0]["revision"]
+        filename = f"{revision}.json.gz"
+        self.assertNotIn("nesemu", bench.history_record(record, filename))
+        sample = {
+            "name": "Test",
+            "warmup": 28,
+            "width": 256,
+            "height": 240,
+            "audio_frames": 0,
+            "audio_rate_hz": 0,
+            "video_format": "PPU",
+        }
+        rows = [dict(sample, elapsed_ns=t) for t in (1_000_000, 3_000_000)]
+        core = {"name": "Test", "kind": "native", "sha256": "b" * 64, "samples": rows}
+        extra = {
+            "schema": 1,
+            "workload": "ntsc-scroll-v1",
+            "commit": revision,
+            "dirty": False,
+            "cpu": "test",
+            "frames": 2,
+            "rounds": 2,
+            "rom_sha256": "a" * 64,
+            "engines": [core],
+        }
+        record["nesemu"] = extra
+        result = bench.history_record(record, filename)["nesemu"]
+        self.assertEqual(result["engines"]["Test"]["frames_per_second"], 1000)
+        for key, value in [
+            ("commit", "f" * 40),
+            ("dirty", True),
+            ("rounds", 3),
+            ("frames", False),
+            ("rom_sha256", ""),
+            ("engines", [core, core]),
+            ("engines", []),
+        ]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                bench.nesemu_history({**extra, key: value}, revision)
+        rows[-1]["elapsed_ns"] = 0
+        with self.assertRaisesRegex(ValueError, "invalid NES trial"):
+            bench.history_record(record, filename)
+
     def test_missing_changed_and_mismatched_baselines(self):
         head = SCRIPT.parents[1]
         with tempfile.TemporaryDirectory() as temp:
