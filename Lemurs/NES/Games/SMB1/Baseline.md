@@ -1,6 +1,6 @@
 # Super Mario Bros. on NTSC NES — starting recordings
 
-**TL;DR** We replayed three public inputs to the ending in FCEUX, and the fastest reported Any% run is 27 frames ahead of the fastest one we could replay.
+**TL;DR** Lean and FCEUX replayed three public inputs to the ending, and the fastest reported Any% run is 27 frames ahead of the fastest one we could replay.
 
 Checked 31 December 2026 for the [World cartridge](cartridge.json).
 Use [runs.json](runs.json) for the input hashes, authors, dates and exact counts.
@@ -44,6 +44,65 @@ making a new record claim. We have no evidence that these times are optimal.
 
 ## Replay evidence
 
+Run the [Lean replay](FullGame.lean) with the registered World image and
+the original FM2. The [Rust reader](../../crates/movie/) supplies the
+command and both pad states from every row. Lean drives the console.
+
+```sh
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"
+```
+
+The command identifies the original movie by SHA-256, reads the NTSC
+metric and clock from `runs.json`, and checks the observed counters.
+It reproduces the listed inputs. It does not grade a new route or prove
+that the player avoided a technique.
+
+### Which clock?
+
+| Receipt field | Definition |
+| --- | --- |
+| `value_frames` | The category’s ranked count. Use this integer for comparisons. |
+| `movie_rows` | Every row, including the first idle reset and any recorded tail. |
+| `start_to_victory_frames` | Victory row minus Start row plus one. Lag counts. |
+| `start_to_victory_ppu_dots` | Video dots between the boundary preceding Start and the boundary ending victory. |
+| `start_to_victory_ns` | Convert dots at the NTSC master rate and round once to nanoseconds. |
+| `prompt_picture` | First of two consecutive pictures showing both lines of the world-selection prompt. |
+
+[Source row 2 drives Lean picture 1](../../Playback.md#match-an-fceux-cold-start).
+Both counters start at 1. The offset cancels in a difference. For example,
+the public Any% interval is 3,457 − 42 + 1 = 3,416 frames. The game enters
+victory before the text appears. Confirmation never advances the timer.
+Lean consumes the rest of the recording and allows up to 900 neutral
+pictures after the movie solely to check the ending.
+
+Each dot lasts 35,200/189 nanoseconds at the nominal NTSC frequency.
+The interval ends at scanline 240, dot 0. Lean subtracts the part of the
+last instruction past that boundary. For Any%, 305,190,626 dots give
+56.839736s to six decimal places. The source prints 56.839s. Use the
+source display for the listing and keep exact counts for comparison.
+
+The [real-time rule](https://www.speedrun.com/smb1/runs/yve0xj6m) uses
+two **visual** events. Start on the first picture with 400 in 1-1. Stop on
+the first picture without sprites after the axe in 8-4. This replay
+does not assign an RTA time.
+
+### Lean results
+
+| Input | Start picture | Victory picture | First closing prompt | Start through victory |
+| --- | ---: | ---: | ---: | ---: |
+| ratnes | 41 | 3,456 | 4,184 | 3,416 frames |
+| M1715 | 41 | 17,866 | 18,576 | 17,826 frames |
+| M3728 | 41 | 67,115 | 67,826 | 67,075 frames |
+
+A second Lean process replayed each movie from power-on and exported
+RAM and timing at each picture boundary. The two processes agreed on
+the start, victory and video-dot interval. We compared 92,839 snapshots
+against FCEUX, including the unscored tail. All 2,048 bytes matched on
+92,837 snapshots. The two remaining samples straddled one sprite write
+each, as described below.
+
+### Independent replay
+
 Use a fresh FCEUX 2.7.0 profile, NTSC and the unedited FM2 for each
 attempt. Match the full image SHA-256 in [cartridge.json](cartridge.json)
 and each input SHA-256 in [runs.json](runs.json). The [pinned archive](https://github.com/ToolAssisted-run/archive/tree/e9c77f1f7e975f1d100d0d964fc6ae7e4db3d05b/games/nes/super-mario-bros)
@@ -78,5 +137,55 @@ Do not load a save state or change the controller log.
 - QuickNES did not progress beyond 1-1 in either movie with the two
   tested reset conventions. These failed attempts cannot confirm either
   time. The published console checks provide independent evidence.
-- These checks use FCEUX. The [Lean stage grader](Stage.md) still covers
-  World 1-1. It cannot certify a full game or enforce these records in CI.
+- The [stage grader](Stage.md) still covers World 1-1. Public CI runs the
+  [synthetic full-game checks](FullGameTests.lean) without a cartridge.
+  The three full replays require local files.
+
+## Why Warpless can lose one update in World 3-1
+
+The NES transfers sprite memory on alternating read and write cycles.
+The first half-cycle after power-on can vary. A [transfer](https://www.nesdev.org/wiki/DMA)
+takes 513 or 514 CPU cycles depending on that alignment. One CPU cycle
+moves the video chip by three dots.
+
+In M3728 the game reads the video status register (`$2002`) just as
+vertical blanking begins. The video chip sets a flag at scanline 241,
+dot 1. Reading the register clears the flag. Mario’s next update
+depends on whether the flag is still set when the game enables interrupts.
+
+| First DMA phase | Status read | Frame counter on Lean picture 17,408 | Outcome |
+| --- | --- | --- | --- |
+| Get | Scanline 241, dot 2 | 80 → 80 | The read clears the flag and the game misses the controller poll. |
+| Put | Scanline 240, dot 340 | 80 → 81 | The flag rises after the read. The interrupt runs and the game reads the controller. |
+
+The input file advances in both cases. At the first missed poll,
+289 of the 2,048 RAM bytes disagree with the legacy FCEUX recording.
+With put first, all 2,048 agree at that boundary. We select that fixed
+[boot profile](../../FCEUX.lean) for all three replays. The standard
+[console](../../Console.md) still uses get first. We never change phase
+or add a controller row during a run.
+
+The instruction at `$8178` starts at scanline 240, dot 332 on get first
+and dot 329 on put first. Its fourth CPU cycle samples status 11 dots
+after the instruction begins. On put first, the interrupt line rises
+when the write to `$2000` enables it. On get first, the read already
+cleared the flag. The [synthetic controls](../../ConsoleTests.lean)
+cover both phases and a read exactly one dot before the flag rises.
+
+FCEUX 2.7.0 also changes the outcome when switching between its legacy
+and new video models. The [legacy scheduler](https://github.com/TASEmulators/fceux/blob/a6d03e7968bd77a8156a7c9b628a673753f2f4c6/src/ppu.cpp#L1771-L1799)
+finishes a CPU instruction before setting the flag. Its read sees the
+flag clear. The new model misses the same poll as get-first Lean.
+The [ratnes and Mesen comparison](https://github.com/mikolalysenko/ratnes/blob/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce/docs/compare-sweep.md#L1402-L1432)
+also found phase-dependent results. This does not pin the startup
+phase of a particular physical console.
+
+
+### Two samples straddle a sprite update
+
+In Warpless, Lean pictures 40,037 and 47,538 each differ from the
+matching FCEUX sample at one byte, `$0230`. FCEUX stopped just before
+the store at `$90DC`. Lean had already executed it and stopped at
+`$90DE`. After the store all 2,048 bytes agree in both cases. They
+also agree on the next picture without changing the replay. This is
+a difference in when we observe memory, with no lost update.

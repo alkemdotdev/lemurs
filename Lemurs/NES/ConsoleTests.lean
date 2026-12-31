@@ -139,3 +139,44 @@ private def dma (s : State) (even dmc : Bool) : Bool :=
     a.bus.cycles == b.bus.cycles && a.cpu.pc == 2 && b.cpu.pc == 2
 
 end Lemurs.NES.Console.Tests
+
+namespace Lemurs.NES.Console.Tests
+
+-- The boot phase changes the wait for the first DMA read by one CPU cycle.
+-- Exclude the completed CPU read itself from the stall duration.
+private def stall (first : Bool) : Nat :=
+  let s := powerWith {} { getFirst := first }
+  let armed := cpuWrite s.bus 0x4014 0
+  (cpuRead armed 0).2.cycles - armed.cycles - 1
+
+#guard stall true == 514 && stall false == 513
+#guard (powerWith {} {dot := 2}).bus.ppu.dot == 23
+
+-- The seven reset clocks invert the first half-cycle. Check the DMC
+-- divider and the sequencer through two expiries in each alignment.
+#guard Id.run do
+  for first in [true, false] do
+    let mut apu := (powerWith {} {getFirst := first}).bus.apu
+    if apu.even == first then return false
+    for _ in [:860] do
+      if apu.even != (apu.phase % 2 == 0) || apu.even != (apu.dmc.timer % 2 == 1) then
+        return false
+      apu := APU.tick apu
+  return true
+
+-- Two status reads, one CPU cycle apart, straddle vblank. Re-enabling NMI
+-- only raises the pin when the read left the next vblank flag intact.
+private def access (line dot : Nat) : Bool × Bool := Id.run do
+  let s := power {}
+  let ppu := {s.bus.ppu with warming := false, scanline := line, dot, status := 0}
+  let (data, bus) := cpuRead {s.bus with ppu} 0x2002
+  let mut bus := bus
+  for _ in [:9] do bus := (cpuRead bus 0).2
+  let enabled := cpuWrite bus 0x2000 0x80
+  return (data &&& 0x80 != 0, enabled.nmi)
+
+#guard access 240 338 == (false, true)
+#guard access 240 339 == (false, false)
+#guard access 241 0 == (true, false)
+
+end Lemurs.NES.Console.Tests

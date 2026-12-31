@@ -112,9 +112,9 @@ private def spriteAddress (s : State) : Nat :=
   let row := if s.pixels.spriteAttr &&& 0x80 != 0 then row ^^^ 15 else row
   let fine := (row &&& 7) ||| (if s.dot &&& 2 != 0 then 8 else 0)
   if s.ctrl &&& 0x20 != 0 then
-    ((tile &&& 1) <<< 12) ||| ((tile &&& 0xfe) <<< 4) ||| ((row &&& 8) <<< 1) ||| fine
+    ((tile &&& 1) * 4096) ||| ((tile &&& 0xfe) * 16) ||| ((row &&& 8) * 2) ||| fine
   else
-    ((s.ctrl.toNat &&& 8) <<< 9) ||| (tile <<< 4) ||| fine
+    ((s.ctrl.toNat &&& 8) * 512) ||| (tile * 16) ||| fine
 
 private def putLane (word offset : UInt64) (value : UInt8) : UInt64 :=
   (word &&& ~~~(0xff <<< offset)) ||| (value.toUInt64 <<< offset)

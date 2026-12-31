@@ -1,11 +1,13 @@
 //! Private binary pipe to LeanReplay. One fresh emulator per trial.
 //! Input is a verified iNES image and 365 pad bytes. Output is all work
 //! RAM rows, then palette rows, then the aligned ASCII register trace.
-//! Never write captures to the terminal.
+//! Movie mode only decodes FM2 into command and pad bytes for Lean.
+//! Never write captures or recordings to the terminal.
 use lemurs_nes_tetanes::Nes;
 use lemurs_replay::{Decision, Outcome, replay};
 use std::io::{self, IsTerminal, Read, Write};
 
+mod movie;
 mod stage;
 
 const ROM: usize = 40_976;
@@ -82,6 +84,7 @@ fn main() -> io::Result<()> {
     match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [] => run(io::stdin().lock(), io::stdout().lock()),
         [mode] if mode == "--stage" => stage::run(io::stdin().lock(), io::stdout().lock()),
+        [mode] if mode == "--decode-fm2" => movie::decode(io::stdin().lock(), io::stdout().lock()),
         _ => Err(io::Error::other("unknown reference mode")),
     }
 }

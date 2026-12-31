@@ -1,6 +1,6 @@
 # Identify Super Mario Bros. (World) for NES
 
-**TL;DR** Run `cargo lemurs identify "$SMB1_ROM"` to check a local cartridge before replaying World 1-1.
+**TL;DR** Run `cargo lemurs identify "$SMB1_ROM"` to check a local cartridge before replaying a recording.
 
 Set `SMB1_ROM` to the path of your image. Run the command from the
 workspace root or a game directory. Relative paths start at your current
@@ -20,6 +20,21 @@ Both the identifier and the [Lean replay](LeanReplay.md) use
 | Only the 40,960 bytes of program and graphics match | Reject the changed header or trainer |
 | The program or graphics differ | Reject the unknown revision |
 | Two game manifests claim the same file | Report a duplicate |
+
+## Replay a full game
+
+Use a local copy of a reviewed NTSC FM2 from the
+[baseline table](Baseline.md). Both the cartridge and the complete
+movie must match the registered SHA-256 values.
+
+```sh
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"
+```
+
+Lean runs both controllers through every recorded picture. It reports the
+first Start press, victory, closing prompt and the frame count for the
+category. The [timing rules](Baseline.md#replay-evidence) distinguish
+the full movie length from the interval that ends on victory.
 
 ## How discovery works
 

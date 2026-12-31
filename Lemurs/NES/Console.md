@@ -121,6 +121,13 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 The initial clock phase and frame parity can change the instruction that
 first sees an interrupt. Record both when comparing consoles.
 
+`Console.powerWith` fixes initial work RAM, the video dot offset (0–2)
+and the first [DMA half-cycle](https://www.nesdev.org/wiki/DMA) before
+reset. `Console.power` keeps zero RAM, dot 0 and get first. The
+[FCEUX replay profile](Playback.md#match-an-fceux-cold-start) uses
+FCEUX’s RAM pattern, dot 0 and put first. These are reproducible startup
+choices. An individual console can start in a different phase.
+
 ### How long does a PPU latch bit stay high?
 
 Each bit defaults to 3,221,591 PPU dots, about 600ms. This is an

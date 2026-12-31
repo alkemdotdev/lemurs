@@ -1,4 +1,6 @@
 ---
+import StatusRead from '../StatusRead.astro';
+
 export const title = 'Super Mario Bros. and the 21-frame rule';
 export const summary = 'Finishing a stage one frame earlier can save 21 frames or none, depending on when the game checks the exit timer.';
 const interval = 21;
@@ -37,13 +39,29 @@ const next = (frame: number) => Math.ceil(frame / interval) * interval;
   Moving from frame 22 to frame 21 catches the earlier check.
   That saves 21 frames, about 349ms on an NTSC NES.
 </p>
-<h2>The last stage</h2>
+<h2 id="clocks">When the clock stops</h2>
 <p>
-  At the axe in 8-4 there is no next stage to load. A run timed to axe contact
-  can gain one frame there. The final button press, axe contact and the ending
-  text can all fall on different frames. The <a href="../../runs/">movie archive</a>
-  reports recording lengths.
+  At the axe in 8-4 there’s no next stage to load. Saving one frame there can
+  save one frame on the clock. The final input, the victory signal and the
+  ending text can fall on different frames.
 </p>
+<ul>
+  <li><a href="../../runs/#any">Any%</a> counts from the first Start press
+    through the frame when the game enters victory mode in World 8.
+    Lean checks the closing prompt afterward. That wait adds no time.</li>
+  <li><a href="../../runs/#warps">Any% (no ACE)</a> and
+    <a href="../../runs/#warpless">Warpless</a> use the published movie
+    length, including the startup rows.</li>
+  <li><a href="https://www.speedrun.com/smb1/runs/yve0xj6m">Real-time timing</a>
+    begins when 400 first appears in 1-1 and ends when the sprites disappear
+    after Mario touches the axe in 8-4.</li>
+</ul>
+<p>
+  <a href="https://www.youtube.com/watch?v=mDUmUW346sA">HappyLee’s run</a>
+  measures <strong>4:57.310</strong> by movie length and <strong>4:54.032</strong>
+  by real-time timing. Both times describe the same inputs.
+</p>
+<StatusRead/>
 <p><a href="https://arstechnica.com/gaming/2021/04/new-super-mario-bros-record-breaks-speedrunnings-four-minute-mile/">How the frame rule affects full-game runs</a> · Kyle Orland, <cite>Ars Technica</cite></p>
 <style>
   .ticks{background:var(--night);padding:22px;color:var(--cream);border-radius:5px;box-shadow:0 4px var(--shadow)}

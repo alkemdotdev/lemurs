@@ -1,3 +1,4 @@
+import Lemurs.NES.Games.SMB1.FullGame
 import Lemurs.NES.Games.SMB1.ReplayIO
 import Lemurs.Core.Fixture
 import Lemurs.NES.Games.SMB1.RegisterCheck
@@ -284,12 +285,48 @@ private def options (args : List String) :
 #guard options ["--cross-check"] == some (none, .fresh, .summary)
 #guard (options ["--cross-check","--compare","dir"]).isNone
 
+/-- Decode the same verified bytes through the existing two-pad movie reader. -/
+private def decodeMovie (bytes : ByteArray) : IO ByteArray := do
+  let env ← cargoEnv
+  let child ← do
+    let (input, child) ← (← IO.Process.spawn {
+      cmd := "cargo", env
+      args := #["run", "--quiet", "--release", "--locked", "-p", "lemurs-nes-smb1-reference",
+        "--", "--decode-fm2"]
+      stdin := .piped, stdout := .piped
+    }).takeStdin
+    input.write bytes
+    input.flush
+    pure child
+  let rows ← child.stdout.readBinToEnd
+  unless (← child.wait) == 0 do throw <| IO.userError "could not decode NTSC FM2"
+  return rows
+
+private def replayMovie (image movie : String) : IO Unit := do
+  let (revision, rom) ← loadImage image
+  unless (← (System.FilePath.mk movie).metadata).type == .file do
+    throw <| IO.userError "expected a regular movie file"
+  let limit := 128 * 1024 * 1024
+  let bytes ← IO.FS.withFile movie .read fun file ↦ file.read (limit + 1).toUSize
+  unless bytes.size ≤ limit do throw <| IO.userError "FM2 exceeds 128 MiB"
+  let sha ← Lemurs.Fixture.sha256 bytes
+  let text ← IO.FS.readFile "Lemurs/NES/Games/SMB1/runs.json"
+  let json ← IO.ofExcept (Lean.Json.parse text)
+  let runs ← IO.ofExcept (Lean.fromJson? (α := FullGame.Catalog) json)
+  let (listing, ref, clock) ← IO.ofExcept (FullGame.lookup runs sha)
+  let rows ← decodeMovie bytes
+  let result ← FullGame.replay rom rows revision.file_sha256 listing ref clock
+  IO.println (Lean.toJson result).compress
+
 def cli (args : List String) : IO UInt32 := do
-  let usage := "usage: nes-smb1 IMAGE [--trial neutral|right|nostart] [--cross-check | --compare DIRECTORY]" ++
-    " [--chart|--report]"
+  let usage := "usage: nes-smb1 IMAGE --movie FM2, or IMAGE [--trial neutral|right|nostart]" ++
+    " [--cross-check | --compare DIRECTORY] [--chart|--report]"
   let path :: rest := args | do IO.eprintln usage; return 2
-  let some (trial, mode, output) := options rest | do IO.eprintln usage; return 2
   try
+    if let ["--movie", movie] := rest then
+      replayMovie path movie
+      return 0
+    let some (trial, mode, output) := options rest | do IO.eprintln usage; return 2
     let (_, rom) ← loadImage path
     if let some t := trial then
       discard <| capture rom t mode true

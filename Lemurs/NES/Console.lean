@@ -170,9 +170,23 @@ def interface : Bus.Interface Devices where
 /-- Side-effect-free observation. The caller must use cpuRead to execute a bus cycle. -/
 def peek (s : State) (addr : Nat) : UInt8 := (read s.bus (addr &&& 65535) addr).1
 
-def power (cart : Cartridge.State) : State :=
+/-- A cold boot fixes the RAM pattern, the CPU/PPU phase and whether DMA
+    starts on a get or a put. These choices precede all seven reset reads. -/
+structure PowerOn where
+  ram : Fin 2048 → UInt8 := fun _ ↦ 0
+  dot : Fin 3 := 0
+  getFirst : Bool := true
+
+def powerWith (cart : Cartridge.State) (profile : PowerOn) : State :=
   let cpu : CPU.State := ⟨0,0,0,0,0x24,0,fun _ => 0⟩
-  ((Bus.reset interface).run { cpu, bus := { ppu := PPU.init cart } }).2
+  let ram : ByteArray := ⟨Array.ofFn profile.ram⟩
+  let ppu := { PPU.init cart with dot := profile.dot.val, cycles := profile.dot.val }
+  -- Shift the entire audio clock. Flipping just the DMA bit would put
+  -- the DMC shifter and frame sequencer on the wrong half-cycle.
+  let apu := if profile.getFirst then APU.init else APU.tick APU.init
+  ((Bus.reset interface).run { cpu, bus := { ram, ppu, apu } }).2
+
+def power (cart : Cartridge.State) : State := powerWith cart {}
 
 def load (rom : ByteArray) : Except String State := do
   let cart ← Cartridge.parseWith .compatibility rom

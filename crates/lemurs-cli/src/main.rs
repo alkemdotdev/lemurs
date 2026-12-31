@@ -43,6 +43,9 @@ enum Command {
         /// Directory of independent RAM and pixel traces, when available.
         #[arg(long)]
         compare: Option<std::path::PathBuf>,
+        /// Replay a local movie using the selected game's input and timing rules.
+        #[arg(long, value_name = "FILE", conflicts_with_all = ["cross_check", "compare"])]
+        movie: Option<std::path::PathBuf>,
     },
     /// Grade a local recording from power-on with the selected game’s rules.
     Grade(grade::Grade),
@@ -132,10 +135,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             rom,
             compare,
             cross_check,
+            movie,
         } => {
             let cwd = std::env::current_dir()?;
             let workspace = Workspace::find(&cwd)?;
             let game = workspace.select(game.as_deref(), &cwd)?;
+            if let Some(movie) = movie {
+                workspace.replay_movie(&game, &rom, &movie)?;
+                return Ok(());
+            }
             let mode = if cross_check {
                 lemurs_workspace::Reference::Fresh
             } else if let Some(dir) = compare.as_deref() {

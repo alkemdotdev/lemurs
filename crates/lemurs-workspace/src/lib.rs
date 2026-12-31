@@ -141,23 +141,24 @@ impl Workspace {
             })
     }
 
-    /// A game selects its own Lake target. The shared CLI has no game dependencies.
-    pub fn replay(&self, game: &Game, image: &Path, reference: Reference<'_>) -> Result<(), Error> {
+    fn replay_command(&self, game: &Game, image: &Path) -> Result<Command, Error> {
         let target = game
             .replay
             .as_deref()
             .ok_or_else(|| Error::Message(format!("{} has no cartridge replay", game.id)))?;
-        // Resolve both paths in the caller's directory before invoking Lake at the root.
-        let image = image
-            .canonicalize()
-            .ok()
-            .filter(|p| p.is_file())
-            .ok_or_else(|| Error::Message("expected a local cartridge file for --rom".into()))?;
+        // Resolve paths in the caller's directory before invoking Lake at the root.
+        let image = local_file(image, "cartridge file for --rom")?;
         let mut child = Command::new("lake");
         child
             .current_dir(&self.root)
             .args(["exe", target])
             .arg(image);
+        Ok(child)
+    }
+
+    /// A game selects its own Lake target. The shared CLI has no game dependencies.
+    pub fn replay(&self, game: &Game, image: &Path, reference: Reference<'_>) -> Result<(), Error> {
+        let mut child = self.replay_command(game, image)?;
         if let Reference::Files(dir) = reference {
             let directory = dir
                 .canonicalize()
@@ -171,10 +172,19 @@ impl Workspace {
         if matches!(reference, Reference::Fresh) {
             child.arg("--cross-check");
         }
-        if !child.status()?.success() {
-            return Err(Error::Message(format!("{}: replay failed", game.id)));
-        }
-        Ok(())
+        run_replay(game, &mut child)
+    }
+
+    /// Replay a local movie with the game's own decoder and timing rules.
+    ///
+    /// # Errors
+    /// Returns an error if the files or replay target are missing or the target fails.
+    pub fn replay_movie(&self, game: &Game, image: &Path, movie: &Path) -> Result<(), Error> {
+        let mut child = self.replay_command(game, image)?;
+        child
+            .arg("--movie")
+            .arg(local_file(movie, "file for --movie")?);
+        run_replay(game, &mut child)
     }
 
     /// Pass only the local image and the original recording to a game-owned grader.
@@ -183,14 +193,8 @@ impl Workspace {
             .grader
             .as_deref()
             .ok_or_else(|| Error::Message(format!("{} has no grader", game.id)))?;
-        let local_file = |path: &Path, flag: &str| {
-            path.canonicalize()
-                .ok()
-                .filter(|p| p.is_file())
-                .ok_or_else(|| Error::Message(format!("expected a local file for {flag}")))
-        };
-        let image = local_file(image, "--rom")?;
-        let input = local_file(input, "--input")?;
+        let image = local_file(image, "file for --rom")?;
+        let input = local_file(input, "file for --input")?;
         let result = Command::new("lake")
             .current_dir(&self.root)
             .args(["exe", target])
@@ -247,6 +251,20 @@ impl Workspace {
         }
         Ok(())
     }
+}
+
+fn local_file(path: &Path, expected: &str) -> Result<PathBuf, Error> {
+    path.canonicalize()
+        .ok()
+        .filter(|p| p.is_file())
+        .ok_or_else(|| Error::Message(format!("expected a local {expected}")))
+}
+
+fn run_replay(game: &Game, child: &mut Command) -> Result<(), Error> {
+    if !child.status()?.success() {
+        return Err(Error::Message(format!("{}: replay failed", game.id)));
+    }
+    Ok(())
 }
 
 fn valid_id(id: &str) -> bool {

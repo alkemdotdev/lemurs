@@ -1,0 +1,8 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "Chromium at 1×, Super Mario Bros. timing article with the World 3-1 comparison open and the NTSC Any% table with timing details open."
+rights = "Original Lemurs diagram and tables. No commercial game captures."
+
+[source.images]
+"status-read.webp" = { width = 820, height = 516, rgba_sha256 = "7ca6fcae44b2d4095dece92bbfa337009a3f396d458b18cc8cb2c8042ed3cec1" }
+"movie-clock.webp" = { width = 350, height = 805, rgba_sha256 = "cbcbfe080d8c48fcea0229381d17325658bad90a0da28fdb8b896d55fe050b13" }

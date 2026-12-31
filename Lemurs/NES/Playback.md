@@ -25,6 +25,28 @@ An idle pad shifts in ones after eight reads. Use `--neutral-unplugged`
 only to substitute that behavior deliberately. The summary keeps the
 original `recorded_ports` flags alongside the two `effective_ports`.
 
+## Match an FCEUX cold start
+
+The [FCEUX profile](FCEUX.lean) is an explicit adapter for the reviewed
+[Super Mario Bros. recordings](Games/SMB1/Baseline.md). Use
+`cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"`.
+Generic `lemurs playback` still applies every command literally.
+
+| Boundary | FCEUX 2.7.0 | Lean replay profile |
+| --- | --- | --- |
+| Initial RAM | Four zero bytes, then four set bytes, repeated | Same pattern before the reset reads |
+| First row | Reset and two neutral pads, CPU reset pending | Check the command and both pads, then perform one cold reset |
+| First vblank | Two initial blank pictures | Lean picture 1 ends before its first vblank, at source row 2 |
+| Following rows | One pair of inputs per picture | Source row `n + 1` drives Lean picture `n`, even on lag frames |
+
+An [FM2 reset](https://fceux.com/web/help/fm2.html) is a command.
+FCEUX [reads the row](https://github.com/TASEmulators/fceux/blob/a6d03e7968bd77a8156a7c9b628a673753f2f4c6/src/movie.cpp#L1246-L1266)
+before executing the frame. Power and that first reset request share one
+[CPU reset](https://github.com/TASEmulators/fceux/blob/a6d03e7968bd77a8156a7c9b628a673753f2f4c6/src/x6502.cpp#L516-L554).
+Its [video startup](https://github.com/TASEmulators/fceux/blob/a6d03e7968bd77a8156a7c9b628a673753f2f4c6/src/ppu.cpp#L1771-L1799)
+differs from Lean’s. The adapter rejects a button on the first row, another
+reset or a power command. It never searches for a favorable offset.
+
 ## Follow one frame
 
 1. Start from power-on. Input index 0 drives frame 1. Apply the command
