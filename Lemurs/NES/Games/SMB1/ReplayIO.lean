@@ -1,3 +1,4 @@
+import Lemurs.Core.Cargo
 import Lean.Data.Json
 import Lemurs.Core.Fixture
 
@@ -47,17 +48,5 @@ def compareRow (name : String) (actual expected : ByteArray) : Except String Uni
 #guard (compareRow "RAM" ⟨#[0, 1]⟩ ⟨#[0, 1]⟩).isOk
 #guard !(compareRow "RAM" ⟨#[0, 1]⟩ ⟨#[0, 2]⟩).isOk
 #guard !(compareRow "pixel" ⟨#[0]⟩ ⟨#[0, 1]⟩).isOk
-
--- Lake prepends its own LLVM search paths. Keep the caller's other entries
--- so a Rust compiler built for another LLVM version finds its own libraries.
-def cargoEnv : IO (Array (String × Option String)) := do
-  let some root ← IO.getEnv "LEAN_SYSROOT" | return #[]
-  let lib := System.FilePath.mk root / "lib"
-  let mut env := #[]
-  for key in ["DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH"] do
-    if let some raw ← IO.getEnv key then
-      let rest := (System.SearchPath.parse raw).filter fun p ↦ p != lib && p != lib / "lean"
-      env := env.push (key, if rest.isEmpty then none else some (System.SearchPath.toString rest))
-  return env
 
 end Lemurs.NES.Games.SMB1.ReplayIO

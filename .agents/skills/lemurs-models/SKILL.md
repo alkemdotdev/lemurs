@@ -21,6 +21,29 @@ For example, a CPU example with `256` in column `a` should point at the
 cell and say the accumulator accepts 0 to 255. Keep that check when a
 parser changes. Measure throughput separately.
 
+## Compare and profile a faster engine
+
+Keep the cycle reference runnable. State which frame observations the
+candidate promises, which devices it supports and what it omits. Generate
+bounded code and tables from the reference where practical. Check the
+generated result against an independent execution of that reference.
+
+- For the NTSC frame runner, run `lake exe nes-frame-check`, then
+  `cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare`.
+  Repeat with `--headless`. Confirm both pad streams, lag, rendering side
+  effects, and the first picture after turning output back on.
+- Profile a single uninterrupted replay with `--profile FILE`. Use
+  `node infra/profile_charts.ts FILE DIR` for a timeline, breakdown and
+  trace. Keep per-batch timing distinct from the outer process clock.
+- Generate a plot for each measured case. Put the system and metric in its
+  title. Give the case and mode in its subtitle. Name the baseline beside
+  each speed ratio. State whether the clock measures a full run or just
+  the timed loop. Inspect the plot in isolation.
+- Test one optimization at a time, alternate trial order and keep slower
+  samples. If a trace changes, show the first disagreement before reporting
+  speed. Publish the actual sample count, output mode, units and median.
+  See the [profiling examples](../../../benchmarks/replay/README.md).
+
 ## Hardware
 
 - Pin the image format, revision, mapper and device profile. Test parsing

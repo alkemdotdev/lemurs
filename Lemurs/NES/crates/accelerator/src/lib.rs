@@ -1,0 +1,118 @@
+//! Opt-in Lean-derived NTSC NROM accelerator. Every step produces one
+//! picture and returns at the same instruction boundary as Console.runFrame.
+//! CPU-visible bus behavior, rendering and timing are in scope. Audio output,
+//! arbitrary mappers and interactive mid-cycle inspection require the reference.
+#![forbid(unsafe_code)]
+mod apu;
+mod bus;
+mod cpu;
+mod ppu;
+
+use bus::{Cycles, Devices};
+use cpu::Cpu;
+
+pub const AREA: usize = 256 * 240;
+
+/// View of one instruction boundary. Pixel planes are in native row-major order.
+pub struct Frame<'a> {
+    pub cycles: u64,
+    pub scanline: u16,
+    pub dot: u16,
+    pub pc: u16,
+    pub registers: [u8; 5],
+    pub ram: &'a [u8; 2048],
+    pub colors: &'a [u8],
+    pub emphasis: &'a [u8],
+}
+
+/// Choose which scanlines to keep. State-only frames never write a video plane.
+#[derive(Clone, Copy, Debug)]
+pub enum Output {
+    Full,
+    State,
+    /// Zero-based scanlines, inclusive first and exclusive end.
+    Rows {
+        first: u16,
+        end: u16,
+    },
+}
+
+pub struct Machine {
+    cpu: Cpu,
+    bus: Devices,
+}
+
+impl Machine {
+    /// A cold NTSC boot with FCEUX startup alignment and a fixed board.
+    pub fn load(rom: &[u8]) -> Result<Self, String> {
+        let mut bus = Devices::new(rom)?;
+        let mut cpu = Cpu {
+            pc: 0,
+            a: 0,
+            x: 0,
+            y: 0,
+            sp: 0,
+            p: 0x24,
+        };
+        bus.begin(true);
+        cpu.reset(&mut Cycles::<false>(&mut bus));
+        bus.end(cpu.p, cpu.p);
+        Ok(Self { cpu, bus })
+    }
+
+    /// Advance until a new picture has completed. Always include DMA and lag.
+    pub fn run_frame(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
+        self.advance(pads, Output::Full)
+    }
+
+    pub fn advance(&mut self, pads: [u8; 2], output: Output) -> Result<Frame<'_>, String> {
+        match output {
+            Output::Full => self.bus.ppu.prepare_video(),
+            Output::State => return self.execute::<false>(pads),
+            Output::Rows { first, end } if first < end && end <= 240 => {
+                self.bus.ppu.prepare_rows(first, end)
+            }
+            Output::Rows { .. } => return Err("expected 0 <= first < end <= 240".into()),
+        }
+        self.execute::<true>(pads)
+    }
+
+    fn execute<const VIDEO: bool>(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
+        let bus = &mut self.bus;
+        bus.pads = pads;
+        let target = bus.completed() + 1;
+        let cpu = &mut self.cpu;
+        for _ in 0..16_000 {
+            let old = cpu.p;
+            let interrupt = bus.interrupt();
+            bus.begin(interrupt);
+            if interrupt {
+                cpu.interrupt(&mut Cycles::<VIDEO>(bus))?;
+            } else {
+                cpu.step(&mut Cycles::<VIDEO>(bus))?;
+            }
+            bus.end(old, cpu.p);
+            if bus.fault {
+                return Err("DMA failed to finish".into());
+            }
+            if bus.completed() == target {
+                let (colors, emphasis) = if VIDEO {
+                    bus.ppu.planes().ok_or("missing video planes")?
+                } else {
+                    (&[][..], &[][..])
+                };
+                return Ok(Frame {
+                    cycles: bus.cycles,
+                    scanline: bus.ppu.scanline,
+                    dot: bus.ppu.dot,
+                    pc: cpu.pc,
+                    registers: [cpu.a, cpu.x, cpu.y, cpu.sp, cpu.p],
+                    ram: &bus.ram,
+                    colors,
+                    emphasis,
+                });
+            }
+        }
+        Err("no frame boundary within 16000 instructions".into())
+    }
+}

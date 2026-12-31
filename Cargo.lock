@@ -542,6 +542,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemurs-nes-accelerator"
+version = "0.1.0"
+
+[[package]]
 name = "lemurs-nes-cartridge"
 version = "0.1.0"
 dependencies = [

@@ -9,7 +9,10 @@ namespace Lemurs.NES.Games.SMB1.FullGame.Tests
 #guard (firstStart ⟨#[1,0,0,0,8,0,0]⟩).toOption.isNone
 #guard FCEUX.movieRow 41 == 42 && FCEUX.movieRow 3456 == 3457
 #guard nanoseconds 189 == 35200
-#guard boundary { cart := {}, scanline := 241, dot := 8, cycles := 1449 } == 1100
+#guard Id.run do
+  let row := { (default : FrameEnd) with scanline := 241, dot := 8, cycles := 483 }
+  let plane := ByteArray.empty
+  return FrameReplay.Picture.boundary ⟨row, plane, plane, plane⟩ == 1100
 
 private def check (category : Route) (samples : List (Sample × Bool)) :
     Except String Progress := do
@@ -70,7 +73,10 @@ private def panel (start : Nat) : ByteArray := Id.run do
 #guard Id.run do
   let font : ByteArray := ⟨Array.replicate 40976 255⟩
   let pixels := panel 52
+  let strip := pixels.extract (144 * 256) (168 * 256)
   return hasEnding font pixels && hasEnding font (panel 64) &&
+    hasEnding font strip 144 && !hasEnding font strip 143 &&
+    !hasEnding font (strip.set! 75 15) 144 &&
     !hasEnding font (pixels.set! (160 * 256 + 140) 15) &&
     !hasEnding font (pixels.set! (144 * 256 + 111) 15) &&
     !hasEnding font ⟨#[]⟩

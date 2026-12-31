@@ -9,6 +9,11 @@ Name the game and move. Follow the title with an inline **TL;DR** of
 exactly one sentence. Give the reader a way to try the move or inspect the
 proof on the page. Link the exact frame, rule or declaration.
 
+Every plot needs its own visible title and subtitle, including mobile and
+downloaded versions. Name the game or system and the metric. Give the
+case, mode and baseline in plain language. Check the image without the
+page copy. A tooltip or alt text alone cannot supply that context.
+
 ## Choose the page
 
 | Page | Purpose |

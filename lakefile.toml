@@ -97,3 +97,11 @@ root = "Lemurs.NES.Instruments.Latch.Probe"
 [[lean_exe]]
 name = "bench-nes"
 root = "benchmarks.NES"
+
+[[lean_exe]]
+name = "nes-codegen"
+root = "Lemurs.NES.Accelerator.Generate"
+
+[[lean_exe]]
+name = "nes-frame-check"
+root = "Lemurs.NES.Accelerator.Check"

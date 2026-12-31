@@ -11,7 +11,9 @@
 remaining failures or skips. Keep limits that change the conclusion here.
 For visual changes, show matching before and after pictures. For new output,
 show a verified picture. Label the state or frame and what to look for.
-Use alt text and cleared assets. Plot performance beside its exact table. -->
+Use alt text and cleared assets. Plot performance beside its exact table.
+Give each case its own plot. Open it alone and check the visible title,
+subtitle, units and baseline. Name the test and metric directly. -->
 <sup id="pr-ref-1">[1](#user-content-pr-note-1)</sup>
 
 ## Approach

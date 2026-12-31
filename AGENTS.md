@@ -83,6 +83,28 @@ use `cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"`.
 Keep the source row, Lean picture, ranked count and later visual confirmation
 distinct. The game owns its replay target and its choice of reference emulator.
 
+## Profile and debug a replay
+
+Keep Lean as the default. For supported NTSC NROM recordings, add
+`--engine native` for throughput or `--engine compare` to identify the
+first different picture. A RAM-only judge can request `--headless`.
+Keep video side effects and any pixels the finish rule needs.
+
+1. Pin the cartridge, movie, clock, startup profile, output mode and
+   revision. Check both engines on the same input before reporting speed.
+   After changing output selection, test returning to full video.
+2. Capture a new `--profile FILE` and run
+   `node infra/profile_charts.ts FILE OUTPUT_DIRECTORY`. Use the timeline
+   to locate a slow range. Sample the worker there. Separate engine
+   execution, transfer, judging and process startup where measurable.
+3. Alternate variants on the same machine. Reject any state, timing or
+   pixel difference before comparing speed. Report all trials, medians,
+   units, host load and the command. Separate single-replay speed from
+   aggregate throughput. A sample share includes blocked time.
+4. Put a measured chart and the exact table in the PR. Link the
+   [profiling guide](benchmarks/replay/) and keep commercial inputs,
+   screenshots and raw traces private.
+
 ## Check CPU and console changes
 
 Use the [shared Lean CPU](Lemurs/Hardware/MOS6502/README.md) as the executable
@@ -236,6 +258,24 @@ and use it consistently.
   or the outcome and baseline. Move secondary details into the body.
 - Use the reading face and normal paragraph size. Skip decorative labels,
   all-caps annotations and drop caps.
+
+### Make every plot stand on its own
+
+Put a visible title and subtitle **inside every plot**, including exported
+images, CI charts and PR attachments. Name the subject and the measurement
+in the title. Use the subtitle for the context that changes how to read it.
+Write directly. Skip hooks, rhetorical questions and unexplained IDs.
+
+| Title | Subtitle |
+| --- | --- |
+| Super Mario Bros. Warpless replay time | NTSC NES · Lemurs native · Full video |
+| NES emulator speed · Scrolling with 64 sprites | NTSC · TetaNES 1.0.0 = 1.00× |
+
+For speed ratios, label the baseline and its value on the plot. Compare
+the same case and output mode. Give different cases their own plots.
+Keep units on the axes or values. Put setup steps and raw timings below
+the chart. Open each image by itself before sharing it. A reader should
+know what ran, what you measured and what the comparison means.
 
 ### Choose the explanation
 

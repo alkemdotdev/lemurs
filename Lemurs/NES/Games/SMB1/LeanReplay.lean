@@ -302,7 +302,8 @@ private def decodeMovie (bytes : ByteArray) : IO ByteArray := do
   unless (← child.wait) == 0 do throw <| IO.userError "could not decode NTSC FM2"
   return rows
 
-private def replayMovie (image movie : String) : IO Unit := do
+private def replayMovie (image movie : String) (engine : FrameReplay.Engine)
+    (profile : Option System.FilePath) (headless : Bool) : IO Unit := do
   let (revision, rom) ← loadImage image
   unless (← (System.FilePath.mk movie).metadata).type == .file do
     throw <| IO.userError "expected a regular movie file"
@@ -315,16 +316,24 @@ private def replayMovie (image movie : String) : IO Unit := do
   let runs ← IO.ofExcept (Lean.fromJson? (α := FullGame.Catalog) json)
   let (listing, ref, clock) ← IO.ofExcept (FullGame.lookup runs sha)
   let rows ← decodeMovie bytes
-  let result ← FullGame.replay rom rows revision.file_sha256 listing ref clock
+  let result ← FullGame.replay rom rows revision.file_sha256 listing ref clock engine profile headless
   IO.println (Lean.toJson result).compress
 
 def cli (args : List String) : IO UInt32 := do
-  let usage := "usage: nes-smb1 IMAGE --movie FM2, or IMAGE [--trial neutral|right|nostart]" ++
+  let usage := "usage: nes-smb1 IMAGE --movie FM2 [--engine lean|native|compare] [--profile FILE] [--headless], " ++
+    "or IMAGE [--trial neutral|right|nostart]" ++
     " [--cross-check | --compare DIRECTORY] [--chart|--report]"
   let path :: rest := args | do IO.eprintln usage; return 2
   try
-    if let ["--movie", movie] := rest then
-      replayMovie path movie
+    if let "--movie" :: movie :: flags := rest then
+      let (engine, rest) ← match flags with
+        | "--engine" :: name :: tail => do pure (← IO.ofExcept (FrameReplay.parse name), tail)
+        | _ => pure (FrameReplay.Engine.lean, flags)
+      let (profile, rest) := match rest with
+        | "--profile" :: path :: tail => (some (System.FilePath.mk path), tail)
+        | _ => (none, rest)
+      unless rest.isEmpty || rest == ["--headless"] do throw (IO.userError usage)
+      replayMovie path movie engine profile (!rest.isEmpty)
       return 0
     let some (trial, mode, output) := options rest | do IO.eprintln usage; return 2
     let (_, rom) ← loadImage path

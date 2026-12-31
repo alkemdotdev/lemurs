@@ -1,0 +1,418 @@
+//! CPU-visible projection of Lemurs.NES.APU for NTSC replay.
+//! Length counters, IRQ and sample DMA affect the CPU. The mixer, envelope
+//! levels, waveform phases and sample contents feed only the audio output.
+
+const HALF: u8 = 1;
+const RAISE: u8 = 2;
+const WRAP: u8 = 4;
+const PULSE: u8 = 8;
+
+include!(concat!(env!("OUT_DIR"), "/apu_generated.rs"));
+
+/// Sample fetch timing survives even when the sample byte is inaudible.
+#[derive(Clone, Copy)]
+struct Dmc {
+    period: u16,
+    timer: u16,
+    bits: u8,
+    start: u16,
+    address: u16,
+    size: u16,
+    remaining: u16,
+    load_delay: u8,
+    abort_delay: u8,
+    full: bool,
+    just_filled: bool,
+    finishing: bool,
+    loop_sample: bool,
+    irq_enabled: bool,
+    pending: bool,
+}
+
+impl Dmc {
+    fn new() -> Self {
+        Self {
+            period: PERIODS[0],
+            timer: DMC_START_TIMER,
+            bits: 8,
+            start: 0xc000,
+            address: 0xc000,
+            size: 1,
+            remaining: 0,
+            load_delay: 0,
+            abort_delay: 0,
+            full: false,
+            just_filled: false,
+            finishing: false,
+            loop_sample: false,
+            irq_enabled: false,
+            pending: false,
+        }
+    }
+
+    fn restart(&mut self) {
+        self.address = self.start;
+        self.remaining = self.size;
+    }
+
+    fn enable(&mut self, on: bool, even: bool) {
+        self.pending = false;
+        if on {
+            if self.remaining == 0 {
+                self.restart();
+                self.load_delay = if even { 4 } else { 3 };
+            }
+            return;
+        }
+
+        // Stopping just before a reload can leave a single halt. A fetch
+        // already in flight must finish even after status reports zero.
+        let delay = if even { 3 } else { 2 };
+        if self.remaining != 0 && self.full && self.bits == 1 && self.timer == delay {
+            self.abort_delay = delay as u8 + 1;
+        }
+        self.finishing |= self.remaining != 0
+            && self.load_delay == 0
+            && (!self.full || (self.bits == 1 && self.timer == 1));
+        self.remaining = 0;
+        self.load_delay = 0;
+    }
+
+    #[inline]
+    fn tick(&mut self) {
+        self.load_delay = self.load_delay.saturating_sub(1);
+        self.abort_delay = self.abort_delay.saturating_sub(1);
+        if self.timer > 1 {
+            self.timer -= 1;
+        } else {
+            self.timer = self.period;
+            self.bits -= 1;
+            if self.bits == 0 {
+                self.bits = 8;
+                // A simultaneous sample get misses this reload and stays buffered.
+                self.full = self.just_filled;
+            }
+        }
+        self.just_filled = false;
+    }
+}
+
+#[derive(Clone)]
+pub(crate) struct Apu {
+    pub(crate) even: bool,
+    phase: u16,
+    five_step: bool,
+    next_five_step: bool,
+    reset_delay: u8,
+    inhibit: bool,
+    frame_irq: bool,
+    frame_hold: bool,
+    lengths: [u8; 4],
+    halted: [bool; 4],
+    enabled: u8,
+    channel_write: Option<(u16, u8)>,
+    dmc: Dmc,
+}
+
+impl Apu {
+    pub(crate) fn new(get_first: bool) -> Self {
+        let mut s = Self {
+            even: true,
+            phase: 0,
+            five_step: false,
+            next_five_step: false,
+            reset_delay: 0,
+            inhibit: false,
+            frame_irq: false,
+            frame_hold: false,
+            lengths: [0; 4],
+            halted: [false; 4],
+            enabled: 0,
+            channel_write: None,
+            dmc: Dmc::new(),
+        };
+        if !get_first {
+            s.tick();
+        }
+        s
+    }
+
+    #[inline]
+    pub(crate) fn irq(&self) -> bool {
+        self.frame_irq || self.dmc.pending
+    }
+
+    #[inline]
+    pub(crate) fn abort_halt(&self) -> bool {
+        self.dmc.abort_delay == 1
+    }
+
+    #[inline]
+    pub(crate) fn fetch(&self) -> Option<u16> {
+        let d = &self.dmc;
+        ((d.remaining != 0 || d.finishing) && !d.full && d.load_delay == 0).then_some(d.address)
+    }
+
+    // The byte itself can change only the DAC. Fetching it changes DMA and IRQ.
+    pub(crate) fn supply(&mut self, _value: u8) {
+        if self.fetch().is_none() {
+            return;
+        }
+        let d = &mut self.dmc;
+        d.full = true;
+        d.just_filled = true;
+        if d.finishing {
+            d.finishing = false;
+            return;
+        }
+        d.remaining -= 1;
+        d.address = d.address.wrapping_add(1) | 0x8000;
+        if d.remaining == 0 {
+            if d.loop_sample {
+                d.restart();
+            } else {
+                d.pending = d.irq_enabled;
+                d.abort_delay = if d.size == 1 && d.bits == 1 && d.timer == 3 {
+                    4
+                } else {
+                    0
+                };
+            }
+        }
+    }
+
+    pub(crate) fn write(&mut self, addr: u16, value: u8) {
+        let d = &mut self.dmc;
+        match addr {
+            0x4000..=0x400f => self.channel_write = Some((addr, value)),
+            0x4010 => {
+                d.period = PERIODS[usize::from(value & 15)];
+                d.irq_enabled = value & 0x80 != 0;
+                d.loop_sample = value & 0x40 != 0;
+                d.pending &= d.irq_enabled;
+            }
+            0x4012 => d.start = 0xc000 + u16::from(value) * 64,
+            0x4013 => d.size = u16::from(value) * 16 + 1,
+            0x4015 => {
+                self.enabled = value & 15;
+                for (i, counter) in self.lengths.iter_mut().enumerate() {
+                    if value & (1 << i) == 0 {
+                        *counter = 0;
+                    }
+                }
+                d.enable(value & 0x10 != 0, self.even);
+            }
+            0x4017 => {
+                self.inhibit = value & 0x40 != 0;
+                self.frame_irq &= !self.inhibit;
+                self.frame_hold &= !self.inhibit;
+                self.next_five_step = value & 0x80 != 0;
+                self.reset_delay = if self.even { 4 } else { 3 };
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn read_status(&mut self, open_bus: u8) -> u8 {
+        let pulse = events(self.phase, self.five_step) & PULSE != 0;
+        let status = self.frame_irq || self.frame_hold || pulse;
+        self.frame_irq = false;
+        self.frame_hold = self.even && status;
+        let mut bits = (open_bus & 0x20)
+            | (u8::from(self.dmc.pending) << 7)
+            | (u8::from(status) << 6)
+            | (u8::from(self.dmc.remaining != 0) << 4);
+        for (i, &counter) in self.lengths.iter().enumerate() {
+            bits |= u8::from(counter != 0) << i;
+        }
+        bits
+    }
+
+    #[inline]
+    pub(crate) fn tick(&mut self) {
+        let flags = events(self.phase, self.five_step);
+        let reset = self.reset_delay == 1;
+        let half = flags & HALF != 0 || (reset && self.next_five_step);
+        self.phase = if reset || flags & WRAP != 0 {
+            0
+        } else {
+            self.phase + 1
+        };
+        if reset {
+            self.five_step = self.next_five_step;
+        }
+        self.reset_delay = self.reset_delay.saturating_sub(1);
+        self.frame_irq |= !self.inhibit && flags & RAISE != 0;
+        self.frame_hold &= self.even;
+        self.even = !self.even;
+        self.dmc.tick();
+        if half || self.channel_write.is_some() {
+            self.clock_lengths(half);
+        }
+    }
+
+    fn clock_lengths(&mut self, half: bool) {
+        // Decide collisions using the old length. The old halt flag also
+        // controls this tick when the CPU writes a control register.
+        let old = self.lengths;
+        if half {
+            for (length, halted) in self.lengths.iter_mut().zip(self.halted) {
+                if !halted {
+                    *length = length.saturating_sub(1);
+                }
+            }
+        }
+        if let Some((addr, value)) = self.channel_write.take() {
+            let channel = usize::from((addr >> 2) & 3);
+            match addr & 3 {
+                0 => self.halted[channel] = value & if channel == 2 { 0x80 } else { 0x20 } != 0,
+                3 if self.enabled & (1 << channel) != 0 && (!half || old[channel] == 0) => {
+                    self.lengths[channel] = LENGTHS[usize::from(value >> 3)];
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn advance(s: &mut Apu, cycles: usize) {
+        for _ in 0..cycles {
+            s.tick();
+        }
+    }
+
+    #[test]
+    fn both_boot_phases_fetch_on_the_second_get() {
+        for (get_first, delay) in [(true, 4), (false, 3)] {
+            let mut s = Apu::new(get_first);
+            s.write(0x4010, 0x8f);
+            s.write(0x4015, 16);
+            advance(&mut s, delay - 1);
+            assert_eq!(s.fetch(), None);
+            s.tick();
+            assert!(s.even);
+            assert_eq!(s.phase, 4);
+            assert_eq!(s.dmc.timer, DMC_START_TIMER - 4);
+            assert_eq!(s.fetch(), Some(0xc000));
+            s.supply(0x55);
+            s.tick();
+            assert_eq!(s.read_status(0xff), 0xa0);
+            assert!(s.irq());
+            s.write(0x4010, 0x0f);
+            assert!(!s.irq());
+        }
+    }
+
+    #[test]
+    fn inhibited_frame_counter_pulses_without_asserting_irq() {
+        for inhibit in [false, true] {
+            let mut s = Apu::new(true);
+            s.inhibit = inhibit;
+            advance(&mut s, 29827);
+            let mut status = [0; 4];
+            for (i, byte) in status.iter_mut().enumerate() {
+                assert_eq!(s.irq(), !inhibit && i != 0);
+                *byte = s.read_status(0);
+                assert!(!s.irq());
+                s.tick();
+            }
+            assert_eq!(status, [0, 64, 64, if inhibit { 0 } else { 64 }]);
+            assert_eq!(s.phase, 1);
+        }
+    }
+
+    #[test]
+    fn half_frame_uses_old_length_and_control() {
+        let mut s = Apu::new(true);
+        s.write(0x4015, 15);
+        s.lengths = [1, 0, 1, 1];
+        s.phase = 14912;
+        let mut halt = s.clone();
+        halt.write(0x4008, 0x80);
+        halt.tick();
+        assert_eq!(halt.lengths[2], 0);
+        assert!(halt.halted[2]);
+
+        let mut blocked = s.clone();
+        blocked.write(0x4003, 0x18);
+        blocked.tick();
+        assert_eq!(blocked.lengths[0], 0);
+
+        s.write(0x4007, 0x18);
+        s.tick();
+        assert_eq!(s.lengths, [0, 2, 0, 0]);
+        s.write(0x4017, 0x80);
+        advance(&mut s, 2);
+        assert_eq!(s.lengths[1], 2);
+        s.tick();
+        assert_eq!(s.lengths[1], 1);
+        assert!(s.five_step);
+        assert_eq!(s.phase, 0);
+    }
+
+    #[test]
+    fn sample_get_on_shifter_reload_stays_buffered() {
+        let mut s = Apu::new(true);
+        s.dmc.timer = 1;
+        s.dmc.bits = 1;
+        s.dmc.remaining = 2;
+        s.dmc.address = 0xffff;
+        s.supply(0);
+        s.tick();
+        assert!(s.dmc.full);
+        assert_eq!(s.fetch(), None);
+        advance(&mut s, 8 * usize::from(PERIODS[0]));
+        assert_eq!(s.fetch(), Some(0x8000));
+        s.write(0x4010, 0xc0);
+        s.write(0x4012, 1);
+        s.write(0x4013, 2);
+        s.supply(0x55);
+        assert_eq!(s.dmc.address, 0xc040);
+        assert_eq!(s.dmc.remaining, 33);
+        assert!(!s.irq());
+    }
+
+    #[test]
+    fn stop_before_reload_allows_one_halt_but_no_fetch() {
+        for explicit in [false, true] {
+            let mut s = Apu::new(true);
+            s.dmc.timer = 3;
+            s.dmc.bits = 1;
+            s.dmc.remaining = 1;
+            if explicit {
+                s.dmc.full = true;
+                s.write(0x4015, 0);
+            } else {
+                s.supply(0);
+            }
+            advance(&mut s, 3);
+            assert!(s.abort_halt());
+            assert_eq!(s.fetch(), None);
+            s.tick();
+            assert!(!s.abort_halt());
+        }
+    }
+
+    #[test]
+    fn stop_on_reload_finishes_without_loop_or_irq() {
+        let mut s = Apu::new(true);
+        s.dmc.full = true;
+        s.dmc.timer = 1;
+        s.dmc.bits = 1;
+        s.dmc.remaining = 1;
+        s.write(0x4010, 0xc0);
+        s.write(0x4015, 0);
+        s.tick();
+        assert_eq!(s.read_status(0), 0);
+        assert_eq!(s.fetch(), Some(0xc000));
+        s.supply(0);
+        s.tick();
+        assert_eq!(s.fetch(), None);
+        assert_eq!(s.dmc.remaining, 0);
+        assert!(!s.irq());
+    }
+}

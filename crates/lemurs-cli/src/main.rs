@@ -5,7 +5,7 @@ mod playback;
 
 use clap::{Parser, Subcommand};
 use lemurs_replay::trace::{Level, Trace};
-use lemurs_workspace::Workspace;
+use lemurs_workspace::{MovieEngine, ReplayOptions, Workspace};
 
 #[derive(Parser)]
 #[command(
@@ -31,7 +31,7 @@ enum Command {
     /// Inspect and convert NES input movies without a game image.
     #[command(subcommand)]
     Movie(movie::MovieCommand),
-    /// Replay a local image through the selected game's Lean model.
+    /// Replay a local image with the selected game's rules.
     Replay {
         game: Option<String>,
         /// Local cartridge file. A relative path starts in your current directory.
@@ -46,6 +46,15 @@ enum Command {
         /// Replay a local movie using the selected game's input and timing rules.
         #[arg(long, value_name = "FILE", conflicts_with_all = ["cross_check", "compare"])]
         movie: Option<std::path::PathBuf>,
+        /// Use Lean (default), native playback or compare both engines for --movie.
+        #[arg(long, requires = "movie", value_name = "lean|native|compare")]
+        engine: Option<MovieEngine>,
+        /// Write a new file with measured replay and judging costs for each batch.
+        #[arg(long, requires = "movie", value_name = "FILE")]
+        profile: Option<std::path::PathBuf>,
+        /// Skip building pictures except the scanlines needed by the game’s finish check.
+        #[arg(long, requires = "movie")]
+        headless: bool,
     },
     /// Grade a local recording from power-on with the selected game’s rules.
     Grade(grade::Grade),
@@ -136,12 +145,24 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             compare,
             cross_check,
             movie,
+            engine,
+            profile,
+            headless,
         } => {
             let cwd = std::env::current_dir()?;
             let workspace = Workspace::find(&cwd)?;
             let game = workspace.select(game.as_deref(), &cwd)?;
             if let Some(movie) = movie {
-                workspace.replay_movie(&game, &rom, &movie)?;
+                workspace.replay_movie_with_options(
+                    &game,
+                    &rom,
+                    &movie,
+                    ReplayOptions {
+                        engine,
+                        profile: profile.as_deref(),
+                        headless,
+                    },
+                )?;
                 return Ok(());
             }
             let mode = if cross_check {

@@ -65,6 +65,45 @@ pub enum Reference<'a> {
     Fresh,
 }
 
+/// Execution mode for the game's movie replay.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MovieEngine {
+    Lean,
+    Native,
+    Compare,
+}
+
+impl std::str::FromStr for MovieEngine {
+    type Err = &'static str;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "lean" => Ok(Self::Lean),
+            "native" => Ok(Self::Native),
+            "compare" => Ok(Self::Compare),
+            _ => Err("expected lean, native or compare"),
+        }
+    }
+}
+
+impl MovieEngine {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Lean => "lean",
+            Self::Native => "native",
+            Self::Compare => "compare",
+        }
+    }
+}
+
+/// Movie replay settings. Defaults preserve Lean playback with complete pictures.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ReplayOptions<'a> {
+    pub engine: Option<MovieEngine>,
+    pub profile: Option<&'a Path>,
+    pub headless: bool,
+}
+
 #[derive(Debug)]
 pub struct Workspace {
     root: PathBuf,
@@ -180,10 +219,38 @@ impl Workspace {
     /// # Errors
     /// Returns an error if the files or replay target are missing or the target fails.
     pub fn replay_movie(&self, game: &Game, image: &Path, movie: &Path) -> Result<(), Error> {
+        self.replay_movie_with_options(game, image, movie, ReplayOptions::default())
+    }
+
+    /// Forward the selected settings to the game's movie replay target.
+    ///
+    /// # Errors
+    /// Returns an error if inputs or the replay target are missing, the profile
+    /// output already exists or the target fails.
+    pub fn replay_movie_with_options(
+        &self,
+        game: &Game,
+        image: &Path,
+        movie: &Path,
+        options: ReplayOptions<'_>,
+    ) -> Result<(), Error> {
         let mut child = self.replay_command(game, image)?;
         child
             .arg("--movie")
             .arg(local_file(movie, "file for --movie")?);
+        if let Some(engine) = options.engine {
+            child.arg("--engine").arg(engine.as_str());
+        }
+        if let Some(path) = options.profile {
+            let dest = std::path::absolute(path)?;
+            if dest.try_exists()? {
+                return Err(Error::Message("choose a new file for --profile".into()));
+            }
+            child.arg("--profile").arg(dest);
+        }
+        if options.headless {
+            child.arg("--headless");
+        }
         run_replay(game, &mut child)
     }
 
