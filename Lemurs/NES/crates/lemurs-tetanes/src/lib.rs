@@ -62,6 +62,16 @@ impl Nes {
         }
     }
 
+    /// Inspect the CPU address space without advancing the machine or triggering reads.
+    pub fn peek(&self, address: u16) -> u8 {
+        self.0.bus().peek(address)
+    }
+
+    /// Press Reset without loading a new cartridge or clearing RAM.
+    pub fn soft_reset(&mut self) {
+        self.0.reset(tetanes_core::common::ResetKind::Soft);
+    }
+
     /// Borrow the internal work RAM after the most recent completed frame.
     pub fn wram(&self) -> &[u8] {
         self.0.wram()

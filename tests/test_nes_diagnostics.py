@@ -4,7 +4,7 @@ import json
 import subprocess
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -126,6 +126,83 @@ class DiagnosticsTest(unittest.TestCase):
             self.assertEqual(
                 [row["status"] for row in data["cases"]], ["invalid-result", "pass"]
             )
+
+    def test_tetanes_reports_failures_and_timeouts_separately(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            exe = root / "custom-target" / "release" / "examples" / "nes-suites"
+            exe.parent.mkdir(parents=True)
+            exe.write_text(
+                "#!/bin/sh\n"
+                'case "$2" in\n'
+                '  pass.nes) echo "PASS $2 2f resets=0 code=\\$00"; exit 0;;\n'
+                '  fail.nes) echo "FAIL $2 2f resets=0 code=\\$02 Failed";;\n'
+                '  timeout.nes) echo "FAIL $2 timeout ${3}f resets=0 no running signature";;\n'
+                "esac\nexit 1\n"
+            )
+            report = root / "results.json"
+            artifact = json.dumps(
+                {
+                    "reason": "compiler-artifact",
+                    "target": {"name": "nes-suites", "kind": ["example"]},
+                    "executable": str(exe),
+                }
+            )
+            argv = [
+                "batch",
+                str(root),
+                "--engine",
+                "tetanes",
+                "--report",
+                str(report),
+                "--max-frames",
+                "8",
+            ]
+            with (
+                patch.object(
+                    suite,
+                    "cases",
+                    return_value=[
+                        ("a", "pass.nes"),
+                        ("b", "fail.nes"),
+                        ("c", "timeout.nes"),
+                    ],
+                ),
+                patch.object(suite, "ROOT", root),
+                patch.object(
+                    suite.subprocess,
+                    "check_output",
+                    side_effect=[b"a" * 40, b"", artifact.encode()],
+                ) as calls,
+                patch.object(suite.sys, "argv", argv),
+                redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(suite.main(), 1)
+            self.assertIn("lemurs-nes-tetanes", calls.call_args.args[0])
+            data = json.loads(report.read_text())
+            self.assertEqual(data["engine"], "tetanes")
+            self.assertEqual(
+                data["status_counts"],
+                {"pass": 1, "diagnostic-failed": 1, "frame-timeout": 1},
+            )
+            self.assertEqual(data["status"], "failed")
+            self.assertEqual(data["cases"][2]["frames"], 8)
+            self.assertNotIn(directory, report.read_text())
+
+    def test_no_fallback_to_lean_for_unsupported_group(self):
+        with (
+            patch.object(
+                suite.sys,
+                "argv",
+                ["batch", "--fetch", "--group", "sprites", "--engine", "tetanes"],
+            ),
+            patch.object(suite, "build") as build,
+            redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit) as exit_code,
+        ):
+            suite.main()
+        self.assertEqual(exit_code.exception.code, 2)
+        build.assert_not_called()
 
     def test_sprite_groups_order_and_blocking(self):
         groups = suite.series(suite.cases("sprites"), "sprites")

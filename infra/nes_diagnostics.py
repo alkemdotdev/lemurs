@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
 from itertools import chain, groupby
@@ -18,6 +19,10 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
+PROFILES = {
+    "lean": "NTSC, LXA $FF, ANE $EE, iNES compatibility RAM, cold start, neutral pads",
+    "tetanes": "TetaNES 1.0.0, NTSC, zero RAM, cartridge-specific WRAM, cold start, neutral pads",
+}
 GROUPS = {
     "suite": (
         "nes-test",
@@ -175,10 +180,40 @@ def run_series(exe, args, entries):
     return rows
 
 
+def build(group, engine):
+    if engine == "lean":
+        target = GROUPS[group][0]
+        subprocess.run(["lake", "build", target], cwd=ROOT, check=True)
+        return ROOT / ".lake/build/bin" / target
+
+    # Use the selected executable, including when Cargo has a custom target directory.
+    artifacts = subprocess.check_output(
+        [
+            "cargo",
+            "build",
+            "--locked",
+            "--release",
+            "-p",
+            "lemurs-nes-tetanes",
+            "--example",
+            "nes-suites",
+            "--message-format=json-render-diagnostics",
+        ],
+        cwd=ROOT,
+    )
+    (binary,) = (
+        Path(record["executable"])
+        for record in map(json.loads, artifacts.splitlines())
+        if record.get("reason") == "compiler-artifact"
+        and record["target"]["name"] == "nes-suites"
+        and "example" in record["target"]["kind"]
+        and record.get("executable")
+    )
+    return binary
+
+
 def run(args, report):
     entries = cases(args.group)
-    target = GROUPS[args.group][0]
-    binary = ROOT / ".lake/build/bin" / target
     report["revision"] = (
         subprocess.check_output(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT)
         .decode("ascii")
@@ -187,10 +222,10 @@ def run(args, report):
     report["dirty"] = bool(
         subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)
     )
-    subprocess.run(["lake", "build", target], cwd=ROOT, check=True)
+    binary = build(args.group, args.engine)
     # A concurrent rebuild must not change the executable partway through the run.
     with tempfile.TemporaryDirectory(dir=binary.parent) as folder:
-        exe = Path(folder) / target
+        exe = Path(folder) / binary.name
         shutil.copyfile(binary, exe)
         exe.chmod(0o700)
         report["executable_sha256"] = hashlib.sha256(exe.read_bytes()).hexdigest()
@@ -220,7 +255,17 @@ def run(args, report):
         status="failed" if failed or blocked else "pass",
     )
     note = f"{blocked} blocked, " if blocked else ""
-    print(f"{passed} passed, {failed} failed, {note}{len(entries)} total")
+    if args.engine == "tetanes":
+        counts = Counter(row["status"] for row in report["cases"])
+        report["status_counts"] = dict(sorted(counts.items()))
+        note = "".join(
+            f"{count} {status}, "
+            for status, count in sorted(counts.items())
+            if status != "pass"
+        )
+        print(f"{passed} passed, {note}{len(entries)} total")
+    else:
+        print(f"{passed} passed, {failed} failed, {note}{len(entries)} total")
 
 
 def main():
@@ -230,6 +275,7 @@ def main():
     source.add_argument(
         "--fetch", action="store_true", help="use temporary, hash-checked public tests"
     )
+    parser.add_argument("--engine", choices=PROFILES, default="lean")
     parser.add_argument("--group", choices=GROUPS, default="suite")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--jobs", type=int, default=4)
@@ -238,10 +284,14 @@ def main():
     args = parser.parse_args()
     if min(args.jobs, args.max_frames, args.timeout) < 1:
         parser.error("jobs, max-frames and timeout must be positive")
-    args.report = args.report or Path(f".local/nes-{args.group}.json")
+    if args.engine == "tetanes" and args.group != "suite":
+        parser.error("TetaNES supports the suite group only")
+    stem = "nes" if args.engine == "lean" else "nes-tetanes"
+    args.report = args.report or Path(f".local/{stem}-{args.group}.json")
     report = {
         "group": args.group,
-        "profile": "NTSC, LXA $FF, ANE $EE, iNES compatibility RAM, cold start, neutral pads",
+        "engine": args.engine,
+        "profile": PROFILES[args.engine],
         "rom_revision": REVISION,
         "manifest_sha256": GROUPS[args.group][2],
         "max_frames": args.max_frames,
