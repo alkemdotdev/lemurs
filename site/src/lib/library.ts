@@ -10,6 +10,7 @@ export const pageLinks = [
   [game, 'Switchback for the NES', 'Compare both routes, replay the race and inspect controller inputs.'],
   [story, 'Switchback — Boost past all three hazards', 'See how one racing tick changes the first landing.'],
   ['/guide/', 'Get started with Lemurs', 'Step through a replay and compare two runs.'],
+  ['/guide/nes-measurements/', 'Measure the NES video latch', 'Run the test cartridge and compare eight readings from your TV with two emulators.'],
   ['/guide/contribute/', 'Contribute to Lemurs', 'Check a change and get a pull request reviewed.'],
   ['/docs/', 'Lemurs reference', 'Explore the tools, clock conventions and models.'],
   ['/docs/replay/', 'Switchback replay data', 'Inspect a recorded frame, input masks, progress and timer values.'],

@@ -1,0 +1,9 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "Chromium at 1× on /guide/nes-measurements/. The opening shows the Lean frame. Both comparison views load the TetaNES 1.0.0 reference JSON."
+rights = "Original Lemurs interface and Latch diagnostic captures."
+
+[source.images]
+"guide-1280.webp" = { width = 1280, height = 920, rgba_sha256 = "f538f71b68e8332250062afad9e14ad3b4c7ff2062189d1f3ad35e69564bc27c" }
+"record-1280.webp" = { width = 1280, height = 920, rgba_sha256 = "1cd9b5d5bebf4c362d936ec170d02dbd67e31618a8b92133fc0670f818775478" }
+"table-390.webp" = { width = 390, height = 844, rgba_sha256 = "e07b13d09961e20a92e398bbb1c2f849906b8b4c85393aa415ff18e5fe664a40" }
