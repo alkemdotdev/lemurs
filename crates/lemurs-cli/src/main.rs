@@ -1,5 +1,6 @@
 mod media;
 mod movie;
+mod playback;
 
 use clap::{Parser, Subcommand};
 use lemurs_replay::trace::{Level, Trace};
@@ -63,6 +64,8 @@ enum Command {
         #[arg(long = "field")]
         fields: Vec<String>,
     },
+    /// Play an NTSC recording on the Lean NES from power-on.
+    Playback(playback::Playback),
     /// Identify an exact supported NES cartridge image.
     Identify { path: std::path::PathBuf },
 }
@@ -190,6 +193,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "Selected observations match. {count} {unit}{suffix} | clock {origin} | {scope} | input {inputs}"
             );
         }
+        Command::Playback(command) => command.run()?,
         Command::Identify { path } => {
             let workspace = Workspace::find(&std::env::current_dir()?)?;
             let game = lemurs_nes_cartridge::identify_file(

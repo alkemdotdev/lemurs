@@ -19,6 +19,8 @@ flowchart LR
   apu --> mix[Digital mix]
 ```
 
+For recorded input, [replay a two-controller movie](Playback.md) and compare frame traces.
+
 ## Advance one frame
 
 ```lean
