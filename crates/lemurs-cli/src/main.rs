@@ -1,6 +1,7 @@
 mod media;
 
 use clap::{Parser, Subcommand};
+use lemurs_replay::trace::{Level, Trace};
 use lemurs_workspace::Workspace;
 
 #[derive(Parser)]
@@ -41,11 +42,20 @@ enum Command {
     List,
     /// Check an explicit game, or infer it from the current folder.
     Check { game: Option<String> },
-    /// Compare two JSON arrays of post-frame observations.
+    /// Compare JSON traces at the same level and clock (bare arrays are frames).
     Compare {
         reference: std::path::PathBuf,
         candidate: std::path::PathBuf,
-        /// Compare only these field names (repeatable).
+        /// Require this sampling level (cycle, instruction or frame).
+        #[arg(long)]
+        level: Option<Level>,
+        /// Require this exact clock and origin, e.g. cpu/reset. Reject legacy arrays.
+        #[arg(long)]
+        clock: Option<String>,
+        /// Also require the raw input to match on each row.
+        #[arg(long)]
+        input: bool,
+        /// Compare only these field names (repeatable, defaults to all).
         #[arg(long = "field")]
         fields: Vec<String>,
     },
@@ -135,34 +145,33 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::Compare {
             reference,
             candidate,
+            level,
+            clock,
+            input,
             fields,
         } => {
-            use lemurs_replay::compare::{Observation, first_difference, validate_fields};
-            use std::convert::Infallible;
-            let fields: Vec<_> = fields.iter().map(String::as_str).collect();
-            validate_fields(&fields)?;
-            let read = |role: &str, path: &std::path::Path| -> Result<Vec<Observation>, String> {
-                let error = |why: String| format!("{role} {}: {why}", path.display());
-                if !path.metadata().map_err(|e| error(e.to_string()))?.is_file() {
-                    return Err(error("expected a regular file".into()));
+            let read = |side: &str, path: std::path::PathBuf| {
+                let source = format!("{side} {}", path.display());
+                if !path
+                    .metadata()
+                    .map_err(|e| format!("{source}: {e}"))?
+                    .is_file()
+                {
+                    return Err(format!("{source}: expected a regular trace file"));
                 }
-                let bytes = std::fs::read(path).map_err(|e| error(e.to_string()))?;
-                let rows: Vec<Observation> =
-                    serde_json::from_slice(&bytes).map_err(|e| error(e.to_string()))?;
-                if rows.is_empty() {
-                    return Err(error("empty trace".into()));
-                }
-                Ok(rows)
+                let bytes = std::fs::read(&path).map_err(|e| format!("{source}: {e}"))?;
+                Trace::from_json(&bytes).map_err(|e| format!("{source}: {e}"))
             };
-            let reference = read("reference", &reference)?;
-            let candidate = read("candidate", &candidate)?;
-            let count = reference.len();
-            let difference = first_difference(
-                reference.into_iter().map(Ok::<_, Infallible>),
-                candidate.into_iter().map(Ok::<_, Infallible>),
-                &fields,
-            );
-            if let Some(difference) = difference {
+            let reference = read("reference", reference)?;
+            let candidate = read("candidate", candidate)?;
+            if let Some(expected) = clock {
+                reference.require_clock(&expected)?;
+            }
+            let origin = reference.clock_label();
+            let unit = reference.level();
+            let count = reference.row_count();
+            let fields: Vec<_> = fields.iter().map(String::as_str).collect();
+            if let Some(difference) = reference.compare(candidate, level, &fields, input)? {
                 return Err(difference.to_string().into());
             }
             let suffix = if count == 1 { "" } else { "s" };
@@ -171,8 +180,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 format!("fields {fields:?}")
             };
+            let inputs = if input { "checked" } else { "ignored" };
             println!(
-                "Selected observations match. {count} frame{suffix} | {scope} | input ignored"
+                "Selected observations match. {count} {unit}{suffix} | clock {origin} | {scope} | input {inputs}"
             );
         }
         Command::Identify { path } => {
