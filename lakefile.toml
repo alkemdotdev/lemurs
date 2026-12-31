@@ -76,3 +76,7 @@ needs = ["smb1Frames"]
 name = "smb1Cartridge"
 path = "Lemurs/NES/Games/SMB1/cartridge.json"
 text = true
+
+[[lean_exe]]
+name = "nes-playback"
+root = "Lemurs.NES.Playback"
