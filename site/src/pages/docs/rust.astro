@@ -26,7 +26,7 @@ const path = dashSource+'Lemurs/Toy/Games/Dash/';
       </dl>
       <p>The <a href={path+'Main.lean'}>Lean program</a> runs three calculations. Rust compares the whole reply with the expected values. A different value fails the case.</p>
       <h2>Why the last position differs</h2>
-      <p>The unchecked shortcut ignores a lit pixel. <a href="/docs/lean/">Toggle interrupts</a> to see when the shortcut fails, then open the proof that covers the safe case.</p>
+      <p>With interrupts on, the lit pixel blocks the second move. The shortcut ignores it and returns 2 instead of 1. Read the <a href="/docs/lean/#counterexample">two-move counterexample</a> and the <a href="/docs/lean/#withoutIRQ">proof for disabled interrupts</a>.</p>
       <p><a href={dashSource+'crates/lemurs-cli/src/main.rs'}>CLI source</a> · <a href={lib+'#L64'}>Workspace::find</a> · <a href={lib+'#L75'}>Workspace::games</a></p>
     </div>
   </article>

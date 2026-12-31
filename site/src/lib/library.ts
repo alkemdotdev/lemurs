@@ -13,7 +13,7 @@ export const pageLinks = [
   ['/guide/contribute/', 'Contribute to Lemurs', 'Check a change and get a pull request reviewed.'],
   ['/docs/', 'Lemurs reference', 'Explore the tools, clock conventions and models.'],
   ['/docs/replay/', 'Switchback replay data', 'Inspect a recorded frame, input masks, progress and timer values.'],
-  ['/docs/lean/', 'Lean — When can Dash skip drawing?', 'Inspect an executable model, a proof and a counterexample.'],
+  ['/docs/lean/', 'Dash in Lean', 'Read Model.lean and TraceExample.lean with links to the definitions and proofs.'],
   ['/docs/rust/', 'Rust — Run a game check', 'Use the command line and the workspace library.'],
   ['/style/', 'Lemurs style manual', 'Explore the Ember palette, type, game art and writing.'],
   ['/style/reference/', 'Ember quick reference', 'Print the one-page reference for Lemurs.'],
@@ -26,5 +26,5 @@ export function dateLabel(date: Date) {
 }
 
 // Link the exact Dash example described in the reference, as the CLI evolves.
-export const dashRevision = 'd834cd3e9e45d9bd955d56ada937f9216e75be6e';
+export const dashRevision = 'a3bf47fbec5ff19fd5f1c864878d75ff8a923252';
 export const dashSource = repo + '/blob/' + dashRevision + '/';

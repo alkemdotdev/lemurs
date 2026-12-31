@@ -1,0 +1,9 @@
+[[source]]
+credit = "Lemurs"
+origin = "Dash Lean reference in Chromium. The 1080×960px pair compares the previous PR revision (ad13815) and the source view. The 390×844px capture opens #withoutIRQ directly."
+rights = "Original Lemurs interface captures."
+
+[source.images]
+"before.webp" = { width = 1080, height = 960, rgba_sha256 = "f101bd8e9960a1ec9ab494ca8b30d38ba7b5dbb81179338a378d8ce3c5f33bca" }
+"page-1080.webp" = { width = 1080, height = 960, rgba_sha256 = "e360ea5dfe35800b620a6def17f4abbfe9a9f3672bbbe7d9db5b98aadcbdee94" }
+"proof-390.webp" = { width = 390, height = 844, rgba_sha256 = "01b10d12484e0c433de68cbfc99a640c3ad637f189aea46dddb507025e0599dd" }

@@ -49,6 +49,8 @@ jobs:
           lake env leanchecker Lemurs.NES.Timing.PPUClock
           lake env leanchecker Lemurs.NES.Timing.Clock
           lake env leanchecker Lemurs.Toy.Games.Dash.Model
+          set -o pipefail
+          lake env lean Lemurs/Toy/Games/Dash/Docs.lean | diff -u site/src/lib/dash-docs.json -
           lake build mos6502-functional
           lake env leanchecker Lemurs.Hardware.MOS6502.Step
           lake env leanchecker Lemurs.Hardware.MOS6502.Functional
@@ -59,7 +61,6 @@ jobs:
           lake env leanchecker Lemurs.NES.BusExamples
           lake build cpu-examples
           lake env leanchecker Lemurs.NES.CPUExamples
-          set -o pipefail
           lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
