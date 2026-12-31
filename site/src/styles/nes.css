@@ -1,0 +1,133 @@
+#nes-debugger { padding-top: clamp(26px,4vw,46px) }
+.nes-head h1 { font-size: clamp(36px,5vw,56px) }
+.nes-head p { margin-top: 12px; text-wrap: pretty }
+.nes-cartridge,.nes-work { font: 450 16px/1.4 var(--lemurs-book) }
+.nes-cartridge {
+  display: flex; flex-wrap: wrap; align-items: start; gap: 8px 12px;
+  margin: 22px 0; padding-top: 16px; border-top: 2px solid var(--ink);
+}
+.nes-cartridge p { flex-basis: 100%; color: var(--muted) }
+#nes-storage { min-width: 0 }
+#nes-error:not(:empty) { color: var(--red); margin-bottom: 1em; font-weight: 650 }
+#nes-fallback { display: flex; flex-direction: column; align-items: center; gap: 12px }
+.nes-work {
+  display: grid; grid-template-columns: 544px minmax(0,1fr);
+  gap: 32px; align-items: start; font-variant-numeric: tabular-nums;
+}
+.nes-console {
+  background: var(--night); color: var(--cream); min-width: 0;
+  padding: 0 16px 14px; border-radius: 8px;
+  --amber: #efb951;
+}
+.nes-console :focus-visible { outline-color: var(--amber); outline-offset: 2px }
+.nes-caption,.nes-controls,.nes-timeline,.nes-pad-info,.nes-transport,.nes-panels,
+.nes-flags,.nes-break,.nes-coords,.nes-color {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.nes-caption { justify-content: space-between; min-height: 48px }
+.nes-caption strong { font-size: 19px }
+#nes-state,#nes-reason { color: var(--amber); font-weight: 600 }
+#nes-reason:empty { display: none }
+#nes-screen,#nes-zoom { image-rendering: pixelated; margin-inline: auto }
+#nes-screen { width: 512px; cursor: crosshair }
+.nes-controls { margin-top: 16px; flex-direction: column; align-items: stretch }
+.nes-transport { justify-content: space-between }
+.nes-console :is(button,input:not([type=range]),select) {
+  min-height: 40px; min-width: 40px; border-radius: 4px; background: transparent;
+  border: 1px solid color-mix(in srgb,var(--cream) 60%,transparent);
+}
+.nes-console select { padding-inline: 5px; color-scheme: dark }
+.nes-transport button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding-inline: 8px }
+#nes-play { background: var(--amber); color: var(--night); min-width: 91px; border: 0 }
+.nes-console button:enabled:hover { border-color: var(--amber) }
+.nes-console button:enabled:active,#nes-play:active { background: var(--cream); color: var(--night) }
+.nes-work button:disabled,.nes-action:disabled { opacity: .52; cursor: default }
+.nes-timeline { gap: 12px; border-bottom: 1px solid #e6cda64f; padding-bottom: 10px }
+#nes-frame { width: 8ch; padding-left: 6px; margin-left: 4px; color-scheme: dark }
+#nes-scrub { flex: 1; min-width: 56px; margin: 0; height: 38px; accent-color: var(--amber); cursor: pointer }
+.nes-pad {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 4px; padding: 4px clamp(4px,1.5vw,16px);
+}
+.nes-arrows { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; line-height: 1 }
+.nes-arrows button { font: 600 22px var(--lemurs-book) }
+.nes-arrows button:first-child { grid-column: 2 }
+.nes-arrows button:nth-child(2) { grid-column: 1 }
+.nes-arrows button:nth-child(3) { grid-column: 3 }
+.nes-arrows button:last-child { grid-column: 2 }
+.nes-console [data-pad] { border-color: var(--cream); touch-action: none; user-select: none; font-weight: 600 }
+.nes-pad > button { border-radius: 18px; padding: 0 9px }
+.nes-pad > button:nth-last-child(-n+2) { font-size: 20px; border-radius: 50%; width: 52px; height: 52px }
+.nes-pad [aria-pressed=true] { background: var(--amber); color: var(--night); border-color: var(--amber) }
+.nes-pad-info { justify-content: space-between; font-size: 15px }
+.nes-pad-info span { flex: 1; text-align: center }
+#nes-neutral { padding: 0 6px }
+.nes-inspector { min-width: 0 }
+.nes-inspector h2 { font-size: 27px; text-shadow: none }
+.nes-inspector h2:not(.nes-caption h2) { margin-block: 26px 12px }
+.nes-panels { gap: 0; border-bottom: 2px solid var(--ink); margin-bottom: 14px }
+.nes-panels button { flex: 1 0 auto; padding: 10px 8px; font-size: 18px; font-weight: 680 }
+.nes-panels button[aria-pressed=true],.nes-action { color: var(--cream); background: var(--ink) }
+.nes-panels button[aria-pressed=false]:hover { background: var(--cream) }
+.nes-values { display: flex; margin: 6px 0 0; flex-wrap: wrap }
+.nes-values div { flex: 1; display: grid; gap: 3px; padding: 5px 8px; border-left: var(--line) }
+.nes-values div:first-child { border-left: none; padding-left: 0 }
+.nes-values dd,.nes-color code { margin: 0; font: 500 18px/1.4 var(--lemurs-mono) }
+.nes-values dt { color: var(--muted) }
+.nes-flags { justify-content: space-between; margin-top: 14px; padding: 8px 0; border-block: var(--line) }
+.nes-flags b { font: 500 16px var(--lemurs-mono); color: var(--red) }
+#nes-assembly { font-size: 16px; padding: 14px 16px }
+#nes-assembly::first-line { color: #efb951 }
+.nes-action,.nes-break input,.nes-coords input { border-radius: 4px; padding: 6px 12px; border: 1px solid var(--ink); min-height: 40px }
+.nes-action { font-weight: 600 }
+.nes-action:enabled:hover { background: var(--red) }
+.nes-break { margin-top: 14px }
+.nes-break input,.nes-coords input { background: var(--cream); width: 9ch; margin-left: 4px }
+#nes-break-status:not(:empty) { margin-top: 8px; font-weight: 550; color: var(--red) }
+.nes-tip,.nes-details { margin-top: 18px }
+.nes-tip button { color: var(--red); text-decoration: underline; text-underline-offset: 3px }
+.nes-details code { display: block; overflow-wrap: anywhere }
+.nes-coords,.nes-color { gap: 15px; margin: 16px 0 }
+.nes-color span { width: 32px; height: 32px; border: 2px solid var(--ink) }
+.nes-lens { position: relative; background: repeating-conic-gradient(#ae977d 0 25%,#c8ad8d 0 50%) 0/20px 20px }
+.nes-lens::after {
+  content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 3%; aspect-ratio: 1; border: 2px solid white; outline: 2px solid black;
+}
+#nes-debugger .prose { margin-top: 40px; padding-top: 26px; border-top: 2px solid var(--ink) }
+@media (max-width: 1080px) {
+  .nes-work { grid-template-columns: minmax(0,1fr); max-width: 680px; margin-inline: auto }
+  .nes-console { width: min(100%,544px); margin-inline: auto }
+}
+@media (max-width: 600px) {
+  .nes-console { padding-inline: 12px }
+  #nes-screen { width: 256px }
+  .nes-transport { display: grid; grid-template-columns: repeat(3,1fr) }
+  .nes-transport > * { width: 100% }
+  .nes-pad { display: grid; grid-template-columns: 1fr repeat(2,auto); justify-items: center; gap: 6px }
+  .nes-arrows { grid-row: 1/3; justify-self: start }
+  .nes-pad > button:nth-last-child(-n+2) { grid-row: 1 }
+  .nes-pad > button { font-size: 15px; padding-inline: 6px }
+  .nes-pad-info span { order: 3; flex-basis: 100% }
+  #nes-assembly { padding: 10px; font-size: 14px }
+  .nes-values div { padding-inline: 4px }
+  .nes-values dd { font-size: 16px }
+  .nes-values dt { font-size: 14px }
+  .nes-color code { font-size: 15px }
+}
+@media (min-width: 1081px) {
+  #nes-debugger { padding-top: 28px }
+  .nes-head { display: flex; align-items: center; justify-content: space-between; gap: 28px }
+  .nes-head h1 { flex: 0 0 auto; font-size: 48px }
+  .nes-head p { max-width: 56ch; margin-top: 0 }
+  .nes-cartridge { margin: 18px 0; padding-top: 14px; align-items: center }
+  .nes-cartridge p { flex: 1 1 330px; max-width: 47ch; margin-left: auto }
+  .nes-console { display: flex; flex-direction: column }
+  .nes-controls { display: contents }
+  .nes-transport { order: 1; margin-bottom: 12px }
+  #nes-screen { order: 2 }
+  .nes-timeline { order: 3; margin-block: 8px }
+  #nes-reason { order: 4 }
+  .nes-pad { order: 5; margin-bottom: 8px }
+  .nes-pad-info { order: 6 }
+}

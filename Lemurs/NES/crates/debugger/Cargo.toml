@@ -1,0 +1,16 @@
+[package]
+name = "lemurs-nes-debugger"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+lemurs-nes-tetanes = { path = "../lemurs-tetanes" }
+tetanes-core = { version = "=1.0.0", features = ["unstable"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+wasm-bindgen = "=0.2.131"

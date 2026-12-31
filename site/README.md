@@ -49,3 +49,45 @@ HTTP status, content type and bytes for the Switchback trace, one frame sheet
 and any built WebAssembly modules. It also checks the status and bytes of
 Latch when present. To test interactions on the live site, run
 `LEMURS_TEST_ORIGIN=https://lemurs.alkem.dev npm test`.
+
+## Step through the NES demo
+
+Open [the debugger](src/pages/docs/nes.astro) at `/docs/nes/`.
+The site builds the Rust worker for development, type checks and release.
+See the [engine guide](../Lemurs/NES/crates/debugger/README.md) for
+the pinned Rust and WebAssembly tools.
+
+1. Start with [Sunset flight](src/scripts/nes/demo.ts), an original
+   cartridge generated in the browser. It pauses at frame 8.
+2. Choose RAM. Watch `$0001`, name it Ship X, then press <kbd>Enter</kbd>
+   to focus the display.
+3. Hold Right, press <kbd>.</kbd> once and release Right. The ship moves
+   from 120 px to 121 px. Filter for increased values to find the byte.
+4. Press <kbd>,</kbd> to return to frame 8. Press <kbd>.</kbd> with no
+   new input to repeat the move. Rewind again and choose Release all
+   before stepping to keep the ship at 120 px.
+
+Use the arrow keys to move, <kbd>Z</kbd> for B, <kbd>X</kbd> for A
+and <kbd>S</kbd> for Select. Focus the display and press <kbd>Enter</kbd>
+for Start. Keyboard navigation leaves the recording intact.
+Adding a watch focuses the display so the next arrow key controls the ship.
+
+RAM searches show the frame and CPU cycle count for each column. The
+previous and saved copies stay fixed while Live follows each instruction.
+A breakpoint can stop twice in the same frame at different CPU cycles.
+
+Each frame uses one input byte per port. Seeking restores a checkpoint
+and replays inputs without stopping at breakpoints. A change to either
+port replaces the recording from the first different frame. Reset
+starts a new recording. Closing the page drops the timeline and watches.
+
+Open ROM accepts a local iNES or NES 2.0 file. Uncheck **Remember on this
+device** for one-time use. Otherwise the debugger saves one image and
+its SHA-256 in the site's IndexedDB storage after a successful load.
+Choose **Open saved** to verify and reopen it or **Forget** to delete
+the saved copy. The ROM never goes to a server. A fresh worker checks
+a new ROM before replacing the active session.
+
+Run `npm run build` and `npm test -- 'tests/nes'` to check both Chromium
+viewports. The tests compare frame 8 with the native 256 px × 240 px
+[still](public/sunset.webp) and verify the changed pixels on frame 9.

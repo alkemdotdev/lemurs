@@ -56,3 +56,11 @@ credit = "IBM Corp."
 origin = "@fontsource/ibm-plex-mono 5.3.2"
 rights = "SIL OFL 1.1, public/brand/fonts/ibm-plex-mono-LICENSE.txt"
 files = ["public/brand/fonts/ibm-plex-mono-latin-500-normal.woff2"]
+
+[[source]]
+credit = "Lemurs"
+origin = "Sunset flight, frame 8 from power-on with neutral inputs. Cartridge source in src/scripts/nes/demo.ts."
+rights = "Original project demo and capture, MIT."
+
+[source.images]
+"public/sunset.webp" = { width = 256, height = 240, rgba_sha256 = "13e702226cab5e033a8c2ab358ce341cb15a9393cb305bf3502d99cdfe53351f" }

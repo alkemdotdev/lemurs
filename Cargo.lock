@@ -572,6 +572,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemurs-nes-debugger"
+version = "0.1.0"
+dependencies = [
+ "getrandom",
+ "lemurs-nes-tetanes",
+ "tetanes-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "lemurs-nes-movie"
 version = "0.1.0"
 dependencies = [

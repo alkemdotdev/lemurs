@@ -1,0 +1,145 @@
+---
+import Site from '../../layouts/Site.astro';
+import Icon from '../../components/Icon.astro';
+import '../../styles/nes.css';
+
+const title = 'NES debugger';
+const summary = 'Step through the demo or open your own ROM to see what changes in memory and on screen.';
+const registers = [
+  ['pc','PC','Program counter'], ['a','A','Accumulator'], ['x','X','X register'],
+  ['y','Y','Y register'], ['sp','SP','Stack pointer'], ['p','P','Processor status'],
+];
+const display = [
+  ['scanline','Scanline'], ['dot','Dot'], ['ctrl','Control'], ['mask','Mask'], ['status','Status'],
+];
+const flags = ['Negative','Overflow','','','Decimal','Interrupt disable','Zero','Carry'];
+const arrows = [['Up','↑'],['Left','←'],['Right','→'],['Down','↓']];
+---
+<Site {title} description={summary}>
+  <article class="wrap" id="nes-debugger">
+    <header class="nes-head">
+      <h1>{title}</h1>
+      <p><strong>TL;DR</strong> {summary}</p>
+    </header>
+    <div class="nes-cartridge">
+      <div id="nes-storage"></div>
+      <button id="nes-demo" class="nes-action" disabled>Load demo</button>
+      <p>ROMs stay in this browser. Remembering one replaces the saved copy.</p>
+    </div>
+    <p id="nes-error" role="alert"></p>
+    <div id="nes-fallback">
+      <img src="/sunset.webp" width="256" height="240" alt="Sunset flight demo with a ship above the mountains"/>
+      <p>Sunset flight, frame 8. The debugger needs JavaScript and WebAssembly.</p>
+    </div>
+    <div class="nes-work" hidden>
+      <section class="nes-console" aria-label="Emulator">
+        <div class="nes-caption">
+          <strong id="nes-title"></strong>
+          <span>TetaNES 1.0.0 · <b id="nes-state"></b></span>
+        </div>
+        <canvas tabindex="0" id="nes-screen" width="256" height="240" aria-label="NES display"></canvas>
+        <div class="nes-controls">
+          <div class="nes-transport">
+            <button id="nes-play"><span><Icon name="play"/></span><span hidden><Icon name="pause"/></span><b>Play</b></button>
+            <button id="nes-previous" aria-label="Previous frame" title="Previous frame"><Icon name="prev"/></button>
+            <button id="nes-next" aria-label="Next frame" title="Next frame"><Icon name="next"/></button>
+            <button id="nes-step">Instruction</button>
+            <select id="nes-speed" aria-label="Playback speed">
+              {[0.125,0.25,0.5,1,2].map(rate => <option selected={rate === 1} value={rate}>{rate}×</option>)}
+            </select>
+            <button id="nes-reset" aria-label="Reset" title="Power on and clear the timeline"><Icon name="reset"/></button>
+          </div>
+          <form class="nes-timeline">
+            <label>Frame <input type="number" id="nes-frame" aria-label="Go to frame" min="0" value="0" required /></label>
+            <input id="nes-scrub" type="range" min="0" max="0" value="0" aria-label="Replay frame"/>
+            <span id="nes-length"></span>
+          </form>
+          <p id="nes-reason" role="status"></p>
+          <div class="nes-pad" role="group" aria-label="Controller">
+            <div class="nes-arrows">
+              {arrows.map(([name, glyph]) => <button data-pad={name} aria-label={name} aria-pressed="false">{glyph}</button>)}
+            </div>
+            {['Select','Start','B','A'].map(name => <button data-pad={name} aria-pressed="false">{name}</button>)}
+          </div>
+          <div class="nes-pad-info">
+            <select aria-label="Controller port" id="nes-port">
+              <option value="0">Player 1</option>
+              <option value="1">Player 2</option>
+            </select>
+            <span id="nes-pad-state"></span>
+            <button id="nes-neutral" title="Override recorded inputs with an empty controller">Release all</button>
+          </div>
+        </div>
+      </section>
+      <section class="nes-inspector" aria-label="Inspector">
+        <div class="nes-panels" role="group" aria-label="View">
+          <button id="nes-cpu" aria-pressed="true" aria-controls="nes-registers">CPU &amp; PPU</button>
+          <button id="nes-memory" aria-pressed="false" aria-controls="nes-ram">RAM</button>
+          <button id="nes-video" aria-pressed="false" aria-controls="nes-pixels">Pixels</button>
+        </div>
+        <div id="nes-registers">
+          <div class="nes-caption">
+            <h2>CPU</h2>
+            <span id="nes-clock"></span>
+          </div>
+          <dl class="nes-values">
+            {registers.map(([id,name,label]) => <div><dt title={label}>{name}</dt><dd id={'nes-'+id}></dd></div>)}
+          </dl>
+          <div class="nes-flags">
+            {flags.map((flag, i) => flag && <span title={flag} data-flag={128 >> i}>{i === 1 ? "V" : flag[0]} <b></b></span>)}
+          </div>
+          <h2>Disassembly</h2>
+          <pre id="nes-assembly"></pre>
+          <form class="nes-break">
+            <label>Break at PC <input id="nes-address" autocomplete="off" placeholder="$8000" spellcheck="false"/></label>
+            <button class="nes-action">Set</button>
+            <button class="nes-action" type="button" id="nes-clear" disabled>Clear</button>
+          </form>
+          <p id="nes-break-status" role="status"></p>
+          <h2>PPU</h2>
+          <dl class="nes-values">
+            {display.map(([id,name]) => <div><dt>{name}</dt><dd id={'nes-'+id}></dd></div>)}
+          </dl>
+          <p class="nes-tip">The picture processing unit draws one dot at a time. Inspect a <button id="nes-pick">screen pixel</button> to see its color and coordinates.</p>
+        </div>
+        <div id="nes-ram" hidden></div>
+        <div id="nes-pixels" hidden>
+          <h2>Pixel inspector</h2>
+          <p>Tap the screen or choose a point. The top left is (0, 0).</p>
+          <div class="nes-coords">
+            <label>X <input id="nes-x-pixel" type="number" min="0" max="255" value="132" /> px</label>
+            <label>Y <input id="nes-y-pixel" type="number" min="0" max="239" value="92" /> px</label>
+          </div>
+          <div class="nes-lens"><canvas id="nes-zoom" width="25" height="19"></canvas></div>
+          <div class="nes-color"><span></span><code id="nes-sample"></code></div>
+          <p id="nes-scale"></p>
+        </div>
+        <details class="nes-details">
+          <summary>Cartridge SHA-256</summary>
+          <code id="nes-digest"></code>
+        </details>
+      </section>
+    </div>
+    <section class="prose chapter">
+      <h2>Track the ship in Sunset flight</h2>
+      <ol>
+        <li>Load the demo. It starts paused at frame 8. Open <strong>RAM</strong> and watch <code>$0001</code>, the ship’s horizontal position.</li>
+        <li>Adding a watch focuses the display. If you type a watch name, press <kbd>Enter</kbd> to return to the display. Hold Right and press the next frame button once. Release Right. The position advances from 120 px to 121 px.</li>
+        <li>Move the slider back to frame 8. Step again without touching the controller to replay that press.</li>
+      </ol>
+      <h3>Find a byte in RAM</h3>
+      <p>Choose <strong>New search</strong> to copy all 2,048 bytes. Advance the game, choose a comparison and press <strong>Filter</strong>. Each filter saves a new copy and narrows the earlier matches. Use the CPU cycle counts to tell two stops in the same frame apart.</p>
+      <p>Press + beside an address to name it. Check <strong>Pause</strong> to stop after an instruction changes that byte. You can also set one CPU breakpoint with a hex address.</p>
+      <h3>Control the console</h3>
+      <p>Press <kbd>.</kbd> to step one frame or <kbd>,</kbd> to rewind one. Use the arrow keys to move, <kbd>Z</kbd> for B and <kbd>X</kbd> for A. Press <kbd>S</kbd> for Select. With the display focused, press <kbd>Enter</kbd> for Start. You can also hold the buttons on screen.</p>
+      <p>Frame 0 starts at power-on. Both controllers lock in on the first instruction of each frame. A different input after rewinding replaces the rest of the recording. Use <strong>Release all</strong> for an empty controller.</p>
+      <p>Type a frame number to jump ahead with neutral inputs beyond the recording. Seeking skips breakpoints. Reset clears the recording. Each session holds up to 36,000 frames.</p>
+      <p>The debugger runs TetaNES 1.0.0 in WebAssembly. At 1× it targets 60 frames/s. The low two Control bits show the nametable in the temporary scroll address. See <a href="/docs/replay/">Switchback replay data</a> for an example of controller bytes.</p>
+    </section>
+  </article>
+</Site>
+<script>
+  import('../../scripts/nes/debugger').then(({start}) => start()).catch(() => {
+    document.getElementById('nes-error')!.textContent = 'The debugger could not start. Reload this page to try again.';
+  });
+</script>

@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: origin || `http://127.0.0.1:${port}`, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', testMatch: ['**/interactions.spec.ts', '**/lean-docs.spec.ts', '**/nes-measurements.spec.ts'], use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } },
+    { name: 'mobile', testMatch: ['**/nes*.spec.ts', '**/interactions.spec.ts', '**/lean-docs.spec.ts'], use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } },
   ],
   // Serve the already-built output in the foreground, so Playwright owns its lifetime.
   webServer: origin ? undefined : {

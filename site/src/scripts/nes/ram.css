@@ -1,0 +1,90 @@
+.nes-ram {
+  container-type: inline-size;
+  min-width: 0;
+  font: 450 16px/1.4 var(--lemurs-book);
+}
+.nes-ram :is(form, .ram-title, .ram-pages, .ram-add label, .ram-watch label) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nes-ram :is(button, input:not([type=checkbox]), select) {
+  background: var(--cream);
+  color: var(--ink);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 5px 9px;
+  min-width: 0;
+  min-height: 40px;
+}
+.nes-ram :is(button, select) { font-weight: 600 }
+.nes-ram :is(button:hover:not(:disabled), button[aria-pressed=true], form button) {
+  background: var(--ink);
+  color: var(--cream);
+}
+.nes-ram form button:hover:not(:disabled) { background: var(--red) }
+.nes-ram button:disabled { opacity: .55; cursor: default }
+.nes-ram :focus-visible { outline-offset: 1px }
+.nes-ram :is(.ram-add input, .ram-filter input, .ram-near button, .ram-watch button:first-child, td, td button) {
+  font: var(--lemurs-code);
+}
+.nes-ram .ram-add input { width: 9ch }
+.nes-ram .ram-filter input { flex: 1; min-width: 15ch; max-width: 20ch }
+.nes-ram [role=alert]:not(:empty) { color: var(--red); margin-top: 6px }
+.nes-ram .ram-near {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  margin-block: 12px 6px;
+}
+.nes-ram .ram-near button { display: grid; padding: 5px 0; gap: 2px }
+.nes-ram .ram-near button[aria-pressed=true] { box-shadow: 0 3px var(--brick) }
+.nes-ram .ram-changed { text-decoration: underline 2px; text-underline-offset: 3px }
+.nes-ram .ram-watch {
+  display: grid;
+  grid-template-columns: auto 1fr 10ch auto auto;
+  gap: 7px;
+  align-items: center;
+  padding-top: 8px;
+}
+.nes-ram .ram-watch input:not([type=checkbox]) { width: 100% }
+.nes-ram .ram-watch label { min-height: 40px; cursor: pointer; gap: 4px }
+.nes-ram .ram-watch input[type=checkbox] { margin: 0; width: 18px; height: 18px; accent-color: var(--red) }
+.nes-ram .ram-title {
+  justify-content: space-between;
+  margin-block: 18px 8px;
+  padding-top: 12px;
+  border-top: var(--line);
+}
+.nes-ram .ram-title strong { font-size: 19px }
+.nes-ram [data-baseline] { display: grid; margin-block: 8px; font-variant-numeric: tabular-nums }
+.nes-ram :is(td, th) { padding: 3px 4px }
+.nes-ram :is(td, th):first-child { padding-left: 0 }
+.nes-ram :is(td, th):last-child { padding-right: 0 }
+.nes-ram :is(td:first-child, .ram-watch) button:first-child {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nes-ram :is(td:last-child, .ram-watch) button:last-child {
+  width: 40px;
+  font: 540 20px/1 var(--lemurs-book);
+  text-decoration: none;
+}
+.nes-ram .ram-pages { margin-top: 8px }
+.nes-ram [role=status] { margin-right: auto; font-variant-numeric: tabular-nums }
+@container (width < 420px) {
+  .nes-ram :is(.ram-watch, .ram-pages) { font-size: 15px }
+  .nes-ram .ram-near { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .nes-ram .ram-watch { grid-template-columns: auto 1fr 10ch; border-top: var(--line); margin-top: 8px }
+  .nes-ram .ram-watch label { grid-column: 1/3 }
+  .nes-ram .ram-watch button:last-child { justify-self: end }
+  .nes-ram .ram-watch label::after { content: "on change" }
+  .nes-ram .ram-filter input { order: 1; max-width: 100%; flex-basis: 100% }
+  .nes-ram :is(td, th) { padding-inline: 2px; font-size: 14px }
+}
+
+.nes-ram :is(td:first-child, .ram-watch) button:first-child:hover { background: var(--ink); color: var(--cream) }

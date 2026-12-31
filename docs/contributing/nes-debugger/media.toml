@@ -1,0 +1,9 @@
+[[source]]
+credit = "Lemurs"
+origin = "Chromium at 1×. Desktop viewport 1440 × 900, mobile viewport 390 × 844. The RAM views show Sunset flight after one Right press."
+rights = "Original project demo and website, MIT."
+
+[source.images]
+"cpu.webp" = { width = 1440, height = 900, rgba_sha256 = "3f9e9ed19be56696b6b0e3cfb8b32ced282377d4101ed76f053d545ebc4dd0bb" }
+"ram.webp" = { width = 1120, height = 842, rgba_sha256 = "25462f2d67f11e933e9ab99d2897328608f7b0e8a0e80c9005c446d85325e3d9" }
+"mobile.webp" = { width = 350, height = 945, rgba_sha256 = "01e6e8bb828377772cb2eb0af2f6fd33fcbed135fe7e9d36931ec2f870f946dc" }
