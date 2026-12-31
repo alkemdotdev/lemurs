@@ -5,6 +5,6 @@ rights = "Original Lemurs charts, cartridge label and interface. No commercial g
 
 [source.images]
 "before.webp" = { width = 1200, height = 990, rgba_sha256 = "a5cbfccdc6e1ae60768a46f750a4b29f12aa546ee693687ed9077fc354f8662d" }
-"overview.webp" = { width = 1200, height = 990, rgba_sha256 = "3324465b616bc6a5f53ae71a000f3786075ccfc9bd886dcacdffdf3a69daa1d7" }
-"phone.webp" = { width = 390, height = 1824, rgba_sha256 = "29ce994e156851b21cd3bed07ef2b482eda37cd278307cba157509d644aa23c3" }
+"overview.webp" = { width = 1200, height = 990, rgba_sha256 = "794a2d9150f3f0b8ddb1a45ccb1ab8f732db6951d3a470fed2ac217a88a68a50" }
+"phone.webp" = { width = 390, height = 1640, rgba_sha256 = "9a9e5bfc17b20f41e768757a93ef9cb0ec961ead76fa8168d020ab6ffe80334c" }
 "worlds.webp" = { width = 1200, height = 1349, rgba_sha256 = "2f7781d758ac641ee31af4cbecf0c9a45b341b0e9ceb9867cd89795f5266bf0a" }

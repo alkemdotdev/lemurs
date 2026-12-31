@@ -9,35 +9,33 @@ test('show records, recent results and articles on the game home', async ({ page
   await expect(main.locator('input[type=range], figure')).toHaveCount(0);
   await expect(main).not.toContainText('HappyLee');
   await expect(main.locator('header p')).toHaveCount(1);
-  const records = main.getByRole('table', {name:'Records'});
-  await expect(records.locator('tbody tr:visible')).toHaveCount(5);
-  await expect(records).toContainText('4:57.310');
-  await expect(records).toContainText('18:36.777');
-  await expect(records).toContainText('62 presses');
-  await expect(records).toContainText('1,431 coins');
-  await main.getByRole('button', {name:'Show all 9 categories'}).click();
-  await expect(records.locator('tbody tr:visible')).toHaveCount(9);
-  await main.getByRole('button', { name: 'Show fewer categories' }).click();
-  await expect(records.locator('tbody tr:visible')).toHaveCount(5);
+  const records = main.getByRole('table', { name: 'Records' });
+  await expect(records.locator('tbody a')).toHaveText(['Any%', 'Warpless', 'Any%']);
+  await expect(records.locator('tbody data:visible')).toHaveText(['4:57.310', '18:36.777', '4:55.159']);
+  await expect(records.getByRole('columnheader', { name: 'Best movie time' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'All 4 runs' })).toBeVisible();
+  await expect(main.locator('[data-expand]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await expect(main.getByRole('table', {name:'Recent results'}).locator('tbody tr').first()).toContainText('M6972');
-  await expect(main.getByRole('region', {name: 'Articles'}).getByRole('link')).toHaveCount(5);
+  const recent = main.getByRole('table', { name: 'Recent results' });
+  await expect(recent.locator('tbody a')).toHaveText(['M6622', 'M3728', 'M1715', 'M663']);
+  await expect(main.getByRole('region', { name: 'Articles' }).getByRole('link')).toHaveCount(5);
 });
 
-test('category and recent links point to credited runs, with separate clocks', async ({ page }) => {
+test('Any% keeps NTSC and PAL separate and credits each run', async ({ page }) => {
   await page.goto(home);
-  await page.getByRole('link', { name: 'Maximum coins' }).click();
-  await expect(page).toHaveURL(/\/runs\/#maximum-coins$/);
-  await expect(page.locator('main tbody tr')).toHaveCount(11);
-  const coins = page.locator('#M2977');
-  await expect(coins).toContainText('TEHH_083');
-  await expect(coins).toContainText('94,370 frames');
-  await expect(coins).toContainText('26:10.247');
-  await expect(coins.getByRole('link', {name:'1,431 coins'})).toHaveAttribute('href', /^https:/);
+  await page.getByRole('link', { name: 'Any% · NTSC' }).click();
+  await expect(page).toHaveURL(/\/runs\/#warps$/);
+  await expect(page.locator('main section h2')).toHaveText(['Any% · NTSC', 'Warpless · NTSC', 'Any% · PAL']);
+  await expect(page.locator('main tbody tr')).toHaveCount(4);
+  await expect(page.locator('#warps tbody a')).toHaveText(['M1715', 'M663']);
+  const best = page.locator('#M1715');
+  await expect(best).toContainText('HappyLee');
+  await expect(best).toContainText('17,868 frames');
+  await expect(best).toContainText('4:57.310');
   await page.goBack();
-  await page.getByRole('link', { name: 'M6972' }).click();
-  await expect(page.locator('tr:target')).toContainText('Mars608, HappyLee');
-  await expect(page.getByRole('link', {name:'M6972'})).toHaveAttribute('href', 'https://toolassisted.run/runs/M6972/');
+  await page.getByRole('link', { name: 'M6622' }).click();
+  await expect(page.locator('#pal-warps tr:target')).toContainText('4:55.159');
+  await expect(page.getByRole('link', { name: 'M6622' })).toHaveAttribute('href', 'https://toolassisted.run/runs/M6622/');
 });
 
 test('old bookmarks and movement steps open the intended replay frame', async ({ page }) => {
@@ -55,7 +53,7 @@ test.describe('read the game and compare mechanics without scripts', () => {
   test.use({ javaScriptEnabled: false });
   test('all categories, Warp Zones, enemy thresholds and timing remain available', async ({ page }) => {
     await page.goto(home);
-    await expect(page.locator('#board tbody tr:visible')).toHaveCount(9);
+    await expect(page.locator('#board tbody tr:visible')).toHaveCount(3);
     await page.getByRole('link', { name: 'Worlds and Warp Zones' }).click();
     await page.getByLabel('4-2 vine').check();
     await expect(page.locator('figure strong:visible')).toHaveText('From 4-2 vine to 6-1 / 7-1 / 8-1');

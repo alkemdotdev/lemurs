@@ -5,12 +5,12 @@
   "metrics": [
     {
       "id": "warps",
-      "category": "Warps allowed",
+      "category": "Any%",
       "version": "NTSC",
       "label": "Movie time",
       "unit": "ms",
       "direction": "min",
-      "rule": "Finish as fast as possible with warp zones available."
+      "rule": "Finish the game as fast as possible. You can use Warp Zones."
     },
     {
       "id": "warpless",
@@ -19,70 +19,16 @@
       "label": "Movie time",
       "unit": "ms",
       "direction": "min",
-      "rule": "Finish as fast as possible without using warp zones."
-    },
-    {
-      "id": "minimum-a-presses",
-      "category": "Minimum A presses",
-      "version": "NTSC",
-      "label": "A presses",
-      "unit": "presses",
-      "direction": "min",
-      "rule": "Finish with the fewest A presses. A shorter movie breaks a tie."
-    },
-    {
-      "id": "maximum-coins",
-      "category": "Maximum coins",
-      "version": "NTSC",
-      "label": "Coins",
-      "unit": "coins",
-      "direction": "max",
-      "rule": "Finish with the most coins. A shorter movie breaks a tie."
-    },
-    {
-      "id": "warps-walkathon",
-      "category": "Walkathon with warps",
-      "version": "NTSC",
-      "label": "Movie time",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Finish without running, using warp zones if they save time."
-    },
-    {
-      "id": "warpless-walkathon",
-      "category": "Warpless walkathon",
-      "version": "NTSC",
-      "label": "Movie time",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Finish as fast as possible without running or using warp zones."
+      "rule": "Finish the game as fast as possible without using Warp Zones."
     },
     {
       "id": "pal-warps",
-      "category": "Warps allowed",
+      "category": "Any%",
       "version": "PAL",
       "label": "Movie time",
       "unit": "ms",
       "direction": "min",
-      "rule": "Finish the European release as fast as possible with warp zones available."
-    },
-    {
-      "id": "000000-points",
-      "category": "Score rollover",
-      "version": "NTSC",
-      "label": "Movie time",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Roll the score counter over and finish with 000000 points."
-    },
-    {
-      "id": "all-items",
-      "category": "All items",
-      "version": "NTSC",
-      "label": "Movie time",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Finish as fast as possible while collecting every mushroom or flower, star and 1-Up."
+      "rule": "Finish the game as fast as possible. You can use Warp Zones."
     }
   ],
   "runs": [
@@ -114,55 +60,6 @@
       "url": "https://toolassisted.run/runs/M3728/"
     },
     {
-      "id": "M4444",
-      "metric": "minimum-a-presses",
-      "submitted": "2021-05-03",
-      "authors": ["HappyLee", "Kriller37", "DaSmileKat", "Kosmic", "periwinkle"],
-      "movieFrames": 37525,
-      "movieMs": 624388,
-      "value": 62,
-      "evidence": "https://www.youtube.com/watch?v=IBDp3wnrOAo",
-      "url": "https://toolassisted.run/runs/M4444/"
-    },
-    {
-      "id": "M2977",
-      "metric": "maximum-coins",
-      "submitted": "2015-10-08",
-      "authors": ["TEHH_083", "HappyLee", "CuteQt"],
-      "movieFrames": 94370,
-      "movieMs": 1570247,
-      "value": 1431,
-      "evidence": "https://www.youtube.com/watch?v=sYKJsLiMpJk",
-      "url": "https://toolassisted.run/runs/M2977/"
-    },
-    {
-      "id": "M6972",
-      "metric": "warps-walkathon",
-      "submitted": "2026-02-10",
-      "authors": ["Mars608", "HappyLee"],
-      "movieFrames": 24429,
-      "movieMs": 406481,
-      "url": "https://toolassisted.run/runs/M6972/"
-    },
-    {
-      "id": "M1088",
-      "metric": "warps-walkathon",
-      "submitted": "2008-04-04",
-      "authors": ["Bisqwit"],
-      "movieFrames": 24911,
-      "movieMs": 415183,
-      "url": "https://toolassisted.run/runs/M1088/"
-    },
-    {
-      "id": "M2676",
-      "metric": "warpless-walkathon",
-      "submitted": "2014-08-25",
-      "authors": ["Mars608", "HappyLee"],
-      "movieFrames": 91304,
-      "movieMs": 1519231,
-      "url": "https://toolassisted.run/runs/M2676/"
-    },
-    {
       "id": "M6622",
       "metric": "pal-warps",
       "submitted": "2025-07-01",
@@ -170,24 +67,6 @@
       "movieFrames": 14760,
       "movieMs": 295159,
       "url": "https://toolassisted.run/runs/M6622/"
-    },
-    {
-      "id": "M6555",
-      "metric": "000000-points",
-      "submitted": "2025-05-24",
-      "authors": ["HappyLee", "DaSmileKat", "Kzwbz", "Asumeh", "Kosmic"],
-      "movieFrames": 65124,
-      "movieMs": 1083615,
-      "url": "https://toolassisted.run/runs/M6555/"
-    },
-    {
-      "id": "M4313",
-      "metric": "all-items",
-      "submitted": "2020-10-25",
-      "authors": ["DaSmileKat", "HappyLee", "Mars608"],
-      "movieFrames": 71438,
-      "movieMs": 1188676,
-      "url": "https://toolassisted.run/runs/M4313/"
     }
   ]
 }

@@ -12,6 +12,7 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { game } = Astro.props;
 const { title, summary, ledger, articles, legacy, href, Cover } = game;
 const archive = href + 'runs/';
+const movieTimesOnly = ledger?.records.every(m => m.unit === 'ms');
 const preview = 5;
 const total = ledger?.results.length ?? 0;
 ---
@@ -44,15 +45,21 @@ const total = ledger?.results.length ?? 0;
         </div>
         <p class="source">Tool-assisted runs from <a href={ledger.source}>{ledger.publisher}</a> · <time datetime={ledger.asOf}>{shortDate(ledger.asOf)}</time></p>
         <table aria-labelledby="records" id="board">
-          <thead><tr><th>Category</th><th>Version</th><th>Metric</th><th>Best listed</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Category</th><th>Version</th>
+              {!movieTimesOnly && <th>Metric</th>}
+              <th>{movieTimesOnly ? 'Best movie time' : 'Best listed'}</th>
+            </tr>
+          </thead>
           <tbody>
             {ledger.records.map((m, i) => (
               <tr data-extra={i >= preview || undefined}>
                 <th scope="row">
-                  <a href={archive + '#' + m.id}>{m.category}</a>
-                  <small>{m.version} · {m.label}</small>
+                  <a href={archive + '#' + m.id} aria-label={m.category + ' · ' + m.version}>{m.category}</a>
+                  <small>{m.version}{!movieTimesOnly && ' · ' + m.label}</small>
                 </th>
-                <td>{m.version}</td><td>{m.label}</td>
+                <td>{m.version}</td>{!movieTimesOnly && <td>{m.label}</td>}
                 <td><data value={m.best.amount} data-unit={m.unit}>{m.best.result}</data></td>
               </tr>
             ))}
@@ -150,8 +157,8 @@ const total = ledger?.results.length ?? 0;
     h1{font-size:clamp(32px,7.9vw,38px);text-wrap:wrap}
     section,nav{padding:19px 0}
     .meta,.source,.text-link,button,nav a{font-size:15px}
-    #board :is(td,th):is(:nth-child(2),:nth-child(3)){display:none}
-    #board th:first-child{width:60%}
+    #board :is(td,th):not(:first-child,:last-child){display:none}
+    #board th:first-child{width:54%}
     small{display:block;color:var(--muted);margin-top:3px;font-size:14px}
     #board{font-size:16px}
     .story{font-size:16px}
