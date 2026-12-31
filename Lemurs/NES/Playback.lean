@@ -33,14 +33,23 @@ def decode (bytes : ByteArray) (count : Nat) : Except String (Array Frame) := do
 #guard !(decode ⟨#[0, 0, 0, 0]⟩ 1).isOk
 #guard !(decode ⟨#[0, 0, 0, 3, 1, 2]⟩ 2).isOk
 
+/-- A power command clears the latch, but does not replace the physical PPU. -/
+private def beforeFrame (board : Cartridge.State) (s : Console.State) : Command → Console.State
+  | .hold => s
+  | .reset => Console.softReset s
+  | .power => { Console.power board with bus.ppu.retention := s.bus.ppu.retention }
+
+#guard Id.run do
+  let cold := Console.power {}
+  let warm := { cold with bus.ppu.retention.d4 := 88956, bus.ppu.latch := 0x10 }
+  let start := beforeFrame {} warm
+  return (start .power).bus.ppu.latch == 0 &&
+    [Command.hold, .reset, .power].all fun c => (start c).bus.ppu.retention.d4 == 88956
+
 /-- Apply the command before the row. Power always starts with the original board. -/
 def advance (board : Cartridge.State) (s : Console.State) (row : Frame) :
     Except String Console.State :=
-  let start := match row.command with
-    | .hold => s
-    | .reset => Console.softReset s
-    | .power => Console.power board
-  Console.runFrame start row.pad1 row.pad2
+  Console.runFrame (beforeFrame board s row.command) row.pad1 row.pad2
 
 private def replay (out : IO.FS.Stream) (image : ByteArray) (rows : Array Frame) : IO Unit := do
   let board ← IO.ofExcept (Cartridge.parseWith .compatibility image)
