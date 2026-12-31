@@ -5,6 +5,8 @@
 | Operation | Contract |
 | --- | --- |
 | `Nes::new(rom)` | TetaNES 1.0.0, NTSC, zero RAM, no saved SRAM, audio off, Pixellate video |
+| `Nes::new_aligned(rom)` | Same setup with the CPU master clock advanced by 1 tick and initial PPU frame parity flipped to align with Lean |
+| `frame_end()` | After a step, sample PC, CPU cycle, scanline, dot, A, X, Y, raw P and SP without touching the bus |
 | `step(input)` | Hold port 1 for one frame and leave port 2 neutral. Reject incomplete steps. |
 | `wram()` | Borrow the current work RAM |
 | `frame_buffer_raw()` | Borrow 61,440 PPU values before RGB conversion, including any emphasis bits |

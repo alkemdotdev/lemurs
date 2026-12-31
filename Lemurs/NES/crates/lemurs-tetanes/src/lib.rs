@@ -1,4 +1,6 @@
 //! A fresh, deterministic TetaNES instance for frame-by-frame NES replay.
+mod frame_end;
+pub use frame_end::FrameEnd;
 use std::io::Cursor;
 use tetanes_core::{
     common::NesRegion,
@@ -113,6 +115,24 @@ mod tests {
         }
         rom
     }
+    #[test]
+    fn alignment_only_shifts_phase_and_parity_at_boot() {
+        let rom = cartridge();
+        let base = Nes::new(&rom).unwrap();
+        let mut aligned = Nes::new_aligned(&rom).unwrap();
+        assert_eq!(base.frame_end(), aligned.frame_end());
+        assert_eq!(
+            aligned.0.bus().cpu.master_clock,
+            base.0.bus().cpu.master_clock + 1
+        );
+        assert_eq!(aligned.0.frame_number_raw(), base.0.frame_number_raw() + 1);
+        aligned.step(1).unwrap();
+        let end = aligned.frame_end();
+        assert_eq!(end.scanline, 240);
+        assert_eq!(end.p, aligned.0.bus().cpu.status.bits());
+        assert_eq!(end, aligned.frame_end());
+    }
+
     #[test]
     fn a_read_only_validator_can_inspect_pixels_at_the_first_pressed_frame() {
         use lemurs_replay::{Decision, Outcome, replay};
