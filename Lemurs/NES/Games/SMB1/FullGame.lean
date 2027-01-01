@@ -243,79 +243,125 @@ def needsConfirmation (p : Progress) (count : Nat) : Except String Bool := do
   if p.victory.isNone then throw s!"recording ended before victory at FM2 row {count}"
   return !p.confirmed
 
+def clockLabel (clock : Clock) : String :=
+  if clock == .elapsed then "first Start through victory inclusive" else "complete FM2 recording"
+
+def profileLabel (rows : ByteArray) : String :=
+  if rows[0]! == 1 then "NTSC / FCEUX idle reset / put first / dot 0"
+  else "NTSC / FCEUX power on / put first / dot 0"
+
+/-- Picture n uses row n + 1. Allow 900 more pictures to confirm a recorded finish. -/
+def lastPicture (rows : ByteArray) := rows.size / 3 - 1 + 900
+
+def checkStart (rows : ByteArray) (target : Target) : Except String Nat := do
+  let start ← firstStart rows
+  if let some ref := target.expected then
+    let count := rows.size / 3
+    unless count == ref.movieRows && FCEUX.movieRow start == ref.start do
+      throw s!"expected {ref.movieRows} rows and Start on row {ref.start}, got {count} and {start+1}"
+  return start
+
+/-- Save the timing and route observations together with a machine checkpoint. -/
+structure Judge where
+  last : Nat := 0
+  progress : Progress := {}
+  beginDots : Nat := 0
+  elapsedDots : Nat := 0
+  stats : ReplayProfile.Data := {}
+
+/-- Stop at an inclusive picture boundary. A failed route is a rejected
+    candidate. Emulator failures stay in IO and stop the whole search. -/
+def runUntil (rom rows : ByteArray) (target : Target) (category : Route) (start : Nat)
+    (headless profiling : Bool) (advance : FrameReplay.BranchStep) (old : Judge)
+    (limit : Nat) : ExceptT String IO Judge := do
+  let count := rows.size / 3
+  let mut stats := old.stats
+  let mut p := old.progress
+  let mut beginDots := old.beginDots
+  let mut elapsedDots := old.elapsedDots
+  let mut last := old.last
+  for i in [old.last+1:min limit (lastPicture rows) + 1] do
+    if i ≥ count then
+      unless ← needsConfirmation p count do break
+    let row := FCEUX.movieRow i
+    let where_ := s!"{target.id} picture {i}, FM2 row {row}"
+    let one := if i < count then rows[3*i+1]! else 0
+    let two := if i < count then rows[3*i+2]! else 0
+    let needPrompt := p.victory.isSome && !p.confirmed
+    let capture : FrameReplay.Capture := match headless, needPrompt with
+      | false, false => .state
+      | false, true => .video
+      | true, false => .ram
+      | true, true => .rows 144 168
+    let before ← if profiling then liftM (m := IO) IO.monoNanosNow else pure 0
+    let frame ← liftM (m := IO) do
+      try advance i one two capture catch e =>
+        throw <| IO.userError s!"{where_}: {e}"
+    let frame ← frame.mapError (fun cycles ↦ s!"{where_}: CPU jam after {cycles} cycles")
+    let after ← if profiling then liftM (m := IO) IO.monoNanosNow else pure 0
+    if i + 1 == start then beginDots := frame.boundary
+    last := i
+    let sample := observe frame.ram
+    if i ≤ start && sample.mode != (if i == start then 1 else 0) then
+      throw s!"{where_}: Start and first gameplay disagree"
+    let ending := needPrompt && hasEnding rom frame.colors (if headless then 144 else 0)
+    p ← (step category p i sample ending).mapError fun e ↦ s!"{where_}: {e}"
+    if p.victory == some i then
+      elapsedDots := frame.boundary - beginDots
+    if let some ref := target.expected then
+      let win := ref.finishes[0]!
+      if p.victory == some i && row != win then
+        throw s!"{where_}: expected victory on FM2 row {win}"
+      if row == win && p.victory.isNone then
+        throw s!"{where_}: expected victory, got {sample.world}-{sample.stage} mode {sample.mode}"
+    if profiling then
+      let stop ← liftM (m := IO) IO.monoNanosNow
+      stats := ReplayProfile.record stats i (after - before) (stop - after)
+  return ⟨last, p, beginDots, elapsedDots, stats⟩
+
+structure Timing where
+  value : Nat
+  victory_row : Nat
+  prompt_picture : Nat
+  start_to_victory_ppu_dots : Nat
+  pictures : Nat
+  deriving BEq, Lean.ToJson
+
+def finish (state : Judge) (clock : Clock) (start count : Nat) : Except String Timing := do
+  let p := state.progress
+  let some victory := p.victory | throw "recording ended before victory"
+  let some shown := p.prompt | throw "missing closing prompt"
+  unless p.confirmed do throw "unconfirmed closing prompt"
+  let value := if clock == .elapsed then victory - start + 1 else count
+  return ⟨value, victory + 1, shown, state.elapsedDots, state.last⟩
+
 /-- A continued neutral tail confirms the end screen only. It cannot score
     a victory after the recording has stopped. -/
 def replay (rom rows : ByteArray) (gameSha : String) (target : Target)
     (pad2Connected : Bool) (engine : FrameReplay.Engine)
     (profile : Option System.FilePath) (headless : Bool) : IO Receipt := do
-  let start ← IO.ofExcept (firstStart rows)
+  let start ← IO.ofExcept (checkStart rows target)
   let count := rows.size / 3
   let category ← IO.ofExcept (route target.metric)
-  if let some ref := target.expected then
-    unless count == ref.movieRows && FCEUX.movieRow start == ref.start do
-      throw <| IO.userError s!"expected {ref.movieRows} rows and Start on row {ref.start}, got {count} and {start+1}"
-  let result ← FrameReplay.withEngine engine rom (pad2Connected := pad2Connected) fun advance ↦ do
-    let mut stats : ReplayProfile.Data := {}
-    let mut p : Progress := {}
-    let mut beginDots := 0
-    let mut elapsedDots := 0
-    let mut last := 0
-    for i in [1:count + 900] do
-      if i ≥ count then
-        unless ← IO.ofExcept (needsConfirmation p count) do break
-      let row := FCEUX.movieRow i
-      let where_ := s!"{target.id} picture {i}, FM2 row {row}"
-      let one := if i < count then rows[3*i+1]! else 0
-      let two := if i < count then rows[3*i+2]! else 0
-      let needPrompt := p.victory.isSome && !p.confirmed
-      let capture : FrameReplay.Capture := match headless, needPrompt with
-        | false, false => .state
-        | false, true => .video
-        | true, false => .ram
-        | true, true => .rows 144 168
-      let before ← if profile.isSome then IO.monoNanosNow else pure 0
-      let frame ← try advance i one two capture catch e =>
-        throw <| IO.userError s!"{where_}: {e}"
-      let after ← if profile.isSome then IO.monoNanosNow else pure 0
-      if i + 1 == start then beginDots := frame.boundary
-      last := i
-      let sample := observe frame.ram
-      if i ≤ start && sample.mode != (if i == start then 1 else 0) then
-        throw <| IO.userError s!"{where_}: Start and first gameplay disagree"
-      let ending := needPrompt && hasEnding rom frame.colors (if headless then 144 else 0)
-      p ← IO.ofExcept ((step category p i sample ending).mapError fun e ↦ s!"{where_}: {e}")
-      if p.victory == some i then
-        elapsedDots := frame.boundary - beginDots
-      if let some ref := target.expected then
-        let win := ref.finishes[0]!
-        if p.victory == some i && row != win then
-          throw <| IO.userError s!"{where_}: expected victory on FM2 row {win}"
-        if row == win && p.victory.isNone then
-          throw <| IO.userError s!"{where_}: expected victory, got {sample.world}-{sample.stage} mode {sample.mode}"
-      if profile.isSome then
-        let stop ← IO.monoNanosNow
-        stats := ReplayProfile.record stats i (after - before) (stop - after)
-    let some victory := p.victory | throw <| IO.userError "recording ended before victory"
-    let some shown := p.prompt | throw <| IO.userError "missing closing prompt"
-    unless p.confirmed do throw <| IO.userError "unconfirmed closing prompt"
-    let elapsed := victory - start + 1
-    let interval := target.clock == .elapsed
-    let value := if interval then elapsed else count
-    let receipt : Receipt := {
-      recording := target.id, metric := target.metric, engine := engine.name, headless, pad2_connected := pad2Connected
-      game_sha256 := gameSha, input_sha256 := target.sha
-      profile := if rows[0]! == 1 then "NTSC / FCEUX idle reset / put first / dot 0"
-                 else "NTSC / FCEUX power on / put first / dot 0"
-      clock := if interval then "first Start through victory inclusive" else "complete FM2 recording"
-      value_frames := value, movie_rows := count, pictures := last
-      start_row := start + 1, victory_row := victory + 1
-      start_picture := start, victory_picture := victory, prompt_picture := shown
-      start_to_victory_frames := elapsed, start_to_victory_ppu_dots := elapsedDots
-      start_to_victory_ns := nanoseconds elapsedDots
-    }
-    return (receipt, stats)
+  let state ← FrameReplay.withEngine engine rom (pad2Connected := pad2Connected) fun advance ↦ do
+    let step : FrameReplay.BranchStep := fun i a b c ↦ Except.ok <$> advance i a b c
+    IO.ofExcept (← (runUntil rom rows target category start headless profile.isSome
+      step {} (lastPicture rows)).run)
+  let timing ← IO.ofExcept (finish state target.clock start count)
+  let victory := timing.victory_row - 1
+  let elapsedDots := state.elapsedDots
+  let receipt : Receipt := {
+    recording := target.id, metric := target.metric, engine := engine.name, headless, pad2_connected := pad2Connected
+    game_sha256 := gameSha, input_sha256 := target.sha
+    profile := profileLabel rows, clock := clockLabel target.clock
+    value_frames := timing.value, movie_rows := count, pictures := state.last
+    start_row := start + 1, victory_row := timing.victory_row
+    start_picture := start, victory_picture := victory, prompt_picture := timing.prompt_picture
+    start_to_victory_frames := victory - start + 1, start_to_victory_ppu_dots := elapsedDots
+    start_to_victory_ns := nanoseconds elapsedDots
+  }
   if let some path := profile then
-    ReplayProfile.save path engine.name target.id headless result.2
-  return result.1
+    ReplayProfile.save path engine.name target.id headless state.stats
+  return receipt
 
 end Lemurs.NES.Games.SMB1.FullGame

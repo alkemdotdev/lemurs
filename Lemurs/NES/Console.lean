@@ -212,19 +212,25 @@ def softReset (s : State) : State :=
 
 def step (s : State) : State := ((Bus.step interface).run s).2
 
-/-- Stop at the first instruction boundary at or after the next scanline 240 dot 0.
-    Each input is held for the whole interval, including any DMA stalls. -/
-def runFrame (s : State) (pad1 pad2 : UInt8) : Except String State := do
+/-- Stop at CPU jam or the first instruction boundary at or after the
+    next scanline 240 dot 0. Hold input through any DMA stalls. -/
+def runFrameOrJam (s : State) (pad1 pad2 : UInt8) : Except String State := do
   unless s.bus.pad2Connected || pad2 == 0 do throw "controller 2 is disconnected"
   let completed := fun (p : PPU.State) => p.frame + (if p.scanline >= 240 then 1 else 0)
   let startFrame := completed s.bus.ppu
   let mut current := {s with bus := {s.bus with pad1,pad2}}
   for _ in [:16000] do
     current := step current
-    if current.jammed then throw s!"CPU jam after {current.bus.cycles} cycles"
+    if current.jammed then return current
     if current.bus.fault then throw "DMA failed to finish"
     if completed current.bus.ppu != startFrame then return current
   throw "no frame boundary within 16000 instructions"
+
+/-- A jam is a terminal CPU state. Ordinary callers require a complete picture. -/
+def runFrame (s : State) (pad1 pad2 : UInt8) : Except String State := do
+  let state ← runFrameOrJam s pad1 pad2
+  if state.jammed then throw s!"CPU jam after {state.bus.cycles} cycles"
+  return state
 
 private theorem release_cycles (s : Devices) (a : Nat) :
     (release s a).cycles = s.cycles := by

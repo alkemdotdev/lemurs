@@ -1,0 +1,149 @@
+---
+import Icon from './Icon.astro';
+import Pad from './Pad.astro';
+import type { Recording } from '../scripts/nes/movie';
+interface Props {
+  movies: Recording[]; href: string; initial: string; image: string; checksum: string; name: string;
+}
+const { movies, href, initial, image, checksum, name } = Astro.props;
+const title = name.replace(/ \(World\)$/, '');
+---
+<section class="movie" data-nes-movie data-movies={JSON.stringify(movies)}
+  data-image={image} data-checksum={checksum} data-initial={initial} aria-label="NES movie player">
+  <div class="selection">
+    <select aria-label="Recording" data-recording>
+      {movies.map(m => <option value={m.id} selected={m.id===initial}>{m.title}</option>)}
+      <option value="" disabled hidden>Choose a recording</option>
+    </select>
+    <input hidden type="file" accept=".fm2" data-file/>
+    <button data-open-movie>Open FM2</button>
+    <a data-source href={href+'runs/'}>Run details</a>
+  </div>
+  <p data-error role="alert" hidden></p>
+  <div class="player">
+    <div class="stage">
+      <section class="activity" aria-label="Input timeline">
+        <h2>NES controller inputs</h2>
+        <p>{title} · One column per frame</p>
+        <canvas data-chart width="940" height="600" aria-label="Controller buttons around the selected frame"></canvas>
+      </section>
+      <div class="video" hidden>
+        <canvas data-screen width="256" height="240" aria-label="NES game screen"></canvas>
+        <span data-progress hidden></span>
+      </div>
+      <div class="pads">
+        {[1,2].map(n => (
+          <section class="port" aria-label={'Controller '+n}>
+            <h3>Controller {n}</h3>
+            <Pad/>
+            <p data-held>—</p>
+          </section>
+        ))}
+      </div>
+    </div>
+    <fieldset aria-label="Replay controls" data-transport disabled>
+      <input type="range" aria-label="Replay frame" min="1" max="1" value="1" data-range/>
+      <div class="controls">
+        <button data-play aria-label="Play" title="Play or pause"><Icon name="play"/><Icon name="pause"/></button>
+        <button data-back aria-label="Previous frame" title="Previous frame"><Icon name="prev"/></button>
+        <button data-forward aria-label="Next frame" title="Next frame"><Icon name="next"/></button>
+        <button data-reset aria-label="Restart" title="Back to frame 1"><Icon name="reset"/></button>
+        <form data-goto>
+          <label>Frame <input data-position aria-label="Go to frame" type="number" min="1" max="1" required value="1"/></label>
+          <span data-length></span>
+        </form>
+        <select data-speed aria-label="Playback speed">
+          {[0.125,0.25,0.5,1,2].map(rate => <option value={rate} selected={rate===1}>{rate}×</option>)}
+        </select>
+      </div>
+      <div class="jumps">
+        <button data-jump="start">Start</button>
+        <button data-jump="second">First P2 input</button>
+        <button data-jump="victory">Victory</button>
+        <button data-jump="prompt">Closing prompt</button>
+        <button data-toggle hidden>Show inputs</button>
+        <a data-link hidden>Link to frame</a>
+      </div>
+    </fieldset>
+    <p data-status role="status">Choose a recording to see both controllers.</p>
+    <noscript>Enable JavaScript for playback or <a href={href+'runs/'}>read the run table</a>.</noscript>
+  </div>
+  <section class="local">
+    <h2>Watch the game</h2>
+    <p>Open {name} for synchronized video. Your ROM stays in this browser.</p>
+    <div data-storage></div>
+  </section>
+  <details>
+    <summary>Frame numbers and local files</summary>
+    <p>Frame 1 is the neutral startup row. Each following FM2 row supplies one frame of input.
+    After the last row we release both pads to confirm the ending. Victory and the closing prompt
+    mark separate events. <a href={href+'runs/#sources'}>Compare the clocks.</a></p>
+    <p>We fetch the selected public recording from GitHub and verify its SHA-256.
+    Open FM2 reads a file on this device. Use an NTSC power-on movie with the legacy FCEUX
+    settings, up to 100,000 rows and 4MiB. Local edits carry no verified finish.</p>
+    <p>The player uses the Lemurs batched engine with sound off. Remembering a cartridge
+    replaces the NES debugger’s saved copy. Use Forget to remove it.</p>
+  </details>
+</section>
+<script>
+  import { mountMovie } from '../scripts/nes/movie';
+  document.querySelectorAll<HTMLElement>('[data-nes-movie]').forEach(mountMovie);
+</script>
+<style>
+  .movie {font-size:17px;line-height:1.38}
+  .selection,.controls,.jumps,form,label{display:flex;align-items:center;gap:10px}
+  .selection{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
+  select,[data-open-movie],input[type=number]{font:550 16px var(--lemurs-book);min-height:40px;border:1px solid;border-radius:5px;padding:6px 10px}
+  .selection select{background:transparent;min-width:0;max-width:100%}
+  [data-open-movie]{background:var(--ink);color:var(--cream)}
+  .selection a{margin-left:auto;font-weight:600}
+  [data-error]{font-weight:550;color:var(--red);margin:0 0 14px}
+  .player{--lit:#efb951;--rail:#6c5544;background:var(--night);color:var(--cream);padding:clamp(15px,3vw,30px) clamp(14px,3vw,34px) 15px;
+    border:2px solid #170f0c;box-shadow:4px 5px var(--shadow);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+  .stage{display:grid;grid-template-columns:minmax(0,512px) minmax(265px,1fr);gap:clamp(14px,4vw,50px);align-items:center}
+  .activity h2,.port h3{font-size:clamp(19px,2.2vw,24px);color:var(--cream);text-shadow:none}
+  .activity p{margin:6px 0 12px;color:var(--lemurs-lettering);font-size:15px}
+  [data-chart]{width:100%}
+  .video{position:relative;max-width:512px;width:100%;margin:auto}
+  [data-screen]{width:100%;image-rendering:pixelated;background:#0d0b09}
+  [data-progress]{position:absolute;inset:auto 0 0;padding:10px;background:#211b19ec;text-align:center}
+  .pads{display:grid;gap:24px;text-align:center}
+  .port h3{margin-bottom:10px}
+  .port p{margin-top:8px;font-size:16px;min-height:22px;color:var(--lit)}
+  fieldset{border:0;padding:0;min-width:0;margin:12px 0 0}
+  fieldset:disabled {opacity:.6}
+  [data-range]{width:100%;height:32px;margin:0;accent-color:var(--lit);cursor:ew-resize;touch-action:pan-y}
+  .controls{gap:4px}
+  .controls button{width:44px;height:44px;display:grid;place-items:center;border-radius:4px}
+  .controls [data-play]{background:var(--brick);color:#fff1d7}
+  .controls button:hover:enabled{background:var(--red);color:white}
+  [data-play] :global(svg+svg),[data-running] [data-play] :global(svg:first-child){display:none}
+  [data-running] [data-play] :global(svg+svg){display:block}
+  .controls :disabled{cursor:default;opacity:.5}
+  .controls input, .controls select{background:var(--night);color:var(--cream);border-color:var(--rail);font-variant-numeric:tabular-nums}
+  .controls input{width:6em;text-align:center;padding-inline:4px}
+  form{margin:0 auto}
+  .jumps{border-top:1px solid var(--rail);padding-top:10px;margin-top:16px;gap:0 22px;flex-wrap:wrap;justify-content:center}
+  .jumps button,.jumps a,.player a{font-size:16px;color:var(--cream);min-height:40px;text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center}
+  .jumps :is(button,a):hover{color:var(--lit)}
+  [data-status]{margin-top:4px;color:var(--lemurs-lettering);text-align:center;font-size:15px}
+  .local{margin:28px 0 22px}
+  .local h2{font-size:25px}
+  .local p,details p{margin:8px 0 14px;max-width:80ch}
+  details summary{font-weight:600}
+  @media(max-width:740px){
+    .stage{display:flex;flex-direction:column;gap:20px}
+    .pads{width:100%;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    .port{min-width:0}
+    .port p{font-size:14px;min-height:38px}
+    .activity{width:min(100%,465px)}
+    .video{width:min(100%, 512px)}
+    .jumps{gap:0 14px}
+    .jumps button,.jumps a{font-size:15px}
+    .controls{flex-wrap:wrap;justify-content:center;gap:6px}
+    form{order:-1;flex-basis:100%;justify-content:center}
+    .selection select{width:100%}
+    .player{padding:16px 12px 10px}
+    fieldset{margin-top:0}
+  }
+</style>

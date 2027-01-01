@@ -16,3 +16,12 @@ rights = "Original Lemurs web pages and tables. No game footage or cartridge dat
 "records-before.webp" = { width = 1280, height = 499, rgba_sha256 = "b66f1d6d1ef419048755dafe9e8fede89692599a99a32eb291d37e10e91ca8fe" }
 "records.webp" = { width = 1280, height = 499, rgba_sha256 = "e2c0bd664d05673daea61a90a424f49a50b499a8e3ba03a4ba2c5e24676c7816" }
 "inputs.webp" = { width = 1120, height = 717, rgba_sha256 = "951a2a6dd7260972cd6bd08be405558f7d70173da3a27acc740eda3d62dfc589" }
+
+[[source]]
+credit = "Lemurs contributors"
+origin = "Chromium at 1× on the 1260px and 390px layouts. Elián’s public FM2 on row 3,426 with both controllers active."
+rights = "Original Lemurs input diagrams. No commercial game graphics."
+
+[source.images]
+"controllers-1260.webp" = { width = 1000, height = 627, rgba_sha256 = "2c583a88384de12af25547fe8ca066e7c66f1cf65a295ec73729214504dcf389" }
+"controllers-390.webp" = { width = 350, height = 814, rgba_sha256 = "2eaeee2b435ef269c82a817bc5a69124729432a2a4a06708cd9a625613bfe897" }

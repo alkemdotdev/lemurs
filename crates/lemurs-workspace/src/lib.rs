@@ -1,6 +1,9 @@
 //! Discover Lemurs games and compare their declared cases with an executable Lean model.
 
 mod receipt;
+mod search;
+
+pub use search::{SearchAction, SearchPlan};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

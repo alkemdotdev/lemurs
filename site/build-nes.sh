@@ -60,10 +60,11 @@ export CARGO_TARGET_DIR="$cache/target"
 # matching remap wins, so the specific sysroot must follow the parent directories.
 sysroot=$(rustup run "$toolchain" rustc --print sysroot)
 export CARGO_ENCODED_RUSTFLAGS
-printf -v CARGO_ENCODED_RUSTFLAGS '%s\037%s\037%s\037%s' \
+printf -v CARGO_ENCODED_RUSTFLAGS '%s\037%s\037%s\037%s\037%s' \
     "--remap-path-prefix=$PWD=/project" \
     "--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo" \
     "--remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup" \
+    "--remap-path-prefix=$CARGO_TARGET_DIR=/target" \
     "--remap-path-prefix=$sysroot=/rust-sysroot"
 rustup run "$toolchain" cargo build --locked --release --target "$target" -p lemurs-nes-debugger
 module="$CARGO_TARGET_DIR/$target/release/lemurs_nes_debugger.wasm"

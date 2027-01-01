@@ -59,7 +59,7 @@ test('open the first public Any% input and inspect all three ties', async ({ pag
   await page.goBack();
   await page.getByRole('link', { name: '18:36.777' }).click();
   await expect(page.locator('#warpless tr:target')).toContainText('18:36.777');
-  await expect(page.getByRole('link', { name: 'M3728' })).toHaveAttribute('href', 'https://toolassisted.run/runs/M3728/');
+  await expect(page.getByRole('link', { name: 'M3728', exact: true })).toHaveAttribute('href', 'https://toolassisted.run/runs/M3728/');
 });
 
 test('old bookmarks and movement steps open the intended replay frame', async ({ page }) => {

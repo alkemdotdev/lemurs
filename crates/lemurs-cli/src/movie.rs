@@ -134,7 +134,7 @@ fn verify(source: &Movie, result: &Movie) -> Result<(), String> {
     Ok(())
 }
 
-fn save_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(super) fn save_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
     temp.write_all(bytes)?;
     temp.persist_noclobber(path)?;

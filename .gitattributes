@@ -1,0 +1,5 @@
+Lemurs/NES/crates/accelerator/wasm/*.rs linguist-generated=true
+
+# The benchmark runner generates these from recorded trials.
+benchmarks/nesemu/patched/example/*/raw.json linguist-generated=true
+benchmarks/nesemu/patched/example/*/*.svg linguist-generated=true
