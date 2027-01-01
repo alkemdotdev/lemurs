@@ -1,0 +1,151 @@
+---
+export const title = 'Kung Fu — Turn right before the first stairs';
+export const summary = 'In Skim, hold Right for 2 frames to line up the last step past the knife thrower.';
+
+const code = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/Physics/';
+// Whole-pixel X after each QuickNES step. The no-turn replay stays at 80 px.
+// Leave 8% at each end so the markers fit above and below the scale.
+const level = (gap: number) => 8 + (14 - gap) * 14 + '%';
+const steps = [86, 85, 84, 83, 82, 81, 80].map((x, i) => ({
+  gap: x - 72, frame: (1963 + i).toLocaleString('en-US'), cx: (i + .5) / 7 * 100 + '%',
+}));
+---
+<ol>
+  <li>After the staff fight on floor 1, the third knife leaves Thomas with 1 health point.
+    Hold <kbd>Left</kbd> from that hit on frame 1,783 through frame 1,798.</li>
+  <li>Hold <kbd>Right</kbd> on frames 1,799 and 1,800.</li>
+  <li>Switch back to <kbd>Left</kbd> on frame 1,801. When the game takes over on frame 1,969,
+    release the pad.</li>
+</ol>
+
+<figure>
+  <div class="plot">
+    <h2>Kung Fu · Distance to the knife thrower</h2>
+    <p>NTSC Game A · Floor 1 · Horizontal gap after each frame</p>
+    <div class="comparison" role="radiogroup" aria-label="Select a frame from power-on">
+      <svg aria-hidden="true">
+        <g stroke="currentColor" stroke-width="2">
+          {[14,12,10].map(gap => <line x1={steps[0].cx} y1={level(gap)} x2={steps[6].cx} y2={level(gap)} opacity=".22"/>)}
+          <line x1={steps[0].cx} y1={level(8)} x2={steps[6].cx} y2={level(8)} stroke-dasharray="5 5"/>
+          <line x1={steps[0].cx} y1={level(14)} x2={steps[6].cx} y2={level(8)} stroke="var(--gold)" stroke-width="4"/>
+        </g>
+        {steps.map(({cx}) => <rect x={cx} y={level(8)} width="14" height="14" transform="translate(-7 -7)" fill="currentColor"/>)}
+        {steps.map(({cx,gap}) => <circle cx={cx} cy={level(gap)} r="6" fill="var(--gold)" stroke="var(--night)" stroke-width="2"/>)}
+      </svg>
+      <div class="axis" aria-hidden="true">
+        {[14,12,10,8].map(px => <span>{px} px</span>)}
+      </div>
+      {steps.map(({gap,frame}, i) => (
+        <>
+          <input type="radio" name="step" id={'step-' + i} checked={i === 5}
+            aria-label={`Frame ${frame}. Skim, ${gap} pixels, ${gap === 8 ? 'stairs' : 'walking'}. Left only, 8 pixels, blocked.`}/>
+          <label for={'step-' + i} style={{gridColumn:i+2}}>{frame}</label>
+          <div class="readout" aria-hidden="true">
+            <span>Skim · {gap} px · {gap === 8 ? 'Stairs' : 'Walking'}</span>
+            <span>Left only · 8 px · Blocked</span>
+          </div>
+        </>
+      ))}
+    </div>
+  </div>
+  <figcaption>
+    Choose a frame to compare whole-pixel positions. The knife thrower stays at
+    x = 72 px. QuickNES counts completed frames from power-on, starting at frame 1.
+  </figcaption>
+</figure>
+
+<p>
+  Change only frames 1,799 and 1,800 to Left. Thomas reaches x = 80 px on frame 1,963.
+  With just 8 px between them, the thrower blocks his next step.
+  Thomas stays there through frame 1,995.
+</p>
+<p>
+  In Skim, Thomas still has 9 px of room on frame 1,968. He can take one more step.
+  One in every eight <a href={code + 'Walk.lean#L63-L80'}>unblocked steps</a> covers 2 px.
+  This one would take him from x = 81 px to x = 79 px. He crosses the stair trigger
+  and the game sets him at x = 80 px. Both runs now show the same whole-pixel
+  position. Only Skim is on the stairs.
+</p>
+<p>
+  In the full runs, <a href="../../runs/#Skim">Skim</a> loads floor 2 on frame 2,885,
+  11 frames ahead of <a href="../../runs/#Relay">Relay</a>. Skim uses Relay’s inputs
+  from there and keeps that lead to the finish.
+</p>
+<p>
+  Releasing the pad on frame 1,799 and tapping Right on frame 1,800 reaches the
+  stairs 1 frame later but ties Skim at the floor 2 load and the finish.
+</p>
+
+<h2>When to press B in a jump</h2>
+<p>
+  Start a separate count at frame 0 when Thomas takes off.
+  In an uninterrupted jump, a fresh press of <kbd>B</kbd> can start a kick
+  on frames 10 and 11 or on any frame from 13 through 23.
+</p>
+<p>
+  On frame 12 the animation changes. The game still reads the controller but skips
+  the attack check. If you’ve been holding <kbd>B</kbd>, release it on frame 12
+  and press it again on frame 13. Holding it through both frames can leave the
+  game waiting for a new press.
+</p>
+<p>
+  In the one-frame input tests, <a href={code + 'Jump.lean#L77-L83'}>the model’s window</a> covered
+  all 8,825 airborne attack starts. Contact, recovery or an attack in
+  progress can still block a kick.
+</p>
+
+<style>
+  .plot {
+    background:var(--lemurs-sleeve);
+    padding:clamp(12px,3vw,24px);
+    color:var(--cream);
+    border-bottom:5px solid var(--brick);
+  }
+  .plot h2 {color:inherit;font-size:clamp(22px,3vw,30px);text-shadow:none}
+  .plot p {margin:6px 0 20px;font-size:16px}
+  .comparison {
+    --height:clamp(140px,23vw,210px);
+    display:grid;
+    grid-template-columns:auto repeat(7,minmax(0,1fr));
+    grid-template-rows:var(--height) auto auto;
+    font-variant-numeric:tabular-nums;
+  }
+  svg {grid-area:1/2/2/-1;height:100%;width:100%}
+  .axis {
+    display:flex;flex-direction:column;justify-content:space-between;
+    grid-area:1/1;font:var(--lemurs-code);text-align:right;
+    line-height:calc(var(--height) * .16);
+  }
+  input {position:absolute;opacity:0;width:1px;height:1px}
+  label {
+    grid-row:2;
+    display:grid;
+    place-items:center;
+    position:relative;
+    min-height:44px;
+    font-size:clamp(12px,2vw,17px);
+    cursor:pointer;
+  }
+  label:hover {text-decoration:underline}
+  input:checked + label {color:var(--night);background:var(--gold);font-weight:680}
+  label::before {
+    content:"";position:absolute;inset-inline:0;bottom:100%;height:var(--height);
+    border-inline:1px solid transparent;
+  }
+  label:hover::before {background:rgb(255 200 120 / 6%)}
+  input:checked + label::before {background:rgb(255 200 120 / 12%);border-color:var(--gold)}
+  input:focus-visible + label {outline:2px solid var(--cream);outline-offset:2px}
+  .readout {display:none;grid-area:3/1/4/-1;padding-top:14px;gap:4px 24px;flex-wrap:wrap;font-size:16px}
+  input:checked + label + .readout {display:flex}
+  .readout span::before {content:"";display:inline-block;width:10px;height:10px;background:currentColor;margin-right:8px}
+  .readout span:first-child {color:var(--gold)}
+  .readout span:first-child::before {border-radius:50%}
+  @media(max-width:440px) {
+    .axis {font-size:12px}
+    .readout {flex-direction:column}
+  }
+  @media(max-width:360px) {
+    .comparison {margin-inline:-6px}
+    label {font-size:11px}
+  }
+</style>

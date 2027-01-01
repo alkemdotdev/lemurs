@@ -1,0 +1,15 @@
+[[source]]
+credit = "Lemurs"
+origin = "figures.ts, splits.json and the Skim exit measurements from two QuickNES replays"
+rights = "Original diagrams from timed observations, with no cartridge artwork"
+files = ["gains.svg", "exit.svg"]
+
+[[source]]
+credit = "Lemurs"
+origin = "Chromium at 1× on /games/nes/kungfu/ and articles/first-clear/ and articles/technique/ with frame 1,969 selected"
+rights = "Lemurs site, original diagrams and cartridge illustration. No game pixels."
+
+[source.images]
+"preview-desktop.webp" = { width = 1280, height = 940, rgba_sha256 = "52ca34f24f25418b3604476937a8e3cbe632e3b50831aeff7fc48eb003e1c7e8" }
+"preview-phone.webp" = { width = 390, height = 1030, rgba_sha256 = "425633b32972c130a94033dcf03377679412d0276bdf18171eecc6acb516cdf9" }
+"preview-technique.webp" = { width = 390, height = 1150, rgba_sha256 = "d1e04f494a71b6f1f9cf092e8a970041ea5e5128de41cb4e4d47be2038bba7cc" }

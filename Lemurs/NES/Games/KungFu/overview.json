@@ -1,0 +1,18 @@
+{
+  "title": "Kung Fu",
+  "system": "Nintendo Entertainment System",
+  "publisher": "Nintendo",
+  "year": 1985,
+  "summary": "Thomas fights through five floors, defeats Mr. X and climbs the last stairs to rescue Sylvia.",
+  "articles": {
+    "first-clear": "Where Skim saves 165 frames",
+    "technique": "The first stairs and jump kicks",
+    "bonus": "How the 11-frame bonus cycle works"
+  },
+  "links": {
+    "Speedrun.com rules": "https://www.speedrun.com/api/v1/categories/5dw54ndg",
+    "Replay a run": "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/KungFu",
+    "Search tools": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md",
+    "Physics and proofs": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Physics.md"
+  }
+}

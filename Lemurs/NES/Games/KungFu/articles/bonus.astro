@@ -1,0 +1,79 @@
+---
+import data from '../bonus.csv?raw';
+export const title = 'Kung Fu — How the 11-frame bonus cycle works';
+export const summary = 'Two runs reach the third stairs together, but a one-frame difference in the automatic walk moves the next floor 11 frames earlier.';
+const src = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/';
+const entries = data.trim().split('\n').slice(1).map(s => s.split(',').map(Number));
+const pair = entries.filter(e => e[0] === 3 && e[1] === 7532 && e[3] === 12 && e[4] === 1550)
+  .sort((a,b) => b[5] - a[5]);
+const n = (value: number) => value.toLocaleString('en-US');
+const events = [['Enter stairs',1],['Walk to the edge',8],['Start bonus',10],['Count health',11],['Load floor 4',13]] as const;
+---
+<p>
+  Thomas keeps a fraction of a pixel when he reaches the stairs.
+  Each step of the automatic walk adds half a pixel, or 128 units out of 256.
+  A starting fraction of 192 gives him a whole pixel on the first update.
+  With 64, he needs a second update.
+</p>
+<figure>
+  <fieldset>
+    <legend>Kung Fu · First step on the stairs</legend>
+    <p>NTSC Game A · Floor 3 · Starting fraction in 256ths of a pixel</p>
+    {pair.map((r,i)=><>
+      <input type="radio" id={'fraction-'+i} name="fraction" checked={!i}/>
+      <label for={'fraction-'+i}>{r[5]} / 256</label>
+      <div class="selected">
+        <div class="strip" aria-hidden="true">
+          <div class="base" style={{width:r[5]/512*100+'%'}}></div>
+          <div class="move"></div>
+          <span></span>
+        </div>
+        <div class="axis"><span>0 px</span><span>1 px</span><span>2 px</span></div>
+        <p>{r[5]} + 128 = {r[5]+128}. {i ? 'Wait 1 more frame for a whole pixel.' : 'Move 1 pixel now.'}</p>
+        <strong>Floor 4 loads on frame {n(r[13])}.</strong>
+      </div>
+    </>)}
+  </fieldset>
+  <figcaption>Switch the starting fraction. Both runs enter with 12 health points, 1,550 timer units and 8 frames until the next update.</figcaption>
+</figure>
+<h2>Where the extra wait comes from</h2>
+<p>
+  The bonus checks for work every 11 frames. The later walk misses the
+  update on frame 7,936 by 1 frame. After the wait, the two health counts
+  start a full cycle apart.
+</p>
+<table>
+  <thead><tr><th>Event</th><th>192 / 256</th><th>64 / 256</th></tr></thead>
+  <tbody>{events.map(([label,col])=><tr>
+    <th scope="row">{label}</th>{pair.map(r=><td>frame {n(r[col])}</td>)}
+  </tr>)}</tbody>
+</table>
+<p>
+  On floors 1 and 3, the <a href={src+'Model.lean'}>Lean model</a> gives this 11-frame
+  difference whenever the fraction crosses 128 with other inputs fixed.
+  On floors 2 and 4, both walks catch the same update.
+</p>
+<p>
+  The model matches <a href={src+'bonus.csv'}>598 recorded transitions</a> across {entries.length} distinct entries. Treating every fraction as 128 misses 37 floor loads.
+  The model covers ordinary stairs. The <a href={src+'Search.md'}>knife experiment</a> tests what happens when a hit wraps the health byte on the way out.
+</p>
+<style>
+  fieldset {margin:0;min-width:0;background:var(--lemurs-sleeve);color:var(--cream);border:0;padding:clamp(16px,3vw,30px);border-bottom:5px solid var(--brick)}
+  legend {float:left;font-weight:720;font-size:clamp(22px,3.7vw,32px);padding:0}
+  fieldset>p {clear:left;font-size:16px;margin:0 0 22px}
+  input {position:absolute;opacity:0;width:1px;height:1px}
+  label {display:inline-block;padding:9px 18px;border:2px solid var(--gold);cursor:pointer}
+  input:checked + label {background:var(--gold);color:var(--night);font-weight:650}
+  input:focus-visible + label {outline:2px solid var(--cream);outline-offset:4px}
+  fieldset {display:flex;flex-wrap:wrap;align-content:start;gap:6px 12px}
+  legend,fieldset>p,.selected {width:100%}
+  .selected {display:none;order:1;padding-top:20px}
+  input:checked + label + .selected {display:block}
+  .strip {display:flex;position:relative;height:36px;background:#ffffff28}
+  .base {background:var(--gold)}
+  .move {width:25%;background:repeating-linear-gradient(135deg,#e69259 0px 5px,#78321d 5px 9px)}
+  .strip span {position:absolute;top:-6px;bottom:-6px;left:50%;border-left:3px solid var(--cream)}
+  .axis {display:flex;justify-content:space-between;font-size:16px;margin:7px 0 17px}
+  figcaption {font-size:16px;margin-top:10px}
+  @media (max-width:520px) {th,td,td:not(:first-child) {font-size:14px;padding:9px 2px} label {padding:9px}}
+</style>

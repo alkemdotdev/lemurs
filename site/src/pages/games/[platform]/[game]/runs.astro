@@ -3,7 +3,7 @@ import type { InferGetStaticPropsType } from 'astro';
 import Site from '../../../../layouts/Site.astro';
 import Intro from '../../../../components/Intro.astro';
 import { gamePages } from '../../../../lib/game-pages';
-import { formatResult, shortDate } from '../../../../lib/records';
+import { formatResult, interval, shortDate } from '../../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.flatMap(g => g.ledger?.results.length ? [{
@@ -40,9 +40,9 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
                 <details>
                   <summary>{m.seeds.includes(r) ? 'Starting input' : 'Replayed'} · {r.replay.emulator}</summary>
                   <dl>
-                    <dt>Start row</dt><dd>{r.replay.start.toLocaleString('en-US')}</dd>
-                    <dt>Finish row</dt><dd>{r.replay.finishes[0].toLocaleString('en-US')}</dd>
-                    <dt>Start to finish</dt><dd>{formatResult(r.replay.finishes[0] - r.replay.start + 1, 'frames')}</dd>
+                    <dt>{m.clock === 'edges' ? 'Start frame' : 'Start row'}</dt><dd>{r.replay.start.toLocaleString('en-US')}</dd>
+                    <dt>{m.clock === 'edges' ? 'Finish frame' : 'Finish row'}</dt><dd>{r.replay.finishes[0].toLocaleString('en-US')}</dd>
+                    <dt>Start to finish</dt><dd>{formatResult(interval(r.replay.start, r.replay.finishes[0], m.clock), 'frames')}</dd>
                     <dt>Whole movie</dt><dd>{formatResult(r.replay.movieRows, 'frames')}</dd>
                   </dl>
                 </details>

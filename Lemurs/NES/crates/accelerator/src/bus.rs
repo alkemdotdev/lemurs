@@ -20,6 +20,7 @@ enum Read {
     Sample,
 }
 
+#[derive(Clone)]
 pub(crate) struct Devices {
     pub(crate) ppu: Ppu,
     pub(crate) batched: bool,

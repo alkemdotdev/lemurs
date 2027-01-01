@@ -1,0 +1,566 @@
+{
+  "asOf": "2027-01-01",
+  "review": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Baseline.md",
+  "sources": [
+    {
+      "name": "Lemurs",
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "leaders": [
+        "Skim",
+        "LateTurn",
+        "Tap",
+        "Hinge",
+        "Kestrel",
+        "Relay",
+        "Cross",
+        "EarlyHit",
+        "Guard",
+        "JumpLeft",
+        "Lapis",
+        "Late",
+        "Clear",
+        "Onyx",
+        "Spruce",
+        "Jade",
+        "Sable",
+        "Ghost",
+        "Joeref",
+        "Ember",
+        "Lantern",
+        "Swift"
+      ],
+      "note": "Skim, Tap and LateTurn tie. The private routes build on eien86 and Phil. Joeref reconstructs Joecurr’s video. The inputs stay private."
+    },
+    {
+      "name": "TASVideos",
+      "url": "https://tasvideos.org/1358M",
+      "leaders": [
+        "M1358"
+      ],
+      "note": "Lemurs and FCEUmm agree on Phil’s five floors and rescue. The newer 6908M uses opposing directions. Its 3:40.570 movie time measures a different interval."
+    },
+    {
+      "name": "toolAssisted.run",
+      "url": "https://toolassisted.run/runs/M6908/",
+      "leaders": [],
+      "note": "The download matches 6908M byte for byte."
+    },
+    {
+      "name": "Speedrun.com",
+      "url": "https://www.speedrun.com/kung_fu/runs/yw9p6q0m",
+      "leaders": [],
+      "note": "MisterKimble’s human run is listed at 3:32.600. The board excludes tool-assisted play."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "game-a",
+      "category": "Any% (Game A)",
+      "version": "NTSC",
+      "label": "First clear",
+      "clock": "edges",
+      "unit": "ms",
+      "direction": "min",
+      "rule": "Take control as the music starts. Beat Mr. X and continue left until the game takes over. We time the first picture without READY to the first picture without enemies at the last stairs. The rescue confirms the clear. Use one player, a standard D-pad, no resets and no deaths."
+    }
+  ],
+  "runs": [
+    {
+      "id": "Skim",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12638,
+      "elapsedMs": 210287,
+      "replay": {
+        "inputSha256": "409f18d4785b410b358378c740610ef744f6f4fb68780f278e79eb3f7fc3a4c3",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13091,
+        "start": 487,
+        "finishes": [
+          13125,
+          13125
+        ]
+      }
+    },
+    {
+      "id": "LateTurn",
+      "metric": "game-a",
+      "date": "2027-01-01",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md",
+      "elapsedFrames": 12638,
+      "elapsedMs": 210287,
+      "replay": {
+        "inputSha256": "2593c82cfc16e527937931ed0410aead9f1c27088081523195a9167198e278eb",
+        "emulator": "QuickNES · private P1 stream",
+        "movieRows": 13091,
+        "start": 487,
+        "finishes": [
+          13125,
+          13125
+        ]
+      }
+    },
+    {
+      "id": "Tap",
+      "metric": "game-a",
+      "date": "2027-01-01",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md",
+      "elapsedFrames": 12638,
+      "elapsedMs": 210287,
+      "replay": {
+        "inputSha256": "9b0a5f59c85e3a6e774cac93248e91038435b33fca4567c19ce34d4309dda016",
+        "emulator": "QuickNES · private P1 stream",
+        "movieRows": 13091,
+        "start": 487,
+        "finishes": [
+          13125,
+          13125
+        ]
+      }
+    },
+    {
+      "id": "Hinge",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12649,
+      "elapsedMs": 210470,
+      "replay": {
+        "inputSha256": "08f6e4f8108f8997a0ffecbb9881af77bbafa7a27cdadc2538bd3d59a20f5ddd",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13102,
+        "start": 487,
+        "finishes": [
+          13136,
+          13136
+        ]
+      }
+    },
+    {
+      "id": "Kestrel",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12649,
+      "elapsedMs": 210470,
+      "replay": {
+        "inputSha256": "fc136cd9a0b4961e01d08907e5c4ee1dfddf08ebe03cbc44da1d9899289e03bb",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13102,
+        "start": 487,
+        "finishes": [
+          13136,
+          13136
+        ]
+      }
+    },
+    {
+      "id": "Relay",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12649,
+      "elapsedMs": 210470,
+      "replay": {
+        "inputSha256": "100cef6bbd0f41934609c4ae15d87fe2fea1d3f7b850f8a3c68093f992943c41",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13102,
+        "start": 487,
+        "finishes": [
+          13136,
+          13136
+        ]
+      }
+    },
+    {
+      "id": "Cross",
+      "metric": "game-a",
+      "date": "2027-01-01",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md",
+      "elapsedFrames": 12652,
+      "elapsedMs": 210520,
+      "replay": {
+        "inputSha256": "acc900bc80bbadd39f7fc3426ad8c9e8b772d2ef7b80e7208d7b40c6ffa0db0d",
+        "emulator": "QuickNES · private P1 stream",
+        "movieRows": 14256,
+        "start": 487,
+        "finishes": [
+          13139,
+          13139
+        ]
+      }
+    },
+    {
+      "id": "EarlyHit",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12660,
+      "elapsedMs": 210653,
+      "replay": {
+        "inputSha256": "e97d9b92fb7e072f550e43c73eafc6a04890315d5387c0e29fc6521f5d8fe60d",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13113,
+        "start": 487,
+        "finishes": [
+          13147,
+          13147
+        ]
+      }
+    },
+    {
+      "id": "Guard",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12660,
+      "elapsedMs": 210653,
+      "replay": {
+        "inputSha256": "a8c843aaa1f2b9287eb972a6b8612f206936ee8728cad7835744de4269a1bac7",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13113,
+        "start": 487,
+        "finishes": [
+          13147,
+          13147
+        ]
+      }
+    },
+    {
+      "id": "JumpLeft",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12660,
+      "elapsedMs": 210653,
+      "replay": {
+        "inputSha256": "d3d81bf7706e62bab6e019294a9f07d74edfff27870458f4c2f6a9b687b29141",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13113,
+        "start": 487,
+        "finishes": [
+          13147,
+          13147
+        ]
+      }
+    },
+    {
+      "id": "Lapis",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12660,
+      "elapsedMs": 210653,
+      "replay": {
+        "inputSha256": "b316795c9c8d3abfc6f487e1516ad61da42bc29e8c21c6d602791bc964375bdf",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13113,
+        "start": 487,
+        "finishes": [
+          13147,
+          13147
+        ]
+      }
+    },
+    {
+      "id": "Late",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12660,
+      "elapsedMs": 210653,
+      "replay": {
+        "inputSha256": "8b8f079fb36b270963a5641abe65e9c1d7e8876e93a1ac1ffb72a5d2cf224eae",
+        "emulator": "QuickNES · private P1 stream",
+        "movieRows": 14256,
+        "start": 487,
+        "finishes": [
+          13147,
+          13147
+        ]
+      }
+    },
+    {
+      "id": "Clear",
+      "metric": "game-a",
+      "date": "2026-12-29",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12663,
+      "elapsedMs": 210703,
+      "replay": {
+        "inputSha256": "e08cb512cdf377e6967281e0527470e52b122c59b7828c10fb6f2866a5fe1443",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13149,
+        "start": 487,
+        "finishes": [
+          13150,
+          13150
+        ]
+      }
+    },
+    {
+      "id": "Onyx",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12671,
+      "elapsedMs": 210836,
+      "replay": {
+        "inputSha256": "50883931b993afbbc96c0f32df503d6e229778358a38ce9da34a82cd3d80a72a",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13124,
+        "start": 487,
+        "finishes": [
+          13158,
+          13158
+        ]
+      }
+    },
+    {
+      "id": "Spruce",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12671,
+      "elapsedMs": 210836,
+      "replay": {
+        "inputSha256": "afadfeac60c2e0fc928aebe4498f5be95b6256bb457a64de9f975d0f71c89199",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13124,
+        "start": 487,
+        "finishes": [
+          13158,
+          13158
+        ]
+      }
+    },
+    {
+      "id": "Jade",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12693,
+      "elapsedMs": 211202,
+      "replay": {
+        "inputSha256": "8b664a9de52c89b74137ffddd802d18e743cabb1413deb8f81d9403cbae4c14d",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13146,
+        "start": 487,
+        "finishes": [
+          13180,
+          13180
+        ]
+      }
+    },
+    {
+      "id": "Sable",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12704,
+      "elapsedMs": 211385,
+      "replay": {
+        "inputSha256": "ffd60610617aa4a313fb795e9a83ac4f33efda8dcb5cd870eb56819054a9e7a4",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13157,
+        "start": 487,
+        "finishes": [
+          13191,
+          13191
+        ]
+      }
+    },
+    {
+      "id": "Ghost",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12715,
+      "elapsedMs": 211568,
+      "replay": {
+        "inputSha256": "43cf7d4b1e8171ae3693fdf27c2cef251e880dbfcfd50ee4993bfc0c59303592",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13168,
+        "start": 487,
+        "finishes": [
+          13202,
+          13202
+        ]
+      }
+    },
+    {
+      "id": "Joeref",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs reconstruction of Joecurr"
+      ],
+      "url": "https://www.youtube.com/watch?v=yenPEP7UOTw",
+      "elapsedFrames": 12715,
+      "elapsedMs": 211568,
+      "replay": {
+        "inputSha256": "b5b90958c3614347e01f7fa767e5cd68e4cff201dc5328a8456777ec52153381",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13201,
+        "start": 487,
+        "finishes": [
+          13202,
+          13202
+        ]
+      }
+    },
+    {
+      "id": "Ember",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12726,
+      "elapsedMs": 211751,
+      "replay": {
+        "inputSha256": "40a6e5a3e1d5263a66a7d60192f6dfa1e7d547ac5f314ec9d4f41ac305eb9150",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13179,
+        "start": 487,
+        "finishes": [
+          13213,
+          13213
+        ]
+      }
+    },
+    {
+      "id": "Lantern",
+      "metric": "game-a",
+      "date": "2026-12-28",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12748,
+      "elapsedMs": 212117,
+      "replay": {
+        "inputSha256": "cf5193e6da553519e8ba0acd1ae6f7f77f16cbf128aeb6e415e6b4b1273b6480",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13201,
+        "start": 487,
+        "finishes": [
+          13235,
+          13235
+        ]
+      }
+    },
+    {
+      "id": "Swift",
+      "metric": "game-a",
+      "date": "2026-12-25",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
+      "elapsedFrames": 12748,
+      "elapsedMs": 212117,
+      "replay": {
+        "inputSha256": "e501bf35607e0b6118012e4987e6438f8795582e5e9d5ae981317a64631332e8",
+        "emulator": "QuickNES · private BK2",
+        "movieRows": 13201,
+        "start": 487,
+        "finishes": [
+          13235,
+          13235
+        ]
+      }
+    },
+    {
+      "id": "M6908",
+      "metric": "game-a",
+      "date": "2025-12-25",
+      "authors": [
+        "eien86",
+        "Phil"
+      ],
+      "url": "https://tasvideos.org/6908M",
+      "elapsedFrames": 12803,
+      "elapsedMs": 213032,
+      "excluded": true,
+      "reason": "Reference only. The original holds Left and Right together on 5 frames."
+    },
+    {
+      "id": "M1358",
+      "metric": "game-a",
+      "date": "2009-10-03",
+      "authors": [
+        "Phil"
+      ],
+      "url": "https://tasvideos.org/1358M",
+      "elapsedFrames": 12836,
+      "elapsedMs": 213582,
+      "replay": {
+        "inputSha256": "395f89a83e462b8cd672109d2d50afe608d3feb1a8451ebcbf198e9f1c80c80c",
+        "emulator": "Lemurs and FCEUmm · FM2",
+        "movieRows": 13290,
+        "start": 489,
+        "finishes": [
+          13325,
+          13325
+        ]
+      }
+    }
+  ]
+}

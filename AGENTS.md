@@ -52,6 +52,7 @@ The first build downloads dependencies. Dash uses no game image.
 
 ```console
 $ cargo lemurs list
+nes/kungfu
 nes/smb1
 toy/dash
 $ cd Lemurs/Toy/Games/Dash

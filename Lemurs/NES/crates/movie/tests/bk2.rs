@@ -2,7 +2,7 @@
 
 use std::io::{Cursor, Read, Write};
 
-use lemurs_nes_movie::{Frame, Movie, Region, bk2};
+use lemurs_nes_movie::{Frame, Movie, Region, bk2, decode_quicknes};
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 const HEADER: &str = "Platform NES\nCore NesHawk\n";
@@ -39,6 +39,98 @@ fn member(bytes: &[u8], name: &str) -> String {
         .read_to_string(&mut text)
         .unwrap();
     text
+}
+
+const QUICK_HEADER: &str = "Platform NES\nCore quickerNES\nemuVersion Version 2.11\nSHA1 AABB\n";
+const QUICK_SYNC: &str = r#"{"o":{"$type":"BizHawk.Emulation.Cores.Consoles.Nintendo.QuickNES.QuickNES+QuickNESSyncSettings, BizHawk.Emulation.Cores","Port1":1,"Port2":0}}"#;
+
+fn quick_log() -> String {
+    log()
+        .replace("Power|Reset", "Reset|Power")
+        .replace(ROW, "|..|...R...A|")
+}
+
+#[test]
+fn quicknes_is_an_explicit_read_only_profile() {
+    let bytes = fixture(
+        QUICK_HEADER,
+        &quick_log(),
+        &[("SyncSettings.json", QUICK_SYNC)],
+    );
+    assert!(bk2::decode(&bytes).is_err());
+    let movie = decode_quicknes(&bytes).unwrap();
+    assert_eq!(movie.region, Region::Ntsc);
+    assert_eq!(movie.ports, [true, false]);
+    assert_eq!(
+        movie.frames,
+        [Frame {
+            commands: 0,
+            pads: [129, 0]
+        }]
+    );
+    assert!(
+        movie
+            .headers
+            .contains(&("bk2.header.SHA1".into(), "AABB".into()))
+    );
+    assert!(
+        movie
+            .headers
+            .contains(&("bk2.header.Core".into(), "quickerNES".into()))
+    );
+    assert!(
+        movie
+            .headers
+            .contains(&("bk2.sync".into(), QUICK_SYNC.into()))
+    );
+    assert!(bk2::encode(&movie).is_err());
+}
+
+#[test]
+fn quicknes_requires_an_uninterrupted_ntsc_power_on_run() {
+    let sync = [("SyncSettings.json", QUICK_SYNC)];
+    for header in [
+        QUICK_HEADER.replace("Core quickerNES\n", ""),
+        QUICK_HEADER.replace("quickerNES", "NesHawk"),
+        QUICK_HEADER.replace("2.11", "2.10"),
+        format!("{QUICK_HEADER}PAL 1\n"),
+        format!("{QUICK_HEADER}StartsFromSavestate True\n"),
+    ] {
+        assert!(
+            decode_quicknes(&fixture(&header, &quick_log(), &sync)).is_err(),
+            "{header}"
+        );
+    }
+    for command in ["r.", ".P"] {
+        let log = quick_log().replace("|..|", &format!("|{command}|"));
+        let error = decode_quicknes(&fixture(QUICK_HEADER, &log, &sync)).unwrap_err();
+        assert!(error.contains("frame 0"), "{error}");
+    }
+    let two_pads = quick_log()
+        .replace(
+            "P1 A|",
+            "P1 A|#P2 Up|P2 Down|P2 Left|P2 Right|P2 Start|P2 Select|P2 B|P2 A|",
+        )
+        .replace("...R...A|", "...R...A|........|");
+    assert!(decode_quicknes(&fixture(QUICK_HEADER, &two_pads, &sync)).is_err());
+}
+
+#[test]
+fn quicknes_requires_matching_typed_sync_settings() {
+    assert!(decode_quicknes(&fixture(QUICK_HEADER, &quick_log(), &[])).is_err());
+    for text in [
+        String::new(),
+        QUICK_SYNC.replace("QuickNESSyncSettings", "NESSyncSettings"),
+        QUICK_SYNC.replace("\"Port1\":1", "\"Port1\":0"),
+        QUICK_SYNC.replace("\"Port2\":0", "\"Port2\":1"),
+        QUICK_SYNC.replace("\"Port2\":0", "\"Port2\":1,\"Port2\":0"),
+        QUICK_SYNC.replace("\"Port2\":0", "\"Port2\":0,\"RegionOverride\":2"),
+        format!("{QUICK_SYNC} null"),
+        format!("[{}]", &QUICK_SYNC[5..QUICK_SYNC.len() - 1]),
+    ] {
+        let bytes = fixture(QUICK_HEADER, &quick_log(), &[("SyncSettings.json", &text)]);
+        assert!(decode_quicknes(&bytes).is_err(), "{text}");
+    }
 }
 
 #[test]

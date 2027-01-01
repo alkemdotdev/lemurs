@@ -27,6 +27,10 @@ Run `cargo lemurs check toy/dash` from the root or [check a game from its folder
 This toy machine shows why skipping the display can change where you land.
 It needs no game image.
 
+Run `cargo lemurs check nes/kungfu` to test the
+[Kung Fu stair model](Lemurs/NES/Games/KungFu/) against 598 observations.
+With a local NTSC cartridge, you can also replay the first clear through Mr. X.
+
 Run `./check` with Git and Python 3.10 or newer. It works offline.
 
 - [How to contribute](CONTRIBUTING.md)

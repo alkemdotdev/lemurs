@@ -45,7 +45,10 @@ and [run data](../Lemurs/NES/Games/SMB1/runs.json) with the game.
 
 - Give each category, version and clock its own metric ID. Record integer
   frames and milliseconds. Use `movieFrames` and `movieMs` for a recording
-  or `elapsedFrames` and `elapsedMs` for an inclusive interval. For a count,
+  or `elapsedFrames` and `elapsedMs` for a timed interval. Use `clock: "elapsed"`
+  to count both endpoint frames or `clock: "edges"` to subtract the start
+  picture from the stop picture as in [Kung Fu](../Lemurs/NES/Games/KungFu/).
+  For a count,
   also supply `value` and an `evidence` link.
 - Put each distinct recording in `runs` once. Use the source date, author,
   URL and either a replay receipt or a reason why it remains unverified.

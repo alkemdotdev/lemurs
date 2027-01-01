@@ -1,4 +1,4 @@
-# Read and write NesHawk BK2 movies
+# Read and write NES BK2 movies
 
 **TL;DR** Convert power-on NesHawk movies with one or two standard pads while keeping the region, every button press and each reset or power command.
 
@@ -44,6 +44,16 @@ a group. The writer uses the [NesHawk order][pad] and [BizHawk symbols][symbols]
   the local headers, rejects duplicate entries and caps each decoded member.
   The movie limit is 1,000,000 frames, with at most 4,096 metadata entries
   totaling 1 MiB.
+
+## Read a quickerNES movie for replay
+
+Use [`lemurs_nes_movie::decode_quicknes`](src/bk2.rs) for a BizHawk 2.11
+power-on recording with `Core quickerNES`. It requires NTSC, one P1 pad
+and no reset or power commands. The QuickNES settings in `SyncSettings.json`
+must specify `Port1 = 1` and `Port2 = 0`. The decoder preserves
+`bk2.header.Core` and `bk2.sync` so the NesHawk writer will refuse to
+relabel the recording. The CLI converter still uses the NesHawk profile.
+Check the cartridge identity and the game's input rules before replay.
 
 ## Keep the original for replay
 

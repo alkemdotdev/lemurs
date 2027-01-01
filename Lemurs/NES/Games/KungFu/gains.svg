@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="425" viewBox="0 0 800 425" role="img" aria-labelledby="title desc">
+<title id="title">Kung Fu · Time saved by floor</title><desc id="desc">NTSC Game A · Skim against TASVideos 6908M · Visible timing cues</desc>
+<rect width="800" height="425" fill="#fff2d6"/>
+<path d="M0 0H800V9H0Z" fill="#a32d1a"/>
+<g fill="#32221b" font-family="Arial, sans-serif" font-size="20">
+<text x="30" y="55" font-size="31" font-weight="700">Kung Fu · Time saved by floor</text>
+<text x="30" y="88">NTSC Game A · Skim against TASVideos 6908M · Visible timing cues</text>
+<path d="M30 144H770M630 108V404" stroke="#32221b" opacity=".35"/>
+<text x="126" y="130">Frames saved on this floor</text>
+<text x="765" y="130" text-anchor="end">Total lead</text>
+<g transform="translate(0 166)">
+<text x="30" y="6" font-weight="700">Floor 1</text>
+<path d="M126 0H452" stroke="#e7d6b6" stroke-width="24"/>
+<rect x="126" y="-12" width="308" height="24" fill="#a32d1a"/>
+<text x="590" y="6" text-anchor="end">77 frames</text>
+<text x="765" y="6" text-anchor="end" font-weight="700">77 frames</text>
+</g>
+<g transform="translate(0 220)">
+<text x="30" y="6" font-weight="700">Floor 2</text>
+<path d="M126 0H452" stroke="#e7d6b6" stroke-width="24"/>
+<rect x="126" y="-12" width="88" height="24" fill="#32221b"/>
+<text x="590" y="6" text-anchor="end">22 frames</text>
+<text x="765" y="6" text-anchor="end" font-weight="700">99 frames</text>
+</g>
+<g transform="translate(0 274)">
+<text x="30" y="6" font-weight="700">Floor 3</text>
+<path d="M126 0H452" stroke="#e7d6b6" stroke-width="24"/>
+<rect x="126" y="-12" width="220" height="24" fill="#a32d1a"/>
+<text x="590" y="6" text-anchor="end">55 frames</text>
+<text x="765" y="6" text-anchor="end" font-weight="700">154 frames</text>
+</g>
+<g transform="translate(0 328)">
+<text x="30" y="6" font-weight="700">Floor 4</text>
+<path d="M126 0H452" stroke="#e7d6b6" stroke-width="24"/>
+<rect x="126" y="-12" width="44" height="24" fill="#32221b"/>
+<text x="590" y="6" text-anchor="end">11 frames</text>
+<text x="765" y="6" text-anchor="end" font-weight="700">165 frames</text>
+</g>
+<g transform="translate(0 382)">
+<text x="30" y="6" font-weight="700">Floor 5</text>
+<path d="M126 0H452" stroke="#e7d6b6" stroke-width="24"/>
+<circle cx="126" r="6" fill="#32221b"/>
+<text x="590" y="6" text-anchor="end">Tied</text>
+<text x="765" y="6" text-anchor="end" font-weight="700">165 frames</text>
+</g>
+</g>
+</svg>

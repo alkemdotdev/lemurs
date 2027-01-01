@@ -9,6 +9,20 @@ name = "dash-model"
 root = "Lemurs.Toy.Games.Dash.Main"
 
 [[lean_exe]]
+name = "kungfu-model"
+root = "Lemurs.NES.Games.KungFu.Main"
+needs = ["kungfuBonus"]
+
+[[input_file]]
+name = "kungfuBonus"
+path = "Lemurs/NES/Games/KungFu/bonus.csv"
+text = true
+
+[[lean_exe]]
+name = "nes-kungfu"
+root = "Lemurs.NES.Games.KungFu.Replay"
+
+[[lean_exe]]
 name = "bench-dash"
 root = "benchmarks.Dash"
 

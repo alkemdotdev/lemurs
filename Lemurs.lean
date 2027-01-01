@@ -7,3 +7,6 @@ import Lemurs.Toy.Games.Dash.TraceExample
 import Lemurs.NES.Console
 import Lemurs.NES.Hardware
 import Lemurs.NES.Timing.Clock
+import Lemurs.NES.Games.KungFu.Model
+import Lemurs.NES.Games.KungFu.Physics
+import Lemurs.NES.Games.KungFu.Timing

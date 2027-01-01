@@ -29,6 +29,7 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: node --test ../infra/profile_charts.test.ts
+      - run: node ../Lemurs/NES/Games/KungFu/figures.ts
       - run: npm run check
       - run: npm run build
       - run: npx playwright install --with-deps chromium

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="404" viewBox="0 0 800 404" role="img" aria-labelledby="title desc">
+<title id="title">Kung Fu · When the last enemies disappear</title><desc id="desc">NTSC Game A · Skim · One column per picture after defeating Mr. X</desc>
+<rect width="800" height="404" fill="#fff2d6"/>
+<path d="M0 0H800V9H0Z" fill="#a32d1a"/>
+<g fill="#32221b" font-family="Arial, sans-serif" font-size="20">
+<text x="30" y="55" font-size="31" font-weight="700">Kung Fu · When the last enemies disappear</text>
+<text x="30" y="88">NTSC Game A · Skim · One column per picture after defeating Mr. X</text>
+<text x="28" y="139">Frame</text><text x="28" y="178">Thomas’s X</text>
+<text x="28" y="216">Mode</text><text x="28" y="302">Foreground</text><text x="28" y="326">pixels</text>
+<g transform="translate(184 0)" text-anchor="middle" font-size="18">
+
+<text y="139" font-weight="700">13,120</text>
+<text y="178">83 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#32221b"/>
+<text y="216" fill="#fff2d6">Play</text>
+<rect x="-17" y="257" width="34" height="95" fill="#a32d1a" opacity=".92"/>
+<text y="249" font-weight="700">680</text>
+</g>
+<g transform="translate(262 0)" text-anchor="middle" font-size="18">
+
+<text y="139" font-weight="700">13,121</text>
+<text y="178">81 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#32221b"/>
+<text y="216" fill="#fff2d6">Play</text>
+<rect x="-17" y="257" width="34" height="95" fill="#a32d1a" opacity=".92"/>
+<text y="249" font-weight="700">680</text>
+</g>
+<g transform="translate(340 0)" text-anchor="middle" font-size="18">
+
+<text y="139" font-weight="700">13,122</text>
+<text y="178">80 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#32221b"/>
+<text y="216" fill="#fff2d6">Play</text>
+<rect x="-17" y="262" width="34" height="90" fill="#a32d1a" opacity=".92"/>
+<text y="254" font-weight="700">642</text>
+</g>
+<g transform="translate(418 0)" text-anchor="middle" font-size="18">
+
+<text y="139" font-weight="700">13,123</text>
+<text y="178">80 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#a32d1a"/>
+<text y="216" fill="#fff2d6">Stairs</text>
+<rect x="-17" y="262" width="34" height="90" fill="#a32d1a" opacity=".92"/>
+<text y="254" font-weight="700">645</text>
+</g>
+<g transform="translate(496 0)" text-anchor="middle" font-size="18">
+
+<text y="139" font-weight="700">13,124</text>
+<text y="178">80 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#a32d1a"/>
+<text y="216" fill="#fff2d6">Stairs</text>
+<rect x="-17" y="251" width="34" height="101" fill="#a32d1a" opacity=".92"/>
+<text y="243" font-weight="700">720</text>
+</g>
+<g transform="translate(574 0)" text-anchor="middle" font-size="18">
+<rect x="-39" y="108" width="78" height="256" fill="#f3b343"/>
+<text y="139" font-weight="700">13,125</text>
+<text y="178">80 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#a32d1a"/>
+<text y="216" fill="#fff2d6">Stairs</text>
+<rect x="-17" y="352" width="34" height="0" fill="#a32d1a" opacity=".92"/>
+<text y="344" font-weight="700">0</text>
+</g>
+<g transform="translate(652 0)" text-anchor="middle" font-size="18">
+
+<text y="139" font-weight="700">13,126</text>
+<text y="178">80 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#a32d1a"/>
+<text y="216" fill="#fff2d6">Stairs</text>
+<rect x="-17" y="352" width="34" height="0" fill="#a32d1a" opacity=".92"/>
+<text y="344" font-weight="700">0</text>
+</g>
+<g transform="translate(730 0)" text-anchor="middle" font-size="18">
+
+<text y="139" font-weight="700">13,127</text>
+<text y="178">80 px</text>
+<rect x="-38" y="193" width="76" height="34" fill="#a32d1a"/>
+<text y="216" fill="#fff2d6">Stairs</text>
+<rect x="-17" y="352" width="34" height="0" fill="#a32d1a" opacity=".92"/>
+<text y="344" font-weight="700">0</text>
+</g>
+<path d="M145 352H769" stroke="#32221b"/>
+<text x="30" y="387">Stairs start on frame 13,123. The visible timer stops on frame 13,125.</text>
+</g>
+</svg>

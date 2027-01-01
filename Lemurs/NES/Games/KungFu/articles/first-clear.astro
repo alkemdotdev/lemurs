@@ -1,0 +1,78 @@
+---
+import runs from '../runs.json';
+import splits from '../splits.json';
+import Comparison from '../Comparison.astro';
+import gains from '../gains.svg?url&no-inline';
+import exit from '../exit.svg?url&no-inline';
+
+export const title = 'Kung Fu — Where Skim saves 165 frames';
+export const summary = 'Skim clears Game A in 3:30.287, with all 165 frames of its lead over TASVideos 6908M in place before floor 5.';
+const source = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/';
+const n = (v: number) => v.toLocaleString('en-US');
+const controls = ['Skim','Tap','LateTurn','Cross'] as const;
+---
+<Comparison/>
+<p>
+  Start when you take control as the music begins. Beat Mr. X, then keep
+  moving left until the game takes over. For the <a href="https://www.speedrun.com/api/v1/categories/5dw54ndg">human timing rule</a>,
+  we use two visible cues. READY disappears on frame 487 and the enemies vanish
+  at the last stairs on frame 13,125. The difference is <strong>12,638 frames</strong>.
+</p>
+<p>
+  <a href="https://www.speedrun.com/kung_fu/runs/yw9p6q0m">MisterKimble’s 3:32.600</a>
+  is a human run. The board excludes movies. Our comparison uses the original <a href="https://tasvideos.org/6908M">eien86 and Phil recording</a> on the same visible clock.
+  It presses Left and Right together on 5 frames, so it sits outside our standard D-pad results.
+</p>
+<p>
+  The <a href={gains}>165-frame difference</a> is 2.745s at 3,579,546/59,561 frames per second. <a href="../../runs/">Check each route and its source.</a>
+</p>
+<h2>Three ways past the first knife thrower</h2>
+<p>
+  <a href="../technique/">Skim turns right for 2 frames</a> after the staff fight.
+  We tried all 36 legal inputs on frame 1,799. Just two lasted through the next floor load.
+  Releasing the pad for that one frame works too. Tap arrives at the stairs
+  1 frame later and catches <a href="../bonus/">the same bonus cycle</a>.
+</p>
+<p>
+  In a separate search, LateTurn holds Left through the original turn and
+  presses Right on frames 1,842 through 1,845. All three routes tie at the exit.
+</p>
+<table>
+  <thead><tr><th>Run</th><th>Stairs 1</th><th>Floor 2</th><th>Exit</th></tr></thead>
+  <tbody>
+    {controls.map(id => <tr>
+      <th scope="row"><a href={'../../runs/#'+id}>{id}</a></th>
+      <td>{n(splits[id].stairs[0])}f</td><td>{n(splits[id].loads[0])}f</td><td>{n(splits[id].finish)}f</td>
+    </tr>)}
+  </tbody>
+</table>
+<p>Frame numbers count from power-on. Cross changes only the last floor.</p>
+<h2>Mr. X falls 164 frames before the finish</h2>
+<figure>
+  <a href={exit}><img src={exit} width="800" height="404" alt="Skim reaches x = 80 pixels on frame 13,122. The stair sequence starts on frame 13,123. The exit clears on frame 13,125." /></a>
+  <figcaption>The exit area changes from 720 foreground pixels on frame 13,124 to none on frame 13,125. Open the chart for a closer look.</figcaption>
+</figure>
+<p>
+  The game enters play on frame 486 and switches to stairs on frame 13,123.
+  Timing those internal changes would give 12,637 frames, one fewer than the video.
+  Skim’s input ends on frame 13,091. With the controller released,
+  the rescue message appears on frame 13,865.
+</p>
+<p>
+  Cross reaches the exit 14 frames later, yet its rescue message appears only 11 frames later.
+  The rescue confirms the clear. Timing it would understate the gap by 3 frames.
+</p>
+<p>
+  <a href="../../runs/">See all {runs.runs.length} runs</a> · <a href={source+'Tools.md'}>Repeat the search</a> · <a href={source+'Baseline.md'}>Check the sources</a>
+</p>
+<style>
+  figure img {width:100%;height:auto}
+  figure a {display:block}
+  figcaption {font-size:16px;max-width:70ch}
+  table {font-variant-numeric: tabular-nums}
+  th:not(:first-child), td {text-align:right}
+  @media (max-width:520px) {
+    th,td,td:not(:first-child) {font-size:14px;padding:9px 3px}
+    figure img {margin:10px 0}
+  }
+</style>

@@ -1,4 +1,4 @@
-//! BizHawk BK2 input exchange for power-on NesHawk recordings.
+//! BizHawk BK2 input exchange for NesHawk and read-only quickerNES replay.
 //!
 //! See `BK2.md` in the crate for the supported headers and controls.
 //! Column names in the log key determine button identity, even if the author
@@ -22,9 +22,26 @@ const MAX_METADATA: usize = MAX_HEADER_BYTES + 2 * MAX_HEADERS + 1024;
 const SYNC_TYPE: &str =
     "BizHawk.Emulation.Cores.Nintendo.NES.NES+NESSyncSettings, BizHawk.Emulation.Cores";
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Core {
+    NesHawk,
+    QuickNes,
+}
+
 /// Read a BK2 ZIP in memory. Reject ambiguous archives and unsupported devices
 /// before returning any frames. Playback on the target core is a separate check.
 pub fn decode(bytes: &[u8]) -> Result<Movie, String> {
+    read_archive(bytes, Core::NesHawk)
+}
+
+/// Decode a BizHawk 2.11 quickerNES power-on movie for NTSC replay.
+/// Requires one pad on port 1, an unplugged port 2 and no console commands.
+/// Keep the original archive. The BK2 writer only targets NesHawk.
+pub fn decode_quicknes(bytes: &[u8]) -> Result<Movie, String> {
+    read_archive(bytes, Core::QuickNes)
+}
+
+fn read_archive(bytes: &[u8], core: Core) -> Result<Movie, String> {
     if bytes.len() > MAX_BYTES.min(32 * 1024 * 1024) || !bytes.starts_with(b"PK\x03\x04") {
         return Err("BK2: expected a ZIP of at most 32 MiB".into());
     }
@@ -46,9 +63,15 @@ pub fn decode(bytes: &[u8]) -> Result<Movie, String> {
         headers: Vec::new(),
         frames: Vec::new(),
     };
-    read_header(&read_text(&mut zip, HEADER, MAX_METADATA)?, &mut movie)?;
+    let header = read_text(&mut zip, HEADER, MAX_METADATA)?;
+    read_header(&header, &mut movie, core)?;
     read_log(&read_text(&mut zip, INPUT, MAX_LOG)?, &mut movie)?;
-    if zip.index_for_name(SYNC).is_some() {
+    if core == Core::QuickNes {
+        let sync = read_text(&mut zip, SYNC, MAX_METADATA)?;
+        let sync = sync.trim();
+        check_quicknes(sync, &movie)?;
+        movie.headers.push(("bk2.sync".into(), sync.into()));
+    } else if zip.index_for_name(SYNC).is_some() {
         let sync = read_text(&mut zip, SYNC, MAX_METADATA)?;
         let sync = sync.trim();
         if !sync.is_empty() {
@@ -140,7 +163,7 @@ fn check_counts(movie: &Movie) -> Result<(), String> {
     Ok(())
 }
 
-fn read_header(text: &str, movie: &mut Movie) -> Result<(), String> {
+fn read_header(text: &str, movie: &mut Movie, core: Core) -> Result<(), String> {
     let mut keys = HashSet::new();
     for (index, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
@@ -158,6 +181,7 @@ fn read_header(text: &str, movie: &mut Movie) -> Result<(), String> {
         let key = match name {
             "Platform" if value == "NES" => continue,
             "Platform" => return Err("BK2: expected Platform NES".into()),
+            "Core" if core == Core::QuickNes => "bk2.header.Core".into(),
             "Core" if value == "NesHawk" => continue,
             "Core" => return Err("BK2: only the NesHawk core is supported".into()),
             "PAL" => {
@@ -294,10 +318,10 @@ fn read_log(text: &str, movie: &mut Movie) -> Result<(), String> {
 // Deserialize only the settings for this core. In particular a foreign type
 // name or a second Controls object must not override the checked ports.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Sync {
+#[serde(deny_unknown_fields, bound(deserialize = "T: Deserialize<'de>"))]
+struct Sync<T> {
     #[serde(deserialize_with = "object")]
-    o: Settings,
+    o: T,
 }
 
 #[derive(Deserialize)]
@@ -370,12 +394,57 @@ fn region_id(region: Region) -> u8 {
     }
 }
 
-fn check_sync(text: &str, movie: &Movie) -> Result<(), String> {
+fn parse_sync<'a, T: Deserialize<'a>>(text: &'a str) -> Result<T, String> {
     let mut de = serde_json::Deserializer::from_str(text);
     let invalid = |e| format!("BK2 {SYNC}: {e}");
-    let sync: Sync = object(&mut de).map_err(invalid)?;
+    let sync: Sync<T> = object(&mut de).map_err(invalid)?;
     de.end().map_err(invalid)?;
-    let settings = sync.o;
+    Ok(sync.o)
+}
+
+fn check_quicknes(text: &str, movie: &Movie) -> Result<(), String> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase", deny_unknown_fields)]
+    struct QuickSettings {
+        #[serde(rename = "$type")]
+        core: String,
+        port1: u8,
+        port2: u8,
+    }
+
+    const QUICK_TYPE: &str = "BizHawk.Emulation.Cores.Consoles.Nintendo.QuickNES.QuickNES+QuickNESSyncSettings, BizHawk.Emulation.Cores";
+    let settings: QuickSettings = parse_sync(text)?;
+    if settings.core != QUICK_TYPE
+        || (settings.port1, settings.port2) != (1, 0)
+        || movie.ports != [true, false]
+    {
+        return Err("BK2: expected quickerNES with a single P1 pad".into());
+    }
+    for (name, expected) in [
+        ("bk2.header.Core", "quickerNES"),
+        ("bk2.header.emuVersion", "Version 2.11"),
+    ] {
+        if !movie
+            .headers
+            .iter()
+            .any(|(key, value)| key == name && value == expected)
+        {
+            return Err(format!("BK2: expected {name} {expected}"));
+        }
+    }
+    if movie.region != Region::Ntsc {
+        return Err("BK2: expected an NTSC quickerNES recording".into());
+    }
+    if let Some(index) = movie.frames.iter().position(|frame| frame.commands != 0) {
+        return Err(format!(
+            "BK2 frame {index}: unexpected reset or power command"
+        ));
+    }
+    Ok(())
+}
+
+fn check_sync(text: &str, movie: &Movie) -> Result<(), String> {
+    let settings: Settings = parse_sync(text)?;
     let controls = settings.controls;
     if settings.core != SYNC_TYPE
         || settings
