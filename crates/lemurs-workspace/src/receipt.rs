@@ -29,7 +29,7 @@ struct Receipt {
     _value: u64,
 }
 
-fn digest(path: &Path) -> Result<String, Error> {
+pub(super) fn digest(path: &Path) -> Result<String, Error> {
     let mut file = File::open(path)?;
     let mut hasher = Sha256::new();
     let mut buffer = [0; 16384];

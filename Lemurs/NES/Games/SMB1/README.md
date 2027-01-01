@@ -71,6 +71,12 @@ cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" --category any
 Omit `--category` for the [World 1-1 grader](Stage.md), which takes binary
 controller inputs.
 
+## Search controller inputs
+
+[Try a checkpoint search](Search.md) to toggle one button or remove one
+row in a reviewed recording. The command replays the winner from power-on
+and keeps the original on a tie.
+
 ## How discovery works
 
 The [NES reader](../../crates/cartridge/src/lib.rs) looks for

@@ -17,6 +17,21 @@ description: "Improve game routes, branch emulator states or budget a search."
    different states near gates. Check the first divergence and which known
    successes the filters rejected before expanding the search.
 
+## Check a checkpoint against a cold start
+
+For [Super Mario Bros.](../../../Lemurs/NES/Games/SMB1/Search.md), use
+the reviewed Any% input and try one button at a time.
+
+```sh
+cargo lemurs search nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" \
+  --category any --from-row 3429 --to-row 3430 --port 2 --buttons A,B --budget 4
+```
+
+Repeat with `--cold`. Compare the proposal order, rejection reasons,
+winner and timing fields before reporting saved work. A lower count of
+emulated frames measures the cost of the search. Only a better graded
+finish improves the run.
+
 ## Branch and merge
 
 Fork at the last common state. Isolate writes to memory, clocks, device
