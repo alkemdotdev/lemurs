@@ -21,7 +21,7 @@ export default defineConfig({
   image: { service: { entrypoint: 'astro/assets/services/sharp', config: { webp: { smartSubsample: true } } } },
   trailingSlash: 'always',
   vite: { server: { fs: { allow: [
-    '.', '../Lemurs/NES/Games/Switchback', '../Lemurs/NES/Instruments/Latch',
+    '.', '../benchmarks/nesemu', '../Lemurs/NES/Games/Switchback', '../Lemurs/NES/Instruments/Latch',
     ...globSync('../Lemurs/*/Games/*/overview.json').map(file => dirname(file)),
   ] } } },
   devToolbar: { enabled: false },

@@ -1,0 +1,8 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "Chromium at 1× on /docs/nes-benchmarks/, combined NTSC results at 1280px and the full page at 390px."
+rights = "Original Lemurs benchmark, test cartridge and website, MIT"
+
+[source.images]
+"desktop.webp" = { width = 1080, height = 702, rgba_sha256 = "b37ea639a0afe34ca697777e366d21f9059459db11a62dd489f7e72163a28541" }
+"phone.webp" = { width = 390, height = 3210, rgba_sha256 = "61512dbc50fa065ba455767c9070bfb7076ecdeea45344dccd233396d68edbbb" }

@@ -1,0 +1,206 @@
+---
+import Site from '../../layouts/Site.astro';
+import Intro from '../../components/Intro.astro';
+import { repo } from '../../lib/library';
+import { cases, baseline, frames, rounds, cpu, compared, scale } from '../../lib/nes-benchmarks';
+import combined from '../../../../benchmarks/nesemu/scene-24.webp';
+import background from '../../../../benchmarks/nesemu/background.webp';
+import sprites from '../../../../benchmarks/nesemu/sprites.webp';
+
+const title = 'NES emulator benchmarks';
+const summary = 'Compare emulator speed on four NTSC workloads and see which results match Lean.';
+const images: Record<string,ImageMetadata> = { scroll: combined, background, sprites };
+const source = repo + '/blob/main/benchmarks/nesemu/';
+const nes = repo + '/blob/main/Lemurs/NES/';
+const number = (x:number) => x.toLocaleString('en-US');
+---
+<Site {title} description={summary}>
+  <article class="wrap page benchmarks">
+    <Intro {title} {summary} back="/docs/" label="Reference"/>
+    <div id="workloads" role="group" aria-label="Benchmark workload" hidden>
+      {cases.map(c => <button type="button" aria-controls={c.id} aria-pressed={c.id==='scroll'}>{c.title}</button>)}
+    </div>
+    {cases.map(c => (
+      <section class="result" id={c.id} aria-labelledby={c.id+'-title'}>
+        <header>
+          <h2 id={c.id+'-title'}>NES emulator speed · {c.test}</h2>
+          <p>NTSC · {baseline} = 1.00× · {cpu}</p>
+        </header>
+        <div class="comparison">
+          <div class="results">
+            {[c.raw,c.rgb].filter(rows => rows.length).map(rows => (
+              <table>
+                <thead><tr>
+                  <th scope="col">{rows===c.rgb?'RGB video with audio':c.id==='headless'?'State only':'Raw pixels, no audio'}</th>
+                  <th scope="col" class="bar"><span>Slower</span><span>1×</span><span>Faster</span></th>
+                  <th scope="col">vs. TetaNES</th><th scope="col">Frames/s</th>
+                </tr></thead>
+                <tbody>{rows.map(r =>
+                  <tr class:list={{batched:r.name==='Lemurs batched'}}>
+                    <th scope="row">{r.name}</th>
+                    <td class="bar" aria-hidden="true">
+                      <span class:list={['mark',{slow:r.ratio<1,reference:r.ratio===1}]} style={{width:(r.length / scale * 48)+'%'}}></span>
+                    </td>
+                    <td><strong>{r.ratio.toFixed(2)}×</strong></td><td>{r.fps}</td>
+                  </tr>
+                )}</tbody>
+              </table>
+            ))}
+            <p class="small">Median of {rounds} runs · {number(frames)} frames per run<span class="scale"> · Log scale</span></p>
+          </div>
+          <aside>
+            {images[c.id] ?
+              <figure>
+                <img src={images[c.id].src} width="256" height="240" alt={'NES test cartridge · '+c.test}/>
+                <figcaption>TetaNES · Start of timing</figcaption>
+              </figure> :
+              <div class="state">
+                <h3>First timed frame</h3>
+                <dl>
+                  <dt>Interrupt count</dt><dd>25</dd>
+                  <dt>Signature</dt><dd>LM</dd>
+                  <dt>Controller 1</dt><dd>A held</dd>
+                  <dt>Checksum</dt><dd>$EE</dd>
+                </dl>
+              </div>}
+            <p>{c.summary}</p>
+            <div class="links">
+              <a href={source+'example/'+c.id+'/raw.json'}>Trial data</a>
+              <a href={source+'example/'+c.id+'/speed.svg'}>Full chart</a>
+            </div>
+          </aside>
+        </div>
+      </section>
+    ))}
+    <div class="explain">
+      <p>At 2.00×, an engine runs twice as many frames per second as TetaNES. Compare engines with the same output. Converting colors and mixing audio add work.</p>
+      <a href="#checks">Correctness checks ↓</a>
+    </div>
+
+    <section class="chapter rule" id="checks">
+      <h2>NES correctness checks</h2>
+      <p>Every timed frame must match the cartridge’s counter, signature, controller input and checksum. The checks below test different parts of the emulator.</p>
+      <dl class="checks">
+        <div><dt>Lemurs Lean</dt><dd>Passed <a href={nes+'Diagnostics.md'}>68 RAM tests and 16 sprite tests</a>, plus <a href={nes+'Accuracy.md'}>147 AccuracyCoin checks</a>.</dd></div>
+        <div><dt>TetaNES 1.0.0</dt><dd>Passed 66 of 68 RAM tests. One MMC3 scanline test failed. The video buffer test returned no verdict. <a href={nes+'crates/lemurs-tetanes/suites.md'}>Compare the two results</a>.</dd></div>
+        <div><dt>BloodNES</dt><dd>Matched Lean’s pixel color indices on all {number(compared)} frames across the three video tests. The comparison runs before timing. <a href={source+'bloodnes/src/main.blood'}>Read the pixel check</a>.</dd></div>
+      </dl>
+      <details>
+        <summary>Two TetaNES results in detail</summary>
+        <p><strong>MMC3 timing.</strong> The cartridge reported an early interrupt on scanline 0. Lean passed on frame 320. TetaNES reported code <code>$02</code> on frame 59.</p>
+        <p><strong>Video buffer.</strong> This cartridge writes its verdict to <code>$6000</code>. The TetaNES board maps no RAM there. After 3,600 frames the runner still had no result.</p>
+      </details>
+      <p>These tests use purpose-built cartridges. For real game timings, see the <a href="/games/nes/smb1/runs/">Super Mario Bros. recordings</a>.</p>
+    </section>
+    <section class="chapter rule">
+      <h2>Run the benchmark</h2>
+      <p>From a Lemurs checkout, compare Lean, both Rust modes and TetaNES. The command generates the cartridges locally.</p>
+      <pre><code>cargo lemurs bench-nesemu</code></pre>
+      <p>The <a href={source+'README.md'}>benchmark guide</a> covers BloodNES, QuickNES, FCEUmm, Nestopia and Mesen. Those five engines require video in this test.</p>
+    </section>
+  </article>
+</Site>
+<script>
+  const nav = document.querySelector<HTMLElement>('#workloads')!;
+  const buttons = Array.from(nav.querySelectorAll('button'));
+  function select(id:string) {
+    const selected = buttons.find(b => b.getAttribute('aria-controls') === id) ?? buttons[0];
+    for (const button of buttons) {
+      const panel = document.getElementById(button.getAttribute('aria-controls')!)!;
+      panel.hidden = button !== selected;
+      button.setAttribute('aria-pressed', String(button === selected));
+    }
+  }
+  nav.hidden = false;
+  select(location.hash.slice(1));
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const id = button.getAttribute('aria-controls')!;
+      select(id);
+      history.replaceState(null, '', '#'+id);
+    });
+  }
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (id !== 'checks') select(id);
+  });
+</script>
+<style>
+  .benchmarks {max-width:1080px}
+  .benchmarks :global(.intro) {margin-bottom:28px}
+  #workloads {display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+  #workloads button {min-height:44px;padding:7px 18px;line-height:1.2;font-weight:620;border:1px solid var(--muted);border-radius:5px}
+  #workloads button:hover {background:var(--cream)}
+  #workloads button[aria-pressed=true] {background:var(--night);color:var(--cream);border-color:var(--night);box-shadow:2px 3px var(--shadow)}
+  .result {border:2px solid var(--night);border-radius:8px;overflow:hidden;box-shadow:4px 5px var(--shadow);margin-bottom:24px}
+  .result header {background:var(--night);color:var(--cream);padding:21px 26px 0}
+  .result header::after {content:'';display:block;height:6px;margin:18px -26px 0;background:linear-gradient(90deg,var(--gold) 0 20%,var(--lemurs-orange) 20% 40%,var(--brick) 40% 60%,var(--lemurs-wine) 60% 80%,var(--smoke) 80%)}
+  .result h2 {color:var(--cream);font-size:clamp(25px,3.1vw,36px);line-height:1.12;text-shadow:none}
+  .result header p {font-size:17px;margin-top:8px}
+  .comparison {display:grid;grid-template-columns:minmax(0,1fr) 256px;gap:32px;padding:22px 26px;align-items:start}
+  .results {min-width:0}
+  .results table+table {margin-top:20px}
+  .results :is(th,td) {font:inherit;font-variant-numeric:tabular-nums;line-height:1.26;padding:10px 6px;white-space:nowrap}
+  .results thead th {font-size:16px;font-weight:680}
+  .results th:first-child {padding-left:7px}
+  .results .bar {position:relative;width:42%;padding-inline:0}
+  .results th.bar span {display:inline-block;width:33%;font-size:14px;color:var(--muted);font-weight:500}
+  .results th.bar span:first-child {text-align:left}
+  .results th.bar span:nth-child(2) {text-align:center}
+  .results td.bar::before,.results td.bar::after,.mark,.mark::after {content:'';display:block;position:absolute}
+  .results td.bar::before {background:var(--ink);opacity:.22;left:0;right:0;top:50%;height:1px}
+  .results td.bar::after {left:50%;width:2px;top:0;bottom:0;background:var(--ink)}
+  .mark {top:calc(50% - 4px);left:50%;height:8px;background:var(--smoke);color:var(--smoke)}
+  .mark.slow {left:auto;right:50%;background:var(--red);color:var(--red)}
+  .mark.reference {color:var(--night)}
+  .mark::after {top:-1px;right:-5px;border-radius:50%;width:10px;height:10px;background:currentColor}
+  .mark.slow::after {left:-5px;right:auto}
+  .batched {background:var(--cream)}
+  .batched th {font-weight:700}
+  .results .small {margin-top:14px}
+  aside {font-size:16px}
+  aside img {image-rendering:pixelated}
+  aside p {margin:14px 0}
+  .links {display:flex;gap:16px}
+  .state {background:var(--night);color:var(--cream);padding:22px 14px}
+  .state h3 {color:var(--cream);font-size:23px}
+  .state dl {display:grid;grid-template-columns:auto auto;row-gap:10px}
+  .state dd {margin:0;text-align:right}
+  .explain {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:12px}
+  .explain p,.chapter p {max-width:70ch;text-wrap:pretty}
+  .checks {margin:25px 0;border-top:var(--line)}
+  #checks details {margin-bottom:18px}
+  #checks details p+p {margin-top:12px}
+  .checks > div {display:grid;grid-template-columns:180px 1fr;gap:10px 24px;padding-block:16px;border-bottom:var(--line)}
+  .checks dd {margin:0;max-width:66ch}
+  pre {margin:16px 0}
+  @media(max-width:980px) {
+    .comparison {grid-template-columns:minmax(0,1fr);gap:18px}
+    aside {display:grid;grid-template-columns:256px 1fr;gap:6px 22px;align-items:end}
+    aside :is(figure,.state) {grid-row:span 2}
+    .links {align-self:start}
+  }
+  @media(max-width:660px) {
+    #workloads {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    #workloads button {padding-inline:8px}
+    .result header {padding:18px 14px 0}
+    .result header::after {margin-inline:-14px}
+    .result header p {font-size:15px}
+    .comparison {padding:14px 10px}
+    .results :is(th,td) {padding:10px 3px;font-size:15px}
+    .results thead th {white-space:normal;font-size:14px}
+    .results .bar,.scale {display:none}
+    .results .small {font-size:14px}
+    aside {display:block;padding:8px 4px}
+    aside figure {max-width:256px;margin:auto}
+    .checks > div {display:block}
+    .checks dt {margin-bottom:6px}
+    .result h2 {font-size:25px}
+    .results th:first-child {padding-left:2px;white-space:normal}
+  }
+  @media(max-width:370px){
+    .results :is(th,td) {font-size:13px}
+    .comparison {padding:12px 7px}
+    .results thead th {font-size:13px}
+  }
+</style>

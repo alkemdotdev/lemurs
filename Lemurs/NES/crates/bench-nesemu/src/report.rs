@@ -114,6 +114,17 @@ fn rate(report: &Report, time: f64) -> String {
     frames_per_second(f64::from(report.frames) * 1e9 / time)
 }
 
+fn describe_pixels<'a>(md: &mut String, reports: impl Iterator<Item = &'a Report>) {
+    let total: u64 = reports
+        .flat_map(|r| &r.engines)
+        .filter(|e| e.name == crate::BLOODNES)
+        .filter_map(|e| e.compared_frames.map(u64::from))
+        .sum();
+    if total > 0 {
+        writeln!(md,"\nBloodNES matched Lean’s pixel color indices on {} before timing (up to 600 frames per video case).",count(total,"frame")).unwrap();
+    }
+}
+
 pub fn summary(results: &[(Case, Report)]) -> Result<String> {
     if let [(case, r)] = results {
         return Ok(render(*case, r)?.0);
@@ -183,6 +194,7 @@ pub fn summary(results: &[(Case, Report)]) -> Result<String> {
         count(first.frames, "frame")
     )
     .unwrap();
+    describe_pixels(&mut md, results.iter().map(|(_, r)| r));
     Ok(md)
 }
 
@@ -344,6 +356,7 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
         .unwrap();
         y += 63;
     }
+    describe_pixels(&mut md, std::iter::once(report));
     writeln!(
         md,
         "{details}\nCartridge SHA-256 `{}`\n\n</details>",
@@ -475,7 +488,14 @@ mod tests {
                 serde_json::from_slice(&std::fs::read(folder.join("raw.json")).unwrap()).unwrap();
             assert_eq!(r.workload, format!("ntsc-{}-v1", case.id()));
             assert!(!r.dirty);
-            assert_eq!(r.engines.len(), if case == Case::Headless { 3 } else { 7 });
+            assert_eq!(r.engines.len(), if case == Case::Headless { 4 } else { 9 });
+            let blood = r.engines.iter().find(|e| e.name == crate::BLOODNES);
+            assert!(r.engines.iter().any(|e| e.name == BATCHED));
+            if case == Case::Headless {
+                assert!(blood.is_none());
+            } else {
+                assert_eq!(blood.unwrap().compared_frames, Some(r.frames.min(600)));
+            }
             for entry in &r.engines {
                 assert_eq!(entry.samples.len(), r.rounds as usize);
                 assert!(
@@ -484,6 +504,7 @@ mod tests {
                 );
             }
             let (md, svg) = render(case, &r).unwrap();
+            assert_eq!(md.contains("BloodNES matched Lean"), case != Case::Headless);
             assert!(md.contains("vs TetaNES"));
             assert!(svg.contains(&format!(">NES emulator speed · {}</text>", case.title())));
             assert!(svg.contains(&format!(">NTSC · Baseline · {BASELINE} = 1.00×</text>")));

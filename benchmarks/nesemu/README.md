@@ -4,21 +4,21 @@
 
 ## Speed by workload
 
-Run `cargo lemurs bench-nesemu` to compare all four cases. The default
-compares Lean, Lemurs native and TetaNES. All three can produce raw NES
-pixels or run without drawing. We measure TetaNES again for each case.
+[Compare the four tests on the website](https://lemurs.alkem.dev/docs/nes-benchmarks/).
+The default command runs Lean, Lemurs native, Lemurs batched and TetaNES.
+The optional workers add BloodNES and four libretro cores.
 
-| Case | Lemurs vs TetaNES | Lemurs native | TetaNES |
-| --- | ---: | ---: | ---: |
-| [Scrolling with 64 sprites](example/scroll/speed.svg) | **0.91×** | 876.1 frames/s | 960.0 frames/s |
-| [Scrolling background only](example/background/speed.svg) | **0.88×** | 886.8 frames/s | 1,007.3 frames/s |
-| [64 moving sprites only](example/sprites/speed.svg) | **0.95×** | 926.3 frames/s | 972.7 frames/s |
-| [Scrolling with 64 sprites, no video](example/headless/speed.svg) | **0.95×** | 923.5 frames/s | 972.7 frames/s |
+| NTSC test | Lemurs native | Lemurs batched | BloodNES | TetaNES |
+| --- | ---: | ---: | ---: | ---: |
+| [Scrolling with 64 sprites](example/scroll/speed.svg) | 0.83× | 3.45× | 4.57× | 1.00× |
+| [Background only](example/background/speed.svg) | 0.81× | 3.79× | 5.04× | 1.00× |
+| [Sprites only](example/sprites/speed.svg) | 0.88× | 3.63× | 5.83× | 1.00× |
+| [Combined scene without video](example/headless/speed.svg) | 0.87× | 3.61× | — | 1.00× |
 
-The [samples](example/) come from seven rounds of 600 frames on an Apple
-M3 Max. The first three cases also include four libretro cores. They
-convert pixels to RGB and mix audio. The headless case measures only
-engines that can skip drawing and audio.
+We ran nine rounds of 600 frames on an Apple M3 Max. TetaNES sets the
+baseline in each row. BloodNES outputs raw NES pixels with audio off.
+The libretro cores also convert colors and mix audio. Only the four
+built-in engines support state-only playback in this benchmark.
 
 ![NES emulator speed while scrolling the background and moving 64 sprites](example/scroll/speed.svg)
 
@@ -48,7 +48,7 @@ Omit `--out` for a Markdown report on standard output.
 
 | Output | Contents |
 | --- | --- |
-| `summary.md` | Lemurs native speed against TetaNES for each case |
+| `summary.md` | Speed ratios for every engine and supported case |
 | `<case>/speed.svg` | Emulator speeds relative to the TetaNES median |
 | `<case>/summary.md` | All engine speeds and a folded table of trial times and output settings |
 | `<case>/raw.json` | Individual samples, baseline, CPU, toolchains, revision and SHA-256 hashes |
@@ -57,7 +57,34 @@ For a complete game with input decoding and ending checks, use the
 [replay profiler](../replay/). Its end-to-end clock includes work that
 this benchmark deliberately leaves out.
 
-## Add open-source emulators
+## Compare BloodNES with Lean
+
+The [BloodNES worker](bloodnes/src/main.blood) uses the original
+[BloodNES core](https://github.com/AZHenley/bloodnes/tree/3493200aee26d956253ea4b31cf00a8d5b92d0b1)
+and a small Lemurs entry point. The [helper](build_bloodnes.py) verifies
+the source archive before building an isolated package. Use Python 3.11+
+and a native C toolchain. Supply `--compiler PATH` for an installed
+[Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25) or
+use `--fetch-compiler` to download it temporarily on macOS arm64 or Linux
+x86-64 or arm64. The build needs no SDL installation.
+
+```sh
+out=$(mktemp -d)
+python3 benchmarks/nesemu/build_bloodnes.py --fetch-compiler --out-dir "$out"
+cargo lemurs bench-nesemu --bloodnes "$out/bench-bloodnes" --out "$out/results"
+```
+
+Before timing a video case, Lean generates up to 600 frames on a separate
+boot. The worker compares each of the 61,440 color indices per frame.
+A difference reports the frame, interrupt, pixel coordinates and both
+values. The runner stops without publishing a time. It discards the
+temporary pictures. The result records `compared_frames`.
+
+All 1,800 video frames matched in the [saved runs](example/). This check
+covers the synthetic scenes. It does not cover emphasis, audio, hidden
+state or the timing of individual bus accesses.
+
+## Add libretro cores
 
 The optional [build helper](build_cores.py) downloads pinned archives,
 checks each SHA-256 before extraction and runs the upstream makefiles.
@@ -78,8 +105,10 @@ code in its own process with the caller's permissions.
 ```sh
 out=$(mktemp -d)
 python3 benchmarks/nesemu/build_cores.py --out-dir "$out/cores"
-cargo lemurs bench-nesemu --frames 600 --rounds 7 \
-  --out "$out/seven" --core "$out"/cores/*_libretro.dylib
+python3 benchmarks/nesemu/build_bloodnes.py --fetch-compiler --out-dir "$out/cores"
+cargo lemurs bench-nesemu --frames 600 --rounds 9 \
+  --out "$out/results" --bloodnes "$out/cores/bench-bloodnes" \
+  --core "$out"/cores/*_libretro.dylib
 ```
 
 Choose individual builds with `build_cores.py quicknes fceumm`. To try a
@@ -93,7 +122,7 @@ when adding a new core.
 
 ## Measurement method
 
-The [Apple M3 Max measurements](example/) include 168 timed trials.
+The [Apple M3 Max measurements](example/) include 279 timed trials.
 Apple Clang 21 built QuickNES, FCEUmm and Nestopia at `-O2` and Mesen at
 `-O3` with link-time optimization. The Rust report test redraws the
 four charts from the recorded times.
@@ -116,7 +145,7 @@ four charts from the recorded times.
    for the same number of frames. A result of 2.00× means twice the
    throughput. A result of 0.90× means 10% fewer frames per second.
 
-**Raw pixels** include the Lean console, Lemurs native and TetaNES. These
+**Raw pixels** include Lean, both Lemurs Rust modes, TetaNES and BloodNES. These
 engines return NES color codes without mixing audio. **Libretro** cores
 also convert colors and supply audio to callbacks. We count the audio
 frames and discard them. RGB formats and mixing costs can differ.
@@ -143,10 +172,10 @@ Run `lake exe nes-frame-check` for the separate Lean/native comparison.
 
 ## CI and history
 
-Ordinary checks run each case on the three built-in engines for 240
+Ordinary checks run each case on the four built-in engines for 240
 frames in each of three rounds. The manual **Checks** workflow also offers
-`compare_libretro` for the four pinned source builds. That run measures
-600 frames in each of seven rounds. Timing stays advisory. Incorrect
+`compare_libretro` for BloodNES and the four libretro cores. That run measures
+600 frames in each of nine rounds. Timing stays advisory. Incorrect
 output fails the job.
 
 Download the `nesemu` artifact for the complete report. Successful pushes
