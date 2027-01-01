@@ -1,35 +1,31 @@
 //! Secondary OAM, pattern fetches and the eight byte-wide sprite lanes of PPUSprites.lean.
 use super::Ppu;
 
-mod batch;
-#[cfg(test)]
-mod batch_tests;
-
 #[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 #[derive(Clone)]
 pub(super) struct Units {
-    secondary: [u8; 32],
-    used: u8,
-    done: bool,
-    overflow_reads: u8,
-    zero_selected: bool,
-    addr: u8,
-    full: bool,
-    increment: bool,
-    y: u8,
-    tile: u8,
-    attr: u8,
-    x: u64,
-    counting: bool,
-    lo: u64,
-    hi: u64,
-    flags: u64,
+    pub(super) secondary: [u8; 32],
+    pub(super) used: u8,
+    pub(super) done: bool,
+    pub(super) overflow_reads: u8,
+    pub(super) zero_selected: bool,
+    pub(super) addr: u8,
+    pub(super) full: bool,
+    pub(super) increment: bool,
+    pub(super) y: u8,
+    pub(super) tile: u8,
+    pub(super) attr: u8,
+    pub(super) x: u64,
+    pub(super) counting: bool,
+    pub(super) lo: u64,
+    pub(super) hi: u64,
+    pub(super) flags: u64,
 }
 
 const HIGH: u64 = 0x8080_8080_8080_8080;
 
 #[inline]
-fn put_lane(word: &mut u64, offset: u16, value: u8) {
+pub(super) fn put_lane(word: &mut u64, offset: u16, value: u8) {
     *word = (*word & !(0xff << offset)) | (u64::from(value) << offset);
 }
 
@@ -112,18 +108,24 @@ impl Units {
         pixel
     }
 
+    /// The palette, priority and sprite-zero bits that `unit` keeps.
+    #[inline]
+    pub(super) fn flags_of(&self, unit: u16) -> u8 {
+        let zero = if unit == 0 && self.zero_selected {
+            0x40
+        } else {
+            0
+        };
+        zero | 0x10 | (self.attr & 0x20) | ((self.attr & 3) << 2)
+    }
+
     fn latch(&mut self, phase: u16, offset: u16, data: u8) {
         match phase {
             0 => self.y = data,
             1 => self.tile = data,
             2 => {
                 self.attr = data;
-                let zero = if offset == 0 && self.zero_selected {
-                    0x40
-                } else {
-                    0
-                };
-                let flags = zero | 0x10 | (data & 0x20) | ((data & 3) << 2);
+                let flags = self.flags_of(offset / 8);
                 put_lane(&mut self.flags, offset, flags);
             }
             3 => put_lane(&mut self.x, offset, data),
@@ -131,7 +133,7 @@ impl Units {
         }
     }
 
-    fn pattern_address(&self, line: u16, ctrl: u8, dot: u16) -> u16 {
+    pub(super) fn pattern_address(&self, line: u16, ctrl: u8, dot: u16) -> u16 {
         let tile = u16::from(self.tile);
         let mut row = line.wrapping_sub(u16::from(self.y)) & 15;
         if self.attr & 0x80 != 0 {
@@ -147,7 +149,7 @@ impl Units {
 }
 
 impl Ppu {
-    fn evaluate(&mut self) {
+    pub(super) fn evaluate(&mut self) {
         let p = &mut self.sprites;
         let addr = self.oam_addr;
         let next = addr.wrapping_add(4);

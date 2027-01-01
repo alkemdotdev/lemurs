@@ -1,0 +1,230 @@
+//! Eight pixels at a time, leftmost in the lowest byte of a 64-bit word.
+use crate::{
+    board::{Board, Tiles},
+    ppu::{Ppu, SPREAD},
+};
+use std::ops::Range;
+
+/// One byte copied to all eight pixels.
+const EACH: u64 = 0x0101_0101_0101_0101;
+
+/// A color takes six bits. While a row is under construction, the other two
+/// record a transparent background and a pixel that a sprite has claimed.
+const CLEAR: u64 = 0x40 * EACH;
+const CLAIMED: u64 = 0x80 * EACH;
+pub(super) const COLOR: u8 = 0x3f;
+
+/// The 33 tiles that can be in view, and a last one to absorb sprites that
+/// hang over the right edge.
+pub(super) type Row = [[u8; 8]; 34];
+
+/// $ff in each pixel where the plane has a one.
+#[inline(always)]
+pub(super) fn spread(plane: u8) -> u64 {
+    SPREAD[usize::from(plane)]
+}
+
+/// The first `count` of eight pixels.
+#[inline(always)]
+pub(super) fn leading(count: usize) -> u64 {
+    if count < 8 {
+        !(u64::MAX << (8 * count))
+    } else {
+        u64::MAX
+    }
+}
+
+/// Four colors, kept as the first one and three differences. The two planes of
+/// a tile then choose between them without a lookup for each pixel. Lean
+/// checks the identity beside the table of planes.
+#[derive(Clone, Copy)]
+pub(super) struct Colors([u64; 4]);
+
+impl Colors {
+    #[inline(always)]
+    fn new([c0, c1, c2, c3]: [u64; 4]) -> Self {
+        Self([c0, c0 ^ c1, c0 ^ c2, c0 ^ c1 ^ c2 ^ c3])
+    }
+
+    #[inline(always)]
+    fn choose(&self, lo: u64, hi: u64) -> u64 {
+        let [base, one, two, three] = self.0;
+        base ^ (lo & one) ^ (hi & two) ^ (lo & hi & three)
+    }
+}
+
+/// What the background shows while no register and no memory changes.
+pub(super) struct Background<'a> {
+    patterns: [&'a Tiles; 4],
+    nametables: [&'a [u8; 1024]; 4],
+    colors: &'a [Colors; 4],
+}
+
+impl<'a> Background<'a> {
+    #[inline(always)]
+    pub(super) fn new(board: &'a Board, high_table: bool, colors: &'a [Colors; 4]) -> Self {
+        Self {
+            patterns: board.pattern_table(high_table),
+            nametables: board.nametables(),
+            colors,
+        }
+    }
+
+    /// Visit the tiles in `columns` of one row of tiles. `v` points at the
+    /// first. Name the column, the tile and its palette.
+    #[inline(always)]
+    fn each_tile(&self, mut v: u16, columns: Range<usize>, mut visit: impl FnMut(usize, u8, u8)) {
+        let lower = usize::from(v >> 4) & 4;
+        let mut column = columns.start;
+        while column < columns.end {
+            let page = self.nametables[usize::from(v >> 10) & 3];
+            let names = &page.as_chunks::<32>().0[usize::from(v >> 5) & 31];
+            let attributes = &page[0x3c0..].as_chunks::<8>().0[usize::from(v >> 7) & 7];
+            let tiles = names.iter().enumerate().skip(usize::from(v & 31));
+            for (x, &name) in tiles.take(columns.end - column) {
+                visit(column, name, attributes[x / 4] >> (lower | (x & 2)) & 3);
+                column += 1;
+            }
+            // Go on at the left edge of the horizontal neighbor.
+            v = (v & !31) ^ 0x400;
+        }
+    }
+
+    /// Eight pixels of one row of a tile.
+    #[inline(always)]
+    fn pixels(&self, name: u8, palette: u8, y: usize) -> u64 {
+        let tile = &self.patterns[usize::from(name >> 6)][usize::from(name & 63)];
+        self.colors[usize::from(palette & 3)].choose(spread(tile[y & 7]), spread(tile[y & 7 | 8]))
+    }
+
+    /// Paint `columns` of the line that starts at `v`.
+    pub(super) fn paint_line(&self, v: u16, columns: Range<usize>, row: &mut Row) {
+        let y = usize::from(v >> 12);
+        self.each_tile(v, columns, |column, name, palette| {
+            row[column] = self.pixels(name, palette, y).to_le_bytes();
+        });
+    }
+
+    /// Paint all 33 tiles of the lines that cross one row of tiles. `v` starts
+    /// the first of `lines`, which count from the top of the tiles.
+    pub(super) fn paint_lines(
+        &self,
+        v: u16,
+        lines: Range<usize>,
+        band: &mut [Row; 8],
+        known: &mut KnownTiles,
+    ) {
+        if lines == (0..8) {
+            self.each_tile(v, 0..33, |column, name, palette| {
+                let tile = known.tile(self, name, palette);
+                for (row, pixels) in band.iter_mut().zip(tile) {
+                    row[column] = pixels.to_le_bytes();
+                }
+            });
+        } else {
+            self.each_tile(v, 0..33, |column, name, palette| {
+                let tile = known.tile(self, name, palette);
+                for y in lines.clone() {
+                    band[y & 7][column] = tile[y & 7].to_le_bytes();
+                }
+            });
+        }
+    }
+
+    /// One tile from the shift registers. Turning rendering on between two
+    /// tiles can leave more than one palette in it.
+    pub(super) fn shifted(&self, planes: [u8; 2], attributes: [u8; 2]) -> [u8; 8] {
+        let [lo, hi] = planes.map(spread);
+        let [attr_lo, attr_hi] = attributes.map(spread);
+        Colors::new(self.colors.map(|colors| colors.choose(lo, hi)))
+            .choose(attr_lo, attr_hi)
+            .to_le_bytes()
+    }
+}
+
+/// Tiles that were painted before. Most pictures repeat a few of them.
+pub(super) struct KnownTiles {
+    keys: [u16; Self::SIZE],
+    tiles: [[u64; 8]; Self::SIZE],
+}
+
+impl KnownTiles {
+    const SIZE: usize = 128;
+
+    pub(super) fn new() -> Self {
+        Self {
+            keys: [u16::MAX; Self::SIZE],
+            tiles: [[0; 8]; Self::SIZE],
+        }
+    }
+
+    /// The eight rows of a tile. Paint them unless they are still known.
+    #[inline(always)]
+    fn tile(&mut self, background: &Background<'_>, name: u8, palette: u8) -> &[u64; 8] {
+        let key = u16::from(name) | (u16::from(palette) << 8);
+        let place = usize::from(name ^ (palette << 5)) % Self::SIZE;
+        if self.keys[place] != key {
+            self.keys[place] = key;
+            self.tiles[place] = std::array::from_fn(|y| background.pixels(name, palette, y));
+        }
+        &self.tiles[place]
+    }
+}
+
+/// Eight pixels of one sprite on one line, already flipped.
+pub(super) struct Strip {
+    pub(super) lo: u64,
+    pub(super) hi: u64,
+    pub(super) behind: bool,
+    pub(super) colors: Colors,
+}
+
+impl Strip {
+    /// Lay the strip over a row at `x`. Only `allowed` pixels can show or hide
+    /// other sprites. Return the ones that meet an opaque background.
+    #[inline(always)]
+    pub(super) fn cover(&self, row: &mut [u8; 264], x: usize, allowed: u64) -> u64 {
+        let pixels: &mut [u8; 8] = row[x..x + 8].as_mut_array().expect("eight pixels");
+        let under = u64::from_le_bytes(*pixels);
+        let claimed = ((under & CLAIMED) >> 7) * 0xff;
+        let clear = ((under & CLEAR) >> 6) * 0xff;
+        // The first opaque sprite claims a pixel even if the background hides it.
+        let opaque = (self.lo | self.hi) & allowed & !claimed;
+        let shown = if self.behind { opaque & clear } else { opaque };
+        let color = self.colors.choose(self.lo, self.hi);
+        *pixels = ((under & !shown) | (color & shown) | (opaque & CLAIMED)).to_le_bytes();
+        opaque & !clear
+    }
+}
+
+impl Ppu {
+    /// A palette entry as the mask register lets it through.
+    #[inline(always)]
+    fn color(&self, index: usize) -> u64 {
+        let shown = if self.mask & 1 == 0 { 0x3f } else { 0x30 };
+        u64::from(self.palette[index & 31] & shown) * EACH
+    }
+
+    /// Eight pixels without background.
+    pub(super) fn backdrop(&self) -> [u8; 8] {
+        (self.color(0) | CLEAR).to_le_bytes()
+    }
+
+    /// The four background palettes. Color zero of each is the backdrop.
+    #[inline]
+    pub(super) fn background_colors(&self) -> [Colors; 4] {
+        let backdrop = self.color(0) | CLEAR;
+        let group = |first: usize| {
+            let [one, two, three] = [1, 2, 3].map(|i| self.color(first + i));
+            Colors::new([backdrop, one, two, three])
+        };
+        [group(0), group(4), group(8), group(12)]
+    }
+
+    /// Any group of four palette entries for a sprite. Groups 4 to 7 are its own.
+    pub(super) fn sprite_colors(&self, group: u8) -> Colors {
+        let first = usize::from(group) * 4;
+        let [one, two, three] = [1, 2, 3].map(|i| self.color(first + i));
+        Colors::new([0, one, two, three])
+    }
+}
