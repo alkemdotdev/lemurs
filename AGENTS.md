@@ -126,6 +126,13 @@ check separately from a timeout, a missing observation or a blocked test.
 Retain the original core and cartridge for public scores. Use a separate
 build to test a fix, and explain what observation changed.
 
+Use [separate patched builds](benchmarks/nesemu/patched/) for outputs the
+pinned cores cannot produce. Keep the stock timings and verdicts intact.
+Check each modified core against its pinned source before timing it.
+Run `cargo lemurs bench-nesemu --patched-bin` with the modified workers
+and a fresh TetaNES baseline. Report which outputs the patches cover and
+any excluded hardware features.
+
 ## Check CPU and console changes
 
 Use the [shared Lean CPU](Lemurs/Hardware/MOS6502/README.md) as the executable

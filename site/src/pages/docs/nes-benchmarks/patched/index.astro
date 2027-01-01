@@ -1,0 +1,71 @@
+---
+import Site from '../../../../layouts/Site.astro';
+import NesSpeed from '../../../../components/NesSpeed.astro';
+import { repo } from '../../../../lib/library';
+import { patched } from '../../../../lib/nes-patches';
+import { outputs } from '../../../../lib/nes-benchmarks';
+
+const title='Patched NES emulator benchmarks';
+const {measured,total,charts,rounds,frames}=patched;
+const coverage=measured===total ? `all ${total}` : `${measured} of the ${total}`;
+const summary=`Patched builds completed ${coverage} NES speed tests missing from the stock comparison.`;
+const source=repo+'/tree/main/benchmarks/nesemu/patched';
+---
+<Site {title} description={summary}>
+  <article class="wrap page">
+    <header class="intro">
+      <a href="/docs/nes-benchmarks/" class="back">← Stock NES benchmarks</a>
+      <h1>{title}</h1>
+      <p><strong>TL;DR</strong> {summary}</p>
+      <p>Each chart uses a fresh run of unmodified TetaNES for the same scene and output.</p>
+    </header>
+    <NesSpeed experiment={patched}/>
+    <section id="patches" class="chapter">
+      <h2>Changes to the eight emulators</h2>
+      <table aria-label="Patched NES output coverage">
+        <thead><tr><th>Output</th><th>Tests completed</th><th>Emulators</th></tr></thead>
+        <tbody>
+          {outputs.map(([mode,,label])=>{
+            const group=charts.filter(c=>c.mode===mode);
+            const timed=group.reduce((sum,c)=>sum+c.rows.length-1,0);
+            const missing=group.reduce((sum,c)=>sum+c.blocked.length,0);
+            const names=[...group[0].rows,...group[0].blocked].map(e=>e.label).filter(name=>name!=='TetaNES').sort();
+            return <tr>
+              <th scope="row">{label}</th>
+              <td>{timed} of {timed+missing}</td>
+              <td>{names.map((name,i)=><>{i>0 && ', '}<span>{name}</span></>)}</td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+      <ul class="prose">
+        <li><strong>State only.</strong> The patches skip picture writes and audio output. A stock renderer can still draw every pixel after a host hides the screen.</li>
+        <li><strong>Color codes and RGB.</strong> The patches suppress audio mixing. Mesen can also skip the conversion to RGB. We checked Mesen’s color codes against Lean and compared YANE and nes-sim with their stock versions.</li>
+        <li><strong>RGB and audio.</strong> Monsoon 0.2.5 lacks audio output. This build uses Monsoon’s newer audio code for two pulse channels, triangle and noise. The build rejects sample playback (DMC).</li>
+      </ul>
+      <p>Each measurement covers {rounds} fresh trials of {frames} frames after the 24th video interrupt. We check six RAM bytes every frame. The dot shows the median and the line spans all trials. A speed of 2.00× means twice TetaNES’s throughput on the same test.</p>
+      <p>These timings cover synthetic scenes. They do not change the <a href="/docs/nes-benchmarks/#checks">stock correctness scores</a>. <a href={source}>Read the patches and build instructions</a>.</p>
+    </section>
+  </article>
+</Site>
+<style>
+  article{max-width:1080px;padding-top:clamp(34px,4vw,54px)}
+  .intro{max-width:none;margin-bottom:26px}
+  .intro p{margin-top:12px;max-width:none;font-size:clamp(18px,1.55vw,20px)}
+  .intro p+p{font-size:16px;margin-top:5px}
+  h1{font-size:clamp(35px,5vw,59px)}
+  section p,section ul{max-width:78ch;margin-top:16px}
+  section ul{padding-left:1.25em}
+  section li+li{margin-top:10px}
+  th,td:not(:first-child){font:inherit;font-size:16px;text-align:left}
+  th{font-weight:650}
+  td span{white-space:nowrap}
+  th:nth-child(2),td:nth-child(2){text-align:center}
+  @media(max-width:590px) {
+    table,tbody{display:block}
+    thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    tr{display:grid;grid-template-columns:1fr auto;gap:4px;border-top:var(--line);padding:12px 0}
+    td:not(:first-child),th{padding:0;border:none}
+    td:last-child{grid-column:1/-1;overflow-wrap:anywhere}
+  }
+</style>

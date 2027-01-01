@@ -8,3 +8,13 @@ rights = "Original Lemurs website and charts, MIT. AccuracyCoin data terms in be
 "phone.webp" = { width = 350, height = 1462, rgba_sha256 = "81f852f84ebb2196f735615e5d098ea6b8d59ff48bc08eca1a079aaf0dadea6a" }
 "diagnostics.webp" = { width = 1080, height = 1071, rgba_sha256 = "973d0000f85a3622c7fcb59b2240e277331d82041e0a9b6a9223bacd28420e40" }
 "overview.webp" = { width = 1960, height = 1375, rgba_sha256 = "4d625f2299acb880f943e1e9e2573e9ad96c4f18dcd82b4674407fc3fef26360" }
+
+[[source]]
+credit = "Lemurs contributors"
+origin = "Chromium at 1×. State-only results on the stock and patched pages at 1280px, plus the four-channel patched audio test at 390px. All charts use the recorded trials."
+rights = "Original Lemurs tables and charts, MIT."
+
+[source.images]
+"patch-stock-1280.webp" = { width = 1080, height = 911, rgba_sha256 = "7c014e4d3c93c88a6d8b4ec3ce8aaa3361d23ee705816defa12bb04a6cdfe22c" }
+"patch-state-1280.webp" = { width = 1080, height = 740, rgba_sha256 = "3fceeecb201cb55f1121fe749f27f1341557c819ce24385e85fa0de95be09abe" }
+"patch-av-390.webp" = { width = 350, height = 655, rgba_sha256 = "666d80ffa65f69c869a1248f46ef9549dfd06ddcb26b0fb6361742567700e5f3" }

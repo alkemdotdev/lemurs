@@ -1,7 +1,8 @@
 ---
-import {cpu,frames} from '../lib/nes-benchmarks';
+interface Props { cpu:string; frames:number; patched:boolean }
+const {cpu,frames,patched} = Astro.props;
 ---
-<dialog id="trials" aria-labelledby="trial-title" data-frames={frames}>
+<dialog id="trials" aria-labelledby="trial-title" data-frames={frames} data-patched={patched||undefined}>
   <header>
     <h2 id="trial-title">NES emulator trials</h2>
     <form method="dialog"><button aria-label="Close trials" autofocus>Close</button></form>
@@ -31,10 +32,10 @@ import {cpu,frames} from '../lib/nes-benchmarks';
       const sorted=times.slice().sort((a,b)=>a-b);
       const median=(sorted[Math.floor((times.length-1)/2)]+sorted[Math.floor(times.length/2)])/2;
       const peak=Math.max(.01,...times.map(t=>Math.abs(median/t-1)));
-      dialog.querySelector('h2')!.textContent=trigger.dataset.engine+' · NES speed';
+      dialog.querySelector('h2')!.textContent=trigger.dataset.engine+(dialog.hasAttribute('data-patched') ? ' · Patched NES comparison' : ' · NES speed');
       dialog.querySelector('h3')!.textContent=trigger.dataset.scene!;
       dialog.querySelector('.format')!.textContent='NTSC · '+trigger.dataset.mode;
-      dialog.querySelector('.center')!.textContent='Median of '+times.length+ ' trials · '+rate(frameCount*1e9/median)+' frames/s';
+      dialog.querySelector('.center')!.textContent='Median of '+times.length+ ' trials · '+rate(frameCount*1e9/median)+' frames/s · '+time(median)+' per trial';
       const body=dialog.querySelector('tbody')!;
       body.replaceChildren();
       for (const [index,ns] of times.entries()) {

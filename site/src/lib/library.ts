@@ -20,6 +20,7 @@ export const pageLinks = [
   ['/guide/contribute/', 'Contribute to Lemurs', 'Check a change and get a pull request reviewed.'],
   ['/docs/', 'Lemurs reference', 'Explore the tools, clock conventions and models.'],
   ['/docs/nes-benchmarks/', 'NES emulator benchmarks', 'Compare Lemurs, BloodNES, TetaNES, QuickNES, FCEUmm, Mesen, Nestopia, Monsoon, x-nes, YANE and nes-sim with bench-nesemu.'],
+  ['/docs/nes-benchmarks/patched/', 'Patched NES emulator benchmarks', 'Compare experimental builds for outputs missing from the stock NES speed tests.'],
   ['/docs/nes/', 'NES debugger', 'Run a local cartridge, step through instructions and watch RAM change.'],
   ['/docs/replay/', 'Switchback replay data', 'Inspect a recorded frame, input masks, progress and timer values.'],
   ['/docs/lean/', 'Dash in Lean', 'Read Model.lean and TraceExample.lean with links to the definitions and proofs.'],

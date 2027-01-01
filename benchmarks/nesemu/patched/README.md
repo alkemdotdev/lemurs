@@ -14,6 +14,17 @@ stay separate.
 | Silent RGB | Mesen, nes-sim, YANE | 21 |
 | RGB and 48kHz audio | Monsoon with its newer four-channel audio unit | 7 |
 
+[Open the dashboard](https://lemurs.alkem.dev/docs/nes-benchmarks/patched/) ·
+[Inspect the 28 charts and trial data](example/)
+
+![Patched NES state-only throughput for the scrolling scene on an Apple M3 Max, with TetaNES at 1.00×.](example/scroll/state.svg)
+
+Each patched output ran 10 times for 240 frames on one Apple M3 Max.
+The 105 timings used 1,050 trials. We ran TetaNES another 280 times to
+set 28 baselines. The ratios compare different engines running the same
+scene and output. They cannot tell us how much faster a patch made its
+own engine because the original build lacks that output.
+
 ## Build and measure
 
 Use Python 3.12+, Git, curl, tar, patch, GNU Make, C and C++ compilers, zlib
