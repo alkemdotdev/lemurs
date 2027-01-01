@@ -1,6 +1,6 @@
 # NES diagnostic results on 13 configurations
 
-**TL;DR** Lemurs Lean and BloodNES passed all 231 checks, and both Lemurs Rust modes passed 225 with six outside their current hardware support.
+**TL;DR** Lemurs Lean, both Rust engines and BloodNES each passed all 231 checks.
 
 Read each cell as **passed / failed / no verdict**. Select a cell to
 inspect the original test IDs, exact outcomes and executable hashes.
@@ -9,8 +9,8 @@ inspect the original test IDs, exact outcomes and executable hashes.
 | Engine | 68 RAM tests | 16 sprite tests | 147 AccuracyCoin checks |
 | --- | ---: | ---: | ---: |
 | Lemurs Lean | [68 / 0 / 0](suite/lean.json) | [16 / 0 / 0](sprites/lean.json) | [147 / 0 / 0](coin/lean.json) |
-| Lemurs native | [62 / 0 / 6](suite/native.json) | [16 / 0 / 0](sprites/native.json) | [147 / 0 / 0](coin/native.json) |
-| Lemurs batched | [62 / 0 / 6](suite/batched.json) | [16 / 0 / 0](sprites/batched.json) | [147 / 0 / 0](coin/batched.json) |
+| Lemurs native | [68 / 0 / 0](suite/native.json) | [16 / 0 / 0](sprites/native.json) | [147 / 0 / 0](coin/native.json) |
+| Lemurs batched | [68 / 0 / 0](suite/batched.json) | [16 / 0 / 0](sprites/batched.json) | [147 / 0 / 0](coin/batched.json) |
 | TetaNES | [66 / 1 / 1](suite/tetanes.json) | [16 / 0 / 0](sprites/tetanes.json) | [115 / 32 / 0](coin/tetanes.json) |
 | BloodNES | [68 / 0 / 0](suite/bloodnes.json) | [16 / 0 / 0](sprites/bloodnes.json) | [147 / 0 / 0](coin/bloodnes.json) |
 | FCEUmm | [66 / 2 / 0](suite/fceumm.json) | [16 / 0 / 0](sprites/fceumm.json) | [0 / 0 / 147](coin/fceumm.json) |
@@ -47,9 +47,11 @@ The [separate screen checks](../screens/) recovered visible evidence for
 120 missing RAM verdicts. Of those, 118 matched the screen of a passing
 run and two showed a failure label. None changes the RAM scores.
 
-## Why four initial checks differed by one frame
+## Startup timing
 
-Both Rust modes passed 62 RAM tests, including eight that request a soft reset. The remaining six use CNROM or MMC3 boards, which the Rust engines do not support. Lean and Rust start on different halves of the DMA clock. Changing just that phase in Lean reproduced all four timing differences. Changing just the initial RAM pattern moved none of them.
+All three Lemurs engines passed five MMC3 cartridges and the CNROM read-buffer test. The [mapper tests](../../../Lemurs/NES/Diagnostics.md#cnrom-and-mmc3) check bank changes and interrupts with and without rendering. Under the same FCEUX startup profile, both Rust engines matched Lean at 1,710 frame boundaries across the six cartridges.
+
+The standard diagnostic profiles start Lean and Rust on different halves of the DMA clock. CNROM finished at frame 1,308 in the default Lean profile and 1,272 in the FCEUX profile. Four earlier NROM tests differed by one frame. Changing just that phase in Lean reproduced all four timing differences. Changing just the initial RAM pattern moved none of them.
 
 | Test | Lean default | Lean phase changed | Lean RAM pattern changed | Lean FCEUX profile and both Rust modes |
 | --- | ---: | ---: | ---: | ---: |

@@ -1,6 +1,6 @@
 //! The CPU access is between the second and third PPU dots of the cycle.
 //! Follows NES/Console.lean and NES/Bus.lean. No per-game timing decisions.
-use crate::{apu::Apu, cpu::Bus, ppu::Ppu};
+use crate::{apu::Apu, board::Board, cpu::Bus, ppu::Ppu};
 
 include!(concat!(env!("OUT_DIR"), "/boot_generated.rs"));
 
@@ -33,8 +33,6 @@ pub(crate) struct Devices {
     pub(crate) pads: [u8; 2],
     pub(crate) fault: bool,
     pub(crate) apu: Apu,
-    prg: Box<[u8]>,
-    pub(crate) wram: Box<[u8]>,
     poll: Poll,
     entry: bool,
     op: u8,
@@ -52,44 +50,12 @@ pub(crate) struct Devices {
 
 impl Devices {
     pub(crate) fn new(image: &[u8]) -> Result<Self, String> {
-        let (header, data) = image.split_at_checked(16).ok_or("truncated iNES header")?;
-        if !header.starts_with(b"NES\x1a") || header[6] > 1 {
-            return Err("expected NROM with two-screen mirroring and no trainer or battery".into());
-        }
-        let vertical = header[6] != 0;
-        let wram = match header[7] {
-            0 if header[8] <= 1 && header[9..] == [0; 7] => vec![0; 8192],
-            8 if header[8..12] == [0; 4]
-                && matches!(header[12], 0 | 2)
-                && header[13..15] == [0; 2]
-                && header[15] <= 1 =>
-            {
-                vec![]
-            }
-            _ => return Err("unsupported board or timing for native replay".into()),
-        };
-        let (prg, mut ppu) = match (header[4], header[5], data.len()) {
-            (2, 1, 40960) => (data[..32768].into(), Ppu::new(&data[32768..], vertical)),
-            (1, 0, 16384) if header[7] == 0 => {
-                // NROM-128 ignores A14. Mirror once at load so the CPU and DMA
-                // keep the same fixed 32 KiB read window on both boards.
-                (
-                    data.repeat(2).into_boxed_slice(),
-                    Ppu::with_chr_ram(vertical),
-                )
-            }
-            _ => {
-                return Err(
-                    "expected NROM-256 with 8 KiB CHR ROM or iNES NROM-128 with CHR RAM".into(),
-                );
-            }
-        };
+        let mut ppu = Ppu::from_board(Board::parse(image)?);
+        ppu.board.align_clock(BOOT_DOT);
         ppu.dot = BOOT_DOT;
         ppu.cycles = u64::from(BOOT_DOT);
         Ok(Self {
             ram: RAM,
-            prg,
-            wram: wram.into_boxed_slice(),
             ppu,
             batched: false,
             loop_changed: false,
@@ -209,13 +175,16 @@ impl Devices {
         }
     }
 
+    pub(crate) fn peek_cartridge(&self, addr: u16) -> u8 {
+        self.ppu.board.cpu_read(addr, self.open)
+    }
+
     #[inline]
     fn external(&mut self, a: u16) -> u8 {
         match a {
             0..=0x1fff => self.ram[(a & 2047) as usize],
             0x2000..=0x3fff => self.ppu.cpu_read(a),
-            0x6000..=0x7fff if !self.wram.is_empty() => self.wram[(a & 8191) as usize],
-            0x8000.. => self.prg[(a & 32767) as usize],
+            0x6000.. => self.peek_cartridge(a),
             _ => self.open,
         }
     }
@@ -236,7 +205,7 @@ impl Devices {
         }
         self.step_video::<VIDEO>(1);
         self.nmi = self.ppu.nmi();
-        self.irq = self.apu.irq();
+        self.irq = self.apu.irq() || self.ppu.board.irq();
         self.apu.tick();
         self.cycles += 1;
     }
@@ -245,7 +214,10 @@ impl Devices {
     // The CPU cannot read delayed status: flush before any video register access.
     #[inline]
     fn step_video<const VIDEO: bool>(&mut self, n: u32) {
-        if !self.batched {
+        // An enabled MMC3 can interrupt the CPU on any qualified A12 rise.
+        // Keep those dots synchronous. While masked, catch_up still clocks
+        // every mapper edge before the next register access.
+        if !self.batched || self.ppu.board.irq_enabled() {
             for _ in 0..n {
                 self.ppu.tick::<VIDEO>();
             }
@@ -364,7 +336,15 @@ impl Devices {
             0x4014 => self.oam = Some(v),
             0x4016 => self.out = v & 1 != 0,
             0x4000..=0x4017 => self.apu.write(a, v),
-            0x6000..=0x7fff if !self.wram.is_empty() => self.wram[(a & 8191) as usize] = v,
+            0x6000..=0x7fff => self.ppu.board.cpu_write(a, v),
+            0x8000.. => {
+                // Elapsed dots see the *previous* banks and IRQ registers.
+                // Reset the wait horizon too: enabling an interrupt makes
+                // a previously quiet stretch of the scanline observable.
+                self.flush::<VIDEO>();
+                self.until_blank = 0;
+                self.ppu.board.cpu_write(a, v);
+            }
             _ => {}
         }
         self.after::<VIDEO>();

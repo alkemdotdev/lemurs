@@ -19,6 +19,37 @@ The [console profile](Console.md) fixes the unstable LXA mask, cartridge
 RAM policy and clock alignment for every case. A different mask or RAM
 policy can change a verdict.
 
+## Require all 231 checks
+
+Run the same command as CI with the [pinned AccuracyCoin image](Accuracy.md).
+The first two groups use the original public test cartridges. Pass
+`--roms DIR` to reuse verified copies instead of downloading them.
+
+~~~sh
+out=$(mktemp -d)
+python3 infra/nes_matrix.py --lemurs-only --coin "$ACCURACY_COIN" --out "$out/reports"
+~~~
+
+Each of Lean, native Rust and batched Rust must pass 68 RAM checks,
+16 sprite checks and all 147 AccuracyCoin checks. A skip, duplicate,
+missing case, timeout or unsupported board fails this gate. An external
+emulator's failures stay visible in the separate comparison.
+
+### CNROM and MMC3
+
+The [synthetic bank tests](Accelerator/Check.lean) change the tile bank
+on every vertical blank. The MMC3 program also counts one interrupt per
+rendered frame. Run `lake exe nes-frame-check` to compare both Rust
+modes with Lean, including a switch between full video and RAM-only output.
+
+The five MMC3 cartridges test the scanline counter. The PPU read-buffer
+cartridge depends on CNROM. We compare each original file from cold boot.
+Match the startup profile before comparing final frame numbers.
+
+[Mapper implementation](crates/accelerator/README.md#choose-a-cartridge) ·
+[Lean cartridge tests](CartridgeTests.lean) ·
+[NESdev counter documentation](https://www.nesdev.org/wiki/MMC3#IRQ_Specifics)
+
 ## Compare other emulators
 
 The [comparison guide](../../benchmarks/nesemu/README.md#reproduce-the-13-engine-comparison)

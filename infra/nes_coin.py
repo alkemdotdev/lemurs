@@ -28,7 +28,12 @@ def main():
     parser.add_argument(
         "--core", nargs="+", type=Path, default=[], help="Trusted libretro libraries"
     )
+    parser.add_argument(
+        "--lemurs-only", action="store_true", help="Only check the three Lemurs engines"
+    )
     args = parser.parse_args()
+    if args.lemurs_only and (args.core or args.worker_bin):
+        parser.error("--lemurs-only excludes external engines")
     if args.out.exists():
         parser.error("--out must be a new directory")
     subprocess.run(["lake", "build", "nes-accuracy"], check=True, cwd=ROOT)
@@ -36,8 +41,9 @@ def main():
         ("lean", ROOT / ".lake/build/bin/nes-accuracy"),
         ("native",),
         ("batched",),
-        ("tetanes",),
     ]
+    if not args.lemurs_only:
+        engines.append(("tetanes",))
     engines.extend(("libretro", lib.resolve()) for lib in args.core)
     engines.extend(("worker", exe.resolve()) for exe in args.worker_bin)
     command = [
@@ -80,8 +86,10 @@ def main():
     for name, row in reports.items():
         (args.out / f"{name}.json").write_text(json.dumps(row, indent=2) + "\n")
     # A measurement may find genuine failures in another emulator. The Lean
-    # gate stays strict. Single-engine invocations also require all 147 passes.
-    return 0 if reports["lean"]["status"] == "pass" else 1
+    # and Rust gates stay strict even when comparing external engines.
+    return int(
+        any(reports[name]["status"] != "pass" for name in ("lean", "native", "batched"))
+    )
 
 
 if __name__ == "__main__":

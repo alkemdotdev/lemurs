@@ -1,6 +1,8 @@
-//! Dot-for-dot NTSC renderer for NROM, following PPU.lean,
-//! PPURegisters.lean and PPURender.lean. NROM observes no address edges
-//! and reads have no mapper side effects, so a fetch is a memory read.
+//! Dot-for-dot NTSC renderer following PPU.lean and PPURender.lean.
+//! Present the address pins before any data transfer or mirroring. Even
+//! a discarded read can clock MMC3, including when output is disabled.
+use crate::board::Board;
+
 mod sprites;
 #[cfg(test)]
 mod tests;
@@ -64,10 +66,7 @@ pub(crate) struct Ppu {
     attr_lo: u16,
     attr_hi: u16,
     palette: [u8; 32],
-    vertical: bool,
-    ciram: [u8; 2048],
-    chr: Box<[u8; 8192]>,
-    chr_ram: bool,
+    pub(crate) board: Board,
 }
 
 #[inline]
@@ -87,14 +86,17 @@ fn palette_index(addr: u16) -> usize {
 }
 
 impl Ppu {
-    pub(crate) fn with_chr_ram(vertical: bool) -> Self {
-        Self {
-            chr_ram: true,
-            ..Self::new(&[0; 8192], vertical)
-        }
+    #[cfg(test)]
+    fn with_chr_ram(vertical: bool) -> Self {
+        Self::from_board(Board::nrom_for_test(&[0; 8192], vertical, true))
     }
 
-    pub(crate) fn new(chr: &[u8], vertical: bool) -> Self {
+    #[cfg(test)]
+    fn new(chr: &[u8], vertical: bool) -> Self {
+        Self::from_board(Board::nrom_for_test(chr, vertical, false))
+    }
+
+    pub(crate) fn from_board(board: Board) -> Self {
         Self {
             scanline: 0,
             dot: 0,
@@ -136,10 +138,7 @@ impl Ppu {
             attr_lo: 0,
             attr_hi: 0,
             palette: [0; 32],
-            vertical,
-            ciram: [0; 2048],
-            chr_ram: false,
-            chr: Box::new(chr.try_into().expect("NROM needs 8192 CHR ROM bytes")),
+            board,
         }
     }
 
@@ -171,6 +170,7 @@ impl Ppu {
         self.bg_hi = 0;
         self.attr_lo = 0;
         self.attr_hi = 0;
+        self.present_v();
     }
 
     /// Select output before advancing to the next picture. Every emitted
@@ -218,21 +218,23 @@ impl Ppu {
     }
 
     #[inline]
-    fn nt_offset(&self, addr: u16) -> usize {
-        usize::from(if self.vertical {
-            addr & 0x7ff
-        } else {
-            ((addr >> 1) & 0x400) | (addr & 0x3ff)
-        })
+    fn read(&self, addr: u16) -> u8 {
+        self.board.ppu_read(addr)
+    }
+
+    // The renderer owns the PPU bus during active scanlines, even when
+    // the CPU updates v. Outside rendering, v drives the pins directly.
+    #[inline]
+    fn present_v(&mut self) {
+        if !self.rendering() || !self.render_line() {
+            self.board.observe(self.v & 0x3fff, self.cycles);
+        }
     }
 
     #[inline]
-    fn read(&self, addr: u16) -> u8 {
-        match addr & 0x3fff {
-            a @ 0..=0x1fff => self.chr[usize::from(a)],
-            a @ 0x2000..=0x3eff => self.ciram[self.nt_offset(a)],
-            _ => 0,
-        }
+    fn present_fetch(&mut self, addr: u16) {
+        self.fetch_addr = addr;
+        self.board.observe(addr, self.cycles);
     }
 
     fn open_bus(&self) -> u8 {
@@ -259,6 +261,7 @@ impl Ppu {
             self.v = inc_y(inc_x(self.v));
         } else {
             self.v = (self.v + if self.ctrl & 4 == 0 { 1 } else { 32 }) & 0x7fff;
+            self.present_v();
         }
     }
 
@@ -355,10 +358,8 @@ impl Ppu {
             }
             7 => {
                 match self.v & 0x3fff {
-                    a @ 0..=0x1fff if self.chr_ram => self.chr[usize::from(a)] = value,
-                    a @ 0x2000..=0x3eff => self.ciram[self.nt_offset(a)] = value,
                     a @ 0x3f00..=0x3fff => self.palette[palette_index(a)] = value & 63,
-                    _ => {} // CHR ROM is immutable.
+                    a => self.board.ppu_write(a, value),
                 }
                 self.increment();
             }
@@ -392,7 +393,7 @@ impl Ppu {
         let phase = self.dot & 7;
         if phase & 1 != 0 {
             if self.rendering() {
-                self.fetch_addr = self.background_addr(phase);
+                self.present_fetch(self.background_addr(phase));
             }
         } else if clock {
             let data = self.read(self.fetch_addr);
@@ -474,7 +475,14 @@ impl Ppu {
             }
         } else {
             match self.dot {
-                0 => self.sprite_idle(),
+                0 => {
+                    self.sprite_idle();
+                    // On a short frame, the final dummy nametable address
+                    // replaces the idle pattern address. Do not latch it.
+                    if self.scanline != 261 && (self.scanline != 0 || self.odd) {
+                        self.board.observe(self.background_addr(5), self.cycles);
+                    }
+                }
                 1..=256 => {
                     if self.scanline < 240 {
                         self.visible_pixel::<VIDEO>();
@@ -493,7 +501,7 @@ impl Ppu {
                     if self.dot <= 336 {
                         self.background_tick(bg_clock);
                     } else if self.dot & 1 != 0 {
-                        self.fetch_addr = self.background_addr(1);
+                        self.present_fetch(self.background_addr(1));
                     } else {
                         self.tile = self.read(self.fetch_addr);
                     }
@@ -512,6 +520,7 @@ impl Ppu {
             };
         }
         self.mask = self.pending_mask;
+        self.present_v();
     }
 
     #[cold]
@@ -525,6 +534,8 @@ impl Ppu {
                 0x2000 | (self.v & 0xf00)
             };
             self.fetch_addr = high | (self.fetch_addr & 255);
+        } else {
+            self.present_v();
         }
     }
 
@@ -589,6 +600,8 @@ impl Ppu {
             self.refill::<VIDEO>(bg_clock);
         } else if self.render_line() {
             self.render_tick::<VIDEO>(bg_clock);
+        } else if self.scanline == 240 && self.dot == 0 {
+            self.present_v();
         }
         if self.cycles == self.addr_at {
             self.apply_address();

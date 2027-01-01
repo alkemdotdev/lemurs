@@ -1,7 +1,7 @@
 {
   "dirty": false,
   "engine": "lean",
-  "executable_sha256": "75148c57f2ba1530d0cd63d38f3c9bd2eeeab8959d40dd58314b4ff6448e3fe5",
+  "executable_sha256": "0cf9f18e3e186f3c60cbb97b207b7a1c8a876f4b926d07055cbafdb39974cf37",
   "failed": 0,
   "frames": 4255,
   "max_frames": 8000,
@@ -10,7 +10,7 @@
   "passed": 147,
   "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
   "reason": null,
-  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
+  "revision": "cc97b4375f1989efa480d3db5105be68add21f96",
   "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
   "skipped": 0,
   "status": "pass",

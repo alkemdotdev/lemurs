@@ -1,7 +1,7 @@
 {
   "dirty": false,
   "engine": "tetanes",
-  "executable_sha256": "1fa533c37b0b62cc0a5d7c5b1063e32c18808067bdcb32033dc4471e5fa42972",
+  "executable_sha256": "e2f687adaace73ae90b70649f0135728fe069b68283ec1488940f39e2e7a2be7",
   "failed": 32,
   "frames": 3446,
   "max_frames": 8000,
@@ -10,7 +10,7 @@
   "passed": 115,
   "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
   "reason": null,
-  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
+  "revision": "cc97b4375f1989efa480d3db5105be68add21f96",
   "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
   "skipped": 0,
   "status": "fail",

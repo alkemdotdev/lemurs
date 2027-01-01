@@ -1,13 +1,15 @@
-//! Opt-in Lean-derived NTSC NROM accelerator. Every step produces one
+//! Opt-in Lean-derived NTSC NES accelerator. Every step produces one
 //! picture and returns at the same instruction boundary as Console.runFrame.
 //! CPU-visible bus behavior, rendering and timing are in scope. Audio is opt-in.
 //! Arbitrary mappers and interactive mid-cycle inspection require the reference.
 #![forbid(unsafe_code)]
 mod apu;
+mod board;
 mod bus;
 mod cpu;
 mod ppu;
 
+pub use board::Mmc3Chip;
 use bus::{Cycles, Devices};
 use cpu::Cpu;
 
@@ -47,19 +49,30 @@ pub struct Machine {
 impl Machine {
     /// A cold NTSC boot with FCEUX startup alignment and a fixed board.
     pub fn load(rom: &[u8]) -> Result<Self, String> {
-        Self::boot(rom, false)
+        Self::boot(rom, false, None)
     }
 
     /// Enable the same 48kHz unfiltered DAC output as Lean's BenchAudio.
     /// The audio clock follows every CPU cycle including DMA and skipped waits.
     pub fn load_with_audio(rom: &[u8], batched: bool) -> Result<Self, String> {
-        let mut machine = Self::boot(rom, true)?;
+        let mut machine = Self::boot(rom, true, None)?;
         machine.bus.batched = batched;
         Ok(machine)
     }
 
-    fn boot(rom: &[u8], audio: bool) -> Result<Self, String> {
+    /// Choose an MMC3 die for a board whose physical revision is known.
+    /// The header still determines bank sizes, RAM and mirroring.
+    pub fn load_mmc3(rom: &[u8], chip: Mmc3Chip, batched: bool) -> Result<Self, String> {
+        let mut machine = Self::boot(rom, false, Some(chip))?;
+        machine.bus.batched = batched;
+        Ok(machine)
+    }
+
+    fn boot(rom: &[u8], audio: bool, chip: Option<Mmc3Chip>) -> Result<Self, String> {
         let mut bus = Devices::new(rom)?;
+        if let Some(chip) = chip {
+            bus.ppu.board.set_chip(chip)?;
+        }
         if audio {
             bus.apu.enable_audio();
         }
@@ -96,10 +109,15 @@ impl Machine {
         self.bus.flush::<false>();
     }
 
-    /// The cartridge RAM mapped at $6000, distinct from the CPU's 2 KiB
+    /// Read through the current CPU mapping, including disabled RAM and open bus.
+    pub fn peek_cartridge(&self, address: u16) -> Option<u8> {
+        (address >= 0x6000).then(|| self.bus.peek_cartridge(address))
+    }
+
+    /// The physical cartridge RAM, distinct from the CPU's 2 KiB
     /// of internal RAM. An empty slice means the board has no such chip.
     pub fn cartridge_ram(&self) -> &[u8] {
-        &self.bus.wram
+        self.bus.ppu.board.ram()
     }
 
     /// Advance until a new picture has completed. Always include DMA and lag.
@@ -198,7 +216,7 @@ mod reset_tests {
             m.cpu.sp = 1;
             m.cpu.p = 0x21;
             m.bus.ram[0x100] = 0x3c;
-            m.bus.wram[0] = 0x81;
+            m.bus.ppu.board.wram[0] = 0x81;
             let cycles = m.bus.cycles;
             m.soft_reset();
             assert_eq!(
@@ -207,7 +225,7 @@ mod reset_tests {
             );
             assert_eq!(m.bus.cycles, cycles + 7);
             assert_eq!((m.bus.ppu.scanline, m.bus.ppu.dot), (0, 21));
-            assert_eq!((m.bus.ram[0x100], m.bus.wram[0]), (0x3c, 0x81));
+            assert_eq!((m.bus.ram[0x100], m.bus.ppu.board.wram[0]), (0x3c, 0x81));
         }
     }
 }

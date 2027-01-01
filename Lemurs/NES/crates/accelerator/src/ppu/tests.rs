@@ -41,7 +41,7 @@ fn soft_reset_rephases_the_beam_without_rewinding_or_erasing_memory() {
     p.v = 0x2100;
     p.oam_addr = 0x83;
     p.oam[0x83] = 0x47;
-    p.ciram[0x100] = 0x21;
+    p.board.ppu_write(0x2100, 0x21);
     p.soft_reset();
     assert_eq!((p.frame, p.cycles, p.scanline, p.dot), (5, 500000, 0, 0));
     assert!(p.warming && !p.odd && !p.nmi());
@@ -234,4 +234,156 @@ fn selected_rows_are_rebased_and_keep_edges_outside_the_crop() {
 #[should_panic]
 fn invalid_row_span_is_rejected_before_allocating() {
     blank().prepare_rows(200, 241);
+}
+
+#[test]
+fn chr_ram_writes_are_buffered_like_chr_rom_reads() {
+    let mut p = Ppu::with_chr_ram(false);
+    p.cpu_write(0x2007, 0x5a);
+    p.v = 0;
+    assert_eq!(p.cpu_read(0x2007), 0);
+    assert_eq!(p.cpu_read(0x2007), 0x5a);
+}
+
+// A zero reload and enabled interrupts turn the first qualified A12 rise
+// into an observable IRQ. Start after at least three low M2 edges.
+fn mmc3() -> Ppu {
+    let mut image = vec![0; 16 + 32768 + 8192];
+    image[..7].copy_from_slice(b"NES\x1a\x02\x01\x40");
+    let mut p = Ppu::from_board(Board::parse(&image).unwrap());
+    p.board.cpu_write(0xe001, 0);
+    p.warming = false;
+    p.cycles = 24;
+    p
+}
+
+#[test]
+fn mmc3_sees_address_and_increment_edges_only_when_the_cpu_owns_the_pins() {
+    for masked in [false, true] {
+        let mut p = mmc3();
+        if masked {
+            p.mask = 8;
+        }
+        p.cpu_write(0x2006, 0x10);
+        p.cpu_write(0x2006, 0);
+        p.tick::<false>();
+        assert!(!p.board.irq());
+        p.tick::<false>();
+        assert_eq!(p.board.irq(), !masked);
+        if masked {
+            p.cpu_write(0x2001, 0);
+            p.tick::<false>();
+            assert!(!p.board.irq());
+            p.tick::<false>(); // Mask took effect, so v now drives the bus.
+            assert!(p.board.irq());
+        }
+    }
+    for read in [false, true] {
+        let mut p = mmc3();
+        p.v = 0x0fff;
+        if read {
+            p.cpu_read(0x2007);
+        } else {
+            p.cpu_write(0x2007, 5);
+        }
+        assert_eq!(p.v, 0x1000);
+        assert!(p.board.irq());
+    }
+}
+
+#[test]
+fn mmc3_observes_background_address_even_on_a_coincident_refill() {
+    let mut p = mmc3();
+    p.ctrl = 0x10;
+    p.mask = 8;
+    p.cpu_read(0x2007);
+    for _ in 0..4 {
+        p.tick::<false>();
+        assert!(!p.board.irq());
+    }
+    p.tick::<false>(); // Dot 5 presents the first high-table pattern address.
+    assert_eq!(p.fetch_addr & 0x1000, 0x1000);
+    assert!(p.board.irq());
+}
+
+#[test]
+fn mmc3_observes_empty_sprite_slots_and_counts_when_disabled() {
+    let mut p = mmc3();
+    p.ctrl = 8;
+    p.mask = 0x18;
+    p.dot = 338;
+    p.oam.fill(0xff);
+    p.catch_up::<false>(3); // Dot 339 arms the next line's sprite counters.
+    p.board.cpu_write(0xe000, 0);
+    p.board.cpu_write(0xc000, 1);
+    // Dot 261 reloads 1 even with the interrupt output masked. Delayed
+    // execution must include this clock and preserve the next A12 rise.
+    p.catch_up::<false>(340);
+    p.board.cpu_write(0xe001, 0);
+    p.catch_up::<false>(261);
+    assert_eq!((p.scanline, p.dot), (2, 260));
+    assert!(!p.board.irq());
+    p.tick::<false>();
+    assert!(p.board.irq());
+}
+
+#[test]
+fn mmc3_distinguishes_idle_dots_and_preserves_the_fetch_latch() {
+    for (line, dot, odd, v, irq) in [
+        (1, 340, false, 0, true),    // ordinary idle pattern address
+        (239, 340, false, 0, false), // post-render now drives v
+        (239, 340, false, 0x1000, true),
+        (260, 340, false, 0, false), // pre-render has no idle fetch
+        (261, 340, false, 0, true),
+        (261, 339, true, 0, false), // shortened scanline
+    ] {
+        let mut p = mmc3();
+        p.ctrl = 0x10;
+        p.mask = 8;
+        p.scanline = line;
+        p.dot = dot;
+        p.odd = odd;
+        p.v = v;
+        p.fetch_addr = 0x2345;
+        p.tick::<false>();
+        assert_eq!((p.dot, p.fetch_addr), (0, 0x2345));
+        assert_eq!(p.board.irq(), irq, "after {line}:{dot} with v={v:04x}");
+    }
+
+    let mut p = mmc3();
+    p.v = 0x1000;
+    p.soft_reset();
+    assert!(p.board.irq());
+}
+
+#[test]
+fn mmc3_high_background_table_clocks_once_on_each_scanline() {
+    let mut p = mmc3();
+    p.cycles = 0;
+    p.ctrl = 0x10;
+    p.mask = 0x1e;
+    p.oam.fill(0xff);
+    p.board.cpu_write(0xc000, 1);
+    // The low sprite table qualifies the pattern fetch at dot 325.
+    // The idle address interrupts the low interval after the dummy fetches.
+    p.catch_up::<false>(325 + 340);
+    assert!(!p.board.irq());
+    p.tick::<false>();
+    assert_eq!((p.scanline, p.dot), (1, 325));
+    assert!(p.board.irq());
+}
+
+#[test]
+fn mmc3_uses_the_sprite_tile_low_bit_for_8x16_fetches() {
+    let mut p = mmc3();
+    p.ctrl = 0x20;
+    p.mask = 0x1e;
+    p.oam.fill(0xff);
+    p.oam[..8].copy_from_slice(&[0, 2, 0x80, 7, 0, 3, 0, 9]);
+    p.catch_up::<false>(261);
+    assert_eq!(p.fetch_addr, 0x37);
+    assert!(!p.board.irq());
+    p.catch_up::<false>(8);
+    assert_eq!(p.fetch_addr, 0x1020);
+    assert!(p.board.irq());
 }

@@ -1,6 +1,6 @@
 # NTSC NES replay with Lean-generated Rust
 
-**TL;DR** Use the native engine for fast frame-by-frame replay of supported NROM recordings and compare it with Lean before relying on a new workload.
+**TL;DR** Use the native engine for fast frame-by-frame replay of supported NES recordings and compare it with Lean before relying on a new workload.
 
 ## Choose the observation
 
@@ -19,21 +19,42 @@ status, elapsed CPU cycles, scanline, dot and all 2,048 bytes of work RAM.
 A video request adds the selected color and emphasis planes. Full comparison
 checks 61,440 bytes in each plane per picture.
 
-The Rust library accepts two NTSC cartridge layouts with horizontal or
-vertical mirroring. The native movie protocol still requires NROM-256.
+## Choose a cartridge
 
-| Board | Program memory | Pattern memory |
+The two Rust modes use [one board model](src/board.rs). The CPU and
+picture processor share bank registers, cartridge memory and interrupts.
+
+| NTSC board | Program memory | Pattern memory |
 | --- | --- | --- |
 | NROM-256 | 32 KiB ROM | 8 KiB ROM |
-| iNES NROM-128 | 16 KiB ROM mirrored at $8000 and $C000 | 8 KiB RAM |
+| iNES NROM-128 | 16 KiB ROM mirrored twice | 8 KiB RAM |
+| CNROM | 16 or 32 KiB ROM | 8 KiB to 2 MiB, in 8 KiB banks |
+| MMC3 | 32 to 512 KiB ROM, in 8 KiB banks | 8 to 256 KiB, in 1 or 2 KiB banks |
 
-The [sprite diagnostics](../../SpriteDiagnostics.md) upload tiles to
-pattern RAM through `$2007`. Both Rust modes can run these unmodified
-cartridges. For diagnostics that report a status at `$6000`, use
-`Machine::cartridge_ram()`. An empty slice means the board maps no RAM there.
+The [header reader](src/board/header.rs) accepts power-of-two sizes.
+CNROM and MMC3 support either pattern ROM or RAM, optional work RAM up
+to 8 KiB, trainers and four-screen wiring. Legacy iNES uses the same
+8 KiB compatibility default as Lean. A battery flag describes memory
+on the board. No save data persists across boots.
 
-Both loaders reject trainers, ambiguous headers, other mappers and unsupported
-RAM layouts. The reference covers more boards and exposes bus cycles.
+- **CNROM**. A write selects the pattern bank. Submapper 1 uses the CPU
+  byte. Submapper 2 ANDs it with the ROM byte driven at that address.
+  Submapper 0 leaves conflicts unspecified. We use the same AND rule.
+- **MMC3**. Submapper 0 defaults to Sharp B/C. Submapper 2 fixes nametable
+  mirroring. Submapper 4 uses NEC B/C. For a known revision, use
+  `Machine::load_mmc3(&image, Mmc3Chip::NecA, true)` and the corresponding
+  `Cartridge.State.chip` in Lean. No game hash selects hardware.
+- **Separate hardware**. MMC6, MC-ACC, TQROM, mapper 185 and PAL timing
+  need other profiles. The loader rejects unsupported board IDs.
+
+Use `Machine::peek_cartridge` for CPU-visible addresses including open
+bus when work RAM is disabled. `Machine::cartridge_ram` exposes the
+physical bank for inspection without clocking the board.
+
+The Lean movie runner sends a bounded little-endian image length before
+the image on `--frames-v2`. `--frames-v1` remains available for fixed-length
+NROM-256 callers. Game graders still validate the exact registered revision.
+
 Both modes track lengths, interrupts and sample DMA on every run.
 Call `Machine::load_with_audio(rom, batched)` to receive 48kHz mono
 PCM in `Frame.audio`. The sample clock includes DMA and batched waits.
@@ -71,7 +92,7 @@ stops timing at the earlier victory transition. It never awards a finish
 on an unconfirmed RAM flag. Full rendering always builds the complete
 picture, even when the judge skips transferring unused video.
 
-## Batched execution on NTSC NROM
+## Batched NES execution
 
 ```sh
 cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare-batched
@@ -94,10 +115,11 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   only idle channels with frame interrupts masked. Lean generates the two
   sequencer periods. The CPU executes the lap that crosses the boundary.
 
-NROM reads have no mapper side effects. The bus finishes pending video work
-before a write to pattern RAM, so each batch sees a stable set of tiles.
-A mapper that observes video fetches needs a separate check for those
-side effects. The tests compare the [video state](src/ppu/sprites/batch_tests.rs),
+For NROM and CNROM, writes to pattern RAM or a bank register finish
+the previous batch first. On MMC3 every picture-processor address matters.
+The batched engine keeps the per-dot fetch sequence. It can defer work
+while cartridge interrupts are masked, but it catches up before a register
+write and clocks synchronously while the interrupt is enabled. The tests compare the [video state](src/ppu/sprites/batch_tests.rs),
 [audio counters](src/apu/batch_tests.rs) and [register access timing](src/bus/batch_tests.rs)
 against individual ticks. They cover the tested cases. General equivalence
 remains open.

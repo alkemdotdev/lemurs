@@ -124,33 +124,29 @@ jobs:
             curl --retry 3 -fsSL "$raw/christopherpow/nes-test-roms/$nes/other/$file" -o "$RUNNER_TEMP/$file"
           done
           lake exe nestest "$RUNNER_TEMP/nestest.nes" "$RUNNER_TEMP/nestest.log"
-      - name: Check all 84 public NES diagnostics in Lean
+      - name: Require 231 NES passes on Lean, native and batched
         run: |
-          status=0
-          for group in suite sprites; do
-            report="$RUNNER_TEMP/nes-$group.json"
-            python3 infra/nes_diagnostics.py --fetch --group "$group" --report "$report" || status=1
-            jq -r '"**NES \(.group)**  \(.passed // 0) passed, \(.failed // 0) failed, \(.blocked // 0) blocked (\(.status))\n"' \
-              "$report" >> "$GITHUB_STEP_SUMMARY"
-          done
-          exit "$status"
+          revision=725a87f04f9162a46c665d032056f3b1858281cb
+          base="https://raw.githubusercontent.com/100thCoin/AccuracyCoin/$revision"
+          out="$RUNNER_TEMP/lemurs-diagnostics"
+          curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$RUNNER_TEMP/AccuracyCoin.nes"
+          python3 infra/nes_matrix.py --lemurs-only --coin "$RUNNER_TEMP/AccuracyCoin.nes" --out "$out"
+          cp benchmarks/nesemu/diagnostics/coin/LICENSE "$out/coin/LICENSE"
+          {
+            echo '| NES engine | RAM | Sprites | AccuracyCoin |'
+            echo '| --- | ---: | ---: | ---: |'
+            for engine in lean native batched; do
+              jq -sr '"| \(.[0].engine) | " + (map("\(.passed)/\(.total)") | join(" | ")) + " |"' \
+                "$out"/{suite,sprites,coin}/"$engine.json"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: nes-diagnostics-${{ github.sha }}
-          path: ${{ runner.temp }}/nes-*.json
+          path: ${{ runner.temp }}/lemurs-diagnostics/
           if-no-files-found: error
           retention-days: 90
-      - name: Check all 147 scored AccuracyCoin cases
-        run: |
-          revision=725a87f04f9162a46c665d032056f3b1858281cb
-          base="https://raw.githubusercontent.com/100thCoin/AccuracyCoin/$revision"
-          folder="$(mktemp -d)"
-          trap 'rm -f "$folder/AccuracyCoin.nes" "$folder/LICENSE" && rmdir "$folder"' EXIT
-          curl --retry 3 -fsSL "$base/LICENSE" -o "$folder/LICENSE"
-          curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$folder/AccuracyCoin.nes"
-          set -o pipefail
-          lake exe nes-accuracy "$folder/AccuracyCoin.nes" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Check the NTSC audio clock against individual CPU cycles
         run: lake exe bench-nesemu-lean check-audio
       - name: Compare seven NES scenes across four output modes
@@ -172,11 +168,9 @@ jobs:
       - name: Compare all external cores with the reference on 231 checks
         if: ${{ inputs.compare_libretro }}
         run: |
-          revision=725a87f04f9162a46c665d032056f3b1858281cb
-          base="https://raw.githubusercontent.com/100thCoin/AccuracyCoin/$revision"
-          curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$RUNNER_TEMP/AccuracyCoin.nes"
           python3 infra/nes_matrix.py --cores "$RUNNER_TEMP/cores" --workers "$RUNNER_TEMP/extra/release" \
             --coin "$RUNNER_TEMP/AccuracyCoin.nes" --out "$RUNNER_TEMP/nesemu/diagnostics"
+          cp benchmarks/nesemu/diagnostics/coin/LICENSE "$RUNNER_TEMP/nesemu/diagnostics/coin/LICENSE"
           cargo run --locked --release -p bench-nesemu --example pixel-check -- --out "$RUNNER_TEMP/nesemu/pixels"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1,7 +1,6 @@
-//! Whole visible scanlines on NROM. The bus flushes pending dots before
-//! any CPU write through $2007, so CHR stays stable throughout a batch.
-//! Reads of pattern memory have no mapper side effects. Stop before
-//! CPU access and use the per-dot path for partial lines and pending events.
+//! Whole visible scanlines on NROM and CNROM. The CPU bus flushes
+//! pending dots before a pattern write or bank change. MMC3 needs each
+//! address edge, so it always uses the per-dot clock.
 use crate::ppu::{MIX, Ppu, inc_x, inc_y};
 
 // Expand a bit plane to eight lanes.
@@ -25,6 +24,7 @@ impl Ppu {
     pub(crate) fn catch_up<const VIDEO: bool>(&mut self, mut n: u32) {
         while n > 0 {
             if n >= 340
+                && !self.board.clocks_irq()
                 && self.dot == 0
                 && self.scanline > 0
                 && self.scanline < 240
@@ -166,15 +166,12 @@ impl Ppu {
                 }
             }
             // The original shift registers consume one tile and fetch the next.
-            let tile = self.ciram[self.nt_offset(v)];
-            let attr = self.ciram
-                [self.nt_offset(0x3c0 | (v & 0xc00) | ((v >> 4) & 0x38) | ((v >> 2) & 7))];
+            let tile = self.read(0x2000 | (v & 0xfff));
+            let attr = self.read(0x23c0 | (v & 0xc00) | ((v >> 4) & 0x38) | ((v >> 2) & 7));
             let attr = (attr >> (((v >> 4) & 4) | (v & 2))) & 3;
-            let ptr = usize::from(
-                (u16::from(self.ctrl & 16) << 8) | (u16::from(tile) << 4) | ((v >> 12) & 7),
-            );
-            lo = (lo << 8) | u16::from(self.chr[ptr]);
-            hi = (hi << 8) | u16::from(self.chr[ptr + 8]);
+            let ptr = (u16::from(self.ctrl & 16) << 8) | (u16::from(tile) << 4) | ((v >> 12) & 7);
+            lo = (lo << 8) | u16::from(self.read(ptr));
+            hi = (hi << 8) | u16::from(self.read(ptr + 8));
             al = (al << 8) | (u16::from(attr & 1) * 255);
             ah = (ah << 8) | (u16::from(attr >> 1) * 255);
             v = inc_x(v);

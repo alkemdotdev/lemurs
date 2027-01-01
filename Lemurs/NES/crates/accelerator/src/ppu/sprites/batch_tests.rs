@@ -45,9 +45,10 @@ fn batched_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
         seed
     };
     let chr = std::array::from_fn::<_, 8192, _>(|_| next() as u8);
-    let mut p = Ppu::new(&chr, true);
-    p.warming = false;
     for case in 0..1024 {
+        let vertical = case & 8 == 0;
+        let mut p = Ppu::new(&chr, vertical);
+        p.warming = false;
         p.scanline = (1 + next() % 239) as u16;
         p.prepare_rows(p.scanline, p.scanline + 1);
         p.frame = u64::from(next());
@@ -61,7 +62,6 @@ fn batched_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
         p.t = next() as u16 & 0x7fff;
         // Exercise every horizontal scroll offset with both mirroring modes.
         p.fine_x = (case & 7) as u8;
-        p.vertical = case & 8 == 0;
         p.status = next() as u8 & 0x60;
         for byte in &mut p.oam {
             *byte = next() as u8;
@@ -72,8 +72,10 @@ fn batched_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
                 sprite[0] = p.scanline as u8;
             }
         }
-        for byte in &mut p.ciram {
-            *byte = next() as u8;
+        for base in [0x2000, if vertical { 0x2400 } else { 0x2800 }] {
+            for i in 0..1024 {
+                p.board.ppu_write(base + i, next() as u8);
+            }
         }
         for color in &mut p.palette {
             *color = next() as u8 & 63;
@@ -121,5 +123,33 @@ fn pending_mask_address_and_data_refill_keep_their_dot_boundaries() {
         for dots in [1, 2, 3, 4, 5, 6, 339, 340, 341] {
             compare::<true>(&pending, dots, case);
         }
+    }
+}
+
+#[test]
+fn cnrom_whole_line_reads_the_selected_chr_bank() {
+    let mut image = vec![0; 16 + 16384 + 16384];
+    image[..7].copy_from_slice(b"NES\x1a\x01\x02\x30");
+    image[16] = 0xff;
+    image[16 + 16384 + 8192..].fill(0xff);
+    let mut p = Ppu::from_board(crate::board::Board::parse(&image).unwrap());
+    p.scanline = 20;
+    p.prepare_rows(20, 21);
+    p.mask = 0x0a;
+    p.sprites.counting = true;
+    p.palette[3] = 0x27;
+
+    for bank in [0, 1] {
+        let mut line = p.clone();
+        line.board.cpu_write(0x8000, bank);
+        compare::<true>(&line, 340, u32::from(bank));
+        compare::<false>(&line, 340, u32::from(bank));
+        line.catch_up::<true>(340);
+        let expected = if bank == 1 { 0x27 } else { 0 };
+        assert!(
+            line.video.pixels[16..]
+                .iter()
+                .all(|&pixel| pixel == expected)
+        );
     }
 }

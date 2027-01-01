@@ -203,4 +203,36 @@ private def interrupts : Bool :=
 
 #guard interrupts
 
+-- Two writes separated by one filtered rise, using the latch from the
+-- published hardware test. The second write changes the count, but cannot
+-- request another reload until one more qualified rise has passed.
+private def consecutive (chip : MMC3Chip) (clocks : Nat) : Bool := Id.run do
+  let c := cpuWrite (cpuWrite {mapper := 4, chip} 0xc000 0x28) 0xe001 0
+  let first := edge (cpuWrite c 0xc001 0) 9
+  let mut s := cpuWrite first 0xc001 0
+  if first.counter != 0x28 || s.counter.toNat != clocks then return false
+  for n in [:clocks] do
+    if irq s then return false
+    s := edge s (21 + 12*n)
+  return irq s && s.counter == 0
+
+#guard consecutive .sharpBC 0xa8 && consecutive .sharpA 0xa8
+#guard consecutive .necBC 0xff && consecutive .necA 0xf8
+
+#guard Id.run do
+  for (sub, chip) in [(0, MMC3Chip.sharpBC), (2, .sharpBC), (4, .necBC)] do
+    let .ok c := parse (((image 2 1 0x40).set! 7 8).set! 8 (sub <<< 4).toUInt8) | return false
+    if c.chip != chip then return false
+  return true
+
+private def zeroLatch (chip : MMC3Chip) : Bool :=
+  let start := cpuWrite { mapper := 4, chip } 0xe001 0
+  let first := edge (cpuWrite start 0xc001 0) 9
+  let ack := cpuWrite (cpuWrite first 0xe000 0) 0xe001 0
+  let second := edge ack 21
+  irq first && !irq ack && (irq second == (chip == .sharpBC)) &&
+    irq (edge (cpuWrite second 0xc001 0) 33)
+
+#guard [MMC3Chip.sharpBC, .sharpA, .necBC, .necA].all zeroLatch
+
 end Lemurs.NES.Cartridge.Tests

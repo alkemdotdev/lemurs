@@ -154,3 +154,72 @@ fn repeated_cpu_registers_do_not_hide_a_ram_write() {
     assert_eq!(actual.cycles, expected.cycles);
     assert_eq!(actual.pc, expected.pc);
 }
+
+#[test]
+fn mmc3_switches_and_acknowledgments_match_at_cpu_cycle_boundaries() {
+    let mut image = board();
+    image[6] = 0x41;
+    for (i, byte) in image[32784..].iter_mut().enumerate() {
+        *byte = (i * 127 + i / 1024) as u8;
+    }
+    let mut a = Devices::new(&image).unwrap();
+    let mut b = Devices::new(&image).unwrap();
+    b.batched = true;
+    for bus in [&mut a, &mut b] {
+        bus.ppu.prepare_video();
+        for _ in 0..262 * 341 {
+            bus.ppu.tick::<true>();
+        }
+        bus.ppu.cpu_write(0x2000, 8);
+        bus.ppu.cpu_write(0x2001, 0x1e);
+    }
+    let mut saw_delay = false;
+    let mut saw_irq = false;
+    let mut saw_ack = false;
+    for i in 0..60000 {
+        // Switch CHR banks while drawing, enable after a masked interval,
+        // acknowledge once pending and repeat at a different beam position.
+        let (addr, v) = match i % 1031 {
+            0 => (0x8000, Some((i / 1031) as u8 & 0x87)),
+            1 => (0x8001, Some((i / 1031) as u8 & 7)),
+            2 => (0xc000, Some(2)),
+            3 => (0xc001, Some(0)),
+            251 => (0xe001, Some(0)),
+            867 => (0xe000, Some(0)),
+            _ => (0x8000, None),
+        };
+        let irq = a.irq;
+        assert_eq!(access(&mut a, addr, v), access(&mut b, addr, v));
+        assert_eq!((a.irq, a.nmi), (b.irq, b.nmi), "CPU cycle {i}");
+        if b.ppu.board.irq_enabled() {
+            assert_eq!(b.delayed, 0);
+            assert_eq!(b.until_blank, 0);
+        }
+        saw_delay |= b.delayed != 0;
+        saw_irq |= a.irq;
+        saw_ack |= addr == 0xe000 && irq && !b.irq;
+    }
+    b.flush::<true>();
+    assert!(saw_delay && saw_irq && saw_ack);
+    assert_eq!(a.ppu.board, b.ppu.board);
+    assert_eq!(a.ppu.planes(), b.ppu.planes());
+}
+
+#[test]
+fn mapper_ram_protection_applies_to_debug_and_cpu_reads() {
+    let mut image = board();
+    image[6] = 0x40;
+    let mut machine = crate::Machine::load_batched(&image).unwrap();
+    assert_eq!(machine.peek_cartridge(0x5fff), None);
+    access(&mut machine.bus, 0x6000, Some(0x56));
+    access(&mut machine.bus, 0xa001, Some(0xc0));
+    access(&mut machine.bus, 0x6000, Some(0x34));
+    assert_eq!(machine.peek_cartridge(0x6000), Some(0x56));
+    access(&mut machine.bus, 0xa001, Some(0));
+    access(&mut machine.bus, 1, Some(0xaa));
+    assert_eq!(machine.peek_cartridge(0x6000), Some(0xaa));
+    assert_eq!(machine.cartridge_ram()[0], 0x56);
+    assert_eq!(access(&mut machine.bus, 0x6000, None), 0xaa);
+    access(&mut machine.bus, 0xa001, Some(0x80));
+    assert_eq!(machine.peek_cartridge(0x6000), Some(0x56));
+}
