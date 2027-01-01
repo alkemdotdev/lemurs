@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="256" viewBox="0 0 880 256" role="img" aria-label="From a seed to a short failing program" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>From a seed to a short failing program</title><desc>Numbers from a planted fault: the background ignored a new pattern table until the next scanline</desc><rect x=".5" y=".5" width="879" height="255" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">From a seed to a short failing program</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Numbers from a planted fault: the background ignored a new pattern table until the next scanline</text>
+<rect x="28.0" y="99.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="50.0" y="112.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">engine-fuzz --seed 10 --reduce</text>
+<rect x="28.0" y="124.0" width="144.0" height="100.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="100.0" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Seed 10 builds</text>
+<text x="100.0" y="190.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">one cartridge</text>
+<rect x="198.0" y="124.0" width="144.0" height="100.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="270.0" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Scalar and</text>
+<text x="270.0" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">batched play it,</text>
+<text x="270.0" y="190.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">picture by</text>
+<text x="270.0" y="210.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">picture</text>
+<path d="M175.0 174.0L186.0 174.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M195.0 174.0L186.0 179.0L186.0 169.0z" fill="#5c5c5c"/>
+<rect x="368.0" y="124.0" width="144.0" height="100.0" fill="#fbe0de" rx="6" stroke="#b3261e" stroke-width="1.5"/>
+<text x="440.0" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Picture 2 differs</text>
+<text x="440.0" y="190.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">in one color</text>
+<path d="M345.0 174.0L356.0 174.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M365.0 174.0L356.0 179.0L356.0 169.0z" fill="#5c5c5c"/>
+<rect x="538.0" y="124.0" width="144.0" height="100.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="610.0" y="160.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Remove code</text>
+<text x="610.0" y="180.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">while they still</text>
+<text x="610.0" y="200.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">differ</text>
+<path d="M515.0 174.0L526.0 174.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M535.0 174.0L526.0 179.0L526.0 169.0z" fill="#5c5c5c"/>
+<rect x="708.0" y="124.0" width="144.0" height="100.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="780.0" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">302 instructions</text>
+<text x="780.0" y="190.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">become 19</text>
+<path d="M685.0 174.0L696.0 174.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M705.0 174.0L696.0 179.0L696.0 169.0z" fill="#5c5c5c"/></svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="918" viewBox="0 0 880 918" role="img" aria-label="Deliberate faults in the batched engine that the fuzzer finds" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>Deliberate faults in the batched engine that the fuzzer finds</title><desc>138 faults, one at a time · Random cartridges on NROM, CNROM and MMC3 · 48 pictures per cartridge</desc><rect x=".5" y=".5" width="879" height="917" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">Deliberate faults in the batched engine that the fuzzer finds</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">138 faults, one at a time · Random cartridges on NROM, CNROM and MMC3 · 48 pictures per</text>
+<text x="28.0" y="90.0" font-size="17" fill="#5c5c5c" xml:space="preserve">cartridge</text>
+<rect x="28.0" y="121.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="133.0" font-size="17" fill="#191919" xml:space="preserve">Planted</text>
+<rect x="141.1" y="121.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="163.1" y="133.0" font-size="17" fill="#191919" xml:space="preserve">Found</text>
+<text x="162.2" y="189.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Picture timing</text>
+<path d="M180.189375 161h625.8q4 0 4 4v14q0 4 -4 4h-625.8z" fill="#f47230"/>
+<text x="819.0" y="178.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">33</text>
+<path d="M180.189375 185h625.8q4 0 4 4v14q0 4 -4 4h-625.8z" fill="#257de0"/>
+<text x="819.0" y="202.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">33</text>
+<text x="162.2" y="255.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Cartridge boards</text>
+<path d="M180.189375 227h434.9q4 0 4 4v14q0 4 -4 4h-434.9z" fill="#f47230"/>
+<text x="628.1" y="244.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">23</text>
+<path d="M180.189375 251h434.9q4 0 4 4v14q0 4 -4 4h-434.9z" fill="#257de0"/>
+<text x="628.1" y="268.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">23</text>
+<text x="162.2" y="321.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound samples</text>
+<path d="M180.189375 293h301.3q4 0 4 4v14q0 4 -4 4h-301.3z" fill="#f47230"/>
+<text x="494.5" y="310.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">16</text>
+<path d="M180.189375 317h301.3q4 0 4 4v14q0 4 -4 4h-301.3z" fill="#257de0"/>
+<text x="494.5" y="334.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">16</text>
+<text x="162.2" y="387.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">CPU</text>
+<path d="M180.189375 359h225.0q4 0 4 4v14q0 4 -4 4h-225.0z" fill="#f47230"/>
+<text x="418.2" y="376.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">12</text>
+<path d="M180.189375 383h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#257de0"/>
+<text x="399.1" y="400.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
+<text x="162.2" y="453.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound chip</text>
+<path d="M180.189375 425h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#f47230"/>
+<text x="399.1" y="442.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
+<path d="M180.189375 449h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#257de0"/>
+<text x="399.1" y="466.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
+<text x="162.2" y="519.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sprites</text>
+<path d="M180.189375 491h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#f47230"/>
+<text x="399.1" y="508.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
+<path d="M180.189375 515h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#257de0"/>
+<text x="399.1" y="532.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
+<text x="162.2" y="585.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Interrupts</text>
+<path d="M180.189375 557h167.8q4 0 4 4v14q0 4 -4 4h-167.8z" fill="#f47230"/>
+<text x="360.9" y="574.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">9</text>
+<path d="M180.189375 581h148.7q4 0 4 4v14q0 4 -4 4h-148.7z" fill="#257de0"/>
+<text x="341.9" y="598.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">8</text>
+<text x="162.2" y="651.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Skipped waits</text>
+<path d="M180.189375 623h129.6q4 0 4 4v14q0 4 -4 4h-129.6z" fill="#f47230"/>
+<text x="322.8" y="640.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">7</text>
+<path d="M180.189375 647h110.5q4 0 4 4v14q0 4 -4 4h-110.5z" fill="#257de0"/>
+<text x="303.7" y="664.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">6</text>
+<text x="162.2" y="717.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">DMA</text>
+<path d="M180.189375 689h110.5q4 0 4 4v14q0 4 -4 4h-110.5z" fill="#f47230"/>
+<text x="303.7" y="706.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">6</text>
+<path d="M180.189375 713h110.5q4 0 4 4v14q0 4 -4 4h-110.5z" fill="#257de0"/>
+<text x="303.7" y="730.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">6</text>
+<text x="162.2" y="783.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Bus</text>
+<path d="M180.189375 755h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#f47230"/>
+<text x="284.6" y="772.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
+<path d="M180.189375 779h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#257de0"/>
+<text x="284.6" y="796.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
+<text x="162.2" y="849.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Reset</text>
+<path d="M180.189375 821h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#f47230"/>
+<text x="284.6" y="838.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
+<path d="M180.189375 845h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#257de0"/>
+<text x="284.6" y="862.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
+<path d="M180.2 156.0L180.2 871.0" stroke="#5c5c5c" stroke-width="1" fill="none"/>
+<text x="28.0" y="895.0" font-size="16" fill="#5c5c5c" xml:space="preserve">The three faults it cannot find change nothing that a program could notice.</text></svg>
