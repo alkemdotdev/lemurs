@@ -1,4 +1,5 @@
 import Lemurs.NES.FrameReplay
+import Lemurs.NES.BenchScene
 
 /-! An original cartridge exercises both pads, CPU interrupts, graphics,
     sprite DMA and sample DMA without a game image or downloaded fixtures. -/
@@ -39,11 +40,11 @@ private def image (vertical dmc : Bool) : ByteArray := Id.run do
   let chr : ByteArray := ⟨(Array.range 8192).map fun i ↦ (i*17+3).toUInt8⟩
   return header ++ prg ++ chr
 
-private def exercise (vertical dmc : Bool) : IO Unit := do
-  withEngine .compare (image vertical dmc) fun advance ↦ do
+private def exercise (engine : Engine) (vertical dmc : Bool) : IO Unit := do
+  withEngine engine (image vertical dmc) fun advance ↦ do
     for i in [1:25] do
       let frame ← try advance i (i*71).toUInt8 (i*101+1).toUInt8 .video catch e =>
-        throw <| IO.userError s!"vertical={vertical} dmc={dmc} frame {i}: {e}"
+        throw <| IO.userError s!"{engine.name} vertical={vertical} dmc={dmc} frame {i}: {e}"
       if i == 24 then
         unless frame.ram[3]! > 10 && frame.colors.data.any (· != 0) do
           throw <| IO.userError "cartridge did not exercise interrupts and rendering"
@@ -59,11 +60,11 @@ private def test : Picture := ⟨default,⟨#[0]⟩,⟨#[1]⟩,⟨#[2]⟩⟩
 
 -- Four output choices must produce the same CPU-visible state. Switching
 -- back to full video catches stale or skipped background and sprite shifts.
-private def checkCapture : IO Unit := do
+private def checkCapture (engine : Engine) : IO Unit := do
   let rom := image true true
   withEngine .lean rom fun full ↦ do
     withEngine .lean rom fun selective ↦ do
-      withEngine .native rom fun native ↦ do
+      withEngine engine rom fun worker ↦ do
         for i in [1:17] do
           let one := (i * 13).toUInt8
           let two := (i + 1).toUInt8
@@ -80,17 +81,36 @@ private def checkCapture : IO Unit := do
           let returned := if capture == .state then
               {expected with colors := ByteArray.empty, emphasis := ByteArray.empty}
             else expected
-          IO.ofExcept (check returned (← native i one two capture))
+          IO.ofExcept (check returned (← worker i one two capture) first engine.name)
 
 #guard !(Capture.range (.rows 30 30)).isOk
 #guard !(Capture.range (.rows 1 241)).isOk
 #guard !(decode 1 ⟨Array.replicate 2067 0⟩ 0).isOk
 
+-- The DMA test polls the controllers in a loop, so it cannot exercise a
+-- read-only wait. This scene waits for a counter to change at each interrupt.
+private def checkWaitLoop : IO Unit := do
+  withEngine .compareBatched BenchScene.image fun advance ↦ do
+    for i in [1:33] do
+      let capture : Capture := match i % 4 with
+        | 1 => .ram
+        | 2 => .rows 144 168
+        | 3 => .state
+        | _ => .video
+      let frame ← try advance i 1 0 capture catch e =>
+        throw <| IO.userError s!"batched wait loop, frame {i}: {e}"
+      if i == 32 then
+        unless frame.ram[0]! == 28 && frame.ram[4]! == 1 do
+          throw <| IO.userError "expected 28 interrupts with A held after 32 frames"
+
 def run : IO Unit := do
-  for vertical in [false, true] do
-    for dmc in [false, true] do exercise vertical dmc
-  checkCapture
-  IO.println "Matched 96 full NTSC pictures and 16 mixed video requests"
+  for engine in [Engine.compare, .compareBatched] do
+    for vertical in [false, true] do
+      for dmc in [false, true] do exercise engine vertical dmc
+  for engine in [Engine.native, .batched] do checkCapture engine
+  checkWaitLoop
+  IO.println "Native and batched matched Lean on 96 full frames and 16 mixed requests each"
+  IO.println "Batched also matched Lean on 32 frames with a read-only wait loop"
 
 end Lemurs.NES.Accelerator.Check
 

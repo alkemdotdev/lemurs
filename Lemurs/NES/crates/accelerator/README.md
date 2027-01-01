@@ -8,8 +8,10 @@
 | --- | --- | --- |
 | `--engine lean` (default) | Lean CPU, bus, video and audio logic | Reference execution and game judge |
 | `--engine native` | Lean-generated CPU dispatch, lookup tables and a Rust execution loop | Same Lean game judge and published counters |
-| `--engine compare` | Both engines from fresh starts with the same controller bytes | Fail at the first different observation |
-| `--headless` | Either engine can leave pixel storage empty until a judge requests specific rows | Same clock, stage sequence, finish and confirmation |
+| `--engine batched` | Group stable video lines and repeated CPU waits in Rust | Experimental, same Lean game judge |
+| `--engine compare` | Lean and native playback with identical inputs | Fail at the first different observation |
+| `--engine compare-batched` | Lean and batched playback with identical inputs | Fail at the first different observation |
+| `--headless` | Each engine can leave pixel storage empty until a judge requests specific rows | Same clock, stage sequence, finish and confirmation |
 
 All engines execute a picture to the first instruction boundary at or after
 scanline 240, dot 0. The frame contract includes PC, A, X, Y, stack pointer,
@@ -48,6 +50,36 @@ plane instead of 61,440. The judge requires two consecutive matches and
 stops timing at the earlier victory transition. It never awards a finish
 on an unconfirmed RAM flag. Full rendering always builds the complete
 picture, even when the judge skips transferring unused video.
+
+## Batched execution on NTSC NROM
+
+```sh
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare-batched
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine batched --headless
+```
+
+Use `Machine::load_batched` for the same option in Rust. The regular
+`Machine::load` and `--engine native` paths still step the video chip one
+dot at a time. Lean remains the default. Treat a failed replay as terminal.
+
+- The [bus](src/bus.rs) delays video work during visible lines. It catches
+  up before register access, before leaving the visible area and before
+  returning a frame. The video clock keeps running during CPU waits.
+- The [video chip](src/ppu/sprites/batch.rs) groups whole scanlines into
+  eight-pixel tiles. It steps through partial lines and pending changes
+  one dot at a time. It retains the original sprite overflow checks.
+- The [CPU](src/lib.rs) can skip complete laps of a read-only loop after
+  the program counter, registers and flags repeat. A write, device read,
+  DMA stall or active interrupt prevents the skip. The audio guard allows
+  only idle channels with frame interrupts masked. Lean generates the two
+  sequencer periods. The CPU executes the lap that crosses the boundary.
+
+The optimizations use the NROM board's fixed read-only pattern data.
+Do not extend them to mappers that observe video fetches without a separate
+argument for those side effects. The tests compare the [video state](src/ppu/sprites/batch_tests.rs),
+[audio counters](src/apu/batch_tests.rs) and [register access timing](src/bus/batch_tests.rs)
+against individual ticks. They cover the tested cases. General equivalence
+remains open.
 
 ## Follow the generated code
 

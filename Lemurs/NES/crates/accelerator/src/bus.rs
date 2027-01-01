@@ -22,6 +22,12 @@ enum Read {
 
 pub(crate) struct Devices {
     pub(crate) ppu: Ppu,
+    pub(crate) batched: bool,
+    pub(crate) loop_changed: bool,
+    // Both quantities are in video dots. Until blank counts from the CPU's
+    // current time, even when the video chip still owes delayed dots.
+    until_blank: u32,
+    delayed: u32,
     pub(crate) cycles: u64,
     pub(crate) ram: [u8; 2048],
     pub(crate) pads: [u8; 2],
@@ -70,6 +76,10 @@ impl Devices {
             prg: image[16..32784].into(),
             wram: wram.into_boxed_slice(),
             ppu,
+            batched: false,
+            loop_changed: false,
+            until_blank: 0,
+            delayed: 0,
             apu: Apu::new(GET_FIRST),
             cycles: 0,
             pads: [0; 2],
@@ -184,8 +194,7 @@ impl Devices {
 
     #[inline]
     fn before<const VIDEO: bool>(&mut self) {
-        self.ppu.tick::<VIDEO>();
-        self.ppu.tick::<VIDEO>();
+        self.step_video::<VIDEO>(2);
     }
 
     #[inline]
@@ -197,16 +206,84 @@ impl Devices {
         if old || self.strobe {
             self.latched = self.pads;
         }
-        self.ppu.tick::<VIDEO>();
+        self.step_video::<VIDEO>(1);
         self.nmi = self.ppu.nmi();
         self.irq = self.apu.irq();
         self.apu.tick();
         self.cycles += 1;
     }
 
+    // Delay only visible lines. Vblank and the pre-render line keep clocking.
+    // The CPU cannot read delayed status: flush before any video register access.
+    #[inline]
+    fn step_video<const VIDEO: bool>(&mut self, n: u32) {
+        if !self.batched {
+            for _ in 0..n {
+                self.ppu.tick::<VIDEO>();
+            }
+        } else if self.until_blank > n {
+            self.delayed += n;
+            self.until_blank -= n;
+        } else {
+            self.flush::<VIDEO>();
+            for _ in 0..n {
+                self.ppu.tick::<VIDEO>();
+            }
+            self.until_blank = if self.ppu.scanline < 240 {
+                (240 - u32::from(self.ppu.scanline)) * 341 - u32::from(self.ppu.dot)
+            } else {
+                0
+            };
+        }
+    }
+    #[inline]
+    pub(crate) fn flush<const VIDEO: bool>(&mut self) {
+        if self.delayed != 0 {
+            self.ppu.catch_up::<VIDEO>(self.delayed);
+            self.delayed = 0;
+        }
+    }
+    // Only read-only RAM/ROM loops. All pins must stay quiet until the next
+    // visible-frame boundary. The original slow path handles the final lap.
+    // Neither limit changes emulation. Ignore long loops and small savings.
+    #[inline(never)]
+    pub(crate) fn repeat_wait(&mut self, lap: u64) {
+        if self.until_blank <= 3
+            || self.oam.is_some()
+            || self.reading != 0
+            || self.strobe
+            || self.out
+            || self.nmi
+            || self.irq
+            || self.poll.line
+            || self.poll.nmi
+            || self.poll.pending
+            || self.poll.previous_irq
+            || self.poll.irq
+            || lap == 0
+            || lap >= 512
+        {
+            return;
+        }
+        // Keep one dot in reserve. No interrupt edge occurs inside this
+        // window. The CPU must run the instruction that crosses the boundary.
+        let lap = lap as u32;
+        let n = (self.until_blank - 1) / 3 / lap * lap;
+        if n <= 32 || !self.apu.quiet(n) {
+            return;
+        }
+        self.cycles += u64::from(n);
+        self.delayed += 3 * n;
+        self.until_blank -= 3 * n;
+    }
+
     // During a DMC sample the CPU is still driving its own device select.
     fn read_cycle<const VIDEO: bool>(&mut self, addr: u16, cpu: u16, kind: Read) -> u8 {
         self.before::<VIDEO>();
+        if addr & 0xe000 == 0x2000 {
+            self.flush::<VIDEO>();
+        }
+        self.loop_changed |= (0x2000..0x8000).contains(&addr) || kind != Read::Cpu;
         let port = (cpu & !31) | (addr & 31);
         self.release(port);
         let mut value = if port == 0x4016 || port == 0x4017 {
@@ -235,6 +312,7 @@ impl Devices {
         }
         self.after::<VIDEO>();
         if kind == Read::Cpu && addr & 0xe007 == 0x2002 {
+            self.flush::<VIDEO>();
             value = (value & 0x9f) | (self.ppu.status & value & 0x60);
             self.open = value;
             self.internal = value;
@@ -244,13 +322,17 @@ impl Devices {
     }
 
     fn write_cycle<const VIDEO: bool>(&mut self, a: u16, v: u8) {
+        self.loop_changed = true;
         self.release(0);
         self.open = v;
         self.internal = v;
         self.before::<VIDEO>();
         match a {
             0..=0x1fff => self.ram[(a & 2047) as usize] = v,
-            0x2000..=0x3fff => self.ppu.cpu_write(a, v),
+            0x2000..=0x3fff => {
+                self.flush::<VIDEO>();
+                self.ppu.cpu_write(a, v)
+            }
             0x4014 => self.oam = Some(v),
             0x4016 => self.out = v & 1 != 0,
             0x4000..=0x4017 => self.apu.write(a, v),
@@ -305,6 +387,7 @@ impl Devices {
     fn read_held_cycle<const VIDEO: bool>(&mut self, halt: u16, resume: u16) -> (bool, u8) {
         let stall = self.oam.is_some() || self.apu.fetch().is_some() || self.apu.abort_halt();
         if stall {
+            self.loop_changed = true;
             self.transfer::<VIDEO>(halt, resume);
         }
         let addr = if stall { resume } else { halt };
@@ -372,3 +455,6 @@ mod tests {
         assert_eq!(bus.latched[0], 0x80);
     }
 }
+
+#[cfg(test)]
+mod batch_tests;

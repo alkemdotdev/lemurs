@@ -320,7 +320,7 @@ private def replayMovie (image movie : String) (engine : FrameReplay.Engine)
   IO.println (Lean.toJson result).compress
 
 def cli (args : List String) : IO UInt32 := do
-  let usage := "usage: nes-smb1 IMAGE --movie FM2 [--engine lean|native|compare] [--profile FILE] [--headless], " ++
+  let usage := "usage: nes-smb1 IMAGE --movie FM2 [--engine lean|native|batched|compare|compare-batched] [--profile FILE] [--headless], " ++
     "or IMAGE [--trial neutral|right|nostart]" ++
     " [--cross-check | --compare DIRECTORY] [--chart|--report]"
   let path :: rest := args | do IO.eprintln usage; return 2

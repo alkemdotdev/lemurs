@@ -7,19 +7,36 @@ import Lemurs.NES.FrameEnd
 namespace Lemurs.NES.FrameReplay
 
 inductive Engine where
-  | lean | native | compare
+  | lean | native | batched | compare | compareBatched
   deriving BEq
 
 def Engine.name : Engine → String
   | .lean => "lean"
   | .native => "native"
+  | .batched => "batched"
   | .compare => "compare"
+  | .compareBatched => "compare-batched"
 
 def parse : String → Except String Engine
   | "lean" => .ok .lean
   | "native" => .ok .native
+  | "batched" => .ok .batched
   | "compare" => .ok .compare
-  | other => .error s!"unknown engine '{other}', expected lean, native or compare"
+  | "compare-batched" => .ok .compareBatched
+  | other => .error s!"unknown engine '{other}', expected lean, native, batched, compare or compare-batched"
+
+private def Engine.compares (engine : Engine) : Bool :=
+  engine == .compare || engine == .compareBatched
+
+private def Engine.workerArgs (engine : Engine) : Array String :=
+  if engine == .batched || engine == .compareBatched then #["--frames-v1", "--batched"]
+  else #["--frames-v1"]
+
+#guard [Engine.lean, .native, .batched, .compare, .compareBatched].all fun e =>
+  (parse e.name).toOption == some e
+#guard Engine.compareBatched.compares && !Engine.batched.compares
+#guard Engine.compareBatched.workerArgs == #["--frames-v1", "--batched"]
+#guard Engine.compare.workerArgs == #["--frames-v1"]
 
 structure Picture where
   timing : FrameEnd
@@ -93,21 +110,22 @@ def decode (n : Nat) (packet : ByteArray) (area : Nat := 61440) : Except String 
   if area == 0 then return ⟨r, ram, ByteArray.empty, ByteArray.empty⟩
   return ⟨r, ram, packet.extract 2067 (2067+area), packet.extract (2067+area) size⟩
 
-private def checkBytes (name : String) (a b : ByteArray) (firstRow := 0) : Except String Unit := do
+private def checkBytes (name : String) (a b : ByteArray) (candidate : String)
+    (firstRow := 0) : Except String Unit := do
   if a == b then return
   unless a.size == b.size do throw s!"{name} length mismatch: {a.size}/{b.size}"
   for i in [:a.size] do
     if a[i]! != b[i]! then
       let pos := if name == "RAM" then s!"${i.toUInt16.toBitVec.toHex}"
                  else s!"({i%256}, {firstRow + i/256})"
-      throw s!"{name} {pos}: Lean {a[i]!}, native {b[i]!}"
+      throw s!"{name} {pos}: Lean {a[i]!}, {candidate} {b[i]!}"
 
-def check (a b : Picture) (firstRow := 0) : Except String Unit := do
+def check (a b : Picture) (firstRow := 0) (candidate := "native") : Except String Unit := do
   if a.timing != b.timing then
-    throw s!"Lean/native {FrameEnd.differences a.timing b.timing}"
-  checkBytes "RAM" a.ram b.ram
-  checkBytes "color" a.colors b.colors firstRow
-  checkBytes "emphasis" a.emphasis b.emphasis firstRow
+    throw s!"Lean/{candidate} {FrameEnd.differences a.timing b.timing}"
+  checkBytes "RAM" a.ram b.ram candidate
+  checkBytes "color" a.colors b.colors candidate firstRow
+  checkBytes "emphasis" a.emphasis b.emphasis candidate firstRow
 
 /-- The comparison engine checks all observations before exposing a picture
     to the judge. A protocol failure or a disagreement never returns a score. -/
@@ -115,12 +133,13 @@ def withEngine (engine : Engine) (rom : ByteArray)
     (run : Step → IO α) : IO α := do
   if engine == .lean then return ← run (← reference rom)
   unless rom.size == 40976 do throw <| IO.userError "native playback requires NROM-256"
-  let oracle ← if engine == .compare then some <$> reference rom else pure none
+  let oracle ← if engine.compares then some <$> reference rom else pure none
+  let candidate := if engine == .compareBatched then "batched" else "native"
   let env ← cargoEnv
   let child ← IO.Process.spawn {
     cmd := "cargo", env
     args := #["run", "--release", "--quiet", "--locked", "-p", "lemurs-nes-accelerator",
-              "--", "--frames-v1"]
+              "--"] ++ engine.workerArgs
     stdin := .piped, stdout := .piped
   }
   try
@@ -139,7 +158,7 @@ def withEngine (engine : Engine) (rom : ByteArray)
       let frame ← IO.ofExcept (decode n (← exact child.stdout (packetSize area)) area)
       if let some lean := oracle then
         let expected ← lean n one two capture
-        IO.ofExcept (check expected frame first)
+        IO.ofExcept (check expected frame first candidate)
         return expected
       return frame
     child.stdin.write ⟨#[0]⟩

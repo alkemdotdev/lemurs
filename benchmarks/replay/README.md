@@ -35,6 +35,32 @@ and gaps between measurements. For end-to-end timing, use the wall time
 of the entire CLI command. Use `pictures` from its receipt as the numerator.
 The score uses `value_frames`, which can omit setup or confirmation.
 
+## Compare batched and native playback
+
+Use the same movie, machine profile and output selection for both engines.
+Run `--engine compare-batched` before timing. Then alternate `--engine native`
+and `--engine batched` in fresh processes. Keep the same profiling settings.
+The [batched engine](../../Lemurs/NES/crates/accelerator/#batched-execution-on-ntsc-nrom)
+groups work between hardware events. The speedup depends on the recording.
+
+![Super Mario Bros. Any% median replay time with full NTSC video](batched-any.svg)
+
+| Engine | Four trials | Median | Speed |
+| --- | --- | ---: | ---: |
+| Native | 10.55s, 8.65s, 8.80s, 8.64s | 8.725s | 1.00× |
+| Batched | 5.27s, 5.02s, 5.01s, 4.98s | 5.015s | 1.74× |
+
+We timed the prebuilt CLI on an Apple M3 Max with the same Any% input
+and 6,056 rendered frames. The first and third pairs ran native first.
+Each command includes setup, movie decoding, Lean finish checks and
+profile output. Host load varied. The [wall times](batch-times.json)
+cover this separate comparison only.
+
+The [timeline](batched-any-timeline.svg) and [breakdown](batched-any-breakdown.svg)
+use the [first batched trial](batched-any.json). The slowest interval
+covered frames 3,601–3,720 during ending confirmation. That profile
+excludes movie decoding and final output.
+
 ## Debug a mismatch
 
 1. Check the SHA-256 values, both controller ports, region, clock and

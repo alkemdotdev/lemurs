@@ -4,10 +4,15 @@
 use lemurs_nes_accelerator::{AREA, Machine, Output};
 use std::io::{self, BufWriter, IsTerminal, Read, Write};
 
-fn serve(mut input: impl Read, output: impl Write) -> io::Result<()> {
+fn serve(mut input: impl Read, output: impl Write, batched: bool) -> io::Result<()> {
     let mut rom = vec![0; 40976];
     input.read_exact(&mut rom)?;
-    let mut machine = Machine::load(&rom).map_err(io::Error::other)?;
+    let mut machine = if batched {
+        Machine::load_batched(&rom)
+    } else {
+        Machine::load(&rom)
+    }
+    .map_err(io::Error::other)?;
     let mut out = BufWriter::with_capacity(19 + 2048 + AREA * 2, output);
     loop {
         let mut tag = [0; 1];
@@ -45,15 +50,17 @@ fn serve(mut input: impl Read, output: impl Write) -> io::Result<()> {
 }
 
 fn main() -> io::Result<()> {
-    if std::env::args().nth(1).as_deref() != Some("--frames-v1")
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let batched = args == ["--frames-v1", "--batched"];
+    if (!batched && args != ["--frames-v1"])
         || io::stdin().is_terminal()
         || io::stdout().is_terminal()
     {
         return Err(io::Error::other(
-            "use lemurs replay --movie with --engine native or compare",
+            "use lemurs replay --movie with a native or comparison engine",
         ));
     }
-    serve(io::stdin().lock(), io::stdout().lock())
+    serve(io::stdin().lock(), io::stdout().lock(), batched)
 }
 
 #[cfg(test)]
@@ -80,8 +87,8 @@ mod tests {
         mixed.extend([2, 1, 0, 1, 0, 0, 0]);
         let mut both = Vec::new();
         let mut small = Vec::new();
-        serve(&full[..], &mut both).unwrap();
-        serve(&mixed[..], &mut small).unwrap();
+        serve(&full[..], &mut both, false).unwrap();
+        serve(&mixed[..], &mut small, true).unwrap();
         let state = 19 + 2048;
         let frame = state + 2 * AREA;
         assert_eq!(both.len(), frame * 2);
@@ -103,7 +110,7 @@ mod tests {
             let mut bytes = image();
             bytes.extend_from_slice(tail);
             let mut out = Vec::new();
-            assert!(serve(&bytes[..], &mut out).is_err());
+            assert!(serve(&bytes[..], &mut out, false).is_err());
             assert!(out.is_empty());
         }
     }

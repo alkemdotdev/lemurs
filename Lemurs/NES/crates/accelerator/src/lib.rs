@@ -60,6 +60,14 @@ impl Machine {
         Ok(Self { cpu, bus })
     }
 
+    /// Opt in to the experimental frame-boundary engine. Boot uses the
+    /// same scalar reset as load. Register accesses force video to catch up.
+    pub fn load_batched(rom: &[u8]) -> Result<Self, String> {
+        let mut machine = Self::load(rom)?;
+        machine.bus.batched = true;
+        Ok(machine)
+    }
+
     /// Advance until a new picture has completed. Always include DMA and lag.
     pub fn run_frame(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
         self.advance(pads, Output::Full)
@@ -82,20 +90,39 @@ impl Machine {
         bus.pads = pads;
         let target = bus.completed() + 1;
         let cpu = &mut self.cpu;
+        // A backward branch bounds a possible read-only loop. A repeat
+        // must match every register (including PC, SP and flags).
+        let mut previous: Option<(Cpu, u64)> = None;
         for _ in 0..16_000 {
+            let before = cpu.pc;
             let old = cpu.p;
             let interrupt = bus.interrupt();
             bus.begin(interrupt);
             if interrupt {
                 cpu.interrupt(&mut Cycles::<VIDEO>(bus))?;
             } else {
-                cpu.step(&mut Cycles::<VIDEO>(bus))?;
+                if let Err(error) = cpu.step(&mut Cycles::<VIDEO>(bus)) {
+                    bus.flush::<VIDEO>();
+                    return Err(error);
+                }
             }
             bus.end(old, cpu.p);
             if bus.fault {
+                bus.flush::<VIDEO>();
                 return Err("DMA failed to finish".into());
             }
+            if bus.batched && cpu.pc <= before {
+                if !bus.loop_changed
+                    && let Some((state, at)) = previous
+                    && state == *cpu
+                {
+                    bus.repeat_wait(bus.cycles - at);
+                }
+                previous = Some((*cpu, bus.cycles));
+                bus.loop_changed = false;
+            }
             if bus.completed() == target {
+                bus.flush::<VIDEO>();
                 let (colors, emphasis) = if VIDEO {
                     bus.ppu.planes().ok_or("missing video planes")?
                 } else {
@@ -113,6 +140,7 @@ impl Machine {
                 });
             }
         }
+        bus.flush::<VIDEO>();
         Err("no frame boundary within 16000 instructions".into())
     }
 }
