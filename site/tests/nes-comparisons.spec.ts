@@ -101,3 +101,22 @@ test('a screen match explains a missing RAM verdict without counting it as a pas
   await expect(rows.first()).toContainText('4-scanline timing');
   await expect(rows.first().locator('td')).toHaveText(['Fail · $03Frame 76','PassFrame 320']);
 });
+
+test('all three Lemurs engines have 231 complete hardware verdicts', async ({page})=>{
+  await page.goto(url+'#checks');
+  for(const name of ['lean','native','batched']){
+    for (const [group,n] of [['suite',68],['sprites',16],['coin',147]] as const) {
+      const cell=page.locator('a[data-engine="'+name+'"][data-suite="'+group+'"]');
+      await expect(cell.locator('.numbers > *')).toHaveText([String(n),'0','0']);
+    }
+  }
+  await page.locator('a[data-engine="batched"][data-suite="suite"]').click();
+  const details=page.locator('#nes-comparison');
+  const search=details.getByRole('searchbox');
+  await search.fill('mmc3');
+  await expect(details.locator('tbody tr')).toHaveCount(5);
+  await expect(details.locator('tbody td.pass')).toHaveText(
+    [27,30,27,320,28].flatMap(frame=>['PassFrame '+frame,'PassFrame '+frame]));
+  await search.fill('test_ppu_read_buffer');
+  await expect(details.locator('tbody td')).toHaveText(['PassFrame 1,272','PassFrame 1,308']);
+});
