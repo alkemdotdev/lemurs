@@ -1,0 +1,28 @@
+--- a/source/core/NstPpu.cpp
++++ b/source/core/NstPpu.cpp
+@@ -2055,2 +2054,0 @@
+-			Video::Screen::Pixel* const NST_RESTRICT target = output.target++;
+-			*target = output.palette[pixel];
+@@ -2088,2 +2085,0 @@
+-			Video::Screen::Pixel* const NST_RESTRICT target = output.target++;
+-			*target = output.palette[pixel];
+@@ -3912,2 +3907,0 @@
+-						const uint pixel = output.palette[(scroll.address & 0x3F00) == 0x3F00 ? (scroll.address & 0x001F) : 0];
+-
+@@ -3927,16 +3920,0 @@
+-
+-						Video::Screen::Pixel* NST_RESTRICT target = output.target;
+-
+-						/* The tile buffer is left alone. Nothing reloads the background
+-						 * shift registers with rendering off, so they still hold the
+-						 * last line drawn and hand it back when rendering returns. The
+-						 * backdrop written below is what shows in the meantime, and
+-						 * tiles.mask is zero regardless.
+-						*/
+-						do
+-						{
+-							*target++ = pixel;
+-						}
+-						while (++i != hClock);
+-
+-						output.target = target;

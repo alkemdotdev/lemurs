@@ -162,3 +162,30 @@ fn every_published_chart_matches_the_recorded_trials() {
     }
     summary(&reports).unwrap();
 }
+
+#[test]
+fn patched_plots_keep_the_baseline_and_only_the_requested_outputs() {
+    let mut report = fixture();
+    for entry in &mut report.engines {
+        if entry.name == "Candidate" {
+            entry.name = "Mesen 0.9.9 patched".into();
+            entry.kind = "patched".into();
+        }
+    }
+    let mut other = entry("Monsoon 0.2.5 patched", OutputMode::Raw, &[]);
+    other.kind = "patched".into();
+    other.invalidate(Status::Unavailable, "Outside this patch’s scope.");
+    report.engines.push(other);
+    let (md, chart) = render(Case::Scroll, OutputMode::Raw, &report).unwrap();
+    assert!(md.contains("Mesen 0.9.9 patched"));
+    assert!(chart.contains("Patched NES emulator speed"));
+    assert!(chart.contains("TetaNES 1.0.0 = 1.00×"));
+    assert!(!chart.contains("Monsoon"));
+    report
+        .engines
+        .last_mut()
+        .unwrap()
+        .invalidate(Status::Failed, "Wrong RAM");
+    let (_, chart) = render(Case::Scroll, OutputMode::Raw, &report).unwrap();
+    assert!(chart.contains("Monsoon") && chart.contains("Wrong RAM"));
+}

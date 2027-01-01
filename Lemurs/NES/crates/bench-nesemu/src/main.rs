@@ -41,6 +41,9 @@ struct Args {
     /// Additional trusted NES worker executables, each supporting --describe.
     #[arg(long, num_args=1.., action=clap::ArgAction::Append)]
     worker_bin: Vec<PathBuf>,
+    /// Time only patched workers and a fresh TetaNES baseline in a separate report.
+    #[arg(long, num_args=1.., action=clap::ArgAction::Append, conflicts_with_all=["worker_bin", "cores", "bloodnes"])]
+    patched_bin: Vec<PathBuf>,
     /// Preserve optional timed trial failures. Setup and correctness checks stay strict.
     #[arg(long)]
     keep_going: bool,
@@ -280,7 +283,7 @@ fn main() -> Result<()> {
             args.rounds,
             args.frames
         );
-        let report = benchmark(&revision, &targets, case, &modes, &args)
+        let report = benchmark(&revision, &lean, &targets, case, &modes, &args)
             .with_context(|| format!("{} benchmark failed", case.id()))?;
         if let Some(out) = &args.out {
             let dir = out.join(case.id());
@@ -318,6 +321,7 @@ struct Revision {
 
 fn benchmark(
     revision: &Revision,
+    lean: &Path,
     targets: &[Target],
     case: Case,
     modes: &[OutputMode],
@@ -325,13 +329,7 @@ fn benchmark(
 ) -> Result<Report> {
     let dir = tempfile::tempdir()?;
     let rom = dir.path().join("scene.nes");
-    checked(
-        Command::new(targets[0].path())
-            .arg("image")
-            .arg(case.id())
-            .arg(&rom),
-        30,
-    )?;
+    checked(Command::new(lean).arg("image").arg(case.id()).arg(&rom), 30)?;
     fs::write(
         rom.with_extension("rgb"),
         lemurs_nes_tetanes::Frame::NTSC_PALETTE,
@@ -370,7 +368,7 @@ fn benchmark(
         None
     } else {
         Some(check_pixels(
-            targets[0].path(),
+            lean,
             &pixel_checks,
             case,
             args.frames,
@@ -419,10 +417,8 @@ fn benchmark(
             }
         }
         if mode == OutputMode::Raw {
-            for entry in &mut entries {
-                if (entry.name == BLOODNES || entry.libretro_sha256.is_some())
-                    && entry.status == Status::Measured
-                {
+            for (target, entry) in selected.iter().zip(&mut entries) {
+                if target.check_pixels() && entry.status == Status::Measured {
                     entry.compared_frames = compared;
                 }
             }
@@ -456,6 +452,17 @@ mod tests {
             })
             .is_err()
         );
+    }
+    #[test]
+    fn keep_patched_workers_separate_from_stock() {
+        for flag in ["--worker-bin", "--core", "--bloodnes"] {
+            assert!(
+                Args::try_parse_from(["bench", "--patched-bin", "candidate", flag, "stock"])
+                    .is_err()
+            );
+        }
+        let args = Args::try_parse_from(["bench", "--patched-bin", "a", "b"]).unwrap();
+        assert_eq!(args.patched_bin.len(), 2);
     }
     #[test]
     fn rotation_places_each_engine_first() {

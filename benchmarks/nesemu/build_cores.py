@@ -130,30 +130,40 @@ def direct_host(name: str, root: Path, digest: str, destination: Path) -> None:
     )
 
 
-def build(name: str, destination: Path, jobs: int, direct: bool = False) -> None:
+def fetch_source(name: str, directory: Path) -> Path:
+    """Verify the pinned archive before unpacking it into a fresh directory."""
     source = CORES[name]
     url = f"https://codeload.github.com/libretro/{source.repository}/tar.gz/{source.revision}"
     print(f"Building {name} from {url}", flush=True)
+    archive = directory / "source.tar.gz"
+    curl = ["curl", "-q", "-fsS", "--retry", "2", "--max-time", "120"]
+    subprocess.run([*curl, "-o", archive, url], check=True)
+    observed = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if observed != source.archive_sha256:
+        raise ValueError(
+            f"{name} archive SHA-256 mismatch: expected {source.archive_sha256}, got {observed}"
+        )
+    subprocess.run(["tar", "-xzf", archive, "-C", directory], check=True)
+    return directory / f"{source.repository}-{source.revision}"
+
+
+def make_args(name: str) -> list[str]:
     if sys.platform == "darwin":
-        suffix = "dylib"
         compiler = ["platform=osx", "CC=/usr/bin/clang", "CXX=/usr/bin/clang++"]
         if name == "mesen":
             # Upstream defaults to an obsolete i386 universal build on Intel Macs.
             compiler.append(f"ARCHFLAGS=-arch {platform.machine()}")
     else:
-        suffix = "so"
         compiler = ["platform=unix", "CC=gcc", "CXX=g++"]
+    return compiler
+
+
+def build(name: str, destination: Path, jobs: int, direct: bool = False) -> None:
+    source = CORES[name]
+    compiler = make_args(name)
+    suffix = "dylib" if sys.platform == "darwin" else "so"
     with tempfile.TemporaryDirectory(dir=destination) as tmp:
-        archive = Path(tmp) / "source.tar.gz"
-        curl = ["curl", "-q", "-fsS", "--retry", "2", "--max-time", "120"]
-        subprocess.run([*curl, "-o", archive, url], check=True)
-        observed = hashlib.sha256(archive.read_bytes()).hexdigest()
-        if observed != source.archive_sha256:
-            raise ValueError(
-                f"{name} archive SHA-256 mismatch: expected {source.archive_sha256}, got {observed}"
-            )
-        subprocess.run(["tar", "-xzf", archive, "-C", tmp], check=True)
-        root = Path(tmp) / f"{source.repository}-{source.revision}"
+        root = fetch_source(name, Path(tmp))
         makefile = root / source.makefile
         # Otherwise the upstream makefiles may embed the parent Lemurs checkout's SHA.
         commit = f"GIT_VERSION={source.revision[:7]}"

@@ -23,6 +23,33 @@ struct Description {
     libretro_sha256: Option<String>,
 }
 
+impl Description {
+    // A modified core is always an independent worker. It cannot contribute
+    // a time to a pinned stock library or be mistaken for its companion.
+    fn kind(&self, patched: bool) -> Result<&'static str> {
+        ensure!(
+            self.name.ends_with(" patched") == patched,
+            "use --patched-bin exclusively for workers labeled ' patched'"
+        );
+        if !patched {
+            return Ok("worker");
+        }
+        ensure!(
+            self.libretro_sha256.is_none(),
+            "patched workers cannot augment a stock core"
+        );
+        ensure!(
+            self.modes
+                .iter()
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+                == self.modes.len(),
+            "duplicate patched output mode"
+        );
+        Ok("patched")
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Probe {
     name: String,
@@ -93,12 +120,17 @@ impl Target {
     pub fn discover(args: &Args, lean: &Path) -> Result<Vec<Self>> {
         use OutputMode::*;
         let host = env::current_exe()?;
-        let mut targets = vec![
-            Self::new("lean", "Lemurs Lean", lean, None, &[Raw, State, Rgb, Av])?,
-            Self::new("native", NATIVE, &host, None, &[Raw, State, Rgb, Av])?,
-            Self::new("batched", BATCHED, &host, None, &[Raw, State, Rgb, Av])?,
-            Self::new("tetanes", BASELINE, &host, None, &[Raw, State, Rgb, Av])?,
-        ];
+        let baseline = Self::new("tetanes", BASELINE, &host, None, &[Raw, State, Rgb, Av])?;
+        let mut targets = if args.patched_bin.is_empty() {
+            vec![
+                Self::new("lean", "Lemurs Lean", lean, None, &[Raw, State, Rgb, Av])?,
+                Self::new("native", NATIVE, &host, None, &[Raw, State, Rgb, Av])?,
+                Self::new("batched", BATCHED, &host, None, &[Raw, State, Rgb, Av])?,
+                baseline,
+            ]
+        } else {
+            vec![baseline]
+        };
         if let Some(path) = &args.bloodnes {
             targets.push(Self::new(
                 "bloodnes",
@@ -145,7 +177,8 @@ impl Target {
                 &modes,
             )?);
         }
-        for (i, path) in args.worker_bin.iter().enumerate() {
+        let patched = !args.patched_bin.is_empty();
+        for (i, path) in args.worker_bin.iter().chain(&args.patched_bin).enumerate() {
             let path = path.canonicalize()?;
             let response = dir.path().join(format!("extra-{i}"));
             checked(
@@ -155,7 +188,8 @@ impl Target {
                 30,
             )?;
             let desc: Description = read_response(&response)?;
-            let mut worker = Self::new("worker", &desc.name, &path, None, &desc.modes)?;
+            let kind = desc.kind(patched)?;
+            let mut worker = Self::new(kind, &desc.name, &path, None, &desc.modes)?;
             ensure!(
                 desc.unavailable.iter().all(|(m, s)| !desc.modes.contains(m)
                     && !s.trim().is_empty()
@@ -218,7 +252,9 @@ impl Target {
     }
 
     pub fn check_pixels(&self) -> bool {
-        self.engine == "bloodnes" || self.paired.is_some()
+        self.engine == "bloodnes"
+            || self.paired.is_some()
+            || (self.engine == "patched" && self.name == "Mesen 0.9.9 patched")
     }
 
     pub fn verify_digest(&self) -> Result<()> {
@@ -234,7 +270,7 @@ impl Target {
     }
 
     pub fn optional(&self) -> bool {
-        matches!(self.engine, "libretro" | "worker" | "bloodnes")
+        matches!(self.engine, "libretro" | "worker" | "bloodnes" | "patched")
     }
     pub fn path(&self) -> &Path {
         self.library.as_deref().unwrap_or(&self.binary)
@@ -242,7 +278,7 @@ impl Target {
 
     pub fn entry(&self, mode: OutputMode) -> Entry {
         let kind = match self.engine {
-            "libretro" | "worker" => self.engine,
+            "libretro" | "worker" | "patched" => self.engine,
             _ => "native",
         };
         let mut e = Entry {
@@ -275,6 +311,7 @@ impl Target {
                     Status::Unsupported,
                     "This BloodNES build always draws a frame.",
                 ),
+                ("patched", _) => (Status::Unavailable, "Outside this patch’s scope."),
                 ("worker", _) if self.unavailable.contains_key(&mode) => {
                     (Status::Unsupported, self.unavailable[&mode].as_str())
                 }
@@ -303,7 +340,7 @@ impl Target {
         let mut cmd = Command::new(&self.binary);
         cmd.stdout(Stdio::null());
         match self.engine {
-            "bloodnes" | "worker" => {
+            "bloodnes" | "worker" | "patched" => {
                 cmd.arg(rom)
                     .arg(frames.to_string())
                     .stdout(fs::File::create_new(result)?);
@@ -374,6 +411,23 @@ mod tests {
             t.paired = Some("libretro".into());
         }
         t
+    }
+    #[test]
+    fn never_pair_a_patched_binary_with_the_stock_core() {
+        let mut desc = Description {
+            name: "Mesen 0.9.9 patched".into(),
+            modes: vec![OutputMode::State],
+            libretro_sha256: None,
+            unavailable: HashMap::new(),
+        };
+        assert_eq!(desc.kind(true).unwrap(), "patched");
+        assert!(desc.kind(false).is_err());
+        desc.libretro_sha256 = Some("a".repeat(64));
+        assert!(desc.kind(true).is_err());
+        desc.libretro_sha256 = None;
+        desc.name = "Mesen 0.9.9".into();
+        assert!(desc.kind(true).is_err());
+        assert_eq!(desc.kind(false).unwrap(), "worker");
     }
     #[test]
     fn direct_workers_fill_only_missing_modes_from_their_own_build() {

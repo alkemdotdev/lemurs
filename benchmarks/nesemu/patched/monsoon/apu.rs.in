@@ -1,0 +1,77 @@
+// Apache-2.0. The Monsoon development APU with benchmark-specific sample output.
+// Upstream source and modifications are listed in the adjacent build recipe.
+use std::f32::consts::PI;
+// CONSTANTS
+pub struct Apu {
+// DEVICES
+    divide: bool,
+    phase: u32,
+    sum: f64,
+    count: u32,
+    filter: AudioFilter,
+    pub samples: Vec<f32>,
+    pub unsupported_dmc: bool,
+}
+
+#[derive(Default)]
+pub struct NesConfig {
+    is_pulse1_muted: bool,
+    is_pulse2_muted: bool,
+    is_triangle_muted: bool,
+    is_noise_muted: bool,
+    is_dmc_muted: bool,
+}
+
+impl Default for Apu {
+    fn default() -> Self {
+        let mut pulse_1 = PulseGenerator::default();
+        pulse_1.sweep_unit.ones_complement = true;
+        Self {
+            pulse_1,
+            pulse_2: Default::default(),
+            noise_generator: Default::default(),
+            triangle_generator: Default::default(),
+            frame_counter: Default::default(),
+            dmc_unit: Default::default(),
+            divide: false,
+            phase: 0,
+            sum: 0.,
+            count: 0,
+            filter: AudioFilter::default(),
+            samples: Vec::with_capacity(810),
+            unsupported_dmc: false,
+        }
+    }
+}
+
+impl Apu {
+    pub fn status(&self) -> u8 {
+        u8::from(self.pulse_1.length_counter.get_counter() != 0)
+            | u8::from(self.pulse_2.length_counter.get_counter() != 0) << 1
+            | u8::from(self.triangle_generator.length_counter.get_counter() != 0) << 2
+            | u8::from(self.noise_generator.length_counter.get_counter() != 0) << 3
+            | u8::from(self.frame_counter.frame_interrupt) << 6
+    }
+
+    pub fn tick(&mut self) {
+        self.divide = !self.divide;
+        let is_proper = self.divide;
+// CLOCK
+        if is_proper {
+            // Average every mixer result into a 48 kHz interval. Preserve
+            // fractional output phase and filter history across frames.
+            self.sum += f64::from(self.mix(&NesConfig::default()));
+            self.count += 1;
+            self.phase += SAMPLE_RATE;
+            if self.phase >= APU_FREQUENCY {
+                self.phase -= APU_FREQUENCY;
+                let value = (self.sum / f64::from(self.count)) as f32;
+                self.samples.push(self.filter.process(value));
+                self.sum = 0.;
+                self.count = 0;
+            }
+        }
+    }
+
+// SYNTHESIS
+// FILTER

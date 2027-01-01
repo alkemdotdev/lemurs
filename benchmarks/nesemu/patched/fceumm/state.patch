@@ -1,0 +1,81 @@
+--- a/src/ppu.c
++++ b/src/ppu.c
+@@ -505,0 +506,4 @@
++/* Lemurs: skip the color and emphasis planes on a plain cartridge.
++ * A CPU read can still see sprite 0 collide with the background. */
++int LemursStateOnly;
++static uint8_t hitBackground;
+@@ -511 +515,3 @@
+-	memset(target, 0xFF, 256);
++	hitBackground = 0;
++	if (!LemursStateOnly)
++		memset(target, 0xFF, 256);
+@@ -572 +578,2 @@
+-		if ((sphitdata & (0x80 >> (x - sphitx))) && !(Plinef[x] & 64)) {
++		uint8_t bit = 0x80 >> (x - sphitx);
++		if ((sphitdata & bit) && (LemursStateOnly ? (hitBackground & bit) : !(Plinef[x] & 64))) {
+@@ -679 +686,12 @@
+-			PutPixels(P, (older >> xo) | ((newer << (28 - xo)) << 4));
++			uint32_t packed = (older >> xo) | ((newer << (28 - xo)) << 4);
++			if (!LemursStateOnly)
++				PutPixels(P, packed);
++			else if (ScreenON && sphitx < 256) {
++				/* Only the eight positions under sprite zero matter.
++				 * A nonzero pattern is opaque regardless of palette. */
++				int left = (int)(P - Plinef);
++				int pos = left > sphitx ? left : sphitx;
++				for (; pos < left + 8 && pos < sphitx + 8; ++pos)
++					if ((pos >= 8 || (PPU[1] & 2)) && ((packed >> (4 * (pos - left))) & 3))
++						hitBackground |= 0x80 >> (pos - sphitx);
++			}
+@@ -837 +855,2 @@
+-		FCEU_dwmemset(Pline, tem, numtiles * 8);
++		if (!LemursStateOnly)
++			FCEU_dwmemset(Pline, tem, numtiles * 8);
+@@ -852,0 +872,5 @@
++	}
++
++	if (LemursStateOnly) {
++		P = PlainTiles(P, firsttile, lasttile, vofs, &smorkus);
++		goto drawn;
+@@ -978 +1002 @@
+-	if (firsttile <= 2 && 2 < lasttile && !(PPU[1] & 2)) {
++	if (!LemursStateOnly && firsttile <= 2 && 2 < lasttile && !(PPU[1] & 2)) {
+@@ -985 +1009 @@
+-	if (!ScreenON) {
++	if (!LemursStateOnly && !ScreenON) {
+@@ -1117,0 +1142,2 @@
++	if (LemursStateOnly)
++		goto after_colors;
+@@ -1167,0 +1194,2 @@
++
++after_colors:
+@@ -1542 +1570,2 @@
+-	FCEU_dwmemset(sprlinebuf, 0x80808080, 256);
++	if (!LemursStateOnly)
++		FCEU_dwmemset(sprlinebuf, 0x80808080, 256);
+@@ -1544 +1573,4 @@
+-	spr = (SPRB*)SPRBUF + numsprites;
++	/* FetchSpriteData already handled overflow. Only the first
++	 * sprite can change the status register through a hit. */
++	n = LemursStateOnly ? 0 : numsprites;
++	spr = (SPRB*)SPRBUF + n;
+@@ -1548 +1580 @@
+-	for (n = numsprites; n >= 0; n--, spr--) {
++	for (; n >= 0; n--, spr--) {
+@@ -1578,0 +1611,2 @@
++			if (LemursStateOnly)
++				break;
+@@ -1654 +1688 @@
+-	spork = 1;
++	spork = !LemursStateOnly;
+@@ -1786,0 +1821,5 @@
++	LemursStateOnly = skip && !PPU_hook && !MMC5Hack && !PEC586Hack && !InputScanlineHook;
++#ifdef HAVE_HDPACK
++	if (hdnes_active)
++		LemursStateOnly = 0;
++#endif
+@@ -1789 +1828,2 @@
+-		memset(XBuf, 0x80, 256 * 240);
++		if (!LemursStateOnly)
++			memset(XBuf, 0x80, 256 * 240);
