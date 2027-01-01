@@ -12,8 +12,8 @@ use super::Cpu;
 const LONGEST: i32 = 8;
 
 /// Work RAM from $0000 and the mapped ROM from $8000. Nobody reads the bytes
-/// between them. Three spare bytes let a fetch from the last address stay inside.
-pub(crate) type Memory = [u8; 0x1_0003];
+/// between them. Seven spare bytes let a fetch from the last address stay inside.
+pub(crate) type Memory = [u8; 0x1_0007];
 
 /// Everything else on the CPU bus. `left` tells it the time, in cycles before the
 /// next event. `open` is the last byte on the bus. An access can move the event.
@@ -66,7 +66,8 @@ struct Window<'a, R> {
     /// stops leaves its own bytes here, and drives the bus again when it repeats.
     data: u8,
     /// Instruction bytes that the executor has not used yet, next one lowest.
-    ahead: u32,
+    /// The longest instruction leaves the one after it complete.
+    ahead: u64,
     lap: Lap,
 }
 
@@ -91,17 +92,27 @@ impl<R: Registers> Window<'_, R> {
     #[inline(always)]
     fn open(&mut self, pc: u16) -> Option<u8> {
         let at = usize::from(pc);
-        // One test finds ROM, where nearly all code runs. Its last three
+        // One test finds ROM, where nearly all code runs. Its last seven
         // addresses wrap into RAM.
-        let word = if pc.wrapping_add(3) >= 0x8003 {
-            u32::from_le_bytes(*self.memory[at..at + 4].first_chunk()?)
+        let word = if pc.wrapping_add(7) >= 0x8007 {
+            u64::from_le_bytes(*self.memory[at..at + 8].first_chunk()?)
         } else {
             assemble(self.memory, self.work_ram.bytes, pc)?
         };
+        // No instruction ends before it has read another byte.
         self.ahead = word >> 8;
-        self.data = word as u8;
         self.left -= 1;
-        Some(self.data)
+        Some(word as u8)
+    }
+
+    /// The next opcode, or BRK if its instruction might not fit.
+    #[inline(always)]
+    fn next(&self) -> u8 {
+        if self.left >= LONGEST {
+            self.ahead as u8
+        } else {
+            0
+        }
     }
 
     #[inline(always)]
@@ -260,13 +271,13 @@ fn read_register(registers: &mut impl Registers, addr: u16, left: i32, open: u8)
 /// Instruction bytes from RAM, or from both sides of a boundary.
 #[cold]
 #[inline(never)]
-fn assemble(memory: &Memory, work_ram: &[u8], pc: u16) -> Option<u32> {
-    if pc <= 0x7fc {
+fn assemble(memory: &Memory, work_ram: &[u8], pc: u16) -> Option<u64> {
+    if pc <= 0x7f8 {
         return memory[usize::from(pc)..]
             .first_chunk()
-            .map(|&bytes| u32::from_le_bytes(bytes));
+            .map(|&bytes| u64::from_le_bytes(bytes));
     }
-    let mut bytes = [0; 4];
+    let mut bytes = [0; 8];
     for (i, byte) in (0..).zip(&mut bytes) {
         *byte = match pc.wrapping_add(i) {
             addr @ 0..=0x1fff => memory[usize::from(addr & 0x7ff)],
@@ -275,7 +286,7 @@ fn assemble(memory: &Memory, work_ram: &[u8], pc: u16) -> Option<u32> {
             _ => return None,
         };
     }
-    Some(u32::from_le_bytes(bytes))
+    Some(u64::from_le_bytes(bytes))
 }
 
 #[derive(Clone, Copy)]
@@ -420,6 +431,30 @@ impl Now {
             }
         }
         Some(())
+    }
+
+    /// A branch that follows an instruction at once. Leave it to the dispatch if
+    /// it crosses into another page, where it would read a wrong address.
+    #[inline(always)]
+    fn short_branch(&mut self, bus: &mut Window<impl Registers>, taken: bool) {
+        let [_, delta, after, ..] = bus.ahead.to_le_bytes();
+        let next = self.pc.wrapping_add(2);
+        if !taken {
+            self.pc = next;
+            bus.data = delta;
+            bus.left -= 2;
+            return;
+        }
+        let target = next.wrapping_add_signed((delta as i8).into());
+        if (next ^ target) & 0xff00 != 0 {
+            return;
+        }
+        self.pc = target;
+        bus.data = after;
+        bus.left -= 3;
+        if delta >= 0x80 {
+            bus.close_lap(self);
+        }
     }
 
     #[inline(always)]
