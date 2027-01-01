@@ -74,16 +74,35 @@ private def prepare (state : Console.State) (capture : Capture) : Except String 
   let next := { pixels with firstRow := first, framebuffer := blank, emphasis := blank }
   return { state with bus.ppu.pixels := next }
 
-private def reference (board : Cartridge.State) (pad2Connected : Bool) : IO Step := do
-  let profile := { FCEUX.profile with pad2Connected }
-  let cell ← IO.mkRef (some (Console.powerWith board profile false))
-  return fun n one two capture ↦ do
+/-- A CPU jam ends a branch without producing a picture. Transport errors,
+    DMA faults and all other emulator failures still throw in IO. -/
+abbrev BranchStep := Nat → UInt8 → UInt8 → Capture → IO (Except Nat Picture)
+
+/-- Resume an immutable console checkpoint. Each branch owns its step cursor.
+    Reading the snapshot again gives the most recent instruction boundary. -/
+def resume (initial : Console.State) : IO (BranchStep × IO Console.State) := do
+  let cell ← IO.mkRef (some initial)
+  let advance : BranchStep := fun n one two capture ↦ do
     let some prior ← cell.swap none | throw (IO.userError "missing reference state")
     let prior ← IO.ofExcept (prepare prior capture)
-    let state ← IO.ofExcept (Console.runFrame prior one two)
+    let state ← IO.ofExcept (Console.runFrameOrJam prior one two)
+    if state.jammed then return .error state.bus.cycles
     cell.set (some state)
     let p := state.bus.ppu.pixels
-    return ⟨FrameEnd.observe n state, state.bus.ram, p.framebuffer, p.emphasis⟩
+    return .ok ⟨FrameEnd.observe n state, state.bus.ram, p.framebuffer, p.emphasis⟩
+
+  let snapshot : IO Console.State := do
+    let some state ← cell.get | throw (IO.userError "missing reference state")
+    return state
+  return (advance, snapshot)
+
+private def reference (board : Cartridge.State) (pad2Connected : Bool) : IO Step := do
+  let profile := { FCEUX.profile with pad2Connected }
+  let (advance, _) ← resume (Console.powerWith board profile false)
+  return fun n one two capture ↦ do
+    match ← advance n one two capture with
+    | .error cycles => throw <| IO.userError s!"CPU jam after {cycles} cycles"
+    | .ok frame => return frame
 
 private def exact (h : IO.FS.Handle) (n : Nat) : IO ByteArray := do
   let mut buf := ByteArray.emptyWithCapacity n
