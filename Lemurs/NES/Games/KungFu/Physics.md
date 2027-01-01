@@ -1,4 +1,4 @@
-# Kung Fu · Walking to the stairs after Mr. X
+# Kung Fu · Skim and Onyx reach the final stairs in 145 updates
 
 **TL;DR** Skim already leads Onyx by 33 frames when Thomas starts the final walk, and both runs take 145 frames to enter the stairs.
 
@@ -19,7 +19,7 @@ with carry clear. After 144 uninterrupted updates, Thomas has covered
 displacement. The [stair animation](Model.lean) uses a different fraction
 (`$049D`).
 
-## What can stop Thomas?
+## Enemies can block a step or interrupt the walk
 
 - **An actor ahead.** Movement uses the previous direction and checks
   six slots even in a jump. In Onyx at frame 4,313, a kind 4 actor stops

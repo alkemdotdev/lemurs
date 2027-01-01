@@ -5,9 +5,10 @@
   "year": 1985,
   "summary": "Thomas fights through five floors, defeats Mr. X and climbs the last stairs to rescue Sylvia.",
   "articles": {
-    "first-clear": "Where Skim saves 165 frames",
-    "technique": "The first stairs and jump kicks",
-    "bonus": "How the 11-frame bonus cycle works"
+    "fights": "Skim clears Game A in 3:30.287",
+    "first-clear": "Skim gains 165 frames before floor 5",
+    "technique": "Turn right for 2 frames to pass the knife thrower",
+    "bonus": "One late step costs 11 frames on floor 3"
   },
   "links": {
     "Speedrun.com rules": "https://www.speedrun.com/api/v1/categories/5dw54ndg",

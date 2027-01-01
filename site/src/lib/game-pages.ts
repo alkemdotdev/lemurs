@@ -10,7 +10,7 @@ const overview = z.object({
   legacyFrameArticle: slug.optional(),
   links: z.record(text, z.string().regex(/^(https:\/\/|\/[a-z])/)),
 }).strict();
-type Article = { default: AstroComponentFactory; title: string; summary: string; wide?: boolean };
+type Article = { default: AstroComponentFactory; title?: string; summary: string; wide?: boolean };
 
 const info = import.meta.glob('../../../Lemurs/*/Games/*/overview.json', { eager: true, import: 'default' });
 const tables = import.meta.glob('../../../Lemurs/*/Games/*/runs.json', { eager: true, import: 'default' });
@@ -25,8 +25,9 @@ export const gamePages = Object.entries(info).map(([path, raw]) => {
   const game = overview.parse(raw);
   const entries = Object.entries(game.articles).map(([key, label]) => {
     const article = articles[folder + 'articles/' + key + '.astro'];
-    if (!article?.title || !article.summary) throw new Error(path + ': missing article metadata for ' + key);
-    return { key, label, href: href + 'articles/' + key + '/', title: article.title,
+    if (!article?.summary?.trim()) throw new Error(path + ': missing article summary for ' + key);
+    const title = text.parse(article.title ?? game.title + ' — ' + label);
+    return { key, label, href: href + 'articles/' + key + '/', title,
       summary: article.summary, wide: article.wide, Body: article.default };
   });
   const legacy = entries.find(a => a.key === game.legacyFrameArticle);

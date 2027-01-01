@@ -5,9 +5,9 @@ description: "Design interactive Lemurs pages, write game walkthroughs or review
 
 # Explain a game through a replay
 
-Name the game and move. Follow the title with an inline **TL;DR** of
-exactly one sentence. Give the reader a way to try the move or inspect the
-proof on the page. Link the exact frame, rule or declaration.
+Follow [Start with the answer](../../../AGENTS.md#start-with-the-answer).
+Give the reader a way to try the move or inspect the proof on the page.
+Link the exact frame, rule or declaration.
 
 Every plot needs its own visible title and subtitle, including mobile and
 downloaded versions. Name the game or system and the metric. Give the
@@ -32,7 +32,9 @@ reported results by metric and version. Check [every source leader](../lemurs-ba
 before publishing. Link each row to the credited runs and the dated source
 comparison. Distinguish the fastest report from the best replayed input.
 Give each clock a plain label. Never promote an imported time by default.
-Show article titles and recent results next. Omit sections without data.
+Show article titles and recent results next. Write the article link once
+in `overview.json`. The page and search add the game name. Omit sections
+without data.
 
 Give movement, level maps, enemy behavior and individual replays their
 own articles. For example, link **Movement and subpixels** from Super
@@ -96,6 +98,11 @@ then round B and A buttons. Fill held buttons with amber. Compare two runs
 on one clock, each with its own controller.
 
 ## Review the page
+
+Run the site’s dev server on loopback and share the tested HTTP URL.
+Use the actual page for previews. Keep private captures out of public builds.
+Read the game links, search results, page titles and scene headings without
+their descriptions. Check the wording again after switching scenes.
 
 Open the direct link on mobile and desktop. Check the first screen, both
 themes, fonts, keyboard focus, captions, image loading and overflow.

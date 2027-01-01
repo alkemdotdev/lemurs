@@ -1,6 +1,5 @@
 ---
 import data from '../bonus.csv?raw';
-export const title = 'Kung Fu — How the 11-frame bonus cycle works';
 export const summary = 'Two runs reach the third stairs together, but a one-frame difference in the automatic walk moves the next floor 11 frames earlier.';
 const src = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/';
 const entries = data.trim().split('\n').slice(1).map(s => s.split(',').map(Number));
@@ -36,7 +35,7 @@ const events = [['Enter stairs',1],['Walk to the edge',8],['Start bonus',10],['C
   </fieldset>
   <figcaption>Switch the starting fraction. Both runs enter with 12 health points, 1,550 timer units and 8 frames until the next update.</figcaption>
 </figure>
-<h2>Where the extra wait comes from</h2>
+<h2>A missed bonus update delays floor 4 by 11 frames</h2>
 <p>
   The bonus checks for work every 11 frames. The later walk misses the
   update on frame 7,936 by 1 frame. After the wait, the two health counts

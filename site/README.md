@@ -28,16 +28,18 @@ listing and search links. Use the same structure for another game.
 
 | File | What it supplies |
 | --- | --- |
-| `overview.json` | Title, one-sentence summary, system, publisher, year, article labels in reading order and resource links |
+| `overview.json` | Game title, one-sentence summary, system, publisher, year, article titles in reading order and resource links |
 | `cover.astro` | Optional decorative illustration for the game and directory |
-| `articles/<slug>.astro` | Article body with exported `title` and `summary` for the heading, search and page metadata |
+| `articles/<slug>.astro` | Article body and exported one-sentence `summary` for the page and search |
 | `runs.json` | Optional dated snapshot of categories and individual recordings with credits and sources |
 
-Start with empty `articles` and `links` objects if necessary. To add an article,
-use its filename without the extension as the key in `articles`. For example,
-`"movement": "Movement and subpixels"` links to
-[the article](../Lemurs/NES/Games/SMB1/articles/movement.astro). Use
-`legacyFrameArticle` only when moving a comparison with existing frame URLs.
+Start with empty `articles` and `links` objects if necessary. Use the filename
+without its extension as the key. [State the action or finding](../AGENTS.md#start-with-the-answer)
+in the link. For example, `"bonus": "One late step costs 11 frames on floor 3"`
+links to [the article](../Lemurs/NES/Games/KungFu/articles/bonus.astro).
+The heading, browser title and search result add “Kung Fu — ” automatically.
+Export a separate `title` only if the page needs different wording.
+Use `legacyFrameArticle` only when moving a comparison with existing frame URLs.
 
 For a new leaderboard, [survey the sources](../.agents/skills/lemurs-baseline/SKILL.md)
 first. Keep the [dated comparison](../Lemurs/NES/Games/SMB1/Baseline.md)

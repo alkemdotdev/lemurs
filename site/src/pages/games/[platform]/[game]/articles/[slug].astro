@@ -12,6 +12,8 @@ export function getStaticPaths() {
 }
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { article: { Body, title, summary, wide }, back, label } = Astro.props;
+// Local articles can include private captures. Set headers before the page streams.
+if (import.meta.env.DEV) Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 <Site {title} description={summary}>
   <article class:list={['wrap page', {article: !wide}]}>

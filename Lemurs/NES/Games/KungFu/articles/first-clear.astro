@@ -5,13 +5,15 @@ import Comparison from '../Comparison.astro';
 import gains from '../gains.svg?url&no-inline';
 import exit from '../exit.svg?url&no-inline';
 
-export const title = 'Kung Fu — Where Skim saves 165 frames';
 export const summary = 'Skim clears Game A in 3:30.287, with all 165 frames of its lead over TASVideos 6908M in place before floor 5.';
 const source = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/';
 const n = (v: number) => v.toLocaleString('en-US');
 const controls = ['Skim','Tap','LateTurn','Cross'] as const;
 ---
-<Comparison/>
+<p>
+  <a href="../fights/">Step through Skim’s five fights</a>, including the
+  jump kick that leaves Mr. X standing if you release B one frame early.
+</p>
 <p>
   Start when you take control as the music begins. Beat Mr. X, then keep
   moving left until the game takes over. For the <a href="https://www.speedrun.com/api/v1/categories/5dw54ndg">human timing rule</a>,
@@ -22,9 +24,6 @@ const controls = ['Skim','Tap','LateTurn','Cross'] as const;
   <a href="https://www.speedrun.com/kung_fu/runs/yw9p6q0m">MisterKimble’s 3:32.600</a>
   is a human run. The board excludes movies. Our comparison uses the original <a href="https://tasvideos.org/6908M">eien86 and Phil recording</a> on the same visible clock.
   It presses Left and Right together on 5 frames, so it sits outside our standard D-pad results.
-</p>
-<p>
-  The <a href={gains}>165-frame difference</a> is 2.745s at 3,579,546/59,561 frames per second. <a href="../../runs/">Check each route and its source.</a>
 </p>
 <h2>Three ways past the first knife thrower</h2>
 <p>
@@ -62,6 +61,12 @@ const controls = ['Skim','Tap','LateTurn','Cross'] as const;
   Cross reaches the exit 14 frames later, yet its rescue message appears only 11 frames later.
   The rescue confirms the clear. Timing it would understate the gap by 3 frames.
 </p>
+<h2>Compare the whole run</h2>
+<p>
+  The <a href={gains}>165-frame difference</a> is 2.745s at 3,579,546/59,561 frames per second.
+  Compare Skim with Relay to isolate the floor 1 lead. Choose Tap to see how the later stair entry still ties.
+</p>
+<Comparison/>
 <p>
   <a href="../../runs/">See all {runs.runs.length} runs</a> · <a href={source+'Tools.md'}>Repeat the search</a> · <a href={source+'Baseline.md'}>Check the sources</a>
 </p>

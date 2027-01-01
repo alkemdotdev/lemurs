@@ -1,4 +1,4 @@
-# Kung Fu on NTSC NES · When to stop after Mr. X
+# Kung Fu on NTSC NES · Stop at the far-left stairs after beating Mr. X
 
 **TL;DR** After beating Mr. X, keep moving left and stop the Any% Game A timer when you lose control at the edge.
 
@@ -8,7 +8,7 @@ start the clock when you gain control as the main music begins. The human
 board requires video and a standard D-pad. Moonkicks need a controller
 camera. It excludes turbo, save states and movie playback.
 
-## How we time the replays
+## Time the run from READY disappearing to the last enemies vanishing
 
 Start on the first picture without READY on floor 1. Stop on the first
 picture without enemies at the exit. [davidtki](https://www.speedrun.com/kung_fu/runs/m7gnqlem)

@@ -21,7 +21,15 @@ clock, continuing after the last input. Subtract start from exit, then
 convert at 3,579,546/59,561 frames per second. The 6908M input holds
 opposite directions on 5 frames. We include it for comparison only.
 
-![The first four floors save 77, 22, 55 and 11 frames. Floor 5 ties.](gains.svg)
+## Press B on frame 12,959 to beat Mr. X
+
+Skim holds Left + B on frames 12,958 and 12,959. Release B on the first
+frame only and the kick still lands. Release it on the second frame only
+and Thomas misses Mr. X. He loses a life on frame 13,540.
+
+[Watch the five fights on the local dev server](film/README.md).
+Each comparison changes a specific input and replays the rest from power-on.
+On floor 4, moving the second punch 1 frame earlier makes the Wizard disappear.
 
 [All 24 runs and credits](runs.json) · [Five-floor measurements](splits.json) ·
 [Where the time went](Search.md) · [Search tools](Tools.md) ·

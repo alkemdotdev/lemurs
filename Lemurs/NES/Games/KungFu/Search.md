@@ -1,4 +1,4 @@
-# Kung Fu · How Skim saves 165 frames across five floors
+# Kung Fu · Skim gains 165 frames on the first four floors
 
 **TL;DR** On the visible Game A clock, Skim takes 12,638 frames (3:30.287), 165 frames fewer than our replay of TASVideos 6908M.
 
@@ -8,7 +8,7 @@ the first picture without enemies at the final stairs after Mr. X. It checked
 the rescue separately. Frame numbers count completed QuickNES frames from
 power-on, starting at 1. Every run in the table starts the clock on frame 487.
 
-## Where the lead grew
+## Floor 1 saves 77 of the 165 frames
 
 Each saving compares complete runs with the row above. Some runs combine edits.
 
@@ -30,7 +30,7 @@ Compared with 6908M, Skim saves 77 frames on floor 1, 22 frames on floor 2,
 Each of the first four splits includes the bonus and ends when READY disappears
 on the next floor.
 
-## Four tests that changed what we searched
+## Check the next floor before keeping a faster split
 
 1. **Time the next floor.** Ember reaches the floor 2 stairs 2 frames later
    than Swift. Counting 12 fewer health points brings floor 3 forward by
@@ -49,7 +49,7 @@ on the next floor.
    3⅜ pixels farther from the exit at the knockout. It finishes 3 frames
    behind the other two.
 
-### Floor 3 · How late can the knife hit?
+### Floor 3 · Taking the knife at the stairs costs 55 frames
 
 A runner's video suggested taking damage from behind. We approximated its
 inputs. Lapis takes two grab ticks, two Giant hits and one knife. It reaches
@@ -83,9 +83,9 @@ He arrives 1 frame later and waits 10 more frames. Late ties Lapis.
 Paths below refer to `lemurs-proto` at `48b72d7b` and the local experiments
 through December 29, 2026. The clock tables come from
 `phase2/longplay/games/kung-clock/` in `probe.json`, `floor3.json`,
-`floor5.json` and `kestrel.json`. The archive used ordinary one-player inputs
-with a neutral second controller. The comparison excludes resets, pauses,
-opposed directions and lost lives.
+`floor5.json` and `kestrel.json`. Our search uses one player and a neutral second controller. It excludes
+resets, pauses, opposed directions and lost lives. We retained 6908M only
+as a timing reference.
 
 <details>
 <summary>From the first synchronized replay to the knife search</summary>

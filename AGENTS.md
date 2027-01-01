@@ -214,6 +214,10 @@ version, then article links and a short table of recent results. Derive
 both tables from the same run data. Keep credits and sources with each run.
 Put physics, world maps, enemies and individual replays in separate articles.
 
+For previews, run the site’s dev server on loopback. Check the page and
+share its HTTP link. Keep private media out of the build. Skip standalone
+HTML files unless the user requests an export.
+
 ## Keep media reproducible
 
 - For a one-off illustration, photo or decorative image, commit a single
@@ -269,8 +273,14 @@ and use it consistently.
 
 ### Start with the answer
 
-- Name the game and the move, character, stage or category in the title.
-  A tool page should name the task. Skip teasers.
+- State the action or finding in the title. Use the same rule for article
+  links, section headings, replay scenes, captions and PR titles. Give the
+  answer when you know it. Skip teasers and rhetorical questions.
+- Name the game in a standalone title. In context, keep the useful part.
+  Say which move, opponent or event matters. Use a number when it changes
+  what the reader should do or believe. Keep the scope of the evidence.
+- Keep names and navigation short. A game page can be “Kung Fu” and a
+  chapter button can be “Mr. X”. A tool page should name the task.
 - Put **TL;DR** inline below the title of every README, article, page and
   report. Write exactly one complete sentence. Include the action and effect
   or the outcome and baseline. Move secondary details into the body.
@@ -310,10 +320,10 @@ know what ran, what you measured and what the comparison means.
 1. Check the source, names, numbers, credit and scope. Name the baseline.
    A lead at a checkpoint can disappear. Claim a cause only when a matched
    control supports it. Keep qualifications that change the conclusion.
-2. Read the title, summary and first visual together. Cut repeated claims,
-   hype and generic caveats. Keep the instructions needed to repeat the
-   result. Use “hold Right” for an action and “Link opens the chest” for
-   an observation.
+2. Read the links and headings alone, including those shown only after
+   an interaction. Can a newcomer tell what to try or what happened?
+   Then read each heading with its summary and first visual. Cut repeated
+   claims. Keep the instructions needed to repeat the result.
 
 ### Writing examples
 
@@ -325,7 +335,9 @@ comparison. Before publishing a result, link the runs, rule set and evidence.
 | Too vague | Specific |
 | --- | --- |
 | Can you finish sooner by starting slower? | Switchback — Boost past all three hazards |
-| A faster climb | Super Mario 64 — The Fire Sea climb in the 16-star route |
+| Which frame of the kick counts? | Kung Fu — Press B on frame 12,959 to beat Mr. X in Skim |
+| Inside the first clear | Kung Fu — Skim clears Game A in 3:30.287 |
+| A faster climb | Super Mario 64 — Take the Wall route through the Fire Sea |
 | The missing bit | The Legend of Zelda: Ocarina of Time — Link gets the Kokiri Sword in Kokiri Forest |
 | Under the hood | Lemurs replay viewer — Step through controller inputs |
 
