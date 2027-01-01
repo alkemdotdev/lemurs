@@ -1,0 +1,156 @@
+use super::{Devices, Read};
+
+fn board() -> Vec<u8> {
+    let mut image = vec![0; 40976];
+    image[..6].copy_from_slice(b"NES\x1a\x02\x01");
+    image
+}
+
+fn access(bus: &mut Devices, addr: u16, write: Option<u8>) -> u8 {
+    bus.begin(false);
+    let value = if let Some(value) = write {
+        bus.write_cycle::<true>(addr, value);
+        value
+    } else {
+        bus.read_cycle::<true>(addr, addr, Read::Cpu)
+    };
+    bus.sample(value);
+    value
+}
+
+#[test]
+fn deferred_video_matches_register_reads_and_interrupts_on_all_cpu_phases() {
+    let mut image = board();
+    for (i, byte) in image[32784..].iter_mut().enumerate() {
+        *byte = (i * 71 + 3) as u8;
+    }
+    let mut reads = [0; 3];
+    for phase in 0..3 {
+        let mut scalar = Devices::new(&image).unwrap();
+        let mut batched = Devices::new(&image).unwrap();
+        batched.batched = true;
+        for bus in [&mut scalar, &mut batched] {
+            bus.ppu.prepare_video();
+            // Warm the PPU before enabling rendering and vblank interrupts.
+            for _ in 0..(262 * 341 + phase) {
+                bus.ppu.tick::<true>();
+            }
+            bus.ppu.cpu_write(0x2000, 0x80);
+            bus.ppu.cpu_write(0x2001, 0x1e);
+        }
+        let mut seed = 0x9876_321e_u32;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed
+        };
+        let mut completed = scalar.completed();
+        let mut deferred = false;
+        let mut phase_reads = 0;
+        for cycle in 0..(29_781 * 17) {
+            let pos = u32::from(scalar.ppu.scanline) * 341 + u32::from(scalar.ppu.dot);
+            let start = 241 * 341;
+            // A CPU read occurs two dots after this position. Read the $2002
+            // mirror at 240:340, 241:0 or 241:1 depending on phase and frame.
+            let (addr, write) = if (start - 3..start).contains(&pos) {
+                reads[(pos - (start - 3)) as usize] += 1;
+                phase_reads += 1;
+                (0x3ffa, None)
+            } else if cycle > 100_000 && (cycle % 239 == 0 || (pos % 341 > 332 && cycle % 17 == 0))
+            {
+                // Exercise delayed mask and address writes, sprite memory and
+                // $2007 refills close to a scanline boundary.
+                let reg = [1, 2, 3, 4, 5, 6, 7][next() as usize % 7];
+                let write = match reg {
+                    2 => false,
+                    4 | 7 => next() & 1 == 0,
+                    _ => true,
+                };
+                (0x2000 + reg, write.then_some(next() as u8))
+            } else {
+                (0x8001, None)
+            };
+            let expected = access(&mut scalar, addr, write);
+            let got = access(&mut batched, addr, write);
+            assert_eq!(
+                expected, got,
+                "phase {phase}, CPU cycle {cycle}, address ${addr:04x}"
+            );
+            assert_eq!(scalar.nmi, batched.nmi, "NMI line at CPU cycle {cycle}");
+            assert_eq!(
+                scalar.interrupt(),
+                batched.interrupt(),
+                "interrupt at CPU cycle {cycle}"
+            );
+            assert_eq!(
+                scalar.completed(),
+                batched.completed(),
+                "frame boundary at CPU cycle {cycle}"
+            );
+            deferred |= scalar.ppu.cycles != batched.ppu.cycles;
+            if scalar.completed() != completed || cycle % 4919 == 0 {
+                completed = scalar.completed();
+                batched.flush::<true>();
+                assert!(
+                    scalar.ppu == batched.ppu,
+                    "PPU state at phase {phase}, CPU cycle {cycle}"
+                );
+                assert_eq!(
+                    scalar.apu, batched.apu,
+                    "APU at phase {phase}, CPU cycle {cycle}"
+                );
+            }
+        }
+        assert!(deferred, "phase {phase} never deferred rendering");
+        assert_eq!(phase_reads, 17, "phase {phase}");
+    }
+    // Odd frames can skip a dot. Check coverage across all three initial
+    // phases, since a single phase can miss one of these positions.
+    assert!(reads.iter().all(|&n| n > 0), "vblank read counts {reads:?}");
+}
+
+#[test]
+fn wait_skips_only_whole_laps_before_the_last_visible_boundary() {
+    // A nine-cycle loop takes 27 video dots. Leave at least one dot for
+    // the CPU instruction that crosses from scanline 239 to 240.
+    for (dots_left, laps) in [(324, 11), (325, 12)] {
+        let mut bus = Devices::new(&board()).unwrap();
+        bus.batched = true;
+        bus.apu.write(0x4017, 0x40);
+        for _ in 0..5 {
+            bus.apu.tick();
+        }
+        bus.ppu.scanline = 239;
+        bus.ppu.dot = 341 - dots_left;
+        bus.until_blank = u32::from(dots_left);
+        bus.poll.pending = true;
+        bus.repeat_wait(9);
+        assert_eq!(bus.cycles, 0, "skipped a pending interrupt");
+        bus.poll.pending = false;
+        bus.repeat_wait(9);
+        assert_eq!(bus.cycles, 9 * laps);
+        bus.flush::<false>();
+        assert_eq!(bus.ppu.scanline, 239);
+        assert_eq!(u32::from(341 - bus.ppu.dot), bus.until_blank);
+    }
+}
+
+#[test]
+fn repeated_cpu_registers_do_not_hide_a_ram_write() {
+    use crate::{Machine, Output};
+    let mut image = board();
+    image[16..26].copy_from_slice(&[
+        0xa9, 0x40, 0x8d, 0x17, 0x40, // Mask audio interrupts.
+        0xe6, 0x00, 0x4c, 0x05, 0x80, // INC $00, JMP $8005
+    ]);
+    image[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&[0, 0x80]);
+    let mut scalar = Machine::load(&image).unwrap();
+    let mut batched = Machine::load_batched(&image).unwrap();
+    let expected = scalar.advance([0; 2], Output::State).unwrap();
+    let actual = batched.advance([0; 2], Output::State).unwrap();
+    assert_ne!(expected.ram[0], 0);
+    assert_eq!(actual.ram[0], expected.ram[0]);
+    assert_eq!(actual.cycles, expected.cycles);
+    assert_eq!(actual.pc, expected.pc);
+}

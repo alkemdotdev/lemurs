@@ -48,6 +48,7 @@ test('invalid clocks, missing pictures, duplicate ranges and unsafe totals are r
   for (const patch of [
     { version: 2 },
     { engine: 'unknown' },
+    { engine: 'constructor' },
     { headless: 'true' },
     { recording: '<script>' },
     { batch_size: 0 },
@@ -115,11 +116,27 @@ test('each chart names the run, mode and metric in the image itself', () => {
   }
 });
 
+test('distinguish batched timings from Lean comparisons in every output', () => {
+  for (const [engine, label] of [
+    ['batched', 'Lemurs batched'],
+    ['compare-batched', 'Lemurs Lean + batched'],
+  ]) {
+    const { timeline, breakdown, trace } = render({ ...fixture, engine, recording: 'M3728' });
+    for (const svg of [timeline, breakdown]) {
+      assert.ok(svg.includes('>NTSC NES · ' + label + ' · Full video'));
+    }
+    assert.deepEqual(trace.traceEvents[0].args, { name: 'M3728 · ' + engine });
+  }
+});
+
 test('all published figures match the reviewed measurements and credits', () => {
   const read = (name: string) =>
     readFileSync(join(import.meta.dirname, '../benchmarks/replay', name), 'utf8');
   const assets = figures();
-  assert.equal(Object.keys(assets).length, 15);
+  assert.equal(Object.keys(assets).length, 18);
+  assert.match(assets['batched-any.svg'], />Super Mario Bros. Any% replay time</);
+  assert.match(assets['batched-any.svg'], /NTSC NES · Full video · Lemurs native = 1.00×/);
+  assert.match(assets['batched-any-breakdown.svg'], /NTSC NES · Lemurs batched/);
   for (const [name, svg] of Object.entries(assets)) {
     assert.equal(svg, read(name), name);
     assert.ok(read('media.toml').includes('"' + name + '"'), name);

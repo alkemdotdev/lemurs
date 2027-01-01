@@ -10,6 +10,7 @@ const PULSE: u8 = 8;
 include!(concat!(env!("OUT_DIR"), "/apu_generated.rs"));
 
 /// Sample fetch timing survives even when the sample byte is inaudible.
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 #[derive(Clone, Copy)]
 struct Dmc {
     period: u16,
@@ -97,6 +98,7 @@ impl Dmc {
     }
 }
 
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 #[derive(Clone)]
 pub(crate) struct Apu {
     pub(crate) even: bool,
@@ -274,6 +276,50 @@ impl Apu {
         }
     }
 }
+
+impl Apu {
+    // Only the inactive audio configuration with masked frame interrupts.
+    fn can_sleep(&self) -> bool {
+        let d = &self.dmc;
+        self.inhibit
+            && !self.frame_hold
+            && self.reset_delay == 0
+            && self.channel_write.is_none()
+            && !self.irq()
+            && self.lengths == [0; 4]
+            && d.remaining == 0
+            && !d.finishing
+            && !d.full
+            && d.load_delay == 0
+            && d.abort_delay == 0
+            && !d.just_filled
+            && d.timer > 0
+    }
+    // The gates above leave only free-running counters. No length,
+    // sample fetch, interrupt or configuration change can occur in the gap.
+    pub(crate) fn quiet(&mut self, n: u32) -> bool {
+        if !self.can_sleep() {
+            return false;
+        }
+        self.even ^= n & 1 != 0;
+        let len = SEQUENCE_LENGTH[self.five_step as usize];
+        self.phase = ((u32::from(self.phase) + n) % len) as u16;
+        let d = &mut self.dmc;
+        let timer = u32::from(d.timer);
+        if n < timer {
+            d.timer -= n as u16;
+        } else {
+            let period = u32::from(d.period);
+            let n_edges = 1 + (n - timer) / period;
+            d.timer = (period - (n - timer) % period) as u16;
+            d.bits = ((u32::from(d.bits) + 7 - (n_edges % 8)) % 8 + 1) as u8;
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod batch_tests;
 
 #[cfg(test)]
 mod tests {

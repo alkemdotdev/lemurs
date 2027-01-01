@@ -93,7 +93,7 @@ fn engine_requires_a_movie_and_a_known_engine() {
     rejects(
         ".",
         &[&args[..], &["--movie", "Cargo.toml", "--engine", "unknown"]].concat(),
-        "expected lean, native or compare",
+        "expected lean, native, batched, compare or compare-batched",
     );
     for flags in [&["--cross-check"][..], &["--compare", "."]] {
         rejects(
@@ -179,7 +179,14 @@ response = {version = 1}
         );
         assert_eq!(String::from_utf8(out.stdout).unwrap(), args);
     };
-    for engine in [None, Some("lean"), Some("native"), Some("compare")] {
+    for engine in [
+        None,
+        Some("lean"),
+        Some("native"),
+        Some("batched"),
+        Some("compare"),
+        Some("compare-batched"),
+    ] {
         for profile in [false, true] {
             check(engine, profile, false);
             check(engine, profile, true);

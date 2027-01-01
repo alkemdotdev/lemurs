@@ -52,8 +52,13 @@ enum Command {
         /// Replay a local movie using the selected game's input and timing rules.
         #[arg(long, value_name = "FILE", conflicts_with_all = ["cross_check", "compare"])]
         movie: Option<std::path::PathBuf>,
-        /// Use Lean (default), native playback or compare both engines for --movie.
-        #[arg(long, requires = "movie", value_name = "lean|native|compare")]
+        /// Replay in Lean (default), native or batched mode. Compare and compare-batched
+        /// check native or batched playback against Lean at each frame.
+        #[arg(
+            long,
+            requires = "movie",
+            value_name = "lean|native|batched|compare|compare-batched"
+        )]
         engine: Option<MovieEngine>,
         /// Write a new file with measured replay and judging costs for each batch.
         #[arg(long, requires = "movie", value_name = "FILE")]

@@ -2,10 +2,21 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+const engineNames = {
+  lean: 'Lemurs Lean',
+  native: 'Lemurs native',
+  batched: 'Lemurs batched',
+  compare: 'Lemurs Lean + native',
+  'compare-batched': 'Lemurs Lean + batched',
+};
+function knownEngine(engine: unknown): engine is keyof typeof engineNames {
+  return typeof engine === 'string' && Object.hasOwn(engineNames, engine);
+}
+
 type Batch = { first: number; last: number; advance_ns: number; judge_ns: number };
 type Profile = {
   version: 1;
-  engine: 'lean' | 'native' | 'compare';
+  engine: keyof typeof engineNames;
   recording: string;
   headless: boolean;
   pictures: number;
@@ -29,7 +40,7 @@ export function readProfile(raw: unknown): Profile {
   const p = object(raw);
   if (p.version !== 1) throw Error('Expected profile version 1');
   const { engine, recording } = p;
-  if (engine !== 'lean' && engine !== 'native' && engine !== 'compare') throw Error('Unknown engine');
+  if (!knownEngine(engine)) throw Error('Unknown engine');
   if (typeof recording !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,25}$/.test(recording)) {
     throw Error('Expected a short recording ID');
   }
@@ -115,7 +126,7 @@ function sheet(
   height: number,
   body: string,
 ) {
-  const engine = { lean: 'Lemurs Lean', native: 'Lemurs native', compare: 'Lemurs Lean + native' }[p.engine];
+  const engine = engineNames[p.engine];
   const category = categories.get(p.recording);
   const subject = category ? `Super Mario Bros. ${category}` : 'NES emulator';
   const output = p.headless ? 'Headless' : 'Full video';
