@@ -1,8 +1,18 @@
-//! Build the generator with the repository's pinned Lean compiler. The output
-//! belongs to this Cargo build, never to the working tree.
+//! Native builds run the pinned Lean generator. The browser build uses the
+//! same generated sources, checked byte for byte in CI, without installing Lean.
 use std::{env, path::PathBuf, process::Command};
 
 fn main() {
+    if env::var("TARGET").as_deref() == Ok("wasm32-unknown-unknown") {
+        let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
+        println!("cargo:rerun-if-changed=wasm");
+        for device in ["cpu", "apu", "ppu", "boot"] {
+            let file = format!("{device}_generated.rs");
+            std::fs::copy(PathBuf::from("wasm").join(&file), out.join(file))
+                .expect("regenerate the browser sources with lake exe nes-codegen");
+        }
+        return;
+    }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
     for path in [
         "lean-toolchain",

@@ -1,5 +1,7 @@
 //! Inspect the replay engine at CPU instruction boundaries in a browser worker.
+mod movie;
 use lemurs_nes_tetanes::Nes;
+pub use movie::{MovieInputs, MoviePlayer};
 use tetanes_core::{
     cart::NesHeader,
     control_deck::{Clocked, ControlDeck},

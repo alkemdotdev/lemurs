@@ -44,7 +44,7 @@ const total = ledger?.results.length ?? 0;
           <h2 id="records">{ledger.version ? ledger.version + ' records' : 'Records'}</h2>
           <a class="text-link" href={archive}>{total === 1 ? 'View run' : 'All ' + total + ' runs'} <Icon name="arrow" size={17}/></a>
         </div>
-        <p class="source">Tool-assisted runs · <a href={archive + '#sources'}>Sources and timing</a> · <time datetime={ledger.asOf}>{shortDate(ledger.asOf)}</time></p>
+        <p class="source">{game.Replay && <><a class="watch" href={href+'replay/'}><Icon name="play" size={14}/> Watch a replay</a> · </>}Tool-assisted runs · <a href={archive + '#sources'}>Sources and timing</a> · <time datetime={ledger.asOf}>{shortDate(ledger.asOf)}</time></p>
         <table aria-labelledby="records" id="board">
           <thead>
             <tr>
@@ -134,6 +134,7 @@ const total = ledger?.results.length ?? 0;
   .row,.story{justify-content:space-between;gap:8px}
   .source{color:var(--muted);font-size:16px;margin:8px 0 9px}
   time{font-size:inherit;line-height:inherit}
+  .watch{display:inline-flex;align-items:center;gap:4px;font-weight:650}
   .source time{white-space:nowrap}
   .columns{display:grid;grid-template-columns:0.86fr 1.4fr;gap:4.5%}
   .columns h2{margin-bottom:12px}

@@ -127,6 +127,18 @@ impl Machine {
         (address >= 0x6000).then(|| self.bus.peek_cartridge(address))
     }
 
+    /// CPU work RAM at the current instruction boundary.
+    pub fn ram(&self) -> &[u8; 2048] {
+        &self.bus.ram
+    }
+
+    /// Color and emphasis bytes of the most recent rendered span, if any.
+    /// State-only steps leave these buffers unchanged. Read them immediately
+    /// after a video step or from a checkpoint taken at that boundary.
+    pub fn last_video(&self) -> Option<(&[u8], &[u8])> {
+        self.bus.ppu.planes()
+    }
+
     /// The physical cartridge RAM, distinct from the CPU's 2 KiB
     /// of internal RAM. An empty slice means the board has no such chip.
     pub fn cartridge_ram(&self) -> &[u8] {
