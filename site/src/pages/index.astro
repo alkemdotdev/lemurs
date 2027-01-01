@@ -10,7 +10,7 @@ import '../styles/manual-crops.css';
 import { gamePages } from '../lib/game-pages';
 import { game, story } from '../lib/library';
 import capture from '../lib/switchback';
-const description = 'Step through a speedrun, see the controller inputs and check the math behind each move.';
+const description = 'We build emulators, study how video games work, and use formal mathematics and exhaustive search to find the fastest ways to beat them.';
 const fights = '/games/nes/kungfu/articles/fights/#watch';
 // Pick the first replayed time in each game's own category order.
 const shelf = gamePages.filter(g => g.params.platform === 'nes' && g.Cover).slice(0, 2).map(g => {
@@ -29,8 +29,8 @@ const { immediate, delayed } = capture.runs;
         </h1>
         <p>{description}</p>
         <div class="actions">
-          <a class="btn" href={fights}><Icon name="play" size={17} />Watch Kung Fu</a>
-          <a href="/guide/" class="text-link">Get started <Icon name="arrow"/></a>
+          <a class="btn" href="/games/">Explore the games <Icon name="arrow" size={17}/></a>
+          <a href="#project" class="text-link">How it works <Icon name="arrow"/></a>
         </div>
       </div>
       <Image class="mascot" src={mascot} width={512} widths={[320, 512, 768, 1024]} sizes="(min-width: 1050px) 368px, 42vw" {...artwork} loading="eager" alt="Leaner the Lemur holds an NES cartridge with a tiny copy of himself on its label." fetchpriority="high"/>
@@ -48,7 +48,7 @@ const { immediate, delayed } = capture.runs;
     <section class="collection" aria-labelledby="games">
       <div>
         <div class="row">
-          <h2 id="games">Pick a cartridge<span class="stop">.</span></h2>
+          <h2 id="games">Games</h2>
           <a class="text-link" href="/games/">All games <Icon name="arrow" size={19}/></a>
         </div>
         <div class="rack">
@@ -75,6 +75,27 @@ const { immediate, delayed } = capture.runs;
         </div>
         <span><Icon name="play" size={17}/> Replay Kung Fu’s five fights</span>
       </a>
+    </section>
+    <section class="rule project" aria-labelledby="project">
+      <h2 id="project">How Lemurs works</h2>
+      <p>Lemurs stands for <strong>Lean Emulators with Rust</strong>. When we can prove a route is optimal,
+        we show the proof and its assumptions.</p>
+      <div class="methods">
+        <div>
+          <h3>Formal mathematics in Lean</h3>
+          <p>We write the rules of a console or game in Lean. We can run the model and
+            prove how it behaves. In our model of <em>Kung Fu</em>, a single extra
+            frame on the stairs can delay the next floor by 11 frames.</p>
+          <a class="text-link" href="/games/nes/kungfu/articles/bonus/">See the stair model <Icon name="arrow" size={18}/></a>
+        </div>
+        <div>
+          <h3>Search and tools in Rust</h3>
+          <p>We use Rust for targeted exhaustive search and reusable tooling.
+            On frame 1,799 of <em>Kung Fu</em>, we tried all 36 legal controller inputs.
+            Only two reached the next floor without losing a life.</p>
+          <a class="text-link" href="/games/nes/kungfu/articles/first-clear/">Compare the two inputs <Icon name="arrow" size={18}/></a>
+        </div>
+      </div>
     </section>
     <section class="rule featured">
       <div class="copy">
@@ -122,7 +143,7 @@ const { immediate, delayed } = capture.runs;
 .word {width:60%;position:relative;z-index:1}
 h1{color:var(--cream);font-size:clamp(29px,3.1vw,43px);text-shadow:none;line-height:1.05}
 h1 img {width:76%;margin:0 0 22px -1.5%;transform:rotate(-3deg)}
-h1>span{display:block}
+h1>span{display:block;text-wrap:balance}
 .point{color:var(--gold)}
 .word p{margin:12px 0 16px;max-width:46ch;width:88%;font-size:clamp(17px,1.46vw,19px);color:var(--lemurs-lettering);text-wrap:pretty}
 .word strong {color:var(--cream)}
@@ -132,7 +153,13 @@ h1>span{display:block}
 .actions .btn :global(svg){color:var(--brick)}
 .actions .text-link{color:var(--cream)}
 .actions .text-link :global(svg){color:var(--gold)}
-.stop{color:var(--brick)}
+.project {padding-block:32px 44px}
+.project>p {margin-top:12px}
+.methods {display:grid;grid-template-columns:1fr 1fr;gap:24px 7%;margin-top:28px}
+.methods h3 {font-size:clamp(23px,2vw,29px);margin-bottom:10px}
+.methods p {max-width:50ch}
+.methods a {margin-top:14px}
+@media(max-width:760px){.methods{grid-template-columns:1fr}}
 .collection {
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
   gap:clamp(30px,5vw,72px);margin:clamp(24px,2.75vw,40px) 0 clamp(38px,4vw,58px);
@@ -200,12 +227,14 @@ fieldset button:hover{box-shadow:inset 0 -4px var(--gold)}
 @media(max-width:1050px){.mascot{width:36%;right:0}.tuner{display:none}.word p{font-size:17px}}
 @media(min-width:901px) and (max-width:1020px){.cartridge strong{font-size:15px}}
 @media(max-width:900px){
+  .ribbon{width:120%}
   .collection{grid-template-columns:minmax(0,1fr)}
   .tuner{display:flex}
   .featured {grid-template-columns:1fr;gap:20px}
   .featured .copy,.featured figure {width:min(100%,560px);margin:auto}
 }
-@media(max-width:730px){.word .actions{gap:18px;font-size:16px}.word{width:63%}.word p{width:90%}.word .btn{padding:10px 14px}.mascot{right:-5%;width:43%}}
+@media(max-width:800px){.word .actions{gap:18px;font-size:16px}.word .btn{padding:10px 14px}}
+@media(max-width:730px){.word{width:63%}.word p{width:90%}.mascot{right:-5%;width:43%}}
 @media(max-width:660px){
   .sleeve{padding:0 0 26px;display:block;min-height:0}
   .word{width:100%}
