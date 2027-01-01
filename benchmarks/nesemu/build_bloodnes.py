@@ -76,7 +76,7 @@ def compiler_path(tmp: Path, compiler: str, download: bool) -> Path:
     return tmp / "compiler/blood"
 
 
-def build(tmp: Path, compiler: Path, output: Path) -> None:
+def build(tmp: Path, compiler: Path, folder: Path) -> None:
     home = tmp / "home"
     home.mkdir()
     env = {
@@ -107,7 +107,24 @@ def build(tmp: Path, compiler: Path, output: Path) -> None:
         ):
             path.rename(src / path.name)
     shutil.copyfile(HERE / "bloodnes/package.blood", package / "package.blood")
-    shutil.copyfile(HERE / "bloodnes/src/main.blood", src / "main.blood")
+    for entry, output in (
+        ("main", folder / "bench-bloodnes"),
+        ("diagnostic", folder / "test-bloodnes"),
+    ):
+        compile_worker(tmp, compiler, package, env, entry, output)
+
+
+def compile_worker(
+    tmp: Path,
+    compiler: Path,
+    package: Path,
+    env: dict[str, str],
+    entry: str,
+    output: Path,
+) -> None:
+    shutil.copyfile(
+        HERE / "bloodnes/src" / f"{entry}.blood", package / "src/main.blood"
+    )
 
     worker = tmp / output.name
     subprocess.run(
@@ -129,8 +146,6 @@ def build(tmp: Path, compiler: Path, output: Path) -> None:
     )
     if worker.is_symlink() or not worker.is_file() or not os.access(worker, os.X_OK):
         raise ValueError("Blood did not produce an executable worker")
-    # Link on the destination filesystem so an existing file can never be replaced.
-    output.hardlink_to(worker)
 
 
 def main() -> None:
@@ -154,13 +169,17 @@ def main() -> None:
     if args.out_dir.is_symlink():
         parser.error("choose a real output directory")
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    output = args.out_dir.resolve() / "bench-bloodnes"
-    if output.is_symlink() or output.exists():
-        parser.error(f"{output} already exists, choose a fresh --out-dir")
-    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+    folder = args.out_dir.resolve()
+    outputs = [folder / "bench-bloodnes", folder / "test-bloodnes"]
+    for output in outputs:
+        if output.is_symlink() or output.exists():
+            parser.error(f"{output} already exists, choose a fresh --out-dir")
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
         root = Path(tmp)
-        build(root, compiler_path(root, args.compiler, args.fetch_compiler), output)
-    print(f"{sha256(output)}  {output.name}")
+        build(root, compiler_path(root, args.compiler, args.fetch_compiler), folder)
+        for output in outputs:
+            output.hardlink_to(root / output.name)
+            print(f"{sha256(output)}  {output.name}")
 
 
 if __name__ == "__main__":

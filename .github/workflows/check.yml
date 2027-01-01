@@ -155,11 +155,16 @@ jobs:
           if [[ "$EXTERNAL_CORES" == true ]]; then
             python3 benchmarks/nesemu/build_cores.py --out-dir "$RUNNER_TEMP/cores"
             python3 benchmarks/nesemu/build_bloodnes.py --fetch-compiler --out-dir "$RUNNER_TEMP/cores"
+            python3 infra/nes_diagnostics.py --fetch --engine bloodnes \
+              --bloodnes "$RUNNER_TEMP/cores/test-bloodnes" --report "$RUNNER_TEMP/bloodnes.json"
             args=(--frames 600 --rounds 9 --bloodnes "$RUNNER_TEMP/cores/bench-bloodnes"
               --core "$RUNNER_TEMP"/cores/*_libretro.so)
           fi
           cargo lemurs bench-nesemu \
             --out "$RUNNER_TEMP/nesemu" "${args[@]}"
+          if [[ "$EXTERNAL_CORES" == true ]]; then
+            mv "$RUNNER_TEMP/bloodnes.json" "$RUNNER_TEMP/nesemu/bloodnes-diagnostics.json"
+          fi
           cat "$RUNNER_TEMP/nesemu/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -189,6 +189,38 @@ class DiagnosticsTest(unittest.TestCase):
             self.assertEqual(data["cases"][2]["frames"], 8)
             self.assertNotIn(directory, report.read_text())
 
+    def test_bloodnes_uses_the_same_pass_and_reset_rules(self):
+        def status(raw):
+            result = subprocess.CompletedProcess([], 0, raw, b"")
+            return suite.bloodnes_result(NAME, 63, result)["status"]
+
+        self.assertEqual(status(b"63 2 0\ntest\nPassed\n"), "pass")
+        self.assertEqual(status(b"63 2 2\nFailed\n"), "diagnostic-failed")
+        self.assertEqual(status(b"timeout\n"), "frame-timeout")
+        for raw in (
+            b"63 1 0\nPassed",
+            b"64 2 0\nPassed",
+            b"63 2 0\nNot Passed",
+            b"63 2 0\nPassed\nextra",
+            b"1 2 0\nPassed",
+            b"63 2 128\nPassed",
+            b"63 2 0",
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(status(raw), "invalid-result")
+
+    def test_bloodnes_rejects_a_changed_image_before_launch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "a.nes").write_bytes(b"changed")
+            args = SimpleNamespace(
+                engine="bloodnes", root=root, max_frames=10, timeout=1
+            )
+            with patch.object(suite.subprocess, "run") as run:
+                row = suite.run_one("unused", args, ("0" * 64, "a.nes"))
+                self.assertEqual(row["status"], "hash-mismatch")
+                run.assert_not_called()
+
     def test_no_fallback_to_lean_for_unsupported_group(self):
         with (
             patch.object(
