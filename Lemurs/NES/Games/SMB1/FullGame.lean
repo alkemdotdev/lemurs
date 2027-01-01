@@ -2,7 +2,7 @@ import Lemurs.NES.ReplayProfile
 import Lemurs.NES.FrameReplay
 import Lemurs.NES.Games.SMB1.ReplayIO
 
-/-! Cold replay of the checked NTSC inputs. Observe the transition into victory
+/-! Cold replay of NTSC recordings and new submissions. Observe the transition into victory
     and independently confirm that the game renders the closing prompt. The movie
     digest selects comparison evidence only. Every movie runs on the same machine. -/
 namespace Lemurs.NES.Games.SMB1.FullGame
@@ -18,6 +18,7 @@ structure Reference where
 structure Listing where
   id : String
   metric : String
+  excluded : Option Bool := none
   replay : Option Reference := none
   movieFrames : Option Nat := none
   elapsedFrames : Option Nat := none
@@ -55,20 +56,65 @@ def clockFor (catalog : Catalog) (listing : Listing) : Except String Clock := do
     | throw s!"expected one timing rule for {listing.metric}"
   unless metric.version == "NTSC" && metric.unit == "ms" do
     throw s!"{metric.id}: expected an NTSC timing category"
-  match metric.clock, listing.movieFrames, listing.elapsedFrames with
-  | "elapsed", none, some _ => return .elapsed
-  | "movie", some _, none => return .movie
-  | _, _, _ => throw s!"{listing.id}: frame count does not match clock '{metric.clock}'"
+  match ← route metric.id, metric.clock, listing.movieFrames, listing.elapsedFrames with
+  | .any, "elapsed", none, some _ => return .elapsed
+  | .axe, "movie", some _, none | .warpless, "movie", some _, none => return .movie
+  | _, _, _, _ => throw s!"{listing.id}: frame count does not match clock '{metric.clock}'"
+
+private def validate (catalog : Catalog) (r : Listing) : Except String (Reference × Clock) := do
+  if r.excluded == some true then throw s!"{r.id}: excluded from ranking"
+  let some ref := r.replay | throw "missing reference counters"
+  unless ref.finishes.size ≥ 2 && ref.finishes.all (· == ref.finishes[0]!) &&
+      ref.start > 1 && ref.start ≤ ref.finishes[0]! && ref.finishes[0]! ≤ ref.movieRows do
+    throw s!"{r.id}: inconsistent reference counters"
+  let clock ← clockFor catalog r
+  unless (if clock == .elapsed then r.elapsedFrames == some (ref.finishes[0]! - ref.start + 1)
+          else r.movieFrames == some ref.movieRows) do
+    throw s!"{r.id}: published count differs from replay evidence"
+  return (ref, clock)
 
 def lookup (catalog : Catalog) (sha : String) : Except String (Listing × Reference × Clock) := do
   let [r] := catalog.runs.toList.filter (fun r ↦
     r.replay.any (fun e ↦ e.inputSha256 == sha))
     | throw s!"expected one reviewed recording in runs.json for SHA-256 {sha}"
-  let some ref := r.replay | throw "missing reference counters"
-  unless ref.finishes.size ≥ 2 && ref.finishes.all (· == ref.finishes[0]!) &&
-      ref.start > 1 && ref.start ≤ ref.finishes[0]! && ref.finishes[0]! ≤ ref.movieRows do
-    throw s!"{r.id}: inconsistent reference counters"
-  return (r, ref, ← clockFor catalog r)
+  let (ref, clock) ← validate catalog r
+  return (r, ref, clock)
+
+/-- A replay has expected observations. A candidate has only rules and its
+    own input digest. The same machine and finish detector handle both. -/
+structure Target where
+  id : String
+  metric : String
+  sha : String
+  clock : Clock
+  expected : Option Reference := none
+
+structure Leader where
+  id : String
+  frames : Nat
+  victory : Nat
+  clock : Clock
+
+def leader (catalog : Catalog) (metric : String) : Except String Leader := do
+  discard <| route metric
+  let mut best : Option Leader := none
+  for r in catalog.runs do
+    if r.metric != metric || r.excluded == some true || r.replay.isNone then continue
+    let (ref, clock) ← validate catalog r
+    let victory := ref.finishes[0]!
+    let frames := if clock == .elapsed then victory - ref.start + 1 else ref.movieRows
+    if best.all (fun b ↦ frames < b.frames || (frames == b.frames && victory < b.victory)) then
+      best := some ⟨r.id, frames, victory, clock⟩
+  let some b := best | throw s!"no reviewed baseline for {metric}"
+  return b
+
+/-- A shorter file alone cannot establish an earlier victory. -/
+def comparison (b : Leader) (frames victory : Nat) : String :=
+  if frames > b.frames then "slower"
+  else if b.clock == .movie && victory > b.victory then "later_victory"
+  else if frames == b.frames then "tie"
+  else if b.clock == .movie && victory == b.victory then "shorter_input"
+  else "faster"
 
 /-- One source row contains both controller states. Lag never consumes an
     extra row and never causes a repeated or omitted input. -/
@@ -160,6 +206,7 @@ structure Receipt where
   recording : String
   metric : String
   engine : String
+  pad2_connected : Bool
   headless : Bool
   game_sha256 : String
   input_sha256 : String
@@ -178,26 +225,46 @@ structure Receipt where
   start_to_victory_ns : Nat
   deriving Lean.ToJson
 
+/-- Keep the standard grade fields alongside the observations that explain
+    the score. A candidate needs independent review before publication. -/
+def grade (b : Leader) (r : Receipt) : Lean.Json :=
+  (Lean.toJson r).mergeObj <| Lean.Json.mkObj [
+    ("game", "nes/smb1"), ("version", 1), ("category", r.metric),
+    ("unit", "frames"), ("objective", "minimize"), ("value", Lean.toJson r.value_frames),
+    ("input_frames", Lean.toJson r.movie_rows), ("finish_frame", Lean.toJson r.victory_row),
+    ("baseline", b.id), ("baseline_frames", Lean.toJson b.frames),
+    ("baseline_victory_row", Lean.toJson b.victory),
+    ("ranked_frame_delta", Lean.toJson (Int.ofNat r.value_frames - Int.ofNat b.frames)),
+    ("victory_row_delta", Lean.toJson (Int.ofNat r.victory_row - Int.ofNat b.victory)),
+    ("comparison", comparison b r.value_frames r.victory_row), ("status", "candidate")]
+
+/-- After the final input, only a recorded victory permits confirmation. -/
+def needsConfirmation (p : Progress) (count : Nat) : Except String Bool := do
+  if p.victory.isNone then throw s!"recording ended before victory at FM2 row {count}"
+  return !p.confirmed
+
 /-- A continued neutral tail confirms the end screen only. It cannot score
     a victory after the recording has stopped. -/
-def replay (rom rows : ByteArray) (gameSha : String) (listing : Listing)
-    (ref : Reference) (clock : Clock) (engine : FrameReplay.Engine)
+def replay (rom rows : ByteArray) (gameSha : String) (target : Target)
+    (pad2Connected : Bool) (engine : FrameReplay.Engine)
     (profile : Option System.FilePath) (headless : Bool) : IO Receipt := do
   let start ← IO.ofExcept (firstStart rows)
   let count := rows.size / 3
-  let category ← IO.ofExcept (route listing.metric)
-  unless count == ref.movieRows && FCEUX.movieRow start == ref.start do
-    throw <| IO.userError s!"expected {ref.movieRows} rows and Start on row {ref.start}, got {count} and {start+1}"
-  let result ← FrameReplay.withEngine engine rom fun advance ↦ do
+  let category ← IO.ofExcept (route target.metric)
+  if let some ref := target.expected then
+    unless count == ref.movieRows && FCEUX.movieRow start == ref.start do
+      throw <| IO.userError s!"expected {ref.movieRows} rows and Start on row {ref.start}, got {count} and {start+1}"
+  let result ← FrameReplay.withEngine engine rom (pad2Connected := pad2Connected) fun advance ↦ do
     let mut stats : ReplayProfile.Data := {}
     let mut p : Progress := {}
     let mut beginDots := 0
     let mut elapsedDots := 0
     let mut last := 0
     for i in [1:count + 900] do
-      if i ≥ count && p.confirmed then break
+      if i ≥ count then
+        unless ← IO.ofExcept (needsConfirmation p count) do break
       let row := FCEUX.movieRow i
-      let where_ := s!"{listing.id} picture {i}, FM2 row {row}"
+      let where_ := s!"{target.id} picture {i}, FM2 row {row}"
       let one := if i < count then rows[3*i+1]! else 0
       let two := if i < count then rows[3*i+2]! else 0
       let needPrompt := p.victory.isSome && !p.confirmed
@@ -219,10 +286,12 @@ def replay (rom rows : ByteArray) (gameSha : String) (listing : Listing)
       p ← IO.ofExcept ((step category p i sample ending).mapError fun e ↦ s!"{where_}: {e}")
       if p.victory == some i then
         elapsedDots := frame.boundary - beginDots
-        unless row == ref.finishes[0]! do
-          throw <| IO.userError s!"{where_}: expected victory on FM2 row {ref.finishes[0]!}"
-      if row == ref.finishes[0]! && p.victory.isNone then
-        throw <| IO.userError s!"{where_}: expected victory, got {sample.world}-{sample.stage} mode {sample.mode}"
+      if let some ref := target.expected then
+        let win := ref.finishes[0]!
+        if p.victory == some i && row != win then
+          throw <| IO.userError s!"{where_}: expected victory on FM2 row {win}"
+        if row == win && p.victory.isNone then
+          throw <| IO.userError s!"{where_}: expected victory, got {sample.world}-{sample.stage} mode {sample.mode}"
       if profile.isSome then
         let stop ← IO.monoNanosNow
         stats := ReplayProfile.record stats i (after - before) (stop - after)
@@ -230,14 +299,13 @@ def replay (rom rows : ByteArray) (gameSha : String) (listing : Listing)
     let some shown := p.prompt | throw <| IO.userError "missing closing prompt"
     unless p.confirmed do throw <| IO.userError "unconfirmed closing prompt"
     let elapsed := victory - start + 1
-    let interval := clock == .elapsed
+    let interval := target.clock == .elapsed
     let value := if interval then elapsed else count
-    unless (if interval then listing.elapsedFrames else listing.movieFrames) == some value do
-      throw <| IO.userError s!"{listing.id}: published count differs from {value} frames"
     let receipt : Receipt := {
-      recording := listing.id, metric := listing.metric, engine := engine.name, headless
-      game_sha256 := gameSha, input_sha256 := ref.inputSha256
-      profile := "NTSC / FCEUX idle reset / put first / dot 0"
+      recording := target.id, metric := target.metric, engine := engine.name, headless, pad2_connected := pad2Connected
+      game_sha256 := gameSha, input_sha256 := target.sha
+      profile := if rows[0]! == 1 then "NTSC / FCEUX idle reset / put first / dot 0"
+                 else "NTSC / FCEUX power on / put first / dot 0"
       clock := if interval then "first Start through victory inclusive" else "complete FM2 recording"
       value_frames := value, movie_rows := count, pictures := last
       start_row := start + 1, victory_row := victory + 1
@@ -247,7 +315,7 @@ def replay (rom rows : ByteArray) (gameSha : String) (listing : Listing)
     }
     return (receipt, stats)
   if let some path := profile then
-    ReplayProfile.save path engine.name listing.id headless result.2
+    ReplayProfile.save path engine.name target.id headless result.2
   return result.1
 
 end Lemurs.NES.Games.SMB1.FullGame

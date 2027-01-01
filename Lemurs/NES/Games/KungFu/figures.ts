@@ -33,6 +33,8 @@ for (const [id, row] of Object.entries(splits)) {
   assert.equal(Math.round(run.elapsedFrames * 59_561_000 / 3_579_546), run.elapsedMs, id);
   if (run.replay) {
     assert.equal(run.replay.start, row.ready[0], id);
+    // The judge observes 41 consecutive rescue pictures, including the first.
+    assert.equal(run.replay.neutralFrames ?? 0, Math.max(0, row.rescue + 40 - run.replay.movieRows), id);
     assert.deepEqual(run.replay.finishes, [row.finish, row.finish], id);
   } else {
     assert(run.excluded && run.reason, id);

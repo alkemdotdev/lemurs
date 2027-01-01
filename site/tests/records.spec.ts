@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { checkGame } from '../scripts/check-records';
 import { clock, formatResult, readRecords } from '../src/lib/records';
 
 const url = 'https://example.org/';
@@ -7,7 +8,7 @@ const metric = { id: 'any', category: 'Any', version: 'NTSC', label: 'Movie time
 const first = { id: 'r1', date: '2026-02-04', metric: 'any', authors: ['Example'],
   movieFrames: 60, movieMs: 1000, url, reason: 'Private recording' };
 const snapshot = { asOf: '2026-02-05', review: url, metrics: [metric], runs: [first] };
-const replay = { inputSha256: 'a'.repeat(64), emulator: 'Test core', movieRows: 60, start: 5, finishes: [64, 64] };
+const replay = { inputSha256: 'a'.repeat(64), emulator: 'Test core', movieRows: 60, start: 5, finishes: [55, 55] };
 function sources(...leaders: string[]) {
   return [url, 'https://example.net/'].map(url => ({ name: url, url, leaders, note: 'Test source' }));
 }
@@ -52,7 +53,8 @@ test('validate the measured interval independently of the movie length', () => {
   const input = { ...snapshot, sources: sources('r1'), metrics: [{ ...metric, clock: 'elapsed' }] };
   expect(() => readRecords(input)).toThrow(/wrong clock/);
   const { movieFrames, movieMs, ...meta } = first;
-  const elapsed = { ...meta, elapsedMs: movieMs, elapsedFrames: movieFrames, replay, reason: undefined };
+  const elapsed = { ...meta, elapsedMs: movieMs, elapsedFrames: movieFrames, reason: undefined,
+    replay: { ...replay, movieRows: 70, finishes: [64, 64] } };
   expect(readRecords({ ...input, runs: [elapsed] }).records[0].best.frames).toBe(60);
   expect(() => readRecords({ ...input, runs: [{ ...elapsed, elapsedFrames: 59 }] })).toThrow(/elapsed frame count/);
 });
@@ -78,9 +80,14 @@ test('rank within a category and version, independent of submission order', () =
 
 test('time between picture edges excludes the stop picture even after the last input', () => {
   const { movieFrames, movieMs, ...meta } = first;
-  const run = { ...meta, reason: undefined, elapsedFrames: movieFrames - 1, elapsedMs: movieMs - 17, replay };
+  const run = { ...meta, reason: undefined, elapsedFrames: movieFrames - 1, elapsedMs: movieMs - 17,
+    replay: { ...replay, finishes: [64,64], neutralFrames: 4 } };
   const input = { ...snapshot, metrics: [{ ...metric, clock: 'edges' }], sources: sources('r1') };
   expect(readRecords({ ...input, runs: [run] }).records[0].seeds[0].frames).toBe(59);
+  for (const neutralFrames of [undefined, 3]) {
+    expect(() => readRecords({ ...input, runs: [{ ...run, replay: { ...run.replay, neutralFrames } }] })).toThrow(/inconsistent finishes/);
+  }
+  expect(() => readRecords({ ...input, metrics: [{ ...metric, clock: 'elapsed' }], runs: [run] })).toThrow(/unexpected neutral/);
   expect(() => readRecords({ ...input, runs: [{ ...run, elapsedFrames: 60 }] })).toThrow(/elapsed frame count/);
   expect(() => readRecords({ ...input, runs: [first] })).toThrow(/wrong clock/);
 });
@@ -102,4 +109,89 @@ test('display exact recording times, including a carry into the hour', () => {
   expect(formatResult(0, 'coins')).toBe('0 coins');
   expect(formatResult(1, 'presses')).toBe('1 press');
   expect(formatResult(1431, 'coins')).toBe('1,431 coins');
+});
+
+const cartridge = { file_sha256: '1'.repeat(64), payload_sha256: '2'.repeat(64), mapper: 0 };
+
+function game(row: unknown, rule = metric) {
+  return { cartridge, runs: { ...snapshot, sources: sources('r1'), metrics: [rule], runs: [row] } };
+}
+
+function movie(frames = 60, finish = 55) {
+  return game({ ...first, movieFrames: frames, movieMs: Math.round(frames * 1000 / 60), reason: undefined,
+    replay: { ...replay, movieRows: frames, finishes: [finish, finish] } });
+}
+
+function elapsed(start: number, frames: number) {
+  const { movieFrames, movieMs, ...meta } = first;
+  const finish = start + frames - 1;
+  return game({ ...meta, elapsedFrames: frames, elapsedMs: Math.round(frames * 1000 / 60), reason: undefined,
+    replay: { ...replay, start, movieRows: finish + 10, finishes: [finish, finish] } },
+    { ...metric, clock: 'elapsed' });
+}
+
+test('replay observations must fall inside the recorded input', () => {
+  expect(() => checkGame(undefined, elapsed(0, 60))).toThrow(/start outside/);
+  expect(() => checkGame(undefined, movie(60, 61))).toThrow(/inconsistent finishes/);
+  expect(() => checkGame(undefined, movie(60, 4))).toThrow(/inconsistent finishes/);
+  expect(() => checkGame(undefined, movie(60, 60))).not.toThrow();
+});
+
+test('protect movie length and victory even when a shorter input finishes later', () => {
+  const before = movie();
+  expect(() => checkGame(before, movie(59, 54))).not.toThrow();
+  expect(() => checkGame(before, movie())).not.toThrow();
+  expect(() => checkGame(before, movie(61, 54))).toThrow(/ranks below/);
+  expect(() => checkGame(before, movie(59, 56))).toThrow(/victory moved from frame 55 to frame 56/);
+  const shorter = { ...first, id: 'shorter', reason: undefined, movieFrames: 59, movieMs: 983,
+    replay: { ...replay, movieRows: 59, inputSha256: 'b'.repeat(64), finishes: [56, 56] } };
+  const runs = { ...before.runs, runs: [...before.runs.runs, shorter], sources: sources('r1', 'shorter') };
+  expect(() => checkGame(before, { cartridge, runs })).toThrow(/victory moved/);
+});
+
+test('a slower victory cannot replace the earliest of two tied leaders', () => {
+  const a = { ...first, reason: undefined, replay };
+  const b = { ...a, id: 'r2', replay: { ...replay, inputSha256: 'b'.repeat(64), finishes: [53, 53] } };
+  const tied = { cartridge, runs: { ...snapshot, sources: sources('r1', 'r2'), runs: [a, b] } };
+  expect(() => checkGame(tied, movie(60, 53))).not.toThrow();
+  expect(() => checkGame(tied, movie(60, 54))).toThrow(/victory moved from frame 53/);
+  expect(() => checkGame(tied, { ...tied, runs: { ...tied.runs, runs: [b, a] } })).not.toThrow();
+});
+
+test('elapsed rankings use only the inclusive interval, even when setup takes longer', () => {
+  const before = elapsed(5, 60);
+  expect(() => checkGame(before, elapsed(20, 60))).not.toThrow();
+  expect(() => checkGame(before, elapsed(20, 59))).not.toThrow();
+  expect(() => checkGame(before, elapsed(1, 61))).toThrow(/ranks below/);
+});
+
+test('new categories can coexist with private reports and reviewed inputs', () => {
+  const publicRun = { ...first, reason: undefined, replay };
+  const privateRun = { ...first, id: 'private', movieFrames: 59, movieMs: 983 };
+  const before = { cartridge, runs: { ...snapshot, sources: sources('r1', 'private'), runs: [privateRun, publicRun] } };
+  const extra = { ...publicRun, id: 'r2', metric: 'pal' };
+  const after = { cartridge, runs: { ...snapshot, metrics: [metric, { ...metric, id: 'pal', version: 'PAL' }],
+    sources: sources('r1', 'r2'), runs: [publicRun, extra] } };
+  expect(() => checkGame(undefined, before)).not.toThrow();
+  expect(() => checkGame(before, after)).not.toThrow();
+  expect(() => checkGame(before, undefined)).toThrow(/missing reviewed replay/);
+  expect(() => checkGame(before, game(first))).toThrow(/missing reviewed replay/);
+  expect(() => checkGame(after, before)).toThrow(/pal: missing reviewed replay/);
+});
+
+test('an accepted category keeps the same rules and cartridge', () => {
+  const before = movie();
+  const run = { ...first, reason: undefined, replay };
+  expect(() => checkGame(before, elapsed(1, 60))).toThrow(/changed clock/);
+  for (const [field, value] of Object.entries({ rule: 'Another finish', category: 'Warpless', version: 'PAL', direction: 'max' })) {
+    expect(() => checkGame(before, game(run, { ...metric, [field]: value }))).toThrow('changed ' + field);
+  }
+  const coins = (value: number) => game({ ...run, value, evidence: url }, { ...metric, unit: 'coins', direction: 'max' });
+  expect(() => checkGame(before, coins(1))).toThrow(/changed unit/);
+  expect(() => checkGame(coins(1), coins(2))).not.toThrow();
+  expect(() => checkGame(coins(2), coins(1))).toThrow(/ranks below/);
+  for (const field of ['file_sha256', 'payload_sha256', 'mapper']) {
+    const changed = { ...cartridge, [field]: field === 'mapper' ? 4 : 'f'.repeat(64) };
+    expect(() => checkGame(before, { ...before, cartridge: changed })).toThrow('Cartridge changed ' + field);
+  }
 });

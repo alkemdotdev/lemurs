@@ -50,8 +50,10 @@ and [run data](../Lemurs/NES/Games/SMB1/runs.json) with the game.
   or `elapsedFrames` and `elapsedMs` for a timed interval. Use `clock: "elapsed"`
   to count both endpoint frames or `clock: "edges"` to subtract the start
   picture from the stop picture as in [Kung Fu](../Lemurs/NES/Games/KungFu/).
-  For a count,
-  also supply `value` and an `evidence` link.
+  If the exit follows the final input, record how many additional pictures
+  ran with both controllers released in `replay.neutralFrames`. Only an
+  edge clock accepts this continuation. For a count, also supply `value`
+  and an `evidence` link.
 - Put each distinct recording in `runs` once. Use the source date, author,
   URL and either a replay receipt or a reason why it remains unverified.
   Reference the best report and strongest available input from each source

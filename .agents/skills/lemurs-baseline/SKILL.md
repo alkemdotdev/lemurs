@@ -82,8 +82,16 @@ the same input as one run. Two links to that run do not prove two replays.
 ### Super Mario Bros. on NTSC
 
 An unrestricted Any% ending and a finish at the World 8-4 axe answer
-different questions. Check both. A private 3,389-frame report can lead
-the unrestricted table while a public 3,416-frame run supplies the input.
+different questions. Check both. Search public file lists, including Gists,
+for a reported movie even when the source calls its own copy private.
+[AIOvernight’s upload](https://gist.github.com/AIOvernight/65898d18d25662f37e641ae35c3b9e48/2cc76754920f180c24ee0b3cf2400add8a3910db)
+matches the SHA-256 that [RatNES](https://github.com/mikolalysenko/ratnes/blob/255b4129f56b58e6c44c18bc94bae727d0bb9dbf/docs/optimality.md#the-3389-frame-replay)
+credits to Elián. Replaying it improved the starting input from 3,416 to
+3,389 frames. Credit the uploader and the runner separately.
+
+Check the goal even when the movie clock ranks the entire file. The
+[shorter N1 recording](../../../Lemurs/NES/Games/SMB1/Baseline.md#short-recordings-and-ties)
+ends 22 frames before victory and reaches it 1 frame later than HappyLee.
 HappyLee’s 4:57.310 movie and 4:54.032 on the real-time clock describe
 one performance. Preserve both labels. Never subtract a fixed offset from
 other movies to infer their finish times.

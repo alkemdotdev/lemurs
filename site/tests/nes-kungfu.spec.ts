@@ -15,10 +15,10 @@ test('the first clear uses visible edges and keeps the three tied inputs', async
   await expect(page.locator('#M6908')).toContainText('Reference only');
   for (const id of ['Skim', 'Tap', 'LateTurn']) {
     await page.locator('#'+id+' summary').click();
-    await expect(page.locator('#'+id+' dd')).toHaveText(['487','13,125','12,638 frames','13,091 frames']);
+    await expect(page.locator('#'+id+' dd')).toHaveText(['487','13,125','12,638 frames','13,091 frames','814 frames']);
   }
   await page.locator('#M1358 summary').click();
-  await expect(page.locator('#M1358 dd')).toHaveText(['489','13,325','12,836 frames','13,290 frames']);
+  await expect(page.locator('#M1358 dd')).toHaveText(['489','13,325','12,836 frames','13,290 frames','815 frames']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 

@@ -1,6 +1,7 @@
 // Run with Node 24. Every plotted interval covers the pictures the profiler counted.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import smb1 from '../Lemurs/NES/Games/SMB1/runs.json' with { type: 'json' };
 
 const engineNames = {
   lean: 'Lemurs Lean',
@@ -110,11 +111,8 @@ function label(x: number, y: number, value: string, font = 19, color = ink, anch
   return `<text x="${pos(x)}" y="${pos(y)}" fill="${color}" font-size="${font}" text-anchor="${anchor}"${bold ? ' font-weight="bold"' : ''}>${xml(value)}</text>`;
 }
 // Recording IDs are part of the data. Use the names readers know in the charts.
-const categories = new Map([
-  ['ratnes', 'Any%'],
-  ['M1715', 'Any% (no ACE)'],
-  ['M3728', 'Warpless'],
-]);
+const names = new Map(smb1.metrics.map(m => [m.id, m.category]));
+const categories = new Map(smb1.runs.filter(r => r.replay).map(r => [r.id, names.get(r.metric)]));
 type Trial = 'median' | 'earlier' | 'single';
 
 function sheet(

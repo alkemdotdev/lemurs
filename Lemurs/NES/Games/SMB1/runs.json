@@ -1,12 +1,24 @@
 {
-  "asOf": "2026-12-31",
+  "asOf": "2027-01-01",
   "review": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/SMB1/Baseline.md",
   "sources": [
     {
       "name": "ratnes",
-      "url": "https://github.com/mikolalysenko/ratnes/blob/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce/docs/optimality.md#the-3389-frame-replay",
+      "url": "https://github.com/mikolalysenko/ratnes/blob/255b4129f56b58e6c44c18bc94bae727d0bb9dbf/docs/optimality.md#the-3389-frame-replay",
       "leaders": ["elian", "ratnes", "M1715"],
-      "note": "Elián’s fastest input is private. Mikola Lysenko’s public run takes 27 more frames. The project also times the route to the axe."
+      "note": "RatNES credits Elián with the 3,389-frame run. Mikola Lysenko’s recording takes 27 more frames."
+    },
+    {
+      "name": "AIOvernight",
+      "url": "https://gist.github.com/AIOvernight/65898d18d25662f37e641ae35c3b9e48/2cc76754920f180c24ee0b3cf2400add8a3910db",
+      "leaders": ["elian"],
+      "note": "The public FM2 matches the SHA-256 that RatNES recorded for Elián’s run."
+    },
+    {
+      "name": "Elite and Elite Plus",
+      "url": "https://github.com/hoodbroskillson/SMB1-Elite-3389/tree/dd78f082fac1e4eefe0fef1127ad324229277d75",
+      "leaders": ["elite", "elite-plus"],
+      "note": "hoodbroskillson published two edits of AIOvernight’s input. Both show the closing prompt 1 frame earlier and tie the original at victory."
     },
     {
       "name": "0 FPS",
@@ -75,12 +87,53 @@
     {
       "id": "elian",
       "metric": "any",
-      "date": "2026-12-28",
+      "date": "2026-12-26",
       "authors": ["Elián"],
       "elapsedFrames": 3389,
       "elapsedMs": 56390,
-      "url": "https://github.com/mikolalysenko/ratnes/blob/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce/docs/optimality.md#the-3389-frame-replay",
-      "reason": "Private input. The ratnes team reported the replay."
+      "url": "https://gist.github.com/AIOvernight/65898d18d25662f37e641ae35c3b9e48/2cc76754920f180c24ee0b3cf2400add8a3910db",
+      "replay": {
+        "inputUrl": "https://gist.githubusercontent.com/AIOvernight/65898d18d25662f37e641ae35c3b9e48/raw/2cc76754920f180c24ee0b3cf2400add8a3910db/3389.fm2",
+        "inputSha256": "236912186e5cee7752f69a9ce4c98d16dba39f23a0730ff0f9d7223cbaf26d31",
+        "emulator": "Lean NES + FCEUX 2.7.0",
+        "movieRows": 4090,
+        "start": 42,
+        "finishes": [3430, 3430]
+      }
+    },
+    {
+      "id": "elite",
+      "metric": "any",
+      "date": "2026-12-28",
+      "authors": ["AIOvernight", "RatNES contributors"],
+      "elapsedFrames": 3389,
+      "elapsedMs": 56390,
+      "url": "https://github.com/hoodbroskillson/SMB1-Elite-3389/tree/dd78f082fac1e4eefe0fef1127ad324229277d75",
+      "replay": {
+        "inputUrl": "https://raw.githubusercontent.com/hoodbroskillson/SMB1-Elite-3389/dd78f082fac1e4eefe0fef1127ad324229277d75/elite-3389.fm2",
+        "inputSha256": "4b07c269b4b69ccf3dda4af7d5f0cddc16b5e9a5b453be887bc7081c59d29e8a",
+        "emulator": "Lean NES + FCEUX 2.7.0",
+        "movieRows": 5390,
+        "start": 42,
+        "finishes": [3430, 3430]
+      }
+    },
+    {
+      "id": "elite-plus",
+      "metric": "any",
+      "date": "2026-12-28",
+      "authors": ["AIOvernight", "RatNES contributors"],
+      "elapsedFrames": 3389,
+      "elapsedMs": 56390,
+      "url": "https://github.com/hoodbroskillson/SMB1-Elite-3389/tree/dd78f082fac1e4eefe0fef1127ad324229277d75/elite-plus",
+      "replay": {
+        "inputUrl": "https://raw.githubusercontent.com/hoodbroskillson/SMB1-Elite-3389/dd78f082fac1e4eefe0fef1127ad324229277d75/elite-plus/elite-plus-3389.fm2",
+        "inputSha256": "6cc9cb0ef6161535c35140c6a170901dc3f6552087aa3e7f0163af6a75e2f752",
+        "emulator": "Lean NES + FCEUX 2.7.0",
+        "movieRows": 5390,
+        "start": 42,
+        "finishes": [3430, 3430]
+      }
     },
     {
       "id": "ratnes",
@@ -89,8 +142,9 @@
       "authors": ["Mikola Lysenko"],
       "elapsedFrames": 3416,
       "elapsedMs": 56839,
-      "url": "https://github.com/mikolalysenko/ratnes/tree/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce#best-runs",
+      "url": "https://github.com/mikolalysenko/ratnes/tree/255b4129f56b58e6c44c18bc94bae727d0bb9dbf#best-runs",
       "replay": {
+        "inputUrl": "https://raw.githubusercontent.com/mikolalysenko/ratnes/255b4129f56b58e6c44c18bc94bae727d0bb9dbf/runs/mario-3416.fm2",
         "inputSha256": "1bf7fefecce9ec603baccada5c25d371f4add1404445a85749592ff40ba11d4e",
         "emulator": "Lean NES + FCEUX 2.7.0",
         "movieRows": 6057,
@@ -107,6 +161,7 @@
       "movieMs": 297310,
       "url": "https://toolassisted.run/runs/M1715/",
       "replay": {
+        "inputUrl": "https://raw.githubusercontent.com/ToolAssisted-run/archive/356ab895fcfd01440e3d810640516bde65d81c7a/games/nes/super-mario-bros/runs/M1715/M1715.fm2",
         "inputSha256": "66f28af696f95f642ae962829d51a4d7071ee3255cf39b277c84c6f3ff6e191b",
         "emulator": "Lean NES + FCEUX 2.7.0",
         "movieRows": 17868,
@@ -134,6 +189,7 @@
       "movieMs": 1116777,
       "url": "https://toolassisted.run/runs/M3728/",
       "replay": {
+        "inputUrl": "https://raw.githubusercontent.com/ToolAssisted-run/archive/3c85fd3d6a7f81a071b477424c7e70198326e324/games/nes/super-mario-bros/runs/M3728/M3728.fm2",
         "inputSha256": "a9a3403b639cd30bd06d721ebb44449555ac64f979d95b3ce1c77642bc4ba423",
         "emulator": "Lean NES + FCEUX 2.7.0",
         "movieRows": 67117,

@@ -112,7 +112,7 @@ jobs:
         run: |
           lake build nes-kungfu
           (cd Lemurs/NES/Games/KungFu && cargo lemurs check)
-      - name: Check NES World 1-1 replay
+      - name: Check the Super Mario Bros. catalog and World 1-1 replay
         run: |
           lake build nes-smb1 smb1-opening smb1-stage
           lake env lean --run Lemurs/NES/Games/SMB1/RevisionCheck.lean

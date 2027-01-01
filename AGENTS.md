@@ -79,8 +79,11 @@ Lean executable, check the proof and measure a trace.
 
 Run `cargo lemurs check nes/smb1` to inspect the World 1-1 observations
 without a cartridge. For a local replay, see the [game guide](Lemurs/NES/Games/SMB1/LeanReplay.md).
-For any of the three [full-game NTSC recordings](Lemurs/NES/Games/SMB1/Baseline.md),
-use `cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"`.
+For a [reviewed NTSC recording](Lemurs/NES/Games/SMB1/Baseline.md), use
+`cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"`.
+Grade an unlisted FM2 with
+`cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" --category any`.
+Choose `any`, `warps` or `warpless`. Review the route before adding a result.
 Keep the source row, Lean picture, ranked count and later visual confirmation
 distinct. The game owns its replay target and its choice of reference emulator.
 

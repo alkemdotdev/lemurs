@@ -28,15 +28,17 @@ def parse : String → Except String Engine
 private def Engine.compares (engine : Engine) : Bool :=
   engine == .compare || engine == .compareBatched
 
-private def Engine.workerArgs (engine : Engine) : Array String :=
-  if engine == .batched || engine == .compareBatched then #["--frames-v2", "--batched"]
-  else #["--frames-v2"]
+private def Engine.workerArgs (engine : Engine) (pad2Connected : Bool) : Array String :=
+  let args := if engine == .batched || engine == .compareBatched then #["--frames-v2", "--batched"]
+              else #["--frames-v2"]
+  if pad2Connected then args else args.push "--no-pad2"
 
 #guard [Engine.lean, .native, .batched, .compare, .compareBatched].all fun e =>
   (parse e.name).toOption == some e
 #guard Engine.compareBatched.compares && !Engine.batched.compares
-#guard Engine.compareBatched.workerArgs == #["--frames-v2", "--batched"]
-#guard Engine.compare.workerArgs == #["--frames-v2"]
+#guard Engine.compareBatched.workerArgs true == #["--frames-v2", "--batched"]
+#guard Engine.compare.workerArgs true == #["--frames-v2"]
+#guard Engine.compareBatched.workerArgs false == #["--frames-v2", "--batched", "--no-pad2"]
 
 structure Picture where
   timing : FrameEnd
@@ -72,8 +74,9 @@ private def prepare (state : Console.State) (capture : Capture) : Except String 
   let next := { pixels with firstRow := first, framebuffer := blank, emphasis := blank }
   return { state with bus.ppu.pixels := next }
 
-private def reference (board : Cartridge.State) : IO Step := do
-  let cell ← IO.mkRef (some (Console.powerWith board FCEUX.profile false))
+private def reference (board : Cartridge.State) (pad2Connected : Bool) : IO Step := do
+  let profile := { FCEUX.profile with pad2Connected }
+  let cell ← IO.mkRef (some (Console.powerWith board profile false))
   return fun n one two capture ↦ do
     let some prior ← cell.swap none | throw (IO.userError "missing reference state")
     let prior ← IO.ofExcept (prepare prior capture)
@@ -141,25 +144,26 @@ def check (a b : Picture) (firstRow := 0) (candidate := "native") : Except Strin
 /-- The comparison engine checks all observations before exposing a picture
     to the judge. A protocol failure or a disagreement never returns a score. -/
 def withEngine (engine : Engine) (rom : ByteArray)
-    (run : Step → IO α) : IO α := do
+    (run : Step → IO α) (pad2Connected : Bool := true) : IO α := do
   let board ← IO.ofExcept (Cartridge.parseWith .compatibility rom)
-  if engine == .lean then return ← run (← reference board)
+  if engine == .lean then return ← run (← reference board pad2Connected)
   unless board.mapper == 0 || board.mapper == 3 || board.mapper == 4 do
     throw <| IO.userError s!"native playback does not support mapper {board.mapper}.{board.submapper}"
   let size ← IO.ofExcept (imageLength rom.size)
-  let oracle ← if engine.compares then some <$> reference board else pure none
+  let oracle ← if engine.compares then some <$> reference board pad2Connected else pure none
   let candidate := if engine == .compareBatched then "batched" else "native"
   let env ← cargoEnv
   let child ← IO.Process.spawn {
     cmd := "cargo", env
     args := #["run", "--release", "--quiet", "--locked", "-p", "lemurs-nes-accelerator",
-              "--"] ++ engine.workerArgs
+              "--"] ++ engine.workerArgs pad2Connected
     stdin := .piped, stdout := .piped
   }
   try
     child.stdin.write size
     child.stdin.write rom
     let result ← run fun n one two capture ↦ do
+      unless pad2Connected || two == 0 do throw <| IO.userError "controller 2 is disconnected"
       let capture := if oracle.isSome && capture == .state then Capture.video else capture
       let (first, stop) ← IO.ofExcept capture.range
       let area := if capture == .state then 0 else (stop - first) * 256

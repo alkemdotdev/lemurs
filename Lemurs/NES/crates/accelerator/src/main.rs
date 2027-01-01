@@ -8,6 +8,7 @@ use std::io::{self, BufWriter, IsTerminal, Read, Write};
 enum Protocol {
     FixedNrom,
     LengthPrefixed,
+    LengthPrefixedSinglePad,
 }
 
 // Keep the legacy stream separate. Guessing from the first bytes of the image
@@ -18,7 +19,7 @@ fn cartridge(input: &mut impl Read, protocol: Protocol) -> io::Result<Vec<u8>> {
     const MAX: usize = 16 + 512 + 32768 + 2097152;
     let size = match protocol {
         Protocol::FixedNrom => 40976,
-        Protocol::LengthPrefixed => {
+        Protocol::LengthPrefixed | Protocol::LengthPrefixedSinglePad => {
             let mut length = [0; 4];
             input.read_exact(&mut length).map_err(|e| {
                 io::Error::new(e.kind(), format!("reading 4-byte cartridge length: {e}"))
@@ -53,12 +54,9 @@ fn serve(
     batched: bool,
 ) -> io::Result<()> {
     let rom = cartridge(&mut input, protocol)?;
-    let mut machine = if batched {
-        Machine::load_batched(&rom)
-    } else {
-        Machine::load(&rom)
-    }
-    .map_err(io::Error::other)?;
+    let pad2_connected = !matches!(protocol, Protocol::LengthPrefixedSinglePad);
+    let mut machine =
+        Machine::load_with_ports(&rom, batched, pad2_connected).map_err(io::Error::other)?;
     let mut out = BufWriter::with_capacity(19 + 2048 + AREA * 2, output);
     loop {
         let mut tag = [0; 1];
@@ -101,12 +99,17 @@ fn main() -> io::Result<()> {
     if io::stdin().is_terminal() || io::stdout().is_terminal() {
         return Err(usage());
     }
-    let protocol = match args.first().map(String::as_str) {
-        Some("--frames-v1") => Protocol::FixedNrom,
-        Some("--frames-v2") => Protocol::LengthPrefixed,
+    let (protocol, rest) = match args.split_first() {
+        Some((version, rest)) if version == "--frames-v1" => (Protocol::FixedNrom, rest),
+        Some((version, rest)) if version == "--frames-v2" => match rest {
+            [options @ .., flag] if flag == "--no-pad2" => {
+                (Protocol::LengthPrefixedSinglePad, options)
+            }
+            _ => (Protocol::LengthPrefixed, rest),
+        },
         _ => return Err(usage()),
     };
-    let batched = match &args[1..] {
+    let batched = match rest {
         [] => false,
         [flag] if flag == "--batched" => true,
         _ => return Err(usage()),
@@ -153,6 +156,32 @@ mod tests {
                 assert_eq!(a.audio, b.audio);
             }
         }
+    }
+
+    #[test]
+    fn ninth_read_distinguishes_an_empty_port_from_a_neutral_controller() {
+        let mut rom = image();
+        // Pulse $4016, read $4017 nine times, then save the last byte in RAM.
+        let code = [
+            0xa9, 1, 0x8d, 0x16, 0x40, 0xa9, 0, 0x8d, 0x16, 0x40, 0xa2, 9, 0xad, 0x17, 0x40, 0xca,
+            0xd0, 0xfa, 0x85, 0, 0x4c, 0x14, 0x80,
+        ];
+        rom[16..16 + code.len()].copy_from_slice(&code);
+        let mut bytes = (rom.len() as u32).to_le_bytes().to_vec();
+        bytes.extend(rom);
+        bytes.extend([3, 0, 0, 0]);
+        let single = Protocol::LengthPrefixedSinglePad;
+        for batched in [false, true] {
+            for (protocol, expected) in [(LengthPrefixed, 0x41), (single, 0x40)] {
+                let mut out = Vec::new();
+                serve(&bytes[..], &mut out, protocol, batched).unwrap();
+                assert_eq!(out[19], expected);
+            }
+        }
+        let pad2 = bytes.len() - 2;
+        bytes[pad2] = 1;
+        let err = serve(&bytes[..], io::sink(), single, false).unwrap_err();
+        assert_eq!(err.to_string(), "controller 2 is disconnected");
     }
 
     #[test]

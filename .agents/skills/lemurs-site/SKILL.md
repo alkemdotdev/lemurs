@@ -37,8 +37,9 @@ in `overview.json`. The page and search add the game name. Omit sections
 without data.
 
 Give movement, level maps, enemy behavior and individual replays their
-own articles. For example, link **Movement and subpixels** from Super
-Mario Bros. and let the article link each measured step to its replay frame.
+own articles. For example, link **Turn right for 2 frames to pass the knife
+thrower** from Kung Fu. Show the turn and the blocked attempt at the same
+frame in the replay.
 
 ## Explain the move
 

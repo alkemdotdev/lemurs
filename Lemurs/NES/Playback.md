@@ -47,9 +47,12 @@ Generic `lemurs playback` still applies every command literally.
 | Boundary | FCEUX 2.7.0 | Lean replay profile |
 | --- | --- | --- |
 | Initial RAM | Four zero bytes, then four set bytes, repeated | Same pattern before the reset reads |
-| First row | Reset and two neutral pads, CPU reset pending | Check the command and both pads, then perform one cold reset |
+| First row | Neutral with or without a reset command | Check the command and pads, then perform one cold reset |
 | First vblank | Two initial blank pictures | Lean picture 1 ends before its first vblank, at source row 2 |
 | Following rows | One pair of inputs per picture | Source row `n + 1` drives Lean picture `n`, even on lag frames |
+
+Use the recording’s port settings. Pad 1 must be connected. An empty second
+port reads zero on bit 0 even after eight clocks. A neutral pad shifts in ones.
 
 An [FM2 reset](https://fceux.com/web/help/fm2.html) is a command.
 FCEUX [reads the row](https://github.com/TASEmulators/fceux/blob/a6d03e7968bd77a8156a7c9b628a673753f2f4c6/src/movie.cpp#L1246-L1266)

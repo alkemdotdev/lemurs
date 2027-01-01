@@ -44,7 +44,10 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
                     <dt>{m.clock === 'edges' ? 'Finish frame' : 'Finish row'}</dt><dd>{r.replay.finishes[0].toLocaleString('en-US')}</dd>
                     <dt>Start to finish</dt><dd>{formatResult(interval(r.replay.start, r.replay.finishes[0], m.clock), 'frames')}</dd>
                     <dt>Whole movie</dt><dd>{formatResult(r.replay.movieRows, 'frames')}</dd>
+                    {r.replay.neutralFrames && <><dt>Released after input</dt><dd>{formatResult(r.replay.neutralFrames, 'frames')}</dd></>}
                   </dl>
+                  {r.replay.inputUrl && <a href={r.replay.inputUrl}>Open input file</a>}
+                  <small>SHA-256 <code>{r.replay.inputSha256}</code></small>
                 </details>
               ) : r.reason}</td>
             </tr>)}
@@ -55,7 +58,9 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
     <section id="sources">
       <h2>Sources and timing</h2>
       <p>We checked {ledger.version && ledger.version + ' '}results on {shortDate(ledger.asOf)}.
-        Movie time counts the full recording. A finish can occur before or after the final input.</p>
+         {ledger.records.some(m => m.clock === 'edges')
+          ? 'For visible cues, subtract the start frame from the finish frame. After the last input, both controllers stay released through the ending check.'
+          : 'Movie time counts the full recording. The run must finish during the recording. We can confirm the ending afterward.'}</p>
       <ul>
         {ledger.sources.map(s=><li><a href={s.url}>{s.name}</a> — {s.note}</li>)}
       </ul>
@@ -73,6 +78,8 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
   section p{margin:8px 0 12px}
   .scroll{overflow:auto}
   details{border:0;padding:0}
+  details small{display:block;margin-top:6px;font-size:14px}
+  details code{overflow-wrap:anywhere;font-size:13px;user-select:all}
   details summary{padding:0;color:var(--red);font-weight:570}
   dl{display:grid;grid-template-columns:1fr auto;gap:5px 8px;margin:5px 0;font-size:15px}
   dt,dd{font-weight:430;margin:0}

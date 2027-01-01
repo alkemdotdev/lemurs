@@ -6,3 +6,13 @@ rights = "Original Lemurs diagram and tables. No commercial game captures."
 [source.images]
 "status-read.webp" = { width = 820, height = 516, rgba_sha256 = "7ca6fcae44b2d4095dece92bbfa337009a3f396d458b18cc8cb2c8042ed3cec1" }
 "movie-clock.webp" = { width = 350, height = 805, rgba_sha256 = "cbcbfe080d8c48fcea0229381d17325658bad90a0da28fdb8b896d55fe050b13" }
+
+[[source]]
+credit = "Lemurs contributors"
+origin = "Chromium at 1280px and 1×. Super Mario Bros. records on the deployed site before the update and the same view after it, with the Any% input details expanded separately."
+rights = "Original Lemurs web pages and tables. No game footage or cartridge data."
+
+[source.images]
+"records-before.webp" = { width = 1280, height = 499, rgba_sha256 = "b66f1d6d1ef419048755dafe9e8fede89692599a99a32eb291d37e10e91ca8fe" }
+"records.webp" = { width = 1280, height = 499, rgba_sha256 = "e2c0bd664d05673daea61a90a424f49a50b499a8e3ba03a4ba2c5e24676c7816" }
+"inputs.webp" = { width = 1120, height = 717, rgba_sha256 = "951a2a6dd7260972cd6bd08be405558f7d70173da3a27acc740eda3d62dfc589" }

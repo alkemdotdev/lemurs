@@ -1,7 +1,7 @@
 //! FCEUX version 3, standard pads only. Binary and text logs share a header.
 //! See <https://fceux.com/web/help/fm2.html>.
 
-use crate::checksum::parse_checksum;
+pub use crate::checksum::parse_checksum;
 use crate::{Frame, MAX_BYTES, MAX_FRAMES, MAX_HEADER_BYTES, MAX_HEADERS, Movie, Region};
 use std::{collections::HashSet, io::Write};
 use uuid::Uuid;
