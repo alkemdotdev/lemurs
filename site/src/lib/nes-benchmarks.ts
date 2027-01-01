@@ -25,11 +25,11 @@ type Sample = {
   audio_frames:number; audio_rate_hz:number; audio_peak:number; video_format:string;
 };
 type Entry = {
-  name:string; sha256:string; mode:string; samples:Sample[]; compared_frames?:number;
+  name:string; sha256:string; libretro_sha256?:string; kind:string; mode:string; samples:Sample[]; compared_frames?:number;
   status:'measured'|'failed'|'inconclusive'|'unsupported'|'unavailable'; reason?:string;
 };
 type Report = {
-  schema:number; workload:string; baseline:string; frames:number; rounds:number;
+  schema:number; native_audio?:boolean; workload:string; baseline:string; frames:number; rounds:number;
   cpu:string; commit:string; dirty:boolean; rom_sha256:string; engines:Entry[];
 };
 const raw = import.meta.glob<Report>('../../../benchmarks/nesemu/example/*/raw.json',{eager:true,import:'default'});
@@ -37,15 +37,26 @@ const assets = import.meta.glob<string>('../../../benchmarks/nesemu/example/*/*.
 const base = '../../../benchmarks/nesemu/example/';
 const first = raw[base+'scroll/raw.json'];
 const atlas = new Map(Object.values(engines).map(name=>[name, '']));
+const companions = new Map<string,string>();
+const sha = /^[0-9a-f]{64}$/;
 export const {cpu,frames,rounds,commit} = first;
 const fixed = (value:number) => value.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
 export const relative = (value:number) => value.toFixed(Math.abs(value-1)<0.005 && Math.abs(value-1)>=0.0005 ? 3 : 2)+'×';
 function measurement(entry:Entry, active:boolean) {
   const {samples,mode,name,sha256}=entry;
   const label = name.startsWith('Lemurs ') ? name : name.split(' ')[0];
-  if (!atlas.has(label) || !/^[0-9a-f]{64}$/.test(sha256) || (atlas.get(label) && atlas.get(label)!==sha256))
+  // Direct modes use the same upstream objects as the linked libretro core.
+  const library=entry.libretro_sha256 ?? sha256;
+  if (!atlas.has(label) || !sha.test(sha256) || !sha.test(library) ||
+      (atlas.get(label) && atlas.get(label)!==library))
     throw Error('Missing or inconsistent NES executable for '+name);
-  atlas.set(label, sha256);
+  atlas.set(label, library);
+  if(entry.libretro_sha256!==undefined){
+    if(entry.kind!=='worker'||!['raw','rgb'].includes(mode)||library===sha256||
+       (companions.has(label)&&companions.get(label)!==sha256))
+      throw Error('Inconsistent direct host for '+name);
+    companions.set(label,sha256);
+  }
   if(entry.status!=='measured') {
     if(samples.length || !entry.reason || !['unsupported','unavailable','failed','inconclusive'].includes(entry.status))
       throw Error('Missing reason or unexpected trial for '+name);
@@ -58,8 +69,8 @@ function measurement(entry:Entry, active:boolean) {
     || (state ? s.video_format!=='State' : mode==='raw'?s.video_format!=='PPU':!s.video_format.includes('RGB'))
     || s.audio_rate_hz!==(sound?48000:0) || (s.audio_frames>0)!==sound || (s.audio_peak>0)!==(sound && active)))
     throw Error('Inconsistent NES trials for '+name);
-  if (label==='BloodNES' && mode==='raw' && entry.compared_frames!==Math.min(frames,600))
-    throw Error('Missing BloodNES video check');
+  if ((label==='BloodNES'||entry.libretro_sha256) && mode==='raw' && entry.compared_frames!==Math.min(frames,600))
+    throw Error('Missing video check for '+name);
   const times=samples.map(s=>s.elapsed_ns).sort((a,b)=>a-b);
   const elapsed=(times[Math.floor((rounds-1)/2)]+times[Math.floor(rounds/2)])/2;
   const rates=times.map(t=>frames*1e9/t);
@@ -77,11 +88,14 @@ function build(scene:typeof scenes[number],output:typeof outputs[number]) {
   const prefix=base+id+'/';
   const report=raw[prefix+'raw.json'];
   const chart=assets[prefix+mode+'.svg'];
-  if (!chart || report.schema!==2 || report.workload!=='ntsc-'+id+'-v1' || report.dirty ||
+  if (!chart || report.schema!==2 || !report.native_audio || report.workload!=='ntsc-'+id+'-v1' || report.dirty ||
       report.commit!==commit || report.cpu!==cpu || report.rounds!==rounds || rounds<1 ||
       report.frames!==frames || frames<1 || report.baseline!==reference ||
       report.engines.length!==atlas.size*outputs.length)
     throw Error('Incompatible NES report or missing chart for '+id);
+  if(report.engines.some(e=>e.libretro_sha256 && !report.engines.some(peer=>
+      peer.name===e.name && peer.kind==='libretro' && peer.sha256===e.libretro_sha256)))
+    throw Error('Missing paired NES library in '+id);
   const entries=report.engines.filter(e=>e.mode===mode).map(e=>measurement(e,id==='audio'));
   if (entries.length!==atlas.size || new Set(entries.map(e=>e.label)).size!==atlas.size)
     throw Error('Duplicate or missing engine in '+id+' '+mode);

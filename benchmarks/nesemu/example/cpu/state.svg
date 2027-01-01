@@ -36,64 +36,64 @@
 <text x="697.00" y="161" text-anchor="middle">64×</text>
 <path d="M697.00 182V512" stroke="#b49a7b" stroke-width="1"/>
 <g transform="translate(0,215)">
-<title>QuickNES 1.0-WIPa3bcb8f · 51.51× · 50,543.8 frames/s</title>
+<title>QuickNES 1.0-WIPa3bcb8f · 51.72× · 50,645.6 frames/s</title>
 <text x="34" y="1" font-size="22" font-weight="700">QuickNES</text>
 <text x="34" y="21" font-size="16" fill="#594135">1.0-WIPa3bcb8f</text>
-<path d="M449.20 0H684.07" stroke="#214f50" stroke-width="11"/>
-<path d="M682.87 -10v20m0 -10H684.95m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="684.07" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M449.20 0H684.30" stroke="#214f50" stroke-width="11"/>
+<path d="M682.29 -10v20m0 -10H684.56m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="684.30" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
-<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">51.51×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">50,543.8 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">49,539.9–51,294.8 frames/s</text>
+<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">51.72×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">50,645.6 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">48,960.4–50,862.7 frames/s</text>
 </g></g>
 <g transform="translate(0,281)">
-<title>Lemurs batched · 2.02× · 1,985.8 frames/s</title>
+<title>Lemurs batched · 1.94× · 1,898.0 frames/s</title>
 <text x="34" y="8" font-size="22" font-weight="700">Lemurs batched</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
-<path d="M449.20 0H491.21" stroke="#214f50" stroke-width="11"/>
-<path d="M489.32 -10v20m0 -10H492.02m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="491.21" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M449.20 0H488.63" stroke="#214f50" stroke-width="11"/>
+<path d="M487.40 -10v20m0 -10H489.23m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="488.63" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
-<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">2.02×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">1,985.8 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">1,923.8–2,013.2 frames/s</text>
+<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">1.94×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">1,898.0 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">1,859.2–1,917.3 frames/s</text>
 </g></g>
 <g transform="translate(0,347)">
-<title>TetaNES 1.0.0 · 1.00× · 981.2 frames/s</title>
+<title>TetaNES 1.0.0 · 1.00× · 979.3 frames/s</title>
 <text x="34" y="1" font-size="22" font-weight="700">TetaNES</text>
 <text x="34" y="21" font-size="16" fill="#594135">1.0.0</text>
 <path d="M449.20 0H449.20" stroke="#30221f" stroke-width="11"/>
-<path d="M447.68 -10v20m0 -10H449.80m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<path d="M447.65 -10v20m0 -10H449.62m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
 <circle cx="449.20" cy="0" r="8" fill="#30221f" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
 <text x="864" y="9" fill="#30221f" font-size="26" font-weight="700">1.00×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">981.2 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">956.4–991.2 frames/s</text>
+<text x="1086" y="1" font-size="22" font-weight="700">979.3 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">954.2–986.2 frames/s</text>
 </g></g>
 <g transform="translate(0,413)">
-<title>Lemurs native · 0.91× · 892.7 frames/s</title>
+<title>Lemurs native · 0.86× · 845.5 frames/s</title>
 <text x="34" y="8" font-size="22" font-weight="700">Lemurs native</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
-<path d="M449.20 0H443.56" stroke="#8b3326" stroke-width="11"/>
-<path d="M441.72 -10v20m0 -10H444.04m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="443.56" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M449.20 0H440.45" stroke="#8b3326" stroke-width="11"/>
+<path d="M436.97 -10v20m0 -10H440.80m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="440.45" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
-<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.91×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">892.7 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">865.4–899.9 frames/s</text>
+<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.86×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">845.5 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">797.6–850.5 frames/s</text>
 </g></g>
 <g transform="translate(0,479)">
-<title>Lemurs Lean · 0.07× · 65.1 frames/s</title>
+<title>Lemurs Lean · 0.07× · 64.9 frames/s</title>
 <text x="34" y="8" font-size="22" font-weight="700">Lemurs Lean</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
-<path d="M449.20 0H287.58" stroke="#8b3326" stroke-width="11"/>
-<path d="M286.55 -10v20m0 -10H287.81m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="287.58" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M449.20 0H287.53" stroke="#8b3326" stroke-width="11"/>
+<path d="M286.72 -10v20m0 -10H287.88m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="287.53" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
 <text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.07×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">65.1 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">64.0–65.4 frames/s</text>
+<text x="1086" y="1" font-size="22" font-weight="700">64.9 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">64.1–65.3 frames/s</text>
 </g></g>
 <path d="M18 512H1102" stroke="#785946" stroke-width="2"/>
 <g transform="translate(0,512)">
@@ -107,49 +107,49 @@
 <text x="34" y="23" font-size="20" font-weight="700">FCEUmm</text>
 <text x="34" y="42" font-size="16" fill="#594135">(SVN)dac51b8</text>
 <text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
-<text x="456" y="32" font-size="17">The core kept sending video or audio when asked to disable it.</text>
+<text x="456" y="32" font-size="17">The core still draws pixels when video output is disabled.</text>
 <path d="M18 52H1102" stroke="#b49a7b"/>
 </g>
 <g transform="translate(0,616)">
 <text x="34" y="23" font-size="20" font-weight="700">Mesen</text>
 <text x="34" y="42" font-size="16" fill="#594135">0.9.9</text>
 <text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
-<text x="456" y="32" font-size="17">The core kept sending video or audio when asked to disable it.</text>
+<text x="456" y="32" font-size="17">This Mesen build always converts video and mixes audio.</text>
 <path d="M18 52H1102" stroke="#b49a7b"/>
 </g>
 <g transform="translate(0,668)">
 <text x="34" y="23" font-size="20" font-weight="700">Monsoon</text>
 <text x="34" y="42" font-size="16" fill="#594135">0.2.5</text>
-<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
-<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">This build always draws a frame.</text>
 <path d="M18 52H1102" stroke="#b49a7b"/>
 </g>
 <g transform="translate(0,720)">
 <text x="34" y="23" font-size="20" font-weight="700">Nestopia</text>
 <text x="34" y="42" font-size="16" fill="#594135">2.0.0f7f5868</text>
 <text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
-<text x="456" y="32" font-size="17">The core kept sending video or audio when asked to disable it.</text>
+<text x="456" y="32" font-size="17">The core still draws pixels when video output is disabled.</text>
 <path d="M18 52H1102" stroke="#b49a7b"/>
 </g>
 <g transform="translate(0,772)">
 <text x="34" y="23" font-size="20" font-weight="700">YANE</text>
 <text x="34" y="42" font-size="16" fill="#594135">1.1.11</text>
-<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
-<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">This build always draws a frame.</text>
 <path d="M18 52H1102" stroke="#b49a7b"/>
 </g>
 <g transform="translate(0,824)">
 <text x="34" y="23" font-size="20" font-weight="700">nes-sim</text>
 <text x="34" y="42" font-size="16" fill="#594135">0.4.0</text>
-<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
-<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">This build always draws a frame.</text>
 <path d="M18 52H1102" stroke="#b49a7b"/>
 </g>
 <g transform="translate(0,876)">
 <text x="34" y="23" font-size="20" font-weight="700">x-nes</text>
 <text x="34" y="42" font-size="16" fill="#594135">0.1.2</text>
-<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
-<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">This build always draws a frame.</text>
 <path d="M18 52H1102" stroke="#b49a7b"/>
 </g>
 

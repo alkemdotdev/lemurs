@@ -1,5 +1,6 @@
 // Normalize the checked-in reports once at build time. Only the drill-down
 // endpoint needs individual readings. The page itself uses the totals.
+import screens from '../../../benchmarks/nesemu/screens/observations.json';
 export const engines = {
   lean: 'Lemurs Lean', native: 'Lemurs native', batched: 'Lemurs batched',
   tetanes: 'TetaNES', bloodnes: 'BloodNES', fceumm: 'FCEUmm', mesen: 'Mesen',
@@ -17,7 +18,7 @@ type RecordHeader = {
   max_frames: number;
 };
 type CartridgeReport = RecordHeader & {
-  group: string; manifest_sha256: string;
+  group: string; manifest_sha256: string; core_sha256?:string;
   cases: {rom: string; rom_sha256: string; status: string; frames?: number; code?: number}[];
 };
 type CoinReport = RecordHeader & {
@@ -108,4 +109,25 @@ for (const [suite,{count}] of Object.entries(suites)) {
     if(results[engine].readings.filter(row=>row.result==='pass').length!==r.passed) throw fail();
   }
   diagnostics[suite]={tests,results};
+}
+
+// A screen observation explains a missing RAM result. Keep the verdict
+// and every per-suite pass count unchanged.
+const ram=(id:string)=>reports['../../../benchmarks/nesemu/diagnostics/suite/'+id+'.json'] as CartridgeReport;
+const coreHashes:Record<string,string>=screens.core_sha256;
+const seen=new Set<string>();
+for(const screen of screens.cases){
+  const key=screen.engine+'/'+screen.rom;
+  const target=ram(screen.engine), ref=ram(screen.reference_engine);
+  const i=target.cases.findIndex(c=>c.rom===screen.rom);
+  const passImage=screen.screen_sha256===screen.reference_screen_sha256;
+  const row=diagnostics.suite.results[screen.engine].readings[i];
+  if(seen.has(key) || target.core_sha256!==coreHashes[screen.engine] ||
+    ref.core_sha256!==coreHashes[screen.reference_engine] || target.cases[i]?.rom_sha256!==screen.rom_sha256 ||
+    row.result!=='unknown' || target.cases[i].status!==screen.ram_verdict || ref.cases[i].status!=='pass' ||
+    screen.visual_observation!==(passImage?'matches RAM-pass screen':'matches failure label'))
+    throw Error('Inconsistent NES screen observation for '+key);
+  seen.add(key);
+  const detail=passImage?'Screen matches a RAM pass':'Screen reads “Failed”';
+  row.detail=[row.detail,detail].filter(Boolean).join(' · ');
 }

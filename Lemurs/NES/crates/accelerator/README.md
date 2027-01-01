@@ -34,8 +34,16 @@ cartridges. For diagnostics that report a status at `$6000`, use
 
 Both loaders reject trainers, ambiguous headers, other mappers and unsupported
 RAM layouts. The reference covers more boards and exposes bus cycles.
-Native replay preserves the audio unit’s CPU-visible lengths, interrupts
-and sample DMA. It does not mix sound.
+Both modes track lengths, interrupts and sample DMA on every run.
+Call `Machine::load_with_audio(rom, batched)` to receive 48kHz mono
+PCM in `Frame.audio`. The sample clock includes DMA and batched waits.
+The default movie protocol still transfers no sound. The [audio tests](src/apu.rs)
+compare both CPU phases with Lean before analog filtering.
+
+`Machine::soft_reset()` preserves both RAM chips, follows the seven CPU reset
+reads and resets the APU and picture processor according to the Lean
+reference. The [RAM diagnostics](../bench-nesemu/src/bin/nes-ram.rs)
+issue this reset after the cartridge requests it.
 The differential tests establish agreement for the observed workloads.
 They do not prove equivalence for every program.
 

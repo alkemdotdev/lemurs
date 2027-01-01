@@ -10,7 +10,7 @@
   "passed": 147,
   "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
   "reason": null,
-  "revision": "49f810834e2407868f56819b3aa31f5e871c236f",
+  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
   "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
   "skipped": 0,
   "status": "pass",

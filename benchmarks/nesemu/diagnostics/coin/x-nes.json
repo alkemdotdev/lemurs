@@ -1,7 +1,7 @@
 {
   "dirty": false,
   "engine": "x-nes",
-  "executable_sha256": "33756365bdf537cbfbdaecaf8b9155e18a37db69ff432b45bcd0a54092ec3168",
+  "executable_sha256": "356a78dc831f4a4f76132a857358e7e28ce9e6d3d8db892fbd27617db3997371",
   "failed": 57,
   "frames": 2787,
   "max_frames": 8000,
@@ -10,7 +10,7 @@
   "passed": 90,
   "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
   "reason": null,
-  "revision": "49f810834e2407868f56819b3aa31f5e871c236f",
+  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
   "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
   "skipped": 0,
   "status": "fail",

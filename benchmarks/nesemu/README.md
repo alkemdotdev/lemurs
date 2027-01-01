@@ -30,20 +30,16 @@ samples. Several other engines deliver mono.
 
 | Engine | State | Color codes | RGB | RGB + audio |
 | --- | :---: | :---: | :---: | :---: |
-| Lemurs Lean | Yes | Yes | Yes | Yes |
-| Lemurs native and batched | Yes | Yes | Yes | — |
-| TetaNES 1.0.0 | Yes | Yes | Yes | Yes |
-| BloodNES and x-nes | — | Yes | Yes | Yes |
-| QuickNES | Yes | — | Yes | Yes |
-| FCEUmm, Mesen and Nestopia | — | — | — | Yes |
+| Lemurs Lean, native and batched | Yes | Yes | Yes | Yes |
+| TetaNES and QuickNES | Yes | Yes | Yes | Yes |
+| BloodNES, FCEUmm, Nestopia and x-nes | — | Yes | Yes | Yes |
 | Monsoon | — | Yes | Yes | — |
-| YANE and nes-sim | — | — | — | Yes |
+| Mesen, YANE and nes-sim | — | — | — | Yes |
 
-A dash means we cannot measure that output through this adapter.
-We never time a different mode in its place. The Rust engines track
-CPU-visible audio effects without mixing sound. BloodNES draws a
-picture even when nothing displays it. The libretro adapter checks
-whether a core actually stops sending audio and video on request.
+This run measured 259 of 364 combinations. The other 105 represent
+15 unavailable outputs across seven cartridges. Each chart shows
+the reason for every untimed row. The [direct adapters](direct/)
+explain how we check that each core actually omits disabled work.
 
 ## Run locally
 
@@ -73,15 +69,15 @@ lockfile so normal builds need none of those optional dependencies.
 out=$(mktemp -d)
 cores="$out/cores"
 workers="$out/extra/release"
-python3 benchmarks/nesemu/build_cores.py --out-dir "$cores"
+python3 benchmarks/nesemu/build_cores.py --direct --out-dir "$cores"
 python3 benchmarks/nesemu/build_bloodnes.py --fetch-compiler --out-dir "$cores"
 cargo build --release --locked --manifest-path benchmarks/nesemu/extra/Cargo.toml \
   --target-dir "$out/extra"
 suffix=so
 if [ "$(uname -s)" = Darwin ]; then suffix=dylib; fi
-cargo lemurs bench-nesemu --frames 240 --rounds 10 `--out` "$out/results" \
+cargo lemurs bench-nesemu --frames 240 --rounds 10 --out "$out/results" \
   --bloodnes "$cores/bench-bloodnes" --core "$cores"/*_libretro."$suffix" \
-  --worker-bin "$workers"/bench-{xnes,monsoon,yane,nes-sim}
+  --worker-bin "$cores"/bench-{quicknes,fceumm,nestopia} "$workers"/bench-{xnes,monsoon,yane,nes-sim}
 ~~~
 
 Follow the [AccuracyCoin instructions](../../Lemurs/NES/Accuracy.md#run-it-locally)
@@ -90,9 +86,9 @@ to the cartridge path and run the independent checks.
 
 ~~~bash
 python3 infra/nes_matrix.py --cores "$cores" --workers "$workers" \
-  --coin "$ACCURACY_COIN" `--out` "$out/diagnostics"
+  --coin "$ACCURACY_COIN" --out "$out/diagnostics"
 cargo run --release --locked -p bench-nesemu --example pixel-check -- \
-  --frames 600 `--out` "$out/pixels"
+  --frames 600 --out "$out/pixels"
 lake exe bench-nesemu-lean check-audio
 ~~~
 
@@ -116,13 +112,19 @@ produce a complete report. See [all results and missing verdicts](diagnostics/).
    Each [record](example/scroll/raw.json) identifies the host, revision,
    tools, input and executable hashes. Keep every sample, including outliers.
 
+All three Lemurs engines can emit unfiltered 48kHz mono samples.
+The opt-in [Rust mixer](../../Lemurs/NES/crates/accelerator/src/apu/audio.rs)
+follows the Lean channel model. A generated test compares both clock
+phases, register writes and sample transfers against Lean.
+
 The [Lean sampler](../../Lemurs/NES/BenchAudio.lean) clocks 48kHz output
 from the NTSC CPU clock and includes sprite transfers. It uses the console
 mixer before analog filtering. The signal check detects silence and missing
 samples. It does not test sound quality or exact waveforms.
 
-The [BloodNES worker](bloodnes/src/main.blood) checks every raw color index
-against Lean on an independent boot before timing, up to 600 frames per scene.
+The [BloodNES worker](bloodnes/src/main.blood) and [direct hosts](direct/)
+for QuickNES, FCEUmm and Nestopia check every raw color index against
+Lean on an independent boot before timing, up to 600 frames per scene.
 An incorrect picture stops the run. The timed RAM checks establish progress,
 not pixel accuracy. See the [right-edge test](pixels/) and the
 [scroll register test](pixels/scroll-register.md) for separate evidence.

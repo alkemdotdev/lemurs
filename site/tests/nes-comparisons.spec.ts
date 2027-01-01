@@ -86,3 +86,18 @@ test('readers can retry a failed results download',async({page})=>{
   await summary.click();
   await expect(details.getByRole('status')).toHaveText('68 tests');
 });
+
+test('a screen match explains a missing RAM verdict without counting it as a pass',async({page})=>{
+  await page.goto(url+'#checks');
+  await page.locator('[data-engine="quicknes"][data-suite="suite"]').click();
+  const panel=page.locator('#nes-comparison');
+  await panel.getByRole('combobox',{name:'Show'}).selectOption('unknown');
+  const rows=panel.locator('tbody tr');
+  await expect(rows).toHaveCount(63);
+  await expect(rows.filter({hasText:'Screen matches a RAM pass'})).toHaveCount(53);
+  await expect(rows.filter({hasText:'Screen reads “Failed”'})).toHaveCount(2);
+  await panel.getByRole('combobox',{name:'Show'}).selectOption('fail');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('4-scanline timing');
+  await expect(rows.first().locator('td')).toHaveText(['Fail · $03Frame 76','PassFrame 320']);
+});

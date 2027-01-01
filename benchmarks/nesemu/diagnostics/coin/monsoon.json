@@ -1,7 +1,7 @@
 {
   "dirty": false,
   "engine": "monsoon",
-  "executable_sha256": "6689f6842392a7aa958482df7ed9a3098a53650544ac4bb945360d7b54d27826",
+  "executable_sha256": "377a4e37506ee1152ed4b1c47db9c52c04e5289967c65f6d9d7ebbe59e9c68e9",
   "failed": 0,
   "frames": 3103,
   "max_frames": 8000,
@@ -10,7 +10,7 @@
   "passed": 0,
   "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
   "reason": "worker-error",
-  "revision": "49f810834e2407868f56819b3aa31f5e871c236f",
+  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
   "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
   "skipped": 0,
   "status": "worker-error",

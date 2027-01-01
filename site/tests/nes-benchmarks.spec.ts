@@ -44,13 +44,16 @@ test('every scene uses its own TetaNES result for the selected output',async ({p
           ratio.toFixed(Math.abs(ratio-1)<0.005 && Math.abs(ratio-1)>=0.0005?3:2)+'×',
           fps(1e9*report.frames/medianTime(e))];
       }));
+      if(mode==='av') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['Lemurs native','Lemurs batched']));
+      if(mode==='raw') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','QuickNES','Nestopia']));
+      if(mode==='rgb') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','Nestopia']));
       measured+=shown.length;
       await expect(visible.getByRole('link',{name:'Download chart'})).toHaveAttribute('download','nes-'+scene+'-'+mode+'.svg');
       await expect(visible.getByRole('link',{name:'Trial data'})).toHaveAttribute('download','nes-'+scene+'.json');
       expect(await visible.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
     }
   }
-  expect(measured).toBe(210);
+  expect(measured).toBe(259);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 

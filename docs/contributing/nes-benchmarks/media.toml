@@ -4,7 +4,7 @@ origin = "Chromium at 1× on /docs/nes-benchmarks/. Four-channel audio speed at 
 rights = "Original Lemurs website and charts, MIT. AccuracyCoin data terms in benchmarks/nesemu/diagnostics/coin/LICENSE."
 
 [source.images]
-"desktop.webp" = { width = 1080, height = 977, rgba_sha256 = "373cb452affcd0c771bdd45c97b3b8ca9c1b8eda84a4d4c5fd7242a433eb570b" }
-"phone.webp" = { width = 350, height = 1503, rgba_sha256 = "e8bb21fd47dc320d284993d0d0e43f646fb341f0a1c373214b1b223f688e1df0" }
-"diagnostics.webp" = { width = 1080, height = 989, rgba_sha256 = "cc58cc5a97ac11b027b110c63a73b3713a6e843171a6e505adab7417b08b16ba" }
-"overview.webp" = { width = 1960, height = 1375, rgba_sha256 = "2cd3bdeeae4e819ef6990640126e68da194c60bfe2dcd704e355eb8e68423ac0" }
+"desktop.webp" = { width = 1080, height = 977, rgba_sha256 = "c482c08d6f23143f6bb1ca40844fd469c95d88d706c9858d17cd874668c6bc18" }
+"phone.webp" = { width = 350, height = 1462, rgba_sha256 = "81f852f84ebb2196f735615e5d098ea6b8d59ff48bc08eca1a079aaf0dadea6a" }
+"diagnostics.webp" = { width = 1080, height = 1071, rgba_sha256 = "18042d2c76090ea68a11c5845ff6451e3c1f58044bcff5883c53db19f4008240" }
+"overview.webp" = { width = 1960, height = 1375, rgba_sha256 = "4d625f2299acb880f943e1e9e2573e9ad96c4f18dcd82b4674407fc3fef26360" }

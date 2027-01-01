@@ -1,6 +1,6 @@
 # NES diagnostic results on 13 configurations
 
-**TL;DR** Lemurs Lean and BloodNES passed all 231 checks, and both Lemurs Rust modes passed 217 with 14 outside their current hardware support.
+**TL;DR** Lemurs Lean and BloodNES passed all 231 checks, and both Lemurs Rust modes passed 225 with six outside their current hardware support.
 
 Read each cell as **passed / failed / no verdict**. Select a cell to
 inspect the original test IDs, exact outcomes and executable hashes.
@@ -9,8 +9,8 @@ inspect the original test IDs, exact outcomes and executable hashes.
 | Engine | 68 RAM tests | 16 sprite tests | 147 AccuracyCoin checks |
 | --- | ---: | ---: | ---: |
 | Lemurs Lean | [68 / 0 / 0](suite/lean.json) | [16 / 0 / 0](sprites/lean.json) | [147 / 0 / 0](coin/lean.json) |
-| Lemurs native | [54 / 0 / 14](suite/native.json) | [16 / 0 / 0](sprites/native.json) | [147 / 0 / 0](coin/native.json) |
-| Lemurs batched | [54 / 0 / 14](suite/batched.json) | [16 / 0 / 0](sprites/batched.json) | [147 / 0 / 0](coin/batched.json) |
+| Lemurs native | [62 / 0 / 6](suite/native.json) | [16 / 0 / 0](sprites/native.json) | [147 / 0 / 0](coin/native.json) |
+| Lemurs batched | [62 / 0 / 6](suite/batched.json) | [16 / 0 / 0](sprites/batched.json) | [147 / 0 / 0](coin/batched.json) |
 | TetaNES | [66 / 1 / 1](suite/tetanes.json) | [16 / 0 / 0](sprites/tetanes.json) | [115 / 32 / 0](coin/tetanes.json) |
 | BloodNES | [68 / 0 / 0](suite/bloodnes.json) | [16 / 0 / 0](sprites/bloodnes.json) | [147 / 0 / 0](coin/bloodnes.json) |
 | FCEUmm | [66 / 2 / 0](suite/fceumm.json) | [16 / 0 / 0](sprites/fceumm.json) | [0 / 0 / 147](coin/fceumm.json) |
@@ -43,9 +43,13 @@ The 68 tests write a status byte at `$6000`. A pass requires a running signature
 
 The original `01-basics` test has no battery flag and reports no RAM size. Nestopia exposes no cartridge RAM for it. QuickNES exposes a buffer but the test cannot write a running signature. A local copy with the battery flag set produced a verdict in both cores. The published scores use only the original files.
 
-## Why four passing checks differ by one frame
+The [separate screen checks](../screens/) recovered visible evidence for
+120 missing RAM verdicts. Of those, 118 matched the screen of a passing
+run and two showed a failure label. None changes the RAM scores.
 
-Both Rust modes passed 54 RAM tests. The other 14 require a reset or mapper outside these modes. Lean and Rust start on different halves of the DMA clock. Changing just that phase in Lean reproduced all four timing differences. Changing just the initial RAM pattern moved none of them.
+## Why four initial checks differed by one frame
+
+Both Rust modes passed 62 RAM tests, including eight that request a soft reset. The remaining six use CNROM or MMC3 boards, which the Rust engines do not support. Lean and Rust start on different halves of the DMA clock. Changing just that phase in Lean reproduced all four timing differences. Changing just the initial RAM pattern moved none of them.
 
 | Test | Lean default | Lean phase changed | Lean RAM pattern changed | Lean FCEUX profile and both Rust modes |
 | --- | ---: | ---: | ---: | ---: |
