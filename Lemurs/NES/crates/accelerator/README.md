@@ -113,6 +113,8 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   result that decides it. A load or a store can end on a register. Any other
   instruction that would reach a register stops first. It then repeats on the
   [precise executor](src/cpu.rs), which also runs every deadline.
+- An interrupt that the CPU has accepted touches only memory, and so does the
+  RTI that ends its handler. Both stay in the calm executor.
 - A wait costs a few laps. Once a loop comes back to the same registers
   without a write, it repeats until the next deadline, and the executor skips
   the laps that fit. It also skips polls of $2002, up to the dot on which a

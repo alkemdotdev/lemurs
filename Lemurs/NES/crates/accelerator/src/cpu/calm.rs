@@ -41,6 +41,18 @@ pub(crate) struct Reply {
     pub(crate) left: i32,
 }
 
+/// The interrupt inputs of the CPU. They hold still until a device acts.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Interrupts {
+    /// The level of the interrupt line, which I hides.
+    pub(crate) line: bool,
+    /// An NMI edge that nobody has served yet.
+    pub(crate) edge: bool,
+    /// The CPU has seen one of them in time to serve it before the next
+    /// instruction.
+    pub(crate) accepted: bool,
+}
+
 /// A stretch of cycles and everything that an instruction can reach inside it.
 struct Window<'a, R> {
     memory: &'a mut Memory,
@@ -583,7 +595,75 @@ pub(crate) fn run(
     memory: &mut Memory,
     work_ram: WorkRam,
     registers: &mut impl Registers,
-    left: i32,
+    mut left: i32,
+    interrupts: &mut Interrupts,
+) -> (i32, u8) {
+    let WorkRam { bytes, writable } = work_ram;
+    let mut open = 0;
+    while left >= LONGEST {
+        if interrupts.accepted {
+            if matches!(cpu.pc, 0x2000..=0x5fff) {
+                // A device would notice the two discarded reads at PC.
+                break;
+            }
+            open = enter(cpu, memory, interrupts);
+            left -= 7;
+        }
+        let work_ram = WorkRam { bytes, writable };
+        let line = interrupts.line;
+        (left, open) = run_instructions(cpu, memory, work_ram, registers, (left, open), line);
+        // Under a high line the loop stops at an instruction that can clear I.
+        // RTI ends every handler, so do not leave the window for it.
+        if !line || left < LONGEST {
+            break;
+        }
+        let next = assemble(memory, bytes, cpu.pc).map(|word| word as u8);
+        if next != Some(RTI) {
+            break;
+        }
+        open = return_from_interrupt(cpu, memory);
+        left -= 6;
+        // RTI restores I before the CPU looks at the line.
+        interrupts.accepted = cpu.p & 4 == 0;
+    }
+    (left, open)
+}
+
+const RTI: u8 = 0x40;
+
+/// Serve an interrupt like `Cpu::interrupt`. Return the last byte on the bus.
+fn enter(cpu: &mut Cpu, memory: &mut Memory, interrupts: &mut Interrupts) -> u8 {
+    // An edge takes the vector even if the CPU has only accepted the line.
+    let vector = if interrupts.edge { 0xfffa } else { 0xfffe };
+    let [hi, lo] = cpu.pc.to_be_bytes();
+    for byte in [hi, lo, (cpu.p & !0x10) | 0x20] {
+        memory[0x100 | usize::from(cpu.sp)] = byte;
+        cpu.sp = cpu.sp.wrapping_sub(1);
+    }
+    cpu.p |= 4;
+    cpu.pc = u16::from_le_bytes([memory[vector], memory[vector + 1]]);
+    (interrupts.edge, interrupts.accepted) = (false, false);
+    memory[vector + 1]
+}
+
+/// RTI. Return the last byte on the bus.
+fn return_from_interrupt(cpu: &mut Cpu, memory: &Memory) -> u8 {
+    let [p, lo, hi] = [1, 2, 3].map(|i| memory[0x100 | usize::from(cpu.sp.wrapping_add(i))]);
+    cpu.sp = cpu.sp.wrapping_add(3);
+    cpu.p = (p & 0xcf) | 0x20;
+    cpu.pc = u16::from_le_bytes([lo, hi]);
+    hi
+}
+
+/// The loop that nearly all of a program runs in. Keep everything else out of it,
+/// so that the window and the CPU stay in host registers.
+#[inline(never)]
+fn run_instructions(
+    cpu: &mut Cpu,
+    memory: &mut Memory,
+    work_ram: WorkRam,
+    registers: &mut impl Registers,
+    (left, open): (i32, u8),
     irq: bool,
 ) -> (i32, u8) {
     let mut bus = Window {
@@ -592,7 +672,7 @@ pub(crate) fn run(
         registers,
         left,
         irq,
-        data: 0,
+        data: open,
         ahead: 0,
         lap: Lap {
             deeds: CHANGED,

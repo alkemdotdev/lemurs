@@ -1,8 +1,8 @@
 //! Compare the calm executor with the Lean CPU on the cases that also check the
 //! precise one. Lean ran them on 64 KiB of flat memory. Each byte holds the low
 //! half of its address, mixed with a seed.
-use super::{Memory, Registers, Reply, WorkRam, run};
-use crate::cpu::{CPU_CASES, Cpu, tests::Case};
+use super::{Interrupts, Memory, Registers, Reply, WorkRam, run};
+use crate::cpu::{Bus, CPU_CASES, Cpu, tests::Case};
 
 const WRITE: u32 = 1 << 24;
 
@@ -34,6 +34,7 @@ struct Console {
     memory: Box<Memory>,
     work_ram: Vec<u8>,
     visits: Vec<Visit>,
+    nmi: bool,
 }
 
 impl Console {
@@ -48,6 +49,7 @@ impl Console {
             memory: memory.try_into().unwrap(),
             work_ram: (0..0x2000).map(byte).collect(),
             visits: vec![],
+            nmi: false,
         };
         *console.cell(case.initial.pc).expect("code in memory") = case.op;
         console
@@ -99,15 +101,36 @@ impl Registers for Console {
     }
 }
 
+/// The precise CPU enters an interrupt on the same memory.
+impl Bus for Console {
+    fn read(&mut self, addr: u16) -> u8 {
+        self.cell(addr).map_or(0, |cell| *cell)
+    }
+    fn read_held(&mut self, _: u16, _: u16) -> bool {
+        unreachable!("an interrupt never indexes")
+    }
+    fn write(&mut self, addr: u16, value: u8) {
+        *self.cell(addr).expect("the stack") = value;
+    }
+    fn pending_nmi(&self) -> bool {
+        self.nmi
+    }
+}
+
 /// Run for `cycles`. Eight of them leave room for a single instruction.
-fn step(case: &Case, console: &mut Console, irq: bool, cycles: i32) -> (Cpu, i32, u8) {
+fn step(
+    case: &Case,
+    console: &mut Console,
+    interrupts: &mut Interrupts,
+    cycles: i32,
+) -> (Cpu, i32, u8) {
     let mut cpu = case.initial;
     let (mut memory, mut bytes) = (console.memory.clone(), console.work_ram.clone());
     let work_ram = WorkRam {
         bytes: &mut bytes,
         writable: true,
     };
-    let (left, open) = run(&mut cpu, &mut memory, work_ram, console, cycles, irq);
+    let (left, open) = run(&mut cpu, &mut memory, work_ram, console, cycles, interrupts);
     (console.memory, console.work_ram) = (memory, bytes);
     (cpu, cycles - left, open)
 }
@@ -119,7 +142,7 @@ fn is_visible(access: &Access) -> bool {
 
 #[test]
 fn every_calm_instruction_matches_lean() {
-    let (mut ran, mut visited, mut stopped) = ([0; 256], 0, 0);
+    let (mut ran, mut visited, mut stopped, mut served) = ([0; 256], 0, 0, 0);
     for case in CPU_CASES {
         let label = format!("opcode ${:02x} from {:x?}", case.op, case.initial);
         let trace: Vec<Access> = case.trace.iter().map(|&word| word.into()).collect();
@@ -130,7 +153,7 @@ fn every_calm_instruction_matches_lean() {
             continue;
         }
         let mut console = before.clone();
-        let (cpu, cycles, open) = step(case, &mut console, false, 8);
+        let (cpu, cycles, open) = step(case, &mut console, &mut Interrupts::default(), 8);
 
         // BRK and JAM stay with the precise executor. So does an instruction
         // whose bytes, or the one after them, could come from a register. Only
@@ -170,24 +193,15 @@ fn every_calm_instruction_matches_lean() {
             "{label}: cartridge RAM"
         );
 
-        // With the line high, an instruction that clears I has to wait.
-        let mut masked = Console::new(case);
-        let clears = matches!(case.op, 0x28 | 0x40 | 0x58) && !refused;
-        let expected = if clears {
-            (case.initial, 0)
-        } else {
-            (cpu, cycles)
-        };
-        let (cpu, cycles, _) = step(case, &mut masked, true, 8);
-        assert_eq!((cpu, cycles), expected, "{label} with the line high");
+        served += interrupt(case, &before, &console, (cpu, cycles));
 
         // The longest instruction takes eight cycles, and nobody checks the
         // length of this one first.
-        let (cpu, cycles, _) = step(case, &mut before.clone(), false, 7);
+        let (cpu, cycles, _) = step(case, &mut before.clone(), &mut Interrupts::default(), 7);
         assert_eq!((cpu, cycles), (case.initial, 0), "{label} in seven cycles");
     }
     println!(
-        "{} instructions, {visited} register accesses, {stopped} stops",
+        "{} instructions, {visited} register accesses, {stopped} stops, {served} interrupts",
         ran.iter().sum::<u32>()
     );
     for (op, &count) in ran.iter().enumerate() {
@@ -200,7 +214,54 @@ fn every_calm_instruction_matches_lean() {
             "opcode ${op:02x} ran {count} times"
         );
     }
-    assert!(visited > 100 && stopped > 300);
+    assert!(visited > 100 && stopped > 300 && served > 2000);
+}
+
+/// Repeat an instruction with the line high, then serve both kinds of interrupt
+/// after it. Return the number of interrupts.
+fn interrupt(case: &Case, before: &Console, after: &Console, (cpu, cycles): (Cpu, i32)) -> u32 {
+    let label = format!("opcode ${:02x} from {:x?}", case.op, case.initial);
+    let line = Interrupts {
+        line: true,
+        ..Interrupts::default()
+    };
+    // CLI and PLP have to wait. RTI restores I before the CPU looks.
+    let waits = matches!(case.op, 0x28 | 0x58);
+    let expected = if waits {
+        (case.initial, 0)
+    } else {
+        (cpu, cycles)
+    };
+    let accepted = case.op == 0x40 && cycles != 0 && cpu.p & 4 == 0;
+    let (mut console, mut seen) = (before.clone(), line);
+    let (got, used, _) = step(case, &mut console, &mut seen, 8);
+    assert_eq!((got, used), expected, "{label} with the line high");
+    assert_eq!(seen, Interrupts { accepted, ..line }, "{label}");
+
+    let refused = matches!(cpu.pc, 0x2000..=0x5fff);
+    for (line, edge) in [(true, false), (false, true), (true, true)] {
+        let inputs = Interrupts {
+            line,
+            edge,
+            accepted: true,
+        };
+        let (mut console, mut memory, mut seen) = (after.clone(), after.clone(), inputs);
+        let next = Case {
+            initial: cpu,
+            ..*case
+        };
+        let (got, used, _) = step(&next, &mut console, &mut seen, 8);
+        let (mut expected, mut cycles, mut left) = (cpu, 0, inputs);
+        if !refused {
+            memory.nmi = edge;
+            expected.interrupt(&mut memory).unwrap();
+            cycles = 7;
+            (left.edge, left.accepted) = (false, false);
+        }
+        assert_eq!((got, used, seen), (expected, cycles, left), "{label}");
+        assert!(console.memory == memory.memory, "{label}: work RAM");
+    }
+    if refused { 0 } else { 3 }
 }
 
 /// A status register whose third read moves the next event.
@@ -226,6 +287,53 @@ impl Registers for Poll {
 }
 
 #[test]
+fn every_operand_leaves_the_same_flags_on_both_executors() {
+    // The calm executor keeps each flag as the value that decides it. Try every A, operand
+    // and carry on the instructions that compute one. BIT reads its operand from $10.
+    const USES_A: [u8; 12] = [
+        0x09, 0x29, 0x49, 0x69, 0xc9, 0xe9, 0x0b, 0x4b, 0x6b, 0xcb, 0x24, 0x2a,
+    ];
+    let mut console = Console::new(&CPU_CASES[0]);
+    let mut memory = console.memory.clone();
+    for op in USES_A {
+        for state in 0..0x2_0000u32 {
+            let [a, operand, carry, _] = state.to_le_bytes();
+            let code = [op, if op == 0x24 { 0x10 } else { operand }];
+            for memory in [&mut memory, &mut console.memory] {
+                memory[0x8000..0x8002].copy_from_slice(&code);
+                memory[0x10] = operand;
+            }
+            let start = Cpu {
+                pc: 0x8000,
+                a,
+                x: operand.rotate_left(3),
+                y: 0,
+                sp: 0xfd,
+                p: 0x24 | carry,
+            };
+            let (mut expected, mut cpu) = (start, start);
+            expected.step(&mut console).unwrap();
+            let work_ram = WorkRam {
+                bytes: &mut [],
+                writable: false,
+            };
+            run(
+                &mut cpu,
+                &mut memory,
+                work_ram,
+                &mut console,
+                8,
+                &mut Interrupts::default(),
+            );
+            assert_eq!(
+                cpu, expected,
+                "opcode ${op:02x} from {start:x?} with ${operand:02x}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_moved_event_does_not_stretch_a_lap() {
     let mut memory: Box<Memory> = vec![0; size_of::<Memory>()].try_into().unwrap();
     memory[0x8000..0x8005].copy_from_slice(&[0x2c, 2, 0x20, 0x50, 0xfb]); // BIT $2002, BVC
@@ -239,7 +347,15 @@ fn a_moved_event_does_not_stretch_a_lap() {
         bytes: &mut [],
         writable: false,
     };
-    run(&mut cpu, &mut memory, work_ram, &mut poll, 100, false);
+    let mut interrupts = Interrupts::default();
+    run(
+        &mut cpu,
+        &mut memory,
+        work_ram,
+        &mut poll,
+        100,
+        &mut interrupts,
+    );
     assert!(poll.reads > 100 && poll.lengths.len() > 90);
     assert!(
         poll.lengths.iter().all(|&length| length == 7),

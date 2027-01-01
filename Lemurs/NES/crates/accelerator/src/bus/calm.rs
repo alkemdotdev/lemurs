@@ -8,7 +8,7 @@
 use super::{Devices, Poll, Read, Status};
 use crate::cpu::{
     Bus, Cpu,
-    calm::{self, Memory, Registers, Reply, WorkRam},
+    calm::{self, Interrupts, Memory, Registers, Reply, WorkRam},
 };
 
 /// The batched bus takes the same cycles as the scalar one with lazy chips.
@@ -218,12 +218,9 @@ impl Devices {
     /// Run whole instructions up to the next event. Return whether a register
     /// access ended the window with a request that the CPU has yet to see.
     pub(crate) fn run_calm<const VIDEO: bool>(&mut self, cpu: &mut Cpu) -> Result<bool, String> {
-        let poll = &self.poll;
-        let requested = poll.pending | poll.nmi | poll.irq | poll.previous_irq;
-        let masked = cpu.p & 4 != 0;
-        if requested || poll.line != self.nmi || (self.irq && !masked) || self.oam.is_some() {
+        let Some(mut interrupts) = self.resting_inputs(cpu.p & 4 != 0) else {
             return Ok(false);
-        }
+        };
         self.left = self.quiet_cycles() as i32;
         // An instruction that failed in the last picture never came to its end.
         self.cycle = 0;
@@ -237,9 +234,9 @@ impl Devices {
             bytes: &mut cartridge[..size],
             writable,
         };
-        let (left, irq) = (self.left, self.irq);
+        let (left, start) = (self.left, self.cycles);
         let registers = &mut Deferred::<VIDEO>(self);
-        let (left, open) = calm::run(cpu, view, work_ram, registers, left, irq);
+        let (left, open) = calm::run(cpu, view, work_ram, registers, left, &mut interrupts);
         self.memory = memory;
         self.ppu.board.wram = cartridge;
         self.report(left, open);
@@ -247,10 +244,32 @@ impl Devices {
         let ended = self.cycle != 0;
         if ended {
             self.end(cpu.p, cpu.p)?;
+        } else if self.cycles != start {
+            self.poll = Poll {
+                line: self.nmi,
+                irq: interrupts.accepted,
+                previous_irq: interrupts.accepted,
+                ..Poll::default()
+            };
         }
-        // The next edge may come on the very next cycle.
-        debug_assert!(ended || self.poll.line == self.nmi);
         Ok(ended)
+    }
+
+    /// The interrupt inputs, if they rest and the CPU has either accepted one or
+    /// has none to accept.
+    fn resting_inputs(&self, masked: bool) -> Option<Interrupts> {
+        let poll = &self.poll;
+        let accepted = poll.nmi || poll.previous_irq;
+        let changed = poll.line != self.nmi || (poll.irq || poll.previous_irq) && !self.irq;
+        let undecided = !accepted && (poll.pending || poll.irq || self.irq && !masked);
+        if changed || undecided || self.oam.is_some() {
+            return None;
+        }
+        Some(Interrupts {
+            line: self.irq,
+            edge: poll.pending,
+            accepted,
+        })
     }
 
     /// The executor ran quiet cycles on RAM and ROM since it last called.
