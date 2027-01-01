@@ -12,6 +12,11 @@ impl Engine for Machine {
     type Color = usize;
     const NAME: &str = "YANE 1.1.11";
     const MODES: &[&str] = &["av"];
+    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[
+        worker::DRAWS_FRAME,
+        ("raw", "YANE mixes audio every CPU cycle."),
+        ("rgb", "YANE mixes audio every CPU cycle."),
+    ];
     const MAPPERS: &[u8] = &[0, 1, 2, 3, 4, 7, 9];
     fn boot(image: &mut [u8], sound: bool) -> Result<Self> {
         let cart = Cartridge::from_ines(image, None).map_err(Error::msg)?;

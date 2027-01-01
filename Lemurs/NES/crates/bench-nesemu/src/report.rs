@@ -263,20 +263,26 @@ pub fn summary(results: &[(Case, Report)]) -> Result<String> {
             md.push('\n');
         }
     }
-    let pixels: u64 = results
-        .iter()
-        .flat_map(|(_, r)| &r.engines)
-        .filter_map(|e| e.compared_frames.map(u64::from))
-        .sum();
-    if pixels > 0 {
+    pixel_counts(&mut md, results.iter().flat_map(|(_, r)| &r.engines));
+    Ok(md)
+}
+
+fn pixel_counts<'a>(md: &mut String, entries: impl Iterator<Item = &'a Entry>) {
+    let mut counts = std::collections::BTreeMap::new();
+    for entry in entries {
+        if let Some(n) = entry.compared_frames {
+            *counts.entry(&entry.name).or_insert(0u64) += u64::from(n);
+        }
+    }
+    for (name, total) in counts {
         writeln!(
             md,
-            "\nBloodNES matched Lean’s pixel color indices on {} before timing.",
-            count(pixels, "frame")
+            "\n{} matched Lean’s pixel color indices on {} before timing.",
+            cell(name_and_version(name).0),
+            count(total, "frame")
         )
         .unwrap();
     }
-    Ok(md)
 }
 
 pub fn render(case: Case, mode: OutputMode, report: &Report) -> Result<(String, String)> {
@@ -358,14 +364,7 @@ pub fn render(case: Case, mode: OutputMode, report: &Report) -> Result<(String, 
             .unwrap();
         }
     }
-    if let Some(n) = data.measured.iter().find_map(|t| t.engine.compared_frames) {
-        writeln!(
-            md,
-            "\nBloodNES matched Lean’s pixel color indices on {} before timing.",
-            count(n, "frame")
-        )
-        .unwrap();
-    }
+    pixel_counts(&mut md, data.measured.iter().map(|t| t.engine));
     writeln!(
         md,
         "{details}\nCartridge SHA-256 {}\n\n</details>",

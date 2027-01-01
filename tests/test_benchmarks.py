@@ -298,10 +298,12 @@ class BenchmarkTest(unittest.TestCase):
         self.assertIn("frames_per_second", result)
         self.assertNotIn("speed_ratio", result)
 
-    def nesemu_matrix(self, extra=False):
+    def nesemu_matrix(self, extra=False, native_audio=False, direct=()):
         engines = ["TetaNES 1.0.0", "Lemurs Lean", "Lemurs native", "Lemurs batched"]
         if extra:
             engines.extend(["BloodNES 3493200", "Worker"])
+        if direct:
+            engines.append("Library")
         modes = {"raw": "PPU", "state": "State", "rgb": "RGBA8888", "av": "XRGB8888"}
 
         def cell(name, mode, scene):
@@ -318,7 +320,20 @@ class BenchmarkTest(unittest.TestCase):
                 "samples": [],
                 "status": "measured",
             }
-            if mode == "av" and name in ("Lemurs native", "Lemurs batched"):
+            if name == "Library":
+                if mode in direct:
+                    engine.update(
+                        kind="worker", libretro_sha256="c" * 64, sha256="d" * 64
+                    )
+                    if mode == "raw":
+                        engine["compared_frames"] = 2
+                else:
+                    engine.update(kind="libretro", sha256="c" * 64)
+            if (
+                not native_audio
+                and mode == "av"
+                and name in ("Lemurs native", "Lemurs batched")
+            ):
                 return dict(engine, status="unavailable", reason="no mixer")
             if mode == "state" and name == "BloodNES 3493200":
                 return dict(engine, status="unsupported", reason="requires video")
@@ -351,6 +366,7 @@ class BenchmarkTest(unittest.TestCase):
         return {
             key: {
                 "schema": 2,
+                **({"native_audio": True} if native_audio else {}),
                 "workload": f"ntsc-{key}-v1",
                 "baseline": engines[0],
                 "commit": "a" * 40,
@@ -400,6 +416,94 @@ class BenchmarkTest(unittest.TestCase):
             self.assertTrue(entry["reason"])
             self.assertNotIn("speed_ratio", entry)
             self.assertNotIn("frames_per_second", entry)
+
+    def test_native_mixer_requires_both_accelerators(self):
+        cases = self.nesemu_matrix(native_audio=True)
+        history = bench.nesemu_cases_history(cases, "a" * 40)
+        audio = history["audio"]
+        self.assertTrue(audio["native_audio"])
+        for name in ("Lemurs native", "Lemurs batched"):
+            self.assertEqual(audio["modes"]["av"][name]["audio_peak"], 3250)
+            scene = self.nesemu_matrix(native_audio=True)["scroll"]
+            entry = next(
+                e for e in scene["engines"] if e["name"] == name and e["mode"] == "av"
+            )
+            entry.update(samples=[], status="unavailable", reason="no mixer")
+            with self.assertRaisesRegex(ValueError, "missing required NES measurement"):
+                bench.nesemu_history(scene, "a" * 40)
+        del cases["cpu"]["native_audio"]
+        with self.assertRaisesRegex(ValueError, "inconsistent NES cpu"):
+            bench.nesemu_cases_history(cases, "a" * 40)
+
+    def test_direct_host_preserves_both_digests_and_checks_pixels(self):
+        cases = self.nesemu_matrix(native_audio=True, direct=("raw", "rgb"))
+        result = bench.nesemu_cases_history(cases, "a" * 40)["scroll"]["modes"]
+        self.assertEqual(result["raw"]["Library"]["compared_frames"], 2)
+        self.assertEqual(result["raw"]["Library"]["sha256"], "d" * 64)
+        self.assertEqual(result["rgb"]["Library"]["libretro_sha256"], "c" * 64)
+        self.assertEqual(result["av"]["Library"]["sha256"], "c" * 64)
+        self.assertEqual(result["rgb"]["Library"]["speed_ratio"], 601 / 101)
+        scene = cases["scroll"]
+        scene["engines"] = [e for e in scene["engines"] if e["mode"] == "raw"]
+        self.assertEqual(
+            bench.nesemu_history(scene, "a" * 40)["modes"]["raw"], result["raw"]
+        )
+        direct = scene["engines"][-1]
+        del direct["compared_frames"]
+        with self.assertRaisesRegex(ValueError, "pixel check"):
+            bench.nesemu_history(scene, "a" * 40)
+        direct.update(status="failed", reason="no picture", samples=[])
+        failed = bench.nesemu_history(scene, "a" * 40)["modes"]["raw"]["Library"]
+        self.assertNotIn("speed_ratio", failed)
+        self.assertEqual(failed["libretro_sha256"], "c" * 64)
+
+    def test_invalid_host_pairs(self):
+        for mode, changes in [
+            ("raw", {"libretro_sha256": "wrong length"}),
+            ("raw", {"libretro_sha256": None}),
+            ("raw", {"libretro_sha256": "d" * 64}),
+            ("raw", {"libretro_sha256": "e" * 64}),
+            ("raw", {"kind": "libretro"}),
+            ("rgb", {"sha256": "e" * 64}),
+            ("rgb", {"status": "unsupported", "reason": "no output", "samples": []}),
+            ("rgb", {"compared_frames": 2}),
+            ("raw", {"compared_frames": 1}),
+            ("av", {"kind": "worker", "libretro_sha256": "c" * 64, "sha256": "d" * 64}),
+            (
+                "state",
+                {"kind": "worker", "libretro_sha256": "c" * 64, "sha256": "d" * 64},
+            ),
+        ]:
+            scene = self.nesemu_matrix(direct=("raw", "rgb"))["scroll"]
+            row = next(
+                e
+                for e in scene["engines"]
+                if e["name"] == "Library" and e["mode"] == mode
+            )
+            row.update(changes)
+            with (
+                self.subTest(mode=mode, changes=changes),
+                self.assertRaises(ValueError),
+            ):
+                bench.nesemu_history(scene, "a" * 40)
+
+    def test_direct_host_binary_is_unique_and_fixed_per_mode(self):
+        for digest in ("c" * 64, "d" * 64):
+            scene = self.nesemu_matrix(extra=True, direct=("raw",))["scroll"]
+            for row in scene["engines"]:
+                if row["name"] == "Worker":
+                    row["sha256"] = digest
+            with self.assertRaisesRegex(ValueError, "duplicate NES binary"):
+                bench.nesemu_history(scene, "a" * 40)
+        cases = self.nesemu_matrix(direct=("rgb",))
+        row = next(
+            e
+            for e in cases["palette"]["engines"]
+            if e["name"] == "Library" and e["mode"] == "rgb"
+        )
+        row["sha256"] = "e" * 64
+        with self.assertRaisesRegex(ValueError, "inconsistent NES palette engine"):
+            bench.nesemu_cases_history(cases, "a" * 40)
 
     def test_standalone_mode_rejects_duplicate_external_binary(self):
         scene = self.nesemu_matrix(extra=True)["scroll"]

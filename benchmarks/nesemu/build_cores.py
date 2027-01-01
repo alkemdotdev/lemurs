@@ -49,7 +49,88 @@ CORES = {
 }
 
 
-def build(name: str, destination: Path, jobs: int) -> None:
+def direct_host(name: str, root: Path, digest: str, destination: Path) -> None:
+    """Use the same compiled objects and pin the sibling library in the worker."""
+    host = Path(__file__).resolve().parent / "direct"
+    profiles = {
+        "quicknes": ("QuickNES 1.0-WIP", "raw"),
+        "fceumm": ("FCEUmm (SVN)", "raw rgb"),
+        "nestopia": ("Nestopia 2.0.0", "raw rgb"),
+    }
+    if name not in profiles:
+        return
+    label, modes = profiles[name]
+    label += CORES[name].revision[:7]
+    cc, cxx = (
+        ("/usr/bin/clang", "/usr/bin/clang++")
+        if sys.platform == "darwin"
+        else ("gcc", "g++")
+    )
+    stub = root.parent / "main.o"
+    subprocess.run(
+        [
+            cc,
+            "-O2",
+            "-std=c11",
+            f'-DENGINE="{label}"',
+            f'-DMODES="{modes}"',
+            f'-DLIBRARY_HASH="{digest}"',
+            "-c",
+            host / "main.c",
+            "-o",
+            stub,
+        ],
+        check=True,
+    )
+    output = destination / f"bench-{name}"
+    if name == "quicknes":
+        objects = sorted((root / "nes_emu").glob("*.o"))
+        link = [
+            cc,
+            "-std=c11",
+            "-D__LIBRETRO__",
+            "-DHAVE_HDPACK",
+            "-I.",
+            "-I./nes_emu",
+            "-I./libretro",
+            "-I./libretro/libretro-common/include",
+            host / "quicknes.c",
+        ]
+    elif name == "fceumm":
+        objects = sorted((root / "src").rglob("*.o"))
+        link = [
+            cc,
+            "-std=c11",
+            "-I./src",
+            "-I./src/drivers/libretro/libretro-common/include",
+            host / "fceumm.c",
+        ]
+    else:
+        objects = sorted((root / "source/core").rglob("*.o"))
+        link = [
+            cxx,
+            "-std=c++11",
+            "-fno-rtti",
+            "-D__LIBRETRO__",
+            "-DNST_NO_ZLIB",
+            "-I./source",
+            host / "nestopia.cpp",
+        ]
+    if not objects:
+        raise ValueError(f"missing {name} objects from the libretro build")
+    binary = root.parent / output.name
+    subprocess.run(
+        [*link, "-O2", "-DNDEBUG", stub, *objects, "-lm", "-lz", "-o", binary],
+        cwd=root,
+        check=True,
+    )
+    binary.replace(output)
+    print(
+        f"{hashlib.sha256(output.read_bytes()).hexdigest()}  {output.name}", flush=True
+    )
+
+
+def build(name: str, destination: Path, jobs: int, direct: bool = False) -> None:
     source = CORES[name]
     url = f"https://codeload.github.com/libretro/{source.repository}/tar.gz/{source.revision}"
     print(f"Building {name} from {url}", flush=True)
@@ -83,6 +164,8 @@ def build(name: str, destination: Path, jobs: int) -> None:
         )
         library = makefile.parent / f"{name}_libretro.{suffix}"
         digest = hashlib.sha256(library.read_bytes()).hexdigest()
+        if direct:
+            direct_host(name, root, digest, destination)
         library.replace(destination / library.name)
         print(f"{digest}  {library.name}", flush=True)
 
@@ -96,6 +179,11 @@ def main() -> None:
     parser.add_argument(
         "--out-dir", type=Path, default=ROOT / ".local/bench-nesemu/cores"
     )
+    parser.add_argument(
+        "--direct",
+        action="store_true",
+        help="Also build direct raw and RGB workers from the same core objects",
+    )
     args = parser.parse_args()
     if sys.platform not in ("darwin", "linux"):
         parser.error("the pinned source builds require macOS or Linux")
@@ -106,7 +194,7 @@ def main() -> None:
             parser.error(f"unknown core {name!r}, choose from {', '.join(CORES)}")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for name in args.cores or CORES:
-        build(name, args.out_dir.resolve(), args.jobs)
+        build(name, args.out_dir.resolve(), args.jobs, args.direct)
 
 
 if __name__ == "__main__":

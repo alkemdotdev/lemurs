@@ -365,10 +365,13 @@ def nesemu_cell(report, engine, mode):
     if matrix:
         status = engine.get("status")
         result["status"] = status
+        if "libretro_sha256" in engine:
+            result["libretro_sha256"] = engine["libretro_sha256"]
         if status != "measured":
-            # The Rust accelerators track timing but do not mix audio.
+            # Early schema 2 accelerators tracked timing without producing PCM.
             no_mixer = (
-                name in NESEMU_ACCELERATORS
+                not report.get("native_audio")
+                and name in NESEMU_ACCELERATORS
                 and mode == "av"
                 and status in ("unsupported", "unavailable")
             )
@@ -391,10 +394,11 @@ def nesemu_cell(report, engine, mode):
                 f"unexpected reason on NES measurement for {name} ({mode})"
             )
 
-    if name == BLOODNES and mode == "raw":
+    if mode == "raw" and (name == BLOODNES or "libretro_sha256" in engine):
         compared = engine.get("compared_frames")
         if type(compared) is not int or compared != min(600, report["frames"]):
-            raise ValueError("missing or invalid BloodNES pixel check")
+            label = "BloodNES" if name == BLOODNES else name
+            raise ValueError(f"missing or invalid {label} pixel check")
         result["compared_frames"] = compared
     elif "compared_frames" in engine or (not matrix and name == BLOODNES):
         raise ValueError("unexpected NES comparison evidence")
@@ -416,6 +420,10 @@ def nesemu_history(report, revision):
     if (
         type(schema) is not int
         or schema not in (1, 2)
+        or (
+            "native_audio" in report
+            and (not matrix or report["native_audio"] is not True)
+        )
         or report["workload"] not in {f"ntsc-{key}-v1" for key in scenes}
         or report["commit"] != revision
         or report["dirty"] is not False
@@ -435,6 +443,8 @@ def nesemu_history(report, revision):
                 raise ValueError(f"missing NES {field}")
     modes = {}
     identities = {}
+    companions = {}
+    binaries = {}
     medians = {}
     for engine in report["engines"]:
         name = engine["name"]
@@ -456,15 +466,40 @@ def nesemu_history(report, revision):
             )
             or (name in NESEMU_BUILTINS | {BLOODNES} and kind != "native")
             or not isinstance(engine["samples"], list)
+            or not isinstance(engine["sha256"], str)
             or not re.fullmatch("[0-9a-f]{64}", engine["sha256"])
         ):
             raise ValueError("invalid NES engine or mode")
         group = modes.setdefault(mode, {})
         if name in group or (not matrix and name in identities):
             raise ValueError(f"duplicate NES engine {name} ({mode})")
-        identity = (kind, engine["sha256"])
+        # Direct hosts share their paired library's engine identity but have
+        # their own executable. Either mode can appear first or stand alone.
+        digest = engine["sha256"]
+        identity = (kind, digest)
+        if "libretro_sha256" in engine:
+            library = engine["libretro_sha256"]
+            if (
+                not matrix
+                or kind != "worker"
+                or mode not in ("raw", "rgb")
+                or engine.get("status") not in ("measured", "failed")
+                or not isinstance(library, str)
+                or not re.fullmatch("[0-9a-f]{64}", library)
+                or library == digest
+                or companions.setdefault(name, digest) != digest
+            ):
+                raise ValueError(f"invalid NES companion for {name} ({mode})")
+            identity = ("libretro", library)
         if identities.setdefault(name, identity) != identity:
             raise ValueError(f"changed NES engine binary for {name} ({mode})")
+        if matrix:
+            # Native, batched and TetaNES share one Rust host. Optional
+            # binaries (including companion hosts) belong to one engine only.
+            for binary in {digest, identity[1]}:
+                owner = binaries.setdefault(binary, name)
+                if name != owner and not {owner, name} <= NESEMU_BUILTINS:
+                    raise ValueError(f"duplicate NES binary for {owner} and {name}")
         group[name], medians[mode, name] = nesemu_cell(report, engine, mode)
 
     result = {
@@ -475,13 +510,6 @@ def nesemu_history(report, revision):
         missing = NESEMU_BUILTINS.difference(identities)
         if missing:
             raise ValueError(f"missing NES engines: {', '.join(sorted(missing))}")
-        # Native, batched and TetaNES intentionally share one Rust host.
-        # Every optional worker or library must identify a distinct binary.
-        binaries = {}
-        for name, (_, digest) in identities.items():
-            owner = binaries.setdefault(digest, name)
-            if name != owner and not {owner, name} <= NESEMU_BUILTINS:
-                raise ValueError(f"duplicate NES binary for {owner} and {name}")
         for mode, group in modes.items():
             absent = identities.keys() - group.keys()
             if absent:
@@ -489,6 +517,8 @@ def nesemu_history(report, revision):
                     f"missing NES {mode} results: {', '.join(sorted(absent))}"
                 )
         result["modes"] = modes
+        if report.get("native_audio"):
+            result["native_audio"] = True
     else:
         # Retain the original flat readback shape for schema 1.
         result["engines"] = {k: v for group in modes.values() for k, v in group.items()}
@@ -532,20 +562,31 @@ def nesemu_cases_history(reports, revision):
             cases[key] = nesemu_history(report, revision)
         except ValueError as exc:
             raise ValueError(f"NES {key}: {exc}") from exc
-        fields = ("frames", "rounds", "cpu", "platform", "rustc", "lean")
+        fields = (
+            "frames",
+            "rounds",
+            "cpu",
+            "platform",
+            "rustc",
+            "lean",
+            "native_audio",
+        )
         if any(report.get(k) != reports["scroll"].get(k) for k in fields):
             raise ValueError(f"inconsistent NES {key} measurements")
         if schema == 2:
             groups = cases[key]["modes"]
             if groups.keys() != set(NESEMU_MODES):
                 raise ValueError(f"missing NES {key} output mode")
-            reference = cases["scroll"]["modes"]["raw"]
-            if groups["raw"].keys() != reference.keys() or any(
-                row[field] != reference[name][field]
-                for name, row in groups["raw"].items()
-                for field in ("output", "sha256")
-            ):
-                raise ValueError(f"inconsistent NES {key} engine set or binaries")
+            for mode, group in groups.items():
+                reference = cases["scroll"]["modes"][mode]
+                if group.keys() != reference.keys() or any(
+                    row.get(field) != reference[name].get(field)
+                    for name, row in group.items()
+                    for field in ("output", "sha256", "libretro_sha256")
+                ):
+                    raise ValueError(
+                        f"inconsistent NES {key} engine set or binaries ({mode})"
+                    )
     if schema == 1 and cases["headless"]["rom_sha256"] != cases["scroll"]["rom_sha256"]:
         raise ValueError("headless and scroll must use the same cartridge")
     if schema == 2 and len({case["rom_sha256"] for case in cases.values()}) != len(

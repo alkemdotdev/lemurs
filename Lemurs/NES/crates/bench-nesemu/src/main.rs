@@ -143,7 +143,7 @@ fn metadata(root: &Path, tool: &str, args: &[&str]) -> Result<String> {
 /// Discard the file after verification. A mismatch prevents any timing report.
 fn check_pixels(
     lean: &Path,
-    worker: &Path,
+    workers: &[&Target],
     case: Case,
     frames: u32,
     rom: &Path,
@@ -151,7 +151,7 @@ fn check_pixels(
 ) -> Result<u32> {
     let count = frames.min(600);
     let expected = dir.join("lean.pixels");
-    let receipt = dir.join("comparison.txt");
+
     checked(
         Command::new(lean)
             .arg("pixels")
@@ -164,19 +164,24 @@ fn check_pixels(
         expected.metadata()?.len() == u64::from(count) * 256 * 240,
         "incomplete Lean video"
     );
-    checked(
-        Command::new(worker)
-            .arg(rom)
-            .arg(count.to_string())
-            .arg(&expected)
-            .stdout(fs::File::create_new(&receipt)?),
-        90,
-    )?;
-    ensure!(
-        receipt.metadata()?.len() < 80
-            && fs::read_to_string(receipt)? == format!("matched {count} frames\n"),
-        "missing BloodNES pixel comparison result"
-    );
+    for (index, worker) in workers.iter().enumerate() {
+        let receipt = dir.join(format!("comparison-{index}.txt"));
+        checked(
+            Command::new(worker.path())
+                .arg(rom)
+                .arg(count.to_string())
+                .arg(&expected)
+                .stdout(fs::File::create_new(&receipt)?),
+            90,
+        )
+        .with_context(|| format!("{} color check", worker.name))?;
+        ensure!(
+            receipt.metadata()?.len() < 80
+                && fs::read_to_string(receipt)? == format!("matched {count} frames\n"),
+            "missing {} pixel comparison result",
+            worker.name
+        );
+    }
     Ok(count)
 }
 
@@ -333,6 +338,7 @@ fn benchmark(
     )?;
     let mut report = Report {
         schema: 2,
+        native_audio: true,
         workload: format!("ntsc-{}-v1", case.id()),
         baseline: BASELINE.into(),
         frames: args.frames,
@@ -351,23 +357,30 @@ fn benchmark(
     };
     // A separate cold boot prevents pixel comparison from contaminating any
     // timed interval. It also gates RGB and AV when raw timing was not requested.
-    let compared = targets
+    let pixel_checks: Vec<_> = targets
         .iter()
-        .find(|t| t.engine == "bloodnes")
-        .filter(|_| modes.iter().any(|&mode| mode != OutputMode::State))
-        .map(|t| {
-            check_pixels(
-                targets[0].path(),
-                t.path(),
-                case,
-                args.frames,
-                &rom,
-                dir.path(),
-            )
+        .filter(|t| {
+            modes
+                .iter()
+                .any(|&m| m != OutputMode::State && t.for_mode(m).check_pixels())
         })
-        .transpose()?;
+        .map(|t| t.for_mode(OutputMode::Raw))
+        .collect();
+    let compared = if pixel_checks.is_empty() {
+        None
+    } else {
+        Some(check_pixels(
+            targets[0].path(),
+            &pixel_checks,
+            case,
+            args.frames,
+            &rom,
+            dir.path(),
+        )?)
+    };
     for &mode in modes {
-        let mut entries: Vec<_> = targets.iter().map(|target| target.entry(mode)).collect();
+        let selected: Vec<_> = targets.iter().map(|t| t.for_mode(mode)).collect();
+        let mut entries: Vec<_> = selected.iter().map(|t| t.entry(mode)).collect();
         let enabled: Vec<_> = entries
             .iter()
             .enumerate()
@@ -381,7 +394,7 @@ fn benchmark(
                 if entry.status != Status::Measured {
                     continue;
                 }
-                let target = &targets[i];
+                let target = selected[i];
                 let file = dir.path().join(format!("{}-{round}-{i}.json", mode.id()));
                 let trial = target
                     .sample(case, mode, args.frames, &rom, &file)
@@ -407,7 +420,9 @@ fn benchmark(
         }
         if mode == OutputMode::Raw {
             for entry in &mut entries {
-                if entry.name == BLOODNES && entry.status == Status::Measured {
+                if (entry.name == BLOODNES || entry.libretro_sha256.is_some())
+                    && entry.status == Status::Measured
+                {
                     entry.compared_frames = compared;
                 }
             }
@@ -415,11 +430,7 @@ fn benchmark(
         report.engines.extend(entries);
     }
     for t in targets {
-        ensure!(
-            digest(t.path())? == t.hash,
-            "binary changed while measuring {}",
-            t.name
-        );
+        t.verify_digest()?;
     }
     ensure!(
         digest(&rom)? == report.rom_sha256,

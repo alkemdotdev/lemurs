@@ -75,22 +75,49 @@ fn check_rgb(frame: &Frame) -> Result<(u32, u32)> {
     Ok((256, 240))
 }
 
-struct NativeRgb(Machine, Frame);
+struct NativeRgb {
+    machine: Machine,
+    frame: Frame,
+    sound: bool,
+    samples: u64,
+    peak: u32,
+}
 
 impl Engine for NativeRgb {
     fn advance(&mut self) -> Result<[u8; 6]> {
-        let f = self.0.run_frame([PAD_A, 0]).map_err(anyhow::Error::msg)?;
-        self.1
+        let f = self
+            .machine
+            .run_frame([PAD_A, 0])
+            .map_err(anyhow::Error::msg)?;
+        self.frame
             .render_planes(f.colors, f.emphasis)
             .map_err(anyhow::Error::msg)?;
-        black_box(self.1.rgba());
+        black_box(self.frame.rgba());
+        ensure!(
+            f.audio.is_empty() != self.sound,
+            "unexpected native audio delivery"
+        );
+        if self.sound {
+            self.samples += f.audio.len() as u64;
+            let peak = f.audio.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0);
+            self.peak = self.peak.max(peak.into());
+        }
         snapshot(f.ram)
     }
     fn video(&self) -> Result<(u32, u32)> {
-        check_rgb(&self.1)
+        check_rgb(&self.frame)
     }
     fn output(&self) -> (&'static str, f64) {
-        ("RGBA8888", 0.)
+        ("RGBA8888", if self.sound { 48_000. } else { 0. })
+    }
+    fn audio(&self) -> u64 {
+        self.samples
+    }
+    fn audio_peak(&self) -> u32 {
+        self.peak
+    }
+    fn reset_peak(&mut self) {
+        self.peak = 0;
     }
 }
 
@@ -246,17 +273,31 @@ pub fn worker(
 ) -> Result<Sample> {
     match (engine, path) {
         ("native" | "batched", None) => {
-            let (machine, name) = if engine == "batched" {
-                (Machine::load_batched(rom), BATCHED)
+            let batched = engine == "batched";
+            let name = if batched { BATCHED } else { NATIVE };
+            let sound = mode == OutputMode::Av;
+            let machine = if sound {
+                Machine::load_with_audio(rom, batched)
+            } else if batched {
+                Machine::load_batched(rom)
             } else {
-                (Machine::load(rom), NATIVE)
-            };
-            let machine = machine.map_err(anyhow::Error::msg)?;
+                Machine::load(rom)
+            }
+            .map_err(anyhow::Error::msg)?;
             match mode {
                 OutputMode::State => run(NativeState(machine), name.into(), frames),
                 OutputMode::Raw => run(machine, name.into(), frames),
-                OutputMode::Rgb => run(NativeRgb(machine, Frame::default()), name.into(), frames),
-                OutputMode::Av => bail!("Lemurs Rust engines do not mix audio"),
+                OutputMode::Rgb | OutputMode::Av => run(
+                    NativeRgb {
+                        machine,
+                        frame: Frame::default(),
+                        sound,
+                        samples: 0,
+                        peak: 0,
+                    },
+                    name.into(),
+                    frames,
+                ),
             }
         }
         ("tetanes", None) => match mode {

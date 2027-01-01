@@ -8,6 +8,7 @@ use anyhow::{Context, Result, ensure};
 use bench_nesemu::libretro::Retro;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashMap,
     env, fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -17,6 +18,9 @@ use std::{
 struct Description {
     name: String,
     modes: Vec<OutputMode>,
+    #[serde(default)]
+    unavailable: HashMap<OutputMode, String>,
+    libretro_sha256: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -56,6 +60,9 @@ pub struct Target {
     library: Option<PathBuf>,
     modes: Vec<OutputMode>,
     pub hash: String,
+    unavailable: HashMap<OutputMode, String>,
+    direct: Option<Box<Target>>,
+    paired: Option<String>,
 }
 
 impl Target {
@@ -77,6 +84,9 @@ impl Target {
             library: library.map(Path::to_owned),
             hash: digest(library.unwrap_or(binary))?,
             modes: modes.to_vec(),
+            unavailable: HashMap::new(),
+            direct: None,
+            paired: None,
         })
     }
 
@@ -85,8 +95,8 @@ impl Target {
         let host = env::current_exe()?;
         let mut targets = vec![
             Self::new("lean", "Lemurs Lean", lean, None, &[Raw, State, Rgb, Av])?,
-            Self::new("native", NATIVE, &host, None, &[Raw, State, Rgb])?,
-            Self::new("batched", BATCHED, &host, None, &[Raw, State, Rgb])?,
+            Self::new("native", NATIVE, &host, None, &[Raw, State, Rgb, Av])?,
+            Self::new("batched", BATCHED, &host, None, &[Raw, State, Rgb, Av])?,
             Self::new("tetanes", BASELINE, &host, None, &[Raw, State, Rgb, Av])?,
         ];
         if let Some(path) = &args.bloodnes {
@@ -145,19 +155,84 @@ impl Target {
                 30,
             )?;
             let desc: Description = read_response(&response)?;
-            targets.push(Self::new("worker", &desc.name, &path, None, &desc.modes)?);
-        }
-        for (i, t) in targets.iter().enumerate() {
+            let mut worker = Self::new("worker", &desc.name, &path, None, &desc.modes)?;
             ensure!(
-                !targets[..i]
-                    .iter()
-                    .any(|p| p.name == t.name || (t.optional() && p.hash == t.hash)),
-                "duplicate engine or binary: {}",
-                t.name
+                desc.unavailable.iter().all(|(m, s)| !desc.modes.contains(m)
+                    && !s.trim().is_empty()
+                    && s.len() <= 72
+                    && !s.contains(['\n', '\r'])),
+                "invalid output description"
             );
+            worker.unavailable = desc.unavailable;
+            if let Some(hash) = desc.libretro_sha256 {
+                let core = targets
+                    .iter_mut()
+                    .find(|t| t.engine == "libretro" && t.hash == hash)
+                    .context("direct host requires its original --core binary")?;
+                worker.paired = Some(hash);
+                core.pair(worker)?;
+            } else {
+                targets.push(worker);
+            }
+        }
+        let mut names = std::collections::HashSet::new();
+        let mut hashes = std::collections::HashSet::new();
+        for t in &targets {
+            ensure!(names.insert(&t.name), "duplicate engine: {}", t.name);
+            if t.optional() {
+                for file in std::iter::once(t).chain(t.direct.as_deref()) {
+                    ensure!(hashes.insert(&file.hash), "duplicate binary: {}", t.name);
+                }
+            }
         }
         Ok(targets)
     }
+    /// A companion can only fill gaps in its original library. Never
+    /// replace working modes or combine two revisions under one label.
+    fn pair(&mut self, host: Self) -> Result<()> {
+        ensure!(
+            self.engine == "libretro"
+                && host.engine == "worker"
+                && self.name == host.name
+                && host.paired.as_ref() == Some(&self.hash)
+                && self.direct.is_none()
+                && self.hash != host.hash
+                && host.modes.contains(&OutputMode::Raw)
+                && host
+                    .modes
+                    .iter()
+                    .all(|mode| matches!(mode, OutputMode::Raw | OutputMode::Rgb)
+                        && !self.modes.contains(mode)),
+            "mismatched or overlapping direct host for {}",
+            self.name
+        );
+        self.direct = Some(Box::new(host));
+        Ok(())
+    }
+
+    pub fn for_mode(&self, mode: OutputMode) -> &Self {
+        self.direct
+            .as_deref()
+            .filter(|host| host.modes.contains(&mode))
+            .unwrap_or(self)
+    }
+
+    pub fn check_pixels(&self) -> bool {
+        self.engine == "bloodnes" || self.paired.is_some()
+    }
+
+    pub fn verify_digest(&self) -> Result<()> {
+        ensure!(
+            digest(self.path())? == self.hash,
+            "binary changed while measuring {}",
+            self.name
+        );
+        if let Some(host) = &self.direct {
+            host.verify_digest()?;
+        }
+        Ok(())
+    }
+
     pub fn optional(&self) -> bool {
         matches!(self.engine, "libretro" | "worker" | "bloodnes")
     }
@@ -175,10 +250,19 @@ impl Target {
             mode,
             kind: kind.into(),
             sha256: self.hash.clone(),
+            libretro_sha256: self.paired.clone(),
             ..Default::default()
         };
         if !self.modes.contains(&mode) {
             let (status, reason) = match (self.engine, mode) {
+                ("libretro", _) if self.name == "Mesen 0.9.9" => (
+                    Status::Unsupported,
+                    "This Mesen build always converts video and mixes audio.",
+                ),
+                ("libretro", OutputMode::State) if self.direct.is_some() => (
+                    Status::Unsupported,
+                    "The core still draws pixels when video output is disabled.",
+                ),
                 ("libretro", OutputMode::Raw) => (
                     Status::Unavailable,
                     "The libretro interface returns RGB colors.",
@@ -191,13 +275,16 @@ impl Target {
                     Status::Unsupported,
                     "This BloodNES build always draws a frame.",
                 ),
+                ("worker", _) if self.unavailable.contains_key(&mode) => {
+                    (Status::Unsupported, self.unavailable[&mode].as_str())
+                }
                 ("worker", _) => (
                     Status::Unavailable,
                     "This adapter does not expose this output.",
                 ),
                 _ => (
                     Status::Unavailable,
-                    "This engine tracks audio timing without producing sound samples.",
+                    "This engine does not provide this output.",
                 ),
             };
             e.invalidate(status, reason);
@@ -267,4 +354,52 @@ fn read_response<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
         "unexpected worker result size"
     );
     Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use OutputMode::*;
+    fn host(kind: &'static str, modes: &[OutputMode]) -> Target {
+        let mut t = Target::new(
+            kind,
+            "Example 1.0",
+            &env::current_exe().unwrap(),
+            None,
+            modes,
+        )
+        .unwrap();
+        t.hash = kind.into();
+        if kind == "worker" {
+            t.paired = Some("libretro".into());
+        }
+        t
+    }
+    #[test]
+    fn direct_workers_fill_only_missing_modes_from_their_own_build() {
+        let mut core = host("libretro", &[Av]);
+        let mut other = host("worker", &[Raw]);
+        other.paired = Some("other".into());
+        assert!(core.pair(other).is_err());
+        assert!(core.pair(host("worker", &[Av, Raw])).is_err());
+        assert!(core.pair(host("worker", &[State, Raw])).is_err());
+        let mut renamed = host("worker", &[Raw]);
+        renamed.name = "Other 1.0".into();
+        assert!(core.pair(renamed).is_err());
+        core.pair(host("worker", &[Raw, Rgb])).unwrap();
+        assert!(core.pair(host("worker", &[Raw])).is_err());
+        assert_eq!(core.for_mode(Av).entry(Av).kind, "libretro");
+        assert_eq!(
+            core.for_mode(State).entry(State).status,
+            Status::Unsupported
+        );
+        for mode in [Raw, Rgb] {
+            let worker = core.for_mode(mode);
+            assert!(worker.check_pixels());
+            let e = worker.entry(mode);
+            assert_eq!(e.sha256, "worker");
+            assert_eq!(e.libretro_sha256.as_deref(), Some("libretro"));
+            assert_eq!(e.status, Status::Measured);
+        }
+    }
 }

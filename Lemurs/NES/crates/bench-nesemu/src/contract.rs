@@ -40,7 +40,7 @@ impl Case {
     }
 }
 
-#[derive(Debug, Default, Copy, Clone, Eq, PartialEq, ValueEnum, Serialize, Deserialize)]
+#[derive(Debug, Default, Copy, Clone, Eq, PartialEq, Hash, ValueEnum, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OutputMode {
     #[default]
@@ -99,6 +99,9 @@ pub struct Entry {
     pub name: String,
     pub kind: String,
     pub sha256: String,
+    /// Direct hosts identify the matching library built from the same objects.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub libretro_sha256: Option<String>,
     pub mode: OutputMode,
     pub status: Status,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -111,6 +114,8 @@ pub struct Entry {
 #[derive(Default, Serialize, Deserialize)]
 pub struct Report {
     pub schema: u32,
+    #[serde(default)]
+    pub native_audio: bool,
     pub workload: String,
     pub baseline: String,
     pub rom_sha256: String,

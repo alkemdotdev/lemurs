@@ -10,6 +10,10 @@ impl Engine for Machine {
     type Color = u16;
     const NAME: &str = "Monsoon 0.2.5";
     const MODES: &[&str] = &["raw", "rgb"];
+    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[
+        worker::DRAWS_FRAME,
+        ("av", "Monsoon 0.2.5 does not emulate the audio unit."),
+    ];
     const MAPPERS: &[u8] = &[0, 1];
     fn boot(image: &mut [u8], _: bool) -> Result<Self> {
         let file = RomFile::load(image, None, false).map_err(|e| anyhow!("{e:?}"))?;

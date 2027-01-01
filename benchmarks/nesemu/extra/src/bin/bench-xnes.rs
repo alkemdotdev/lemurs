@@ -10,6 +10,7 @@ impl Engine for Machine {
     type Color = u8;
     const NAME: &str = "x-nes 0.1.2";
     const MODES: &[&str] = &["raw", "rgb", "av"];
+    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[worker::DRAWS_FRAME];
     const MAPPERS: &[u8] = &[0, 1, 2, 3, 4, 7, 66];
     fn boot(image: &mut [u8], sound: bool) -> Result<Self> {
         let rom = Rom::new(image).context("invalid x-nes cartridge")?;

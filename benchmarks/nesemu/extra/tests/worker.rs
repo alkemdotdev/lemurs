@@ -29,6 +29,27 @@ fn each_binary_names_the_build_and_its_output_modes() {
         let info: Value = serde_json::from_slice(&output.stdout).unwrap();
         assert_eq!(info["name"], name);
         assert_eq!(info["modes"], serde_json::json!(modes));
+        let reasons = info["unavailable"].as_object().unwrap();
+        let all_modes = ["raw", "state", "rgb", "av"];
+        assert_eq!(modes.len() + reasons.len(), all_modes.len());
+        for mode in all_modes {
+            assert_ne!(modes.contains(&mode), reasons.contains_key(mode));
+            if let Some(reason) = reasons.get(mode) {
+                let text = reason.as_str().unwrap();
+                assert!(!text.trim().is_empty() && text.len() <= 64);
+                let mut cmd = Command::new(worker);
+                cmd.args(["Cargo.toml", "1"]);
+                if mode != "raw" {
+                    cmd.arg(format!("--{mode}"));
+                }
+                let output = cmd.output().unwrap();
+                assert!(
+                    !output.status.success() && output.stdout.is_empty(),
+                    "{name} {mode}"
+                );
+                assert!(String::from_utf8_lossy(&output.stderr).contains(text));
+            }
+        }
     }
 }
 
@@ -38,7 +59,7 @@ fn errors_never_emit_a_time() {
         for (args, reason) in [
             (&["Cargo.toml", "0"][..], "frame"),
             (&["Cargo.toml", "65512"], "frame"),
-            (&["Cargo.toml", "1"], "header"),
+            (&["Cargo.toml", "1", "--coin"], "header"),
             (&["Cargo.toml", "1", "--state"], "unsupported"),
             (&["--describe", "1"], "arguments"),
         ] {

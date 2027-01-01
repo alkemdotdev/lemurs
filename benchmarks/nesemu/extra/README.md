@@ -29,15 +29,28 @@ Monsoon’s 2C02G palette inside the RGB timer.
 
 - **x-nes** outputs 48kHz audio on request. A zero sample rate disables
   sample generation. The worker rejects unexpected samples.
-- **Monsoon** uses version 0.2.5 for stable Rust. Version 0.2.10 requires
-  nightly features. The worker reads memory through its debugger.
-- **YANE** mixes once per CPU cycle. The worker averages samples into
-  48kHz intervals and carries partial intervals across frames.
+- **Monsoon** uses version 0.2.5 for stable Rust. This build ignores
+  [audio register writes][monsoon]. Its [no-op renderer][renderer] skips RGB
+  conversion, but the picture processor still writes a full color buffer.
+- **YANE** [mixes once per CPU cycle][yane]. The worker averages samples
+  into 48kHz intervals and carries partial intervals across frames. Leaving
+  the queue full would force its overflow path.
 - **nes-sim** uses the `debug` feature in a release build to read RAM.
   For cartridge diagnostics, the worker reads a disposable copy of the
-  machine because a debugger read changes the live CPU data bus.
+  machine because a debugger read changes the live CPU data bus. This core
+  [ignores a 0Hz sample rate][sim-rate]. Its [mute mask][sim-mute] still
+  produces audio samples.
 
-Use `--describe` on one worker to inspect its identity and modes.
+Use `--describe` on a worker to inspect its identity and modes. The optional
+`unavailable` object maps each missing mode to its reason. A request for
+an unavailable mode exits without reporting a time.
+
 The diagnostic runners use `--diagnostic` for cartridge RAM,
 `--sprites` for the status byte and pixel crop, and `--coin` for
 AccuracyCoin menu observations. The parent runners grade those observations.
+
+[monsoon]: https://github.com/EmIsGreat/Monsoon-Emulator/blob/c90100b8b3040e22a599b7e83238f9eea0b9511a/core/src/emulation/board.rs#L381-L395
+[renderer]: https://github.com/EmIsGreat/Monsoon-Emulator/blob/c90100b8b3040e22a599b7e83238f9eea0b9511a/core/src/emulation/screen_renderer.rs#L167-L196
+[yane]: https://github.com/josefwaller/yane/blob/b474dd7ff077aa8f63998204fda1174456ead4be/src/core/apu/mod.rs#L223-L231
+[sim-rate]: https://github.com/taiyuuki/nes-sim/blob/235b65a7e431d98e25e6ea56cf88c4a7c19d23b2/nes-sim/src/apu.rs#L389-L401
+[sim-mute]: https://github.com/taiyuuki/nes-sim/blob/235b65a7e431d98e25e6ea56cf88c4a7c19d23b2/nes-sim/src/apu.rs#L216-L308

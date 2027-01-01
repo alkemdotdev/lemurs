@@ -12,6 +12,11 @@ impl Engine for Machine {
     // nes-sim always generates audio. Its debug feature exposes internal
     // RAM and does not require a debug build or active breakpoints.
     const MODES: &[&str] = &["av"];
+    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[
+        worker::DRAWS_FRAME,
+        ("raw", "nes-sim keeps generating samples when muted."),
+        ("rgb", "nes-sim keeps generating samples when muted."),
+    ];
     const MAPPERS: &[u8] = &[0, 3, 4];
     fn boot(image: &mut [u8], _: bool) -> Result<Self> {
         let mut nes = NES::new();

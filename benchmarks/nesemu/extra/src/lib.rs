@@ -33,10 +33,14 @@ impl Audio {
     }
 }
 
+// Every pinned core writes its own color plane even without RGB conversion.
+pub const DRAWS_FRAME: (&str, &str) = ("state", "This build always draws a frame.");
+
 pub trait Engine: Sized {
     type Color: Copy + Into<usize> + Eq;
     const NAME: &'static str;
     const MODES: &'static [&'static str];
+    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[];
     const MAPPERS: &'static [u8];
     fn boot(image: &mut [u8], sound: bool) -> Result<Self>;
     fn advance(&mut self, pad: u8, output: &mut Audio) -> Result<()>;
@@ -202,7 +206,13 @@ pub fn run<E: Engine>() -> Result<()> {
     let path = args.next().context("expected IMAGE COUNT [--rgb|--av]")?;
     if path == "--describe" {
         ensure!(args.next().is_none(), "--describe takes no arguments");
-        println!("{}", json!({"name":E::NAME,"modes":E::MODES}));
+        let mut description = json!({"name":E::NAME,"modes":E::MODES});
+        if !E::UNAVAILABLE.is_empty() {
+            let reasons: std::collections::BTreeMap<_, _> =
+                E::UNAVAILABLE.iter().copied().collect();
+            description["unavailable"] = json!(reasons);
+        }
+        println!("{description}");
         return Ok(());
     }
     let frames: u32 = args
@@ -214,6 +224,7 @@ pub fn run<E: Engine>() -> Result<()> {
     ensure!(args.next().is_none(), "too many arguments");
     let mode = match flag.as_deref().map(|f| f.to_str()) {
         None => "raw",
+        Some(Some("--state")) => "state",
         Some(Some("--rgb")) => "rgb",
         Some(Some("--av")) => "av",
         Some(Some("--coin")) => "coin",
@@ -221,6 +232,9 @@ pub fn run<E: Engine>() -> Result<()> {
         Some(Some("--sprites")) => "sprites",
         _ => bail!("unsupported output mode"),
     };
+    if let Some((_, reason)) = E::UNAVAILABLE.iter().find(|(id, _)| *id == mode) {
+        bail!("{}: unsupported output mode {mode}. {reason}", E::NAME)
+    }
     let mut rom = fs::read(path)?;
     ensure!(
         rom.len() >= 16 && &rom[..4] == b"NES\x1a",

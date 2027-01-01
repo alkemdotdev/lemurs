@@ -161,11 +161,11 @@ jobs:
           if [[ "$EXTERNAL_CORES" == true ]]; then
             cores="$RUNNER_TEMP/cores"
             workers="$RUNNER_TEMP/extra"
-            python3 benchmarks/nesemu/build_cores.py --out-dir "$cores"
+            python3 benchmarks/nesemu/build_cores.py --direct --out-dir "$cores"
             python3 benchmarks/nesemu/build_bloodnes.py --fetch-compiler --out-dir "$cores"
             cargo build --release --locked --manifest-path benchmarks/nesemu/extra/Cargo.toml --target-dir "$workers"
             args=(--frames 240 --rounds 5 --bloodnes "$cores/bench-bloodnes"
-              --core "$cores"/*_libretro.so --worker-bin "$workers"/release/bench-{xnes,monsoon,yane,nes-sim})
+              --core "$cores"/*_libretro.so --worker-bin "$cores"/bench-{quicknes,fceumm,nestopia} "$workers"/release/bench-{xnes,monsoon,yane,nes-sim})
           fi
           cargo lemurs bench-nesemu --out "$RUNNER_TEMP/nesemu" "${args[@]}"
           cat "$RUNNER_TEMP/nesemu/summary.md" >> "$GITHUB_STEP_SUMMARY"
