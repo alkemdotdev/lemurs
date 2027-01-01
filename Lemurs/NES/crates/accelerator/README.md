@@ -19,11 +19,23 @@ status, elapsed CPU cycles, scanline, dot and all 2,048 bytes of work RAM.
 A video request adds the selected color and emphasis planes. Full comparison
 checks 61,440 bytes in each plane per picture.
 
-The accelerated board accepts NTSC NROM-256 with 32 KiB PRG ROM, 8 KiB CHR
-ROM and horizontal or vertical mirroring. It rejects trainers, ambiguous
-headers, other mappers and unsupported RAM layouts. The reference covers
-more boards and exposes bus cycles. Native replay preserves the audio
-unit’s CPU-visible lengths, interrupts and sample DMA. It does not mix sound.
+The Rust library accepts two NTSC cartridge layouts with horizontal or
+vertical mirroring. The native movie protocol still requires NROM-256.
+
+| Board | Program memory | Pattern memory |
+| --- | --- | --- |
+| NROM-256 | 32 KiB ROM | 8 KiB ROM |
+| iNES NROM-128 | 16 KiB ROM mirrored at $8000 and $C000 | 8 KiB RAM |
+
+The [sprite diagnostics](../../SpriteDiagnostics.md) upload tiles to
+pattern RAM through `$2007`. Both Rust modes can run these unmodified
+cartridges. For diagnostics that report a status at `$6000`, use
+`Machine::cartridge_ram()`. An empty slice means the board maps no RAM there.
+
+Both loaders reject trainers, ambiguous headers, other mappers and unsupported
+RAM layouts. The reference covers more boards and exposes bus cycles.
+Native replay preserves the audio unit’s CPU-visible lengths, interrupts
+and sample DMA. It does not mix sound.
 The differential tests establish agreement for the observed workloads.
 They do not prove equivalence for every program.
 
@@ -74,9 +86,10 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   only idle channels with frame interrupts masked. Lean generates the two
   sequencer periods. The CPU executes the lap that crosses the boundary.
 
-The optimizations use the NROM board's fixed read-only pattern data.
-Do not extend them to mappers that observe video fetches without a separate
-argument for those side effects. The tests compare the [video state](src/ppu/sprites/batch_tests.rs),
+NROM reads have no mapper side effects. The bus finishes pending video work
+before a write to pattern RAM, so each batch sees a stable set of tiles.
+A mapper that observes video fetches needs a separate check for those
+side effects. The tests compare the [video state](src/ppu/sprites/batch_tests.rs),
 [audio counters](src/apu/batch_tests.rs) and [register access timing](src/bus/batch_tests.rs)
 against individual ticks. They cover the tested cases. General equivalence
 remains open.

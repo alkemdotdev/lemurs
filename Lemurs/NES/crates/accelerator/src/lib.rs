@@ -68,6 +68,12 @@ impl Machine {
         Ok(machine)
     }
 
+    /// The cartridge RAM mapped at $6000, distinct from the CPU's 2 KiB
+    /// of internal RAM. An empty slice means the board has no such chip.
+    pub fn cartridge_ram(&self) -> &[u8] {
+        &self.bus.wram
+    }
+
     /// Advance until a new picture has completed. Always include DMA and lag.
     pub fn run_frame(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
         self.advance(pads, Output::Full)

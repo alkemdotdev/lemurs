@@ -1,4 +1,4 @@
-//! Dot-for-dot NTSC renderer for NROM with CHR ROM, following PPU.lean,
+//! Dot-for-dot NTSC renderer for NROM, following PPU.lean,
 //! PPURegisters.lean and PPURender.lean. NROM observes no address edges
 //! and reads have no mapper side effects, so a fetch is a memory read.
 mod sprites;
@@ -65,6 +65,7 @@ pub(crate) struct Ppu {
     vertical: bool,
     ciram: [u8; 2048],
     chr: Box<[u8; 8192]>,
+    chr_ram: bool,
 }
 
 #[inline]
@@ -84,6 +85,13 @@ fn palette_index(addr: u16) -> usize {
 }
 
 impl Ppu {
+    pub(crate) fn with_chr_ram(vertical: bool) -> Self {
+        Self {
+            chr_ram: true,
+            ..Self::new(&[0; 8192], vertical)
+        }
+    }
+
     pub(crate) fn new(chr: &[u8], vertical: bool) -> Self {
         Self {
             scanline: 0,
@@ -127,6 +135,7 @@ impl Ppu {
             palette: [0; 32],
             vertical,
             ciram: [0; 2048],
+            chr_ram: false,
             chr: Box::new(chr.try_into().expect("NROM needs 8192 CHR ROM bytes")),
         }
     }
@@ -313,6 +322,7 @@ impl Ppu {
             }
             7 => {
                 match self.v & 0x3fff {
+                    a @ 0..=0x1fff if self.chr_ram => self.chr[usize::from(a)] = value,
                     a @ 0x2000..=0x3eff => self.ciram[self.nt_offset(a)] = value,
                     a @ 0x3f00..=0x3fff => self.palette[palette_index(a)] = value & 63,
                     _ => {} // CHR ROM is immutable.
