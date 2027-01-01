@@ -2,7 +2,9 @@
 //! Length counters, IRQ and sample DMA affect the CPU. The mixer, envelope
 //! levels, waveform phases and sample contents feed only the audio output.
 
+mod advance;
 mod audio;
+mod divider;
 use audio::Audio;
 
 const HALF: u8 = 1;
@@ -352,55 +354,8 @@ impl Apu {
     }
 }
 
-impl Apu {
-    // Only the inactive audio configuration with masked frame interrupts.
-    fn can_sleep(&self) -> bool {
-        let d = &self.dmc;
-        self.inhibit
-            && !self.frame_hold
-            && self.reset_delay == 0
-            && self.channel_write.is_none()
-            && !self.irq()
-            && self.lengths == [0; 4]
-            && d.remaining == 0
-            && !d.finishing
-            && !d.full
-            && d.load_delay == 0
-            && d.abort_delay == 0
-            && !d.just_filled
-            && d.timer > 0
-    }
-    // The gates above leave only free-running counters. No length,
-    // sample fetch, interrupt or configuration change can occur in the gap.
-    pub(crate) fn quiet(&mut self, n: u32) -> bool {
-        if !self.can_sleep() {
-            return false;
-        }
-        // The CPU may wait, but a previously enabled waveform can still
-        // decay or hold its DAC level. Preserve each timer and sample edge.
-        if self.audio.is_some() {
-            for _ in 0..n {
-                self.tick();
-            }
-            return true;
-        }
-        self.even ^= n & 1 != 0;
-        let len = SEQUENCE_LENGTH[self.five_step as usize];
-        self.phase = ((u32::from(self.phase) + n) % len) as u16;
-        let d = &mut self.dmc;
-        let timer = u32::from(d.timer);
-        if n < timer {
-            d.timer -= n as u16;
-        } else {
-            let period = u32::from(d.period);
-            let n_edges = 1 + (n - timer) / period;
-            d.timer = (period - (n - timer) % period) as u16;
-            d.bits = ((u32::from(d.bits) + 7 - (n_edges % 8)) % 8 + 1) as u8;
-        }
-        true
-    }
-}
-
+#[cfg(test)]
+mod advance_tests;
 #[cfg(test)]
 mod batch_tests;
 
