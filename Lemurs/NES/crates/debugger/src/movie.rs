@@ -99,9 +99,10 @@ impl MoviePlayer {
     pub fn new(rom: &[u8], movie: &[u8]) -> Result<Self, String> {
         let movie = MovieInputs::new(movie)?;
         let current = Machine::load_with_ports(rom, true, movie.connected)?;
-        // Allow 120 KiB for the two pixel planes and 72 KiB for devices,
-        // work RAM, CHR RAM and overhead in addition to a full cartridge.
-        let capacity = (32 * 1024 * 1024 / (rom.len() + 192 * 1024)).max(1);
+        // Allow 120 KiB for the two pixel planes, 64 KiB for the CPU's address
+        // space and 32 KiB for devices, CHR RAM and overhead in addition to a
+        // full cartridge.
+        let capacity = (32 * 1024 * 1024 / (rom.len() + 216 * 1024)).max(1);
         let stride = (movie.length() + CONFIRMATION_ROWS)
             .div_ceil(capacity)
             .max(60);
