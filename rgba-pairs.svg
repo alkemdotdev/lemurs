@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="343" viewBox="0 0 880 343" role="img" aria-label="How eight color bytes become eight pixels" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>How eight color bytes become eight pixels</title><desc>One row with a single emphasis setting · Each color has 6 bits</desc><rect x=".5" y=".5" width="879" height="342" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">How eight color bytes become eight pixels</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">One row with a single emphasis setting · Each color has 6 bits</text>
+<text x="200.3" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">Pixel</text>
+<text x="256.0" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">0</text>
+<text x="335.5" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">1</text>
+<text x="414.9" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">2</text>
+<text x="494.4" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3</text>
+<text x="573.9" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4</text>
+<text x="653.3" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">5</text>
+<text x="732.8" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">6</text>
+<text x="812.3" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">7</text>
+<text x="200.3" y="152.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Color bytes</text>
+<rect x="218.3" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="256.0" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c0</text>
+<rect x="297.7" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="335.5" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c1</text>
+<rect x="377.2" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="414.9" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c2</text>
+<rect x="456.7" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="494.4" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c3</text>
+<rect x="536.1" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="573.9" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c4</text>
+<rect x="615.6" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="653.3" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c5</text>
+<rect x="695.1" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="732.8" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c6</text>
+<rect x="774.5" y="130.0" width="75.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="812.3" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">c7</text>
+<text x="200.3" y="196.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">main: look up RGB</text>
+<rect x="218.3" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="256.0" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes</text>
+<rect x="297.7" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="335.5" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes </text>
+<rect x="377.2" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="414.9" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes</text>
+<rect x="456.7" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="494.4" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes </text>
+<rect x="536.1" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="573.9" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes</text>
+<rect x="615.6" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="653.3" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes </text>
+<rect x="695.1" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="732.8" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes</text>
+<rect x="774.5" y="174.0" width="75.5" height="32.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="812.3" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">3 bytes </text>
+<text x="200.3" y="240.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">This branch: squeeze</text>
+<rect x="218.3" y="218.0" width="154.9" height="32.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="295.7" y="239.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">12 bits</text>
+<rect x="377.2" y="218.0" width="154.9" height="32.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="454.7" y="239.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">12 bits </text>
+<rect x="536.1" y="218.0" width="154.9" height="32.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="613.6" y="239.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">12 bits</text>
+<rect x="695.1" y="218.0" width="154.9" height="32.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="772.5" y="239.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">12 bits </text>
+<text x="200.3" y="284.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">This branch: look up</text>
+<rect x="218.3" y="262.0" width="154.9" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="295.7" y="283.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">2 pixels, 8 bytes</text>
+<rect x="377.2" y="262.0" width="154.9" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="454.7" y="283.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">2 pixels, 8 bytes </text>
+<rect x="536.1" y="262.0" width="154.9" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="613.6" y="283.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">2 pixels, 8 bytes</text>
+<rect x="695.1" y="262.0" width="154.9" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="772.5" y="283.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">2 pixels, 8 bytes </text>
+<text x="28.0" y="320.0" font-size="16" fill="#5c5c5c" xml:space="preserve">The table holds every pair of the 64 colors for each of the 8 emphasis settings: 32,768 finished pairs, 256 KiB.</text></svg>

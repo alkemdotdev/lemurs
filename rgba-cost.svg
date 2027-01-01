@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="610" viewBox="0 0 880 610" role="img" aria-label="Cost of turning one NES picture into RGBA" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>Cost of turning one NES picture into RGBA</title><desc>Lemurs batched engine · 256 × 240 pixels · RGB output minus raw output · Median of 3 runs</desc><rect x=".5" y=".5" width="879" height="609" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">Cost of turning one NES picture into RGBA</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Lemurs batched engine · 256 × 240 pixels · RGB output minus raw output · Median of 3 runs</text>
+<rect x="28.0" y="98.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="110.0" font-size="17" fill="#191919" xml:space="preserve">main</text>
+<rect x="119.1" y="98.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="141.1" y="110.0" font-size="17" fill="#191919" xml:space="preserve">This branch</text>
+<text x="157.2" y="166.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Scrolling</text>
+<path d="M175.220625 138h502.8q4 0 4 4v14q0 4 -4 4h-502.8z" fill="#f47230"/>
+<text x="691.0" y="155.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">150k cycles</text>
+<path d="M175.220625 162h139.3q4 0 4 4v14q0 4 -4 4h-139.3z" fill="#257de0"/>
+<text x="327.5" y="179.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">43k cycles</text>
+<text x="157.2" y="232.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Still background</text>
+<path d="M175.220625 204h476.7q4 0 4 4v14q0 4 -4 4h-476.7z" fill="#f47230"/>
+<text x="664.9" y="221.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">143k cycles</text>
+<path d="M175.220625 228h152.9q4 0 4 4v14q0 4 -4 4h-152.9z" fill="#257de0"/>
+<text x="341.2" y="245.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">47k cycles</text>
+<text x="157.2" y="298.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">64 sprites</text>
+<path d="M175.220625 270h510.1q4 0 4 4v14q0 4 -4 4h-510.1z" fill="#f47230"/>
+<text x="698.3" y="287.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">152k cycles</text>
+<path d="M175.220625 294h133.9q4 0 4 4v14q0 4 -4 4h-133.9z" fill="#257de0"/>
+<text x="322.1" y="311.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">41k cycles</text>
+<text x="157.2" y="364.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">CPU work</text>
+<path d="M175.220625 336h550.6q4 0 4 4v14q0 4 -4 4h-550.6z" fill="#f47230"/>
+<text x="738.8" y="353.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">165k cycles</text>
+<path d="M175.220625 360h191.3q4 0 4 4v14q0 4 -4 4h-191.3z" fill="#257de0"/>
+<text x="379.5" y="377.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">58k cycles</text>
+<text x="157.2" y="430.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sample DMA</text>
+<path d="M175.220625 402h494.7q4 0 4 4v14q0 4 -4 4h-494.7z" fill="#f47230"/>
+<text x="682.9" y="419.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">148k cycles</text>
+<path d="M175.220625 426h82.7q4 0 4 4v14q0 4 -4 4h-82.7z" fill="#257de0"/>
+<text x="270.9" y="443.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">26k cycles</text>
+<text x="157.2" y="496.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Palette changes</text>
+<path d="M175.220625 468h462.4q4 0 4 4v14q0 4 -4 4h-462.4z" fill="#f47230"/>
+<text x="650.6" y="485.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">138k cycles</text>
+<path d="M175.220625 492h139.4q4 0 4 4v14q0 4 -4 4h-139.4z" fill="#257de0"/>
+<text x="327.6" y="509.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">43k cycles</text>
+<text x="157.2" y="562.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound</text>
+<path d="M175.220625 534h354.4q4 0 4 4v14q0 4 -4 4h-354.4z" fill="#f47230"/>
+<text x="542.6" y="551.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">106k cycles</text>
+<path d="M175.220625 558h122.3q4 0 4 4v14q0 4 -4 4h-122.3z" fill="#257de0"/>
+<text x="310.6" y="575.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">37k cycles</text>
+<path d="M175.2 133.0L175.2 584.0" stroke="#5c5c5c" stroke-width="1" fill="none"/></svg>
