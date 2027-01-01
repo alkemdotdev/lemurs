@@ -8,7 +8,9 @@
     "fights": "Beat all five bosses in Game A",
     "first-clear": "The first four floors save 165 frames",
     "technique": "Turn right for 2 frames to pass the knife thrower",
-    "bonus": "One late step costs 11 frames on floor 3"
+    "bonus": "One late step costs 11 frames on floor 3",
+    "movement": "Thomas walks 9 pixels in 8 steps",
+    "giant": "Aim for the floor 3 stairs by frame 7,507"
   },
   "links": {
     "Speedrun.com rules": "https://www.speedrun.com/api/v1/categories/5dw54ndg",

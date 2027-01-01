@@ -90,12 +90,51 @@ test('article links name the move or result and supply the page title', async ({
     'The first four floors save 165 frames',
     'Turn right for 2 frames to pass the knife thrower',
     'One late step costs 11 frames on floor 3',
+    'Thomas walks 9 pixels in 8 steps',
+    'Aim for the floor 3 stairs by frame 7,507',
   ]);
   for (const { label, href } of items) {
     await page.goto(href);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kung Fu — ' + label);
     await expect(page).toHaveTitle(new RegExp('Kung Fu — ' + label));
   }
+});
+
+test('step through the walking carry and the deadline without JavaScript', async ({ browser }) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 800 },
+  });
+  try {
+    await page.goto(home + 'articles/movement/');
+    const sample = page.locator('.reading:visible');
+    const values = sample.locator('dd');
+    await expect(values).toHaveText(['286 px', '0 / 256', '2 px', '3 px']);
+    await page.getByRole('radio', { name: 'Step 2' }).press('ArrowLeft');
+    await expect(values).toHaveText(['288 px', '224 / 256', '1 px', '1 px']);
+    await page.locator('label[for=walk-7348]').click();
+    await expect(values).toHaveText(['280 px', '192 / 256', '1 px', '9 px']);
+    await expect(page.locator('tfoot td')).toHaveText(['12,418f', '12,638f', '220f']);
+    await page.getByText('Read the clock and five-floor bound in Lean').click();
+    await expect(page.locator('pre:visible')).toContainText('theorem five_floors');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.goto(home + 'articles/giant/');
+    await expect(values.last()).toHaveText('frame 7,507');
+    await page.getByRole('radio', { name: 'Frame 7,312' }).press('ArrowRight');
+    await expect(values.last()).toHaveText('frame 7,508');
+    await expect(sample).toContainText('1 frame too late');
+    await expect(sample.locator('img')).toHaveJSProperty('naturalWidth', 2048);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await page.close();
+  }
+});
+
+test('open the kick in the full replay at the exact movement sample', async ({ page }) => {
+  await page.goto(home + 'articles/movement/');
+  await page.getByRole('link', { name: 'Open the replay at frame 7,342' }).click();
+  await expect(page.locator('#watch')).toHaveAttribute('data-frame', '7342');
+  await expect(page.locator('#watch')).toHaveAttribute('data-scene', 'full');
 });
 
 test('choose which frame of the kick to compare from the game homepage', async ({ page }) => {
@@ -172,6 +211,8 @@ test('display run descriptions in links, menus, the player and search', async ({
     'articles/first-clear/',
     'articles/technique/',
     'articles/fights/',
+    'articles/movement/',
+    'articles/giant/',
   ]) {
     await page.goto(home + slug);
     await expect(page.locator('main')).not.toContainText(names);

@@ -1,0 +1,117 @@
+---
+import Frames from '../Route/Frames.astro';
+import Proof from '../Route/Proof.astro';
+import runs from '../runs.json';
+import splits from '../splits.json';
+
+export const summary = 'Even if enemies never slow Thomas down, the ordinary five-floor route takes at least 3:26.626 in our model.';
+const source = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/';
+const eligible = runs.runs.filter(r => !r.excluded).map(r => splits[r.id as keyof typeof splits]);
+const costs = [2502, 3002, 2502, 3002, 1410];
+const floors = ['Staff', 'Boomerang', 'Giant', 'Wizard', 'Mr. X'];
+const best = costs.map((_, i) =>
+  Math.min(...eligible.map(s => (s.ready[i+1] ?? s.finish) - s.ready[i])));
+const sum = (v: number[]) => v.reduce((a,b) => a+b,0);
+const f = (v: number) => v.toLocaleString('en-US') + 'f';
+---
+<p>
+  Watch Thomas’s position after he kicks the Giant. On step 1 he moves
+  from 289 px to 288 px. On step 2 he jumps straight to 286 px.
+  The game has been saving part of a pixel on every step.
+</p>
+<Frames study="walk" />
+<h2>Thomas gains a pixel when the counter wraps</h2>
+<p>
+  Each walking step moves Thomas 1 px and adds 32 to a counter that holds
+  256 values. When it reaches 256, the game subtracts 256 and moves him
+  1 px farther. On frame 7,341 the counter holds 224. The next step
+  brings it back to 0.
+</p>
+<p>
+  We used Lean to prove what follows from the
+  <a href={source+'Physics/Walk.lean'}>NES processor’s addition rule</a>.
+  Starting with any fraction, 8 walking steps
+  in the same direction cover exactly 9 px and restore the fraction.
+  Turning around still spends a step. A blocked frame adds nothing.
+</p>
+<h2>Thomas needs at least 1,408 frames to reach the stairs</h2>
+<p>
+  On floor 3, READY disappears with Thomas at x = 1,663 px and the
+  counter at 64. The stairs start when he tries to step past x = 80 px.
+  That takes 1,584 px of movement. After 1,407 perfect steps he has
+  covered 1,583 px. The next step is the first that can trigger the stairs.
+  Floors 2 and 4 run the other way over the same distance.
+</p>
+<Proof label="Read the movement limit in Lean"
+  names={['distance','speed_limit','Crosses','framesLeft','admissible','hall_minimum']} />
+<h2>The bonus changes what a faster walk is worth</h2>
+<p>
+  After the stairs, the game counts down health and the remaining time.
+  During play the timer loses 4 units every 13 frames. The stairs follow
+  a separate <a href="../bonus/">11-frame cycle</a>.
+  Arriving earlier can leave more time to count.
+</p>
+<p>
+  Take floor 3 with 1 health point and a stair fraction of 128 out of 256.
+  Arrive after 1,432 frames and the timer reads 1,560. Arrive after
+  1,433 frames and it reads 1,559. Both catch the same stair update.
+  The smaller bonus loads floor 4 <strong>11 frames earlier</strong>.
+  This pair comes from the model.
+</p>
+<h2>Our best run is 220 frames above the limit</h2>
+<p>
+  Each floor starts when READY disappears and ends when it disappears
+  on the next floor. Floor 5 ends when the enemies vanish after Mr. X.
+  In the table, f means frames.
+</p>
+<table>
+  <thead><tr><th>Floor</th><th>Model minimum</th><th>Best replay</th><th>Gap</th></tr></thead>
+  <tbody>
+    {costs.map((cost, i) => <tr>
+      <th scope="row"><a href={'../fights/?scene=full&frame='+splits.Skim.ready[i]+'#watch'}>{i+1} · {floors[i]}</a></th>
+      <td>{f(cost)}</td><td>{f(best[i])}</td><td>{f(best[i]-cost)}</td>
+    </tr>)}
+  </tbody>
+  <tfoot><tr><th scope="row">Game A</th><td>{f(sum(costs))}</td><td>{f(sum(best))}</td>
+    <td>{f(sum(best)-sum(costs))}</td></tr></tfoot>
+</table>
+<p>
+  Three of the <a href="../../runs/">{eligible.length} eligible replays</a> already
+  match the quickest recorded time on every floor. Choosing a different
+  recording for each floor would still give <strong>3:30.287</strong>.
+  New inputs could change those times.
+</p>
+<p>
+  The model lets Thomas walk through every fight at full speed and take
+  the cheapest ordinary bonus for his arrival time. It keeps the 159 frames from each load
+  to the next blank READY picture and the 2 frames from the final stairs
+  to the visible finish. We don’t know how much of that gap a real run can close.
+</p>
+<Proof label="Read the clock and five-floor bound in Lean"
+  names={['timer','Clock','readClock','Clock.tick','tick','Leg','entry','loadAfter','load_minimum',
+    'afterFourthLoad','elapsed','tail_minimum','five_floors']} />
+<h2>A knife hit changes the stair entry</h2>
+<p>
+  We checked {eligible.length} replays through the first rescue. Both clocks matched
+  on 169,050 frames. All 168,935 movement steps stayed within the speed
+  limit. The bonus predicted 91 of the 92 floor loads. The remaining
+  entry falls outside its rules.
+</p>
+<p>
+  On frame 7,568 of the <a href="../../runs/#Ghost">simultaneous knife hit</a>,
+  Thomas enters the stairs at x = 84 px with a health reading of 255.
+  He keeps his life. Floor 4 loads 55 frames later than in the run
+  without the wait. Any proof about all legal routes has to cover that
+  case and show which other exits the game permits.
+</p>
+<p>
+  <a href="../giant/">Work backward from 3:30 on floor 3</a> ·
+  <a href={source+'Baseline.md'}>Check the timing and recordings</a>
+</p>
+<style>
+  tfoot {font-weight:680}
+  @media(max-width:560px){
+    th,td,td:not(:first-child) {font-size:14px;padding:8px 2px;line-height:1.25}
+    tbody th {max-width:7em}
+  }
+</style>

@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import Lemurs.NES.Games.KungFu.Model
+import Lemurs.NES.Games.KungFu.Route.Survey
 
 open Lean Lemurs.NES.Games.KungFu.Bonus
 
@@ -40,6 +41,9 @@ private def check (line : String) : Except String Json := do
   unless version == 1 do throw "unsupported request version"
   if fields.size == 2 && fields.get? "check" == some (.str "bonus") then
     return ← audit (include_str "bonus.csv")
+  if fields.size == 2 && fields.get? "check" == some (.str "route") then
+    return ← Lemurs.NES.Games.KungFu.Route.survey (include_str "runs.json")
+      (include_str "splits.json")
   let deadline := fields.get? "deadline"
   unless fields.size == 7 + (if deadline.isSome then 1 else 0) do
     throw "expected version, floor, frame, phase, health, timer and fraction"

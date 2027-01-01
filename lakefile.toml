@@ -11,7 +11,17 @@ root = "Lemurs.Toy.Games.Dash.Main"
 [[lean_exe]]
 name = "kungfu-model"
 root = "Lemurs.NES.Games.KungFu.Main"
-needs = ["kungfuBonus"]
+needs = ["kungfuBonus", "kungfuRuns", "kungfuSplits"]
+
+[[input_file]]
+name = "kungfuRuns"
+path = "Lemurs/NES/Games/KungFu/runs.json"
+text = true
+
+[[input_file]]
+name = "kungfuSplits"
+path = "Lemurs/NES/Games/KungFu/splits.json"
+text = true
 
 [[input_file]]
 name = "kungfuBonus"

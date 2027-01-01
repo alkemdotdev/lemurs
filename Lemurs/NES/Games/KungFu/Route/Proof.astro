@@ -1,0 +1,15 @@
+---
+import source from '../Route.lean?raw';
+
+interface Props { label: string; names: string[] }
+const { label, names }: Props = Astro.props;
+const declarations = source.split(/\n\n/).filter((block) =>
+  names.some((name) => block.split('\n').some((line) =>
+    ['theorem', 'def', 'inductive', 'structure'].some((kind) =>
+      line.startsWith(kind + ' ' + name + ' ')))));
+if (declarations.length !== names.length) throw new Error('Missing Route.lean declaration in ' + label);
+---
+<details>
+  <summary>{label}</summary>
+  <pre tabindex="0"><code>{declarations.join('\n\n')}</code></pre>
+</details>

@@ -3,6 +3,10 @@ target = "kungfu-model"
 replay = "nes-kungfu"
 
 [[cases]]
+request = { version = 1, check = "route" }
+response = { version = 1, runs = 23, floorMinima = [2557, 3013, 2546, 3057, 1465], matchingRuns = 3, shortestTail = 4681, matchingTails = 19, modelFrames = 12418 }
+
+[[cases]]
 request = { version = 1, check = "bonus" }
 response = { version = 1, entries = 116, observations = 598, wrongLoadsWithoutFraction = 37 }
 

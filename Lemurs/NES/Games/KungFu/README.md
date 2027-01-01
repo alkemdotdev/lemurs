@@ -48,10 +48,15 @@ comparisons with the arrow keys.
 ## Try the model without a game image
 
 From the root run `cargo lemurs check nes/kungfu`. Inside this folder,
-`cargo lemurs check` selects the same game. The [ten cases](game.toml)
+`cargo lemurs check` selects the same game. The [eleven cases](game.toml)
 include a check of 598 observations across 116 distinct entries in
 [the stair data](bonus.csv). Identical observations share a row.
 Forcing the fractional byte to 128 makes the model miss 37 floor loads.
+
+The [five-floor model](Route/README.md) gives Thomas free passage through
+every fight. Even then he needs at least 12,418 frames under the ordinary
+movement, timer and bonus rules. The [Giant search](Tools.md#test-the-giant-approach)
+uses that movement limit to stop edits that cannot reach the stairs in time.
 
 Two runs enter the third stairs on frame 7,532. Hold the phase, health
 and timer fixed. A fraction of 192 loads floor 4 on frame 8,477. Change it

@@ -1,0 +1,104 @@
+---
+import sheets from '../frames/index.json';
+import walking from '../film/walking.json';
+
+interface Props { study: 'walk' | 'approach' }
+const { study } = Astro.props;
+const steps = study === 'walk';
+const samples = walking.filter(({frame}) =>
+  steps ? frame >= 7340 : frame < 7340 || frame === 7340);
+const n = (v: number) => v.toLocaleString('en-US');
+---
+<figure>
+  <fieldset>
+    <legend>{steps ? 'Steps since the kick' : 'Frame on floor 3'}</legend>
+    <div class="choices">
+      {samples.map(({frame, x, fraction}, i) => {
+        const index = frame - 1;
+        const sheet = sheets.run[Math.floor(index / 64)];
+        const left = (index % 8) * 100;
+        const top = (Math.floor(index / 8) % 8) * 100;
+        const min = Math.ceil((256 * (x - 79) - fraction) / 288);
+        const earliest = frame + min;
+        const moved = i ? samples[i-1].x - x : 0;
+        const id = study + '-' + frame;
+        return <>
+          <input type="radio" name={study} id={id} checked={i === (steps ? 2 : 1)}
+            aria-label={steps ? 'Step ' + i : 'Frame ' + n(frame)} />
+          <label for={id}>{steps ? i : n(frame)}</label>
+          <div class="reading">
+            <a class="crop" href={'../fights/?scene=full&frame=' + frame + '#watch'}
+              aria-label={'Open the replay at frame ' + n(frame)}>
+              <img alt={frame < 7340 ? 'Thomas faces the Giant.' : 'Thomas moves left as the Giant falls.'}
+                width="2048" height="1920" src={'/replays/kungfu/' + sheet}
+                style={{ left: '-' + left + '%', top: '-' + top + '%' }} />
+            </a>
+            <div class="stats">
+              <strong>Frame {n(frame)}</strong>
+              <dl>
+                <div><dt>World X</dt><dd>{x} px</dd></div>
+                <div><dt>Fraction</dt><dd>{fraction} / 256</dd></div>
+                {steps ? <>
+                  <div><dt>This step</dt><dd>{moved} px</dd></div>
+                  <div><dt>Since kick</dt><dd>{samples[0].x-x} px</dd></div>
+                </> : <>
+                  <div><dt>At least</dt><dd>{min} frames</dd></div>
+                  <div><dt>Earliest stairs</dt><dd>frame {n(earliest)}</dd></div>
+                </>}
+              </dl>
+              <p>{steps
+                ? i === 0 ? 'The kick lands.' : moved === 2 ? 'The fraction wraps. Thomas moves 2 px.' : 'Thomas moves 1 px left.'
+                : earliest === 7507 ? 'No time left to stop.' : earliest < 7507
+                  ? (7507-earliest) + ' frames to spare.'
+                  : (earliest-7507) + (earliest === 7508 ? ' frame' : ' frames') + ' too late.'}</p>
+            </div>
+          </div>
+        </>;
+      })}
+    </div>
+  </fieldset>
+  <figcaption>
+    {steps
+      ? 'The 3:30.287 run, just after the Giant fight. X measures Thomas’s position in the level. The camera also moves.'
+      : 'The 3:30.287 run. The calculation allows uninterrupted movement toward the stairs, even with the Giant in the way.'}
+    Select a picture to open the replay.
+  </figcaption>
+</figure>
+<style>
+  fieldset {margin:0;min-width:0;border:0;padding:0;container-type:inline-size}
+  legend {font-weight:680;padding:0;margin-bottom:8px}
+  .choices {display:flex;flex-wrap:wrap;gap:4px}
+  input {position:absolute;width:1px;height:1px;opacity:0}
+  label {cursor:pointer;text-align:center;flex:1;font-size:17px;line-height:40px;
+    font-weight:650;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  label:hover {text-decoration:underline}
+  input:checked+label {background:var(--night);color:var(--gold)}
+  input:focus-visible+label {outline:3px solid var(--red);outline-offset:2px}
+  .reading {display:none;order:1;flex-basis:100%;background:var(--night);
+    color:var(--cream);align-items:center;justify-items:center;font-size:17px}
+  input:checked+label+.reading {display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .crop {position:relative;display:block;overflow:hidden;width:256px;height:240px}
+  .crop:focus-visible {outline-color:var(--gold);outline-offset:-4px}
+  .crop img {width:800%;height:800%;max-width:none;position:absolute;image-rendering:pixelated}
+  .stats {width:100%;max-width:350px;padding:18px 22px}
+  .stats strong {display:block;font-size:24px;color:var(--gold)}
+  dl {margin:10px 0 12px;font-variant-numeric:tabular-nums}
+  dl div {display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #ffffff38}
+  dd {margin:0}
+  dt {font-weight:450}
+  .stats p {min-height:2.65em;line-height:1.3}
+  @container (min-width:770px) {
+    .crop {width:512px;height:480px}
+    .stats {padding:18px;font-size:18px}
+    dl div {padding:10px 0}
+  }
+  @container (max-width:536px) {
+    input:checked+label+.reading {grid-template-columns:1fr}
+    .stats {padding:10px 16px 12px;font-size:16px}
+    .stats strong {font-size:20px}
+    .stats p {min-height:0}
+    dl {margin:4px 0 8px}
+    dl div {padding:3px 0}
+    label {font-size:15px}
+  }
+</style>
