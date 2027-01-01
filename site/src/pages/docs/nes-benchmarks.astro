@@ -25,14 +25,14 @@ const number = (x:number) => x.toLocaleString('en-US');
       <section class="result" id={c.id} aria-labelledby={c.id+'-title'}>
         <header>
           <h2 id={c.id+'-title'}>NES emulator speed · {c.test}</h2>
-          <p>NTSC · {baseline} = 1.00× · {cpu}</p>
+          <p>NTSC · {baseline} = 1.00× · {cpu} · Sound channels off</p>
         </header>
         <div class="comparison">
           <div class="results">
             {[c.raw,c.rgb].filter(rows => rows.length).map(rows => (
               <table>
                 <thead><tr>
-                  <th scope="col">{rows===c.rgb?'RGB video with audio':c.id==='headless'?'State only':'Raw pixels, no audio'}</th>
+                  <th scope="col">{rows===c.rgb?'RGB + audio samples':c.id==='headless'?'State only':'Raw pixels, no audio'}</th>
                   <th scope="col" class="bar"><span>Slower</span><span>1×</span><span>Faster</span></th>
                   <th scope="col">vs. TetaNES</th><th scope="col">Frames/s</th>
                 </tr></thead>
@@ -74,7 +74,7 @@ const number = (x:number) => x.toLocaleString('en-US');
       </section>
     ))}
     <div class="explain">
-      <p>At 2.00×, an engine runs twice as many frames per second as TetaNES. Compare engines with the same output. Converting colors and mixing audio add work.</p>
+      <p>At 2.00×, an engine runs twice as many frames per second as TetaNES. Compare rows within each table. Lemurs, TetaNES and BloodNES return NES color codes. The four RGB engines also convert colors and send silent audio samples.</p>
       <a href="#checks">Correctness checks ↓</a>
     </div>
 

@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="488" viewBox="0 0 1080 488" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="18" fill="#30221f">
-<title id="title">NES emulator speed · Scrolling with 64 sprites, no video</title><desc id="desc">NTSC · Baseline · TetaNES 1.0.0 = 1.00×. Lemurs batched reached 3.61× of the baseline speed, 260.8% faster. Equal distances represent equal speed ratios.</desc>
+<title id="title">NES emulator speed · Scrolling with 64 sprites, no video</title><desc id="desc">NTSC · Sound channels off · Baseline · TetaNES 1.0.0 = 1.00×. Lemurs batched reached 3.61× of the baseline speed, 260.8% faster. Equal distances represent equal speed ratios.</desc>
 <rect width="1080" height="488" fill="#d7bf9e"/><rect width="1080" height="124" fill="#211b19"/>
 <g fill="#f0d6ad">
 <text x="36" y="52" font-size="28" font-family="Fraunces,Georgia,serif" font-weight="700">NES emulator speed · Scrolling with 64 sprites, no video</text>
-<text x="36" y="93" font-size="23">NTSC · Baseline · TetaNES 1.0.0 = 1.00×</text>
+<text x="36" y="93" font-size="23">NTSC · Sound channels off · Baseline · TetaNES 1.0.0 = 1.00×</text>
 <text x="1044" y="46" text-anchor="end" font-size="21">Lemurs batched</text>
 <text x="1044" y="93" text-anchor="end" font-weight="700" font-size="26">3.61× · 260.8% faster</text></g>
 <path d="M0 127H216" stroke-width="6" stroke="#c18f45"/><path d="M216 127H432" stroke-width="6" stroke="#b46233"/><path d="M432 127H648" stroke-width="6" stroke="#a54636"/><path d="M648 127H864" stroke-width="6" stroke="#793f49"/><path d="M864 127H1080" stroke-width="6" stroke="#425f65"/>

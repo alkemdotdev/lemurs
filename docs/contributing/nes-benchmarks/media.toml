@@ -4,6 +4,6 @@ origin = "Chromium at 1× on /docs/nes-benchmarks/, combined NTSC results at 128
 rights = "Original Lemurs benchmark, test cartridge and website, MIT"
 
 [source.images]
-"desktop.webp" = { width = 1080, height = 702, rgba_sha256 = "b37ea639a0afe34ca697777e366d21f9059459db11a62dd489f7e72163a28541" }
-"phone.webp" = { width = 390, height = 3379, rgba_sha256 = "5525818571e89044313050f183a0f3c9e2c333482cfc1834d9e81a057bb3f909" }
+"desktop.webp" = { width = 1080, height = 702, rgba_sha256 = "001cac7bf4868618ede18b1a17125e1a40855129cd79fcb004b019de85a73779" }
+"phone.webp" = { width = 390, height = 3452, rgba_sha256 = "4f017c5e3bacf815bd907a95c31758d00870c9500595dbbcb51c4f818e042c5b" }
 "diagnostics.webp" = { width = 1080, height = 1265, rgba_sha256 = "d9935c37f61435eb3991f48e416a62aa0f951b9ab566d184eee9800dd52e9bd9" }

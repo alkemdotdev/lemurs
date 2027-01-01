@@ -22,7 +22,10 @@ test('every workload reports its own measurements and remembers the selected cas
     };
     for (const engine of raw.engines) {
       const key=engine.name.startsWith('Lemurs ')?engine.name:engine.name.split(' ')[0];
-      const row=section.getByRole('row').filter({has:page.getByRole('rowheader',{name:key,exact:true})});
+      const output = engine.samples[0].audio_frames > 0 ? 'RGB + audio samples'
+        : id === 'headless' ? 'State only' : 'Raw pixels, no audio';
+      const table=section.getByRole('table').filter({has:page.getByRole('columnheader',{name:output,exact:true})});
+      const row=table.getByRole('row').filter({has:page.getByRole('rowheader',{name:key,exact:true})});
       const throughput=raw.frames*1e9/median(engine.name);
       await expect(row).toContainText((median(raw.baseline)/median(engine.name)).toFixed(2)+'×');
       await expect(row).toContainText(throughput.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}));

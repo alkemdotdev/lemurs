@@ -147,7 +147,7 @@ pub fn summary(results: &[(Case, Report)]) -> Result<String> {
         .collect::<Result<Vec<_>>>()?;
     for (kind, title) in [
         ("native", "Raw NES pixels or state only"),
-        ("libretro", "RGB video with audio"),
+        ("libretro", "RGB + audio samples"),
     ] {
         let entries = first.engines.iter().filter(|e| e.kind == kind);
         if entries.clone().next().is_none() {
@@ -230,7 +230,7 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
     let speed = relative(multiple);
     let gap = difference(multiple);
     let title = format!("NES emulator speed · {}", case.title());
-    let subtitle = format!("NTSC · Baseline · {BASELINE} = 1.00×");
+    let subtitle = format!("NTSC · Sound channels off · Baseline · {BASELINE} = 1.00×");
     let host = format!(
         "{} · {} · {} per trial",
         report.cpu,
@@ -258,7 +258,7 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
     } else {
         "Raw pixels, no audio"
     };
-    for (kind, group) in [("native", raw), ("libretro", "RGB video with audio")] {
+    for (kind, group) in [("native", raw), ("libretro", "RGB + audio samples")] {
         let mut entries = report
             .engines
             .iter()
@@ -507,7 +507,9 @@ mod tests {
             assert_eq!(md.contains("BloodNES matched Lean"), case != Case::Headless);
             assert!(md.contains("vs TetaNES"));
             assert!(svg.contains(&format!(">NES emulator speed · {}</text>", case.title())));
-            assert!(svg.contains(&format!(">NTSC · Baseline · {BASELINE} = 1.00×</text>")));
+            assert!(svg.contains(&format!(
+                ">NTSC · Sound channels off · Baseline · {BASELINE} = 1.00×</text>"
+            )));
             assert_eq!(
                 svg,
                 std::fs::read_to_string(folder.join("speed.svg")).unwrap()

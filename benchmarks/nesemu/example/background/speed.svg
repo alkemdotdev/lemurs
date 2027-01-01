@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="841" viewBox="0 0 1080 841" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="18" fill="#30221f">
-<title id="title">NES emulator speed · Scrolling background only</title><desc id="desc">NTSC · Baseline · TetaNES 1.0.0 = 1.00×. Lemurs batched reached 3.79× of the baseline speed, 278.8% faster. Equal distances represent equal speed ratios.</desc>
+<title id="title">NES emulator speed · Scrolling background only</title><desc id="desc">NTSC · Sound channels off · Baseline · TetaNES 1.0.0 = 1.00×. Lemurs batched reached 3.79× of the baseline speed, 278.8% faster. Equal distances represent equal speed ratios.</desc>
 <rect width="1080" height="841" fill="#d7bf9e"/><rect width="1080" height="124" fill="#211b19"/>
 <g fill="#f0d6ad">
 <text x="36" y="52" font-size="32" font-family="Fraunces,Georgia,serif" font-weight="700">NES emulator speed · Scrolling background only</text>
-<text x="36" y="93" font-size="23">NTSC · Baseline · TetaNES 1.0.0 = 1.00×</text>
+<text x="36" y="93" font-size="23">NTSC · Sound channels off · Baseline · TetaNES 1.0.0 = 1.00×</text>
 <text x="1044" y="46" text-anchor="end" font-size="21">Lemurs batched</text>
 <text x="1044" y="93" text-anchor="end" font-weight="700" font-size="26">3.79× · 278.8% faster</text></g>
 <path d="M0 127H216" stroke-width="6" stroke="#c18f45"/><path d="M216 127H432" stroke-width="6" stroke="#b46233"/><path d="M432 127H648" stroke-width="6" stroke="#a54636"/><path d="M648 127H864" stroke-width="6" stroke="#793f49"/><path d="M864 127H1080" stroke-width="6" stroke="#425f65"/>
@@ -44,7 +44,7 @@
 <text x="832" y="459" text-anchor="end" fill="#294f50" font-weight="700" font-size="24">5.04×</text>
 <text x="1044" y="458" text-anchor="end" font-size="21">5,137.0</text>
 <path d="M494 190V480" stroke="#30221f" stroke-width="2"/>
-<g font-size="19" font-weight="700"><text x="36" y="531">RGB video with audio</text>
+<g font-size="19" font-weight="700"><text x="36" y="531">RGB + audio samples</text>
 <text x="314" y="531">Slower</text><text x="670" y="531" text-anchor="end">Faster</text>
 <text x="494" y="531" text-anchor="middle">1×</text>
 <text x="832" y="531" text-anchor="end">vs TetaNES</text><text x="1044" y="531" text-anchor="end">Frames/s</text></g>

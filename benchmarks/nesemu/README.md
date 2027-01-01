@@ -16,9 +16,8 @@ The optional workers add BloodNES and four libretro cores.
 | [Combined scene without video](example/headless/speed.svg) | 0.87× | 3.61× | — | 1.00× |
 
 We ran nine rounds of 600 frames on an Apple M3 Max. TetaNES sets the
-baseline in each row. BloodNES outputs raw NES pixels with audio off.
-The libretro cores also convert colors and mix audio. Only the four
-built-in engines support state-only playback in this benchmark.
+baseline in each row. Compare engines within the same output group.
+Only the four built-in engines support state-only playback in this benchmark.
 
 ![NES emulator speed while scrolling the background and moving 64 sprites](example/scroll/speed.svg)
 
@@ -168,11 +167,15 @@ four charts from the recorded times.
    for the same number of frames. A result of 2.00× means twice the
    throughput. A result of 0.90× means 10% fewer frames per second.
 
-**Raw pixels** include Lean, both Lemurs Rust modes, TetaNES and BloodNES. These
-engines return NES color codes without mixing audio. **Libretro** cores
-also convert colors and supply audio to callbacks. We count the audio
-frames and discard them. RGB formats and mixing costs can differ.
-A speed result applies to this scene and output configuration.
+**Raw pixels, no audio.** Lean, both Rust modes, TetaNES and BloodNES
+return NES color codes. Lemurs tracks audio events that affect the CPU.
+The benchmark skips sound output and [turns off the BloodNES mixer](bloodnes/src/main.blood).
+
+**RGB + audio samples.** FCEUmm, Mesen, Nestopia and QuickNES convert
+colors to RGB and send audio samples at 48kHz in these runs. The
+[test cartridges](../../Lemurs/NES/BenchScene.lean) disable all sound
+channels at startup. The benchmark counts audio frames and discards them.
+It measures the cost of delivering silence. It does not check sound quality.
 
 ## Correctness checks
 
