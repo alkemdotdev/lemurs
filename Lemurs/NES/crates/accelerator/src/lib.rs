@@ -93,8 +93,18 @@ impl Machine {
     /// Opt in to the experimental frame-boundary engine. Boot uses the
     /// same scalar reset as load. Register accesses force video to catch up.
     pub fn load_batched(rom: &[u8]) -> Result<Self, String> {
+        Self::load_with_ports(rom, true, true)
+    }
+
+    /// Cold-start a movie with a standard pad on port 1 and an optional second pad.
+    pub fn load_with_ports(
+        rom: &[u8],
+        batched: bool,
+        pad2_connected: bool,
+    ) -> Result<Self, String> {
         let mut machine = Self::load(rom)?;
-        machine.bus.batched = true;
+        machine.bus.batched = batched;
+        machine.bus.pad2_connected = pad2_connected;
         Ok(machine)
     }
 
@@ -126,6 +136,9 @@ impl Machine {
     }
 
     pub fn advance(&mut self, pads: [u8; 2], output: Output) -> Result<Frame<'_>, String> {
+        if !self.bus.pad2_connected && pads[1] != 0 {
+            return Err("controller 2 is disconnected".into());
+        }
         match output {
             Output::Full => self.bus.ppu.prepare_video(),
             Output::State => return self.execute::<false>(pads),

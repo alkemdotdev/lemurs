@@ -96,6 +96,9 @@ test('CLI emits only chart and trace data, without private fields or file paths'
 
 test('each chart names the run, mode and metric in the image itself', () => {
   for (const [recording, name] of [
+    ['elian', 'Any%'],
+    ['elite', 'Any%'],
+    ['elite-plus', 'Any%'],
     ['ratnes', 'Any%'],
     ['M1715', 'Any% (no ACE)'],
     ['M3728', 'Warpless'],

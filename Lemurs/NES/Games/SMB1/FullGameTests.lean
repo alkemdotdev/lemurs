@@ -42,12 +42,17 @@ private def allStages := (List.range 32).map fun n ↦ play (1+n/4) (1+n%4)
 #guard (check .any [play 1 1,play 1 2,win 8 2]).toOption.any (·.victory == some 3)
 #guard (check .axe [play 1 1,play 1 2,win 8 2]).toOption.isNone
 
+#guard (needsConfirmation {} 100).toOption.isNone
+#guard (needsConfirmation { victory := some 99 } 100).toOption == some true
+#guard (needsConfirmation { victory := some 99, confirmed := true } 100).toOption == some false
+
 private def ref : Reference := ⟨"input", 12, 3, #[10,10]⟩
 private def item : Listing :=
   { id := "test", metric := "any", replay := some ref, elapsedFrames := some 8 }
 private def rule : Metric := ⟨"any", "NTSC", "elapsed", "ms"⟩
 private def catalog : Catalog := ⟨#[rule], #[item]⟩
 
+#guard (Lean.fromJson? (α := Listing) (Lean.Json.mkObj [("id","test"),("metric","any")])).isOk
 #guard (lookup catalog "input").isOk
 #guard (lookup {catalog with runs := #[item,item]} "input").toOption.isNone
 #guard (lookup catalog "other").toOption.isNone
@@ -57,7 +62,28 @@ private def catalog : Catalog := ⟨#[rule], #[item]⟩
 #guard (clockFor {catalog with metrics := #[{rule with version := "PAL"}]} item).toOption.isNone
 #guard (clockFor catalog {item with movieFrames := some 12}).toOption.isNone
 #guard (clockFor {catalog with metrics := #[{rule with clock := "movie"}]}
-  {item with movieFrames := some 12, elapsedFrames := none}).toOption == some .movie
+  {item with movieFrames := some 12, elapsedFrames := none}).toOption.isNone
+#guard (firstStart ⟨#[0,0,0,0,0,0,0,8,0]⟩).toOption == some 2
+#guard (leader catalog "warps").toOption.isNone
+#guard (leader catalog "unknown").toOption.isNone
+#guard (leader {catalog with runs := #[{item with excluded := some true}]} "any").toOption.isNone
+#guard (leader {catalog with runs := #[{item with elapsedFrames := some 7}]} "any").toOption.isNone
+#guard (leader {catalog with runs := #[{item with replay := some {ref with finishes := #[13,13]}}]}
+  "any").toOption.isNone
+#guard Id.run do
+  let evidence := {ref with inputSha256 := "new", finishes := #[9,9]}
+  let faster := {item with id := "next", elapsedFrames := some 7, replay := some evidence}
+  let some b := (leader {catalog with runs := #[item,faster]} "any").toOption | return false
+  return b.id == "next" && comparison b 7 11 == "tie" && comparison b 6 11 == "faster" &&
+    comparison b 8 8 == "slower"
+#guard Id.run do
+  let film := {item with metric := "warps", movieFrames := some 12, elapsedFrames := none}
+  -- One recording can qualify for two categories under different clocks.
+  let both := Catalog.mk #[rule,⟨"warps","NTSC","movie","ms"⟩] #[item,film]
+  let some b := (leader both "warps").toOption | return false
+  return b.frames == 12 && comparison b 11 10 == "shorter_input" &&
+    comparison b 11 11 == "later_victory" && comparison b 11 9 == "faster" &&
+    comparison b 12 10 == "tie"
 
 -- An invented solid font checks both line positions, scrolling and the
 -- one-pixel near miss without redistributing the game's font or screen.

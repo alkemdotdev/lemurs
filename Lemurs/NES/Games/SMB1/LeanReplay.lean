@@ -285,8 +285,8 @@ private def options (args : List String) :
 #guard options ["--cross-check"] == some (none, .fresh, .summary)
 #guard (options ["--cross-check","--compare","dir"]).isNone
 
-/-- Decode the same verified bytes through the existing two-pad movie reader. -/
-private def decodeMovie (bytes : ByteArray) : IO ByteArray := do
+/-- Decode the same verified bytes and preserve the second port connection. -/
+private def decodeMovie (bytes : ByteArray) : IO (Bool × ByteArray) := do
   let env ← cargoEnv
   let child ← do
     let (input, child) ← (← IO.Process.spawn {
@@ -300,9 +300,10 @@ private def decodeMovie (bytes : ByteArray) : IO ByteArray := do
     pure child
   let rows ← child.stdout.readBinToEnd
   unless (← child.wait) == 0 do throw <| IO.userError "could not decode NTSC FM2"
-  return rows
+  unless rows.size > 0 && rows[0]! ≤ 1 do throw <| IO.userError "invalid FM2 controller header"
+  return (rows[0]! == 1, rows.extract 1 rows.size)
 
-private def replayMovie (image movie : String) (engine : FrameReplay.Engine)
+private def replayMovie (image movie : String) (category : Option String) (engine : FrameReplay.Engine)
     (profile : Option System.FilePath) (headless : Bool) : IO Unit := do
   let (revision, rom) ← loadImage image
   unless (← (System.FilePath.mk movie).metadata).type == .file do
@@ -314,18 +315,32 @@ private def replayMovie (image movie : String) (engine : FrameReplay.Engine)
   let text ← IO.FS.readFile "Lemurs/NES/Games/SMB1/runs.json"
   let json ← IO.ofExcept (Lean.Json.parse text)
   let runs ← IO.ofExcept (Lean.fromJson? (α := FullGame.Catalog) json)
-  let (listing, ref, clock) ← IO.ofExcept (FullGame.lookup runs sha)
-  let rows ← decodeMovie bytes
-  let result ← FullGame.replay rom rows revision.file_sha256 listing ref clock engine profile headless
-  IO.println (Lean.toJson result).compress
+  let (target, baseline) : FullGame.Target × Option FullGame.Leader ←
+    match category with
+    | none => do
+      let (listing, ref, clock) ← IO.ofExcept (FullGame.lookup runs sha)
+      pure (⟨listing.id, listing.metric, sha, clock, some ref⟩, none)
+    | some metric => do
+      let b ← IO.ofExcept (FullGame.leader runs metric)
+      pure (⟨"candidate", metric, sha, b.clock, none⟩, some b)
+  let (connected, rows) ← decodeMovie bytes
+  let result ← FullGame.replay rom rows revision.file_sha256 target connected engine profile headless
+  let receipt := match baseline with
+    | none => Lean.toJson result
+    | some b => FullGame.grade b result
+  IO.println receipt.compress
 
 def cli (args : List String) : IO UInt32 := do
-  let usage := "usage: nes-smb1 IMAGE --movie FM2 [--engine lean|native|batched|compare|compare-batched] [--profile FILE] [--headless], " ++
+  let usage := "usage: nes-smb1 IMAGE (--movie FM2 | --candidate FM2 --category any|warps|warpless) [--engine lean|native|batched|compare|compare-batched] [--profile FILE] [--headless], " ++
     "or IMAGE [--trial neutral|right|nostart]" ++
     " [--cross-check | --compare DIRECTORY] [--chart|--report]"
   let path :: rest := args | do IO.eprintln usage; return 2
   try
-    if let "--movie" :: movie :: flags := rest then
+    let replayArgs := match rest with
+      | "--movie" :: movie :: flags => some (movie, none, flags)
+      | "--candidate" :: movie :: "--category" :: metric :: flags => some (movie, some metric, flags)
+      | _ => none
+    if let some (movie, category, flags) := replayArgs then
       let (engine, rest) ← match flags with
         | "--engine" :: name :: tail => do pure (← IO.ofExcept (FrameReplay.parse name), tail)
         | _ => pure (FrameReplay.Engine.lean, flags)
@@ -333,7 +348,7 @@ def cli (args : List String) : IO UInt32 := do
         | "--profile" :: path :: tail => (some (System.FilePath.mk path), tail)
         | _ => (none, rest)
       unless rest.isEmpty || rest == ["--headless"] do throw (IO.userError usage)
-      replayMovie path movie engine profile (!rest.isEmpty)
+      replayMovie path movie category engine profile (!rest.isEmpty)
       return 0
     let some (trial, mode, output) := options rest | do IO.eprintln usage; return 2
     let (_, rom) ← loadImage path

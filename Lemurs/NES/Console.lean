@@ -16,6 +16,7 @@ structure Devices where
   internalBus : UInt8 := 0
   pad1 : UInt8 := 0
   pad2 : UInt8 := 0
+  pad2Connected : Bool := true
   latch1 : UInt8 := 0
   latch2 : UInt8 := 0
   out0 : Bool := false
@@ -53,6 +54,9 @@ private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
   let s := release s port
   if port == 0x4016 || port == 0x4017 then
     let buttons := if port == 0x4016 then (if s.strobe then s.pad1 else s.latch1)
+                   -- An empty port reads 0 on D0 even after the eighth clock.
+                   -- https://www.nesdev.org/wiki/NES_controller
+                   else if !s.pad2Connected then 0
                    else if s.strobe then s.pad2 else s.latch2
     -- Undriven reads already see the controller, including its $20-spaced mirrors.
     let pins := (s.openBus &&& 0xe0) ||| (buttons &&& 1)
@@ -176,6 +180,7 @@ structure PowerOn where
   ram : Fin 2048 → UInt8 := fun _ ↦ 0
   dot : Fin 3 := 0
   getFirst : Bool := true
+  pad2Connected : Bool := true
 
 def powerWith (cart : Cartridge.State) (profile : PowerOn) (video := true) : State :=
   let cpu : CPU.State := ⟨0,0,0,0,0x24,0,fun _ => 0⟩
@@ -188,7 +193,7 @@ def powerWith (cart : Cartridge.State) (profile : PowerOn) (video := true) : Sta
   -- Shift the entire audio clock. Flipping just the DMA bit would put
   -- the DMC shifter and frame sequencer on the wrong half-cycle.
   let apu := if profile.getFirst then APU.init else APU.tick APU.init
-  ((Bus.reset interface).run { cpu, bus := { ram, ppu, apu } }).2
+  ((Bus.reset interface).run { cpu, bus := { ram, ppu, apu, pad2Connected := profile.pad2Connected } }).2
 
 def power (cart : Cartridge.State) : State := powerWith cart {}
 
@@ -210,6 +215,7 @@ def step (s : State) : State := ((Bus.step interface).run s).2
 /-- Stop at the first instruction boundary at or after the next scanline 240 dot 0.
     Each input is held for the whole interval, including any DMA stalls. -/
 def runFrame (s : State) (pad1 pad2 : UInt8) : Except String State := do
+  unless s.bus.pad2Connected || pad2 == 0 do throw "controller 2 is disconnected"
   let completed := fun (p : PPU.State) => p.frame + (if p.scanline >= 240 then 1 else 0)
   let startFrame := completed s.bus.ppu
   let mut current := {s with bus := {s.bus with pad1,pad2}}

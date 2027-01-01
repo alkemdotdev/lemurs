@@ -41,6 +41,19 @@ private def check (test : State → Bool) : Bool :=
   let l := (6 : Nat).repeat (fun x => (cpuRead (cpuRead x 0).2 0x4016).2) k
   a == 1 && d == 0 && p == 0 && q == 1 && r == 1 && t == 0 && (cpuRead (cpuRead l 0).2 0x4016).1 == 1
 
+-- A neutral pad shifts in ones. An empty port stays low after all eight buttons.
+#guard [false, true].all fun connected =>
+  let s := powerWith {} { pad2Connected := connected }
+  let clock := fun (b : Devices) => (cpuRead (cpuRead b 0x4017).2 0).2
+  let b := (8 : Nat).repeat clock s.bus
+  (cpuRead s.bus 0x4017).1 &&& 1 == 0 &&
+    (cpuRead b 0x4017).1 &&& 1 == (if connected then 1 else 0) &&
+    (cpuRead (clock b) 0x4017).1 &&& 1 == (if connected then 1 else 0)
+
+#guard match runFrame (powerWith {} { pad2Connected := false }) 0 1 with
+  | .error msg => msg == "controller 2 is disconnected"
+  | .ok _ => false
+
 -- The halt and resumed reads see different serial bits. Alignment does not add a third clock.
 #guard check fun s =>
   [false, true].all fun even =>
