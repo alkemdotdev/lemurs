@@ -2,6 +2,22 @@ import { expect, test } from '@playwright/test';
 
 const game = '/games/nes/switchback/';
 
+test('the homepage explains Lemurs and links to the games and worked examples', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toContainText('Speedruns you can take apart.');
+  await page.getByRole('link', { name: 'How it works' }).click();
+  const project = page.getByRole('region', { name: 'How Lemurs works' });
+  await expect(project.getByRole('heading', { name: 'How Lemurs works' })).toBeInViewport();
+  await expect(project).toContainText('Formal mathematics in Lean');
+  await expect(project).toContainText('targeted exhaustive search and reusable tooling');
+  await expect(project.getByRole('link', { name: 'See the stair model' }))
+    .toHaveAttribute('href', '/games/nes/kungfu/articles/bonus/');
+  await expect(project.getByRole('link', { name: 'Compare the two inputs' }))
+    .toHaveAttribute('href', '/games/nes/kungfu/articles/first-clear/');
+  await page.getByRole('link', { name: 'Explore the games' }).click();
+  await expect(page).toHaveURL(/\/games\/$/);
+});
+
 test('home comparison and search', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Wait 1 tick' }).click();

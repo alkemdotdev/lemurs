@@ -1,0 +1,9 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "Chromium at 1× on / before and after the introduction change at 390 px × 844 px, plus the new project section at 1,280 px × 900 px."
+rights = "Screenshots of the Lemurs site and original Leaner illustration."
+
+[source.images]
+"before-390.webp" = { width = 390, height = 368, rgba_sha256 = "74c79b00ddfdc63b60597588b4196381b653e14964281844e24209fc5754f28a" }
+"after-390.webp" = { width = 390, height = 394, rgba_sha256 = "a2f8be41b8fea49b4e22db46a1fe50f353febeadc34bc91fc2aee4612de891a8" }
+"methods-after-1280.webp" = { width = 1120, height = 404, rgba_sha256 = "d98a2e86f0e7625f4aba3f3007e527d206d070057a2bc979d7bc69c300ca2ca7" }
