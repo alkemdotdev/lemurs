@@ -346,6 +346,9 @@ impl Devices {
         self.before::<VIDEO, LAZY>();
         match a {
             0..=0x1fff => self.memory[usize::from(a & 2047)] = v,
+            0x2000..=0x3fff if LAZY && self.ppu.only_drives_bus(a, v) => {
+                self.ppu.drive_ahead(v, self.owed_dots);
+            }
             0x2000..=0x3fff => {
                 self.reach_video::<VIDEO, LAZY>(a, Some(v));
                 self.ppu.cpu_write(a, v)

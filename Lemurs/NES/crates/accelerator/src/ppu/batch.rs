@@ -2,7 +2,7 @@
 //!
 //! `tick` is the reference. After `catch_up` the whole chip equals the same
 //! number of ticks, down to latches that no program can read. A register write
-//! that lands a few dots late still goes through `tick` at its own dot.
+//! that lands a few dots late still takes effect at its own dot.
 use super::{Ppu, palette_index};
 
 mod flags;
@@ -32,17 +32,42 @@ impl Ppu {
     }
 
     #[inline(never)]
-    pub(super) fn advance<const VIDEO: bool>(&mut self, mut dots: u32) {
-        while dots != 0 {
-            let quiet = self.dots_before_effect().min(dots);
-            if quiet == 0 {
+    pub(super) fn advance<const VIDEO: bool>(&mut self, dots: u32) {
+        let end = self.cycles + u64::from(dots);
+        let mut mask_landed = false;
+        while self.cycles != end {
+            let next = self.cycles + 1;
+            if self.mask_at == next && self.refill_at != next && !mask_landed {
+                mask_landed = self.land_mask();
+            }
+            if self.refill_at == next || (self.mask_at == next && !mask_landed) {
                 self.step::<VIDEO>();
-                dots -= 1;
-            } else {
-                self.coast::<VIDEO>(quiet);
-                dots -= quiet;
+                continue;
+            }
+            // A mask lands before its dot, and an address after it.
+            let before = |at: u64| at.saturating_sub(1);
+            let stop = [before(self.mask_at), before(self.refill_at), self.addr_at];
+            let stop = stop.into_iter().filter(|&at| at >= next).min();
+            let stop = stop.map_or(end, |at| at.min(end));
+            self.coast::<VIDEO>((stop - self.cycles) as u32);
+            if self.cycles == self.addr_at {
+                self.apply_address();
             }
         }
+    }
+
+    /// Let the mask that is due on the next dot land just before it. Refuse if
+    /// that switches rendering on or off in the middle of a line, which only the
+    /// dot itself can do.
+    fn land_mask(&mut self) -> bool {
+        let blank = (240..PRE_RENDER).contains(&self.scanline) && !self.ends_vblank();
+        if !blank && self.rendering() != (self.pending_mask & 0x18 != 0) {
+            return false;
+        }
+        self.cycles += 1;
+        self.apply_mask();
+        self.cycles -= 1;
+        true
     }
 
     #[inline(never)]

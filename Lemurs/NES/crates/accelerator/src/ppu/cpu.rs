@@ -2,6 +2,22 @@
 use super::{DECAY_DOTS, Ppu};
 
 impl Ppu {
+    /// Whether this write changes nothing but the last byte on the bus. Many
+    /// programs repeat the value that $2000 already holds.
+    pub(crate) fn only_drives_bus(&self, addr: u16, value: u8) -> bool {
+        addr & 7 == 0
+            && !self.warming
+            && self.ctrl == value
+            && self.t & 0x0c00 == u16::from(value & 3) << 10
+    }
+
+    /// Do such a write when the beam is `ahead` dots further on.
+    pub(crate) fn drive_ahead(&mut self, value: u8, ahead: u32) {
+        self.cycles += u64::from(ahead);
+        self.drive(value);
+        self.cycles -= u64::from(ahead);
+    }
+
     /// Whether writing this to $2000 turns the NMI output on or off.
     pub(crate) fn toggles_nmi(&self, value: u8) -> bool {
         (self.ctrl ^ value) & 0x80 != 0

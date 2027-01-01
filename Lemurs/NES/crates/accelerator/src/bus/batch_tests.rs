@@ -123,6 +123,39 @@ fn deferred_video_matches_register_reads_and_interrupts_on_all_cpu_phases() {
 }
 
 #[test]
+fn a_repeated_control_value_leaves_the_beam_behind() {
+    let mut scalar = Devices::new(&board()).unwrap();
+    let mut lazy = scalar.clone();
+    lazy.batched = true;
+    for bus in [&mut scalar, &mut lazy] {
+        // Warm the PPU. Then it keeps what the CPU writes to $2000.
+        (0..262 * 341).for_each(|_| bus.ppu.tick::<true>());
+        bus.ppu.cpu_write(0x2001, 0x1e);
+    }
+    for (addr, value, repeats) in [
+        (0x2000, 0x91, false),
+        (0x2000, 0x91, true),
+        (0x3ff8, 0x91, true),
+        // The address register shares its nametable bits with $2000.
+        (0x2006, 0x28, false),
+        (0x2000, 0x91, false),
+        (0x2000, 0x91, true),
+        (0x2000, 0x11, false),
+    ] {
+        for bus in [&mut scalar, &mut lazy] {
+            for _ in 0..5 {
+                access(bus, 0x8001, None);
+            }
+            access(bus, addr, Some(value));
+        }
+        assert_eq!(lazy.owed_dots >= 18, repeats, "${addr:04x} = ${value:02x}");
+        let mut settled = lazy.clone();
+        settled.flush::<true>();
+        assert!(scalar.ppu == settled.ppu, "${addr:04x} = ${value:02x}");
+    }
+}
+
+#[test]
 fn waits_end_on_the_same_lap_as_single_steps() {
     // LDA $00, CMP $06, BEQ. A lap takes nine cycles. Try every length of
     // the window, so that it ends at each point of a lap.
