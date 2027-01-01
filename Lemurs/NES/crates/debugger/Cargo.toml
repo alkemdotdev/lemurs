@@ -8,9 +8,13 @@ license = "MIT"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+lemurs-nes-accelerator = { path = "../accelerator" }
+lemurs-nes-movie = { path = "../movie" }
 lemurs-nes-tetanes = { path = "../lemurs-tetanes" }
 tetanes-core = { version = "=1.0.0", features = ["unstable"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
+# The shared movie crate also supports generating FM2 identifiers.
+uuid = { version = "1", features = ["js"] }
 wasm-bindgen = "=0.2.131"

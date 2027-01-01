@@ -13,7 +13,7 @@ const metric = z.object({
 }).strict();
 
 const replay = z.object({
-  inputUrl: url.optional(), neutralFrames: count.positive().optional(),
+  inputUrl: url.optional(), promptRow: count.positive().optional(), neutralFrames: count.positive().optional(),
   inputSha256: z.string().regex(/^[a-f0-9]{64}$/),
   emulator: text, movieRows: count.positive(), start: count, finishes: z.array(count).min(2),
 }).strict();
@@ -75,6 +75,10 @@ function measure(rule: Metric, r: Run) {
     if (tail && rule.clock !== 'edges') throw new Error(r.id + ': unexpected neutral continuation');
     if (finishes.some(f => f < start || f - movieRows > tail || f !== finishes[0])) {
       throw new Error(r.id + ': inconsistent finishes');
+    }
+    const prompt = r.replay.promptRow;
+    if (prompt && (prompt <= finishes[0] || prompt + 1 > movieRows + 900)) {
+      throw new Error(r.id + ': closing prompt outside the confirmation window');
     }
     if (rule.clock !== 'movie' && interval(start, finishes[0], rule.clock) !== timing.frames) {
       throw new Error(r.id + ': elapsed frame count disagrees with replay');

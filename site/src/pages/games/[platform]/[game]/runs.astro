@@ -7,11 +7,11 @@ import { formatResult, interval, shortDate } from '../../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.flatMap(g => g.ledger?.results.length ? [{
-    params:g.params, props:{ name:g.title, href:g.href, ledger:g.ledger },
+    params:g.params, props:{ name:g.title, href:g.href, ledger:g.ledger, canReplay: !!g.Replay },
   }] : []);
 }
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { name, href, ledger } = Astro.props;
+const { name, href, ledger, canReplay } = Astro.props;
 const title = name + (ledger.version ? ' ' + ledger.version : '') + ' runs';
 const summary = 'Each category lists the fastest reported result and the best input we could replay from a fresh start.';
 const label = (m: {category:string, version:string}) => ledger.version ? m.category : m.category + ' · ' + m.version;
@@ -37,6 +37,8 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
               <td>{r.frames.toLocaleString('en-US')} frames</td>
               <td data-label={m.label}>{r.evidence ? <a href={r.evidence}>{r.result}</a> : r.result}</td>
               <td>{r.replay ? (
+                <>
+                {canReplay && r.replay.inputUrl && <a class="watch" href={href+'replay/?run='+r.id} aria-label={'Replay '+r.id}>Replay</a>}
                 <details>
                   <summary>{m.seeds.includes(r) ? 'Starting input' : 'Replayed'} · {r.replay.emulator}</summary>
                   <dl>
@@ -49,6 +51,7 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
                   {r.replay.inputUrl && <a href={r.replay.inputUrl}>Open input file</a>}
                   <small>SHA-256 <code>{r.replay.inputSha256}</code></small>
                 </details>
+                </>
               ) : r.reason}</td>
             </tr>)}
           </tbody>
@@ -77,6 +80,7 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
   h2{font-size:clamp(25px,3vw,36px)}
   section p{margin:8px 0 12px}
   .scroll{overflow:auto}
+  .watch{display:inline-block;font-weight:650;margin-bottom:5px}
   details{border:0;padding:0}
   details small{display:block;margin-top:6px;font-size:14px}
   details code{overflow-wrap:anywhere;font-size:13px;user-select:all}

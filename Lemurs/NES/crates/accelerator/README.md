@@ -127,7 +127,11 @@ remains open.
 ## Follow the generated code
 
 [Generate.lean](../../Accelerator/Generate.lean) writes into Cargo’s private
-build directory. No game input participates in generation.
+build directory for native builds. Cloudflare builds the browser worker
+without Lean, using the same Rust source in [wasm/](wasm/). CI regenerates
+all four files and compares them byte for byte. After changing a kernel,
+run `lake exe nes-codegen Lemurs/NES/crates/accelerator/wasm` from the root.
+No game input participates in generation.
 
 | Source | Generated result |
 | --- | --- |
