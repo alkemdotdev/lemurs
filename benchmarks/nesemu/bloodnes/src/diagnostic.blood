@@ -53,7 +53,7 @@ pub fn main() fails { std.sys.IoError } {
                 let byte = peek(nes.bus,(24576+j).to_u16())
                 if byte == 0 {
                     std.sys.Stdio.write_out("$i $resets $code\n")?
-                    std.sys.Stdio.write_out(text.into_str_lossy())?
+                    std.sys.Stdio.write_out(text.view_of())?
                     return
                 }
                 text.push_byte(byte)

@@ -201,6 +201,8 @@ class DiagnosticsTest(unittest.TestCase):
             b"63 1 0\nPassed",
             b"64 2 0\nPassed",
             b"63 2 0\nNot Passed",
+            b"63 2 0\n\xff\nPassed",
+            b"63 2 0\nwrong\rPassed",
             b"63 2 0\nPassed\nextra",
             b"1 2 0\nPassed",
             b"63 2 128\nPassed",
@@ -219,6 +221,8 @@ class DiagnosticsTest(unittest.TestCase):
             with patch.object(suite.subprocess, "run") as run:
                 row = suite.run_one("unused", args, ("0" * 64, "a.nes"))
                 self.assertEqual(row["status"], "hash-mismatch")
+                missing = suite.run_one("unused", args, ("0" * 64, "missing.nes"))
+                self.assertEqual(missing["status"], "input-error")
                 run.assert_not_called()
 
     def test_no_fallback_to_lean_for_unsupported_group(self):

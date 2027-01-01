@@ -157,15 +157,25 @@ def bloodnes_result(name, limit, result):
             "resets": resets,
             "code": code,
         }
-    if message.strip().splitlines()[-1:] != [b"Passed"]:
+    try:
+        message.decode("utf-8")
+    except UnicodeDecodeError:
+        return {"status": "invalid-result"}
+    if message.strip().rsplit(b"\n", 1)[-1] != b"Passed":
         return {"status": "invalid-result"}
     return validate_pass(name, limit, frames, resets, code)
 
 
 def run_bloodnes(exe, args, name, sha):
     # Run only a private copy of the exact bytes just checked against the manifest.
-    with (args.root / name).open("rb") as stream:
-        data = stream.read(49169)
+    source = args.root / name
+    if not source.is_file():
+        return {"status": "input-error"}
+    try:
+        with source.open("rb") as stream:
+            data = stream.read(49169)
+    except OSError:
+        return {"status": "input-error"}
     if len(data) > 49168 or hashlib.sha256(data).hexdigest() != sha:
         return {"status": "hash-mismatch"}
     with tempfile.TemporaryDirectory() as folder:
