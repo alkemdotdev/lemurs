@@ -27,7 +27,7 @@ picture processor share bank registers, cartridge memory and interrupts.
 | NTSC board | Program memory | Pattern memory |
 | --- | --- | --- |
 | NROM-256 | 32 KiB ROM | 8 KiB ROM |
-| iNES NROM-128 | 16 KiB ROM mirrored twice | 8 KiB RAM |
+| NROM-128 | 16 KiB ROM mirrored twice | 8 KiB ROM, or RAM in an iNES file |
 | CNROM | 16 or 32 KiB ROM | 8 KiB to 2 MiB, in 8 KiB banks |
 | MMC3 | 32 to 512 KiB ROM, in 8 KiB banks | 8 to 256 KiB, in 1 or 2 KiB banks |
 

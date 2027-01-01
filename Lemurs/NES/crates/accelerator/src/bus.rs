@@ -465,6 +465,57 @@ mod tests {
         }
     }
 
+    /// A 16 KiB board answers $8000 and $c000 with the same chip. Writing its
+    /// program twice into a 32 KiB board must therefore play the same game.
+    #[test]
+    fn nrom128_with_chr_rom_plays_like_its_program_written_twice() {
+        // Wait out the startup, then copy button A to the background color on
+        // every interrupt.
+        let code = [
+            0x2c, 0x02, 0x20, 0x10, 0xfb, 0x2c, 0x02, 0x20, 0x10, 0xfb, 0xa9, 0x88, 0x8d, 0x00,
+            0x20, 0xa9, 0x1e, 0x8d, 0x01, 0x20, 0x4c, 0x14, 0xc0,
+        ];
+        let nmi = [
+            0xa9, 1, 0x8d, 0x16, 0x40, 0xa9, 0, 0x8d, 0x16, 0x40, 0xa9, 0x3f, 0x8d, 0x06, 0x20,
+            0xa9, 0, 0x8d, 0x06, 0x20, 0xad, 0x16, 0x40, 0x29, 1, 0x85, 0, 0x8d, 0x07, 0x20, 0x40,
+        ];
+        let mut prg = vec![0xea; 16384];
+        prg[..code.len()].copy_from_slice(&code);
+        prg[0x100..0x100 + nmi.len()].copy_from_slice(&nmi);
+        prg[0x3ffa..0x3ffe].copy_from_slice(&[0x00, 0x81, 0x00, 0xc0]);
+        let chr: Vec<u8> = (0..8192u32).map(|i| (i * 17 + 3) as u8).collect();
+        // Excitebike names a tape recorder, $20, as its expansion device.
+        let image = |banks: u8, (version, device): (u8, u8)| {
+            let mut rom = b"NES\x1a".to_vec();
+            rom.extend([banks, 1, 1, version, 0, 0, 0, 0, 0, 0, 0, device]);
+            (0..banks).for_each(|_| rom.extend(&prg));
+            rom.extend(&chr);
+            rom
+        };
+        for header in [(0, 0), (8, 1), (8, 0x20)] {
+            for load in [crate::Machine::load, crate::Machine::load_batched] {
+                let mut small = load(&image(1, header)).unwrap();
+                let mut twice = load(&image(2, header)).unwrap();
+                let mut seen = [false; 2];
+                for i in 0..24u8 {
+                    let pads = [i >> 2 & 1, 0];
+                    let (a, b) = (
+                        small.run_frame(pads).unwrap(),
+                        twice.run_frame(pads).unwrap(),
+                    );
+                    assert_eq!((a.cycles, a.scanline, a.dot), (b.cycles, b.scanline, b.dot));
+                    assert_eq!((a.pc, a.registers, a.ram), (b.pc, b.registers, b.ram));
+                    assert!(
+                        a.colors == b.colors && a.emphasis == b.emphasis,
+                        "frame {i}"
+                    );
+                    seen[usize::from(a.ram[0] & 1)] |= a.colors.contains(&(a.ram[0] & 1));
+                }
+                assert_eq!(seen, [true; 2], "the program never drew both colors");
+            }
+        }
+    }
+
     #[test]
     fn pattern_uploads_round_trip_through_buffered_ppudata() {
         for load in [crate::Machine::load, crate::Machine::load_batched] {
