@@ -5,9 +5,19 @@ import mascot from '../assets/cartridge.webp';
 import Site from '../layouts/Site.astro';
 import Icon from '../components/Icon.astro';
 import BlogList from '../components/BlogList.astro';
+import HazardDiagram from '../components/manual/HazardDiagram.astro';
+import '../styles/manual-crops.css';
+import { gamePages } from '../lib/game-pages';
 import { game, story } from '../lib/library';
 import capture from '../lib/switchback';
-const description='Step through a speedrun, see the controller inputs and check the math behind each move.';
+const description = 'Step through a speedrun, see the controller inputs and check the math behind each move.';
+const fights = '/games/nes/kungfu/articles/fights/#watch';
+// Pick the first replayed time in each game's own category order.
+const shelf = gamePages.filter(g => g.params.platform === 'nes' && g.Cover).slice(0, 2).map(g => {
+  const record = g.ledger?.records.find(m => m.unit === 'ms' && m.seeds.length);
+  return { ...g, run: record?.seeds[0] };
+});
+const { immediate, delayed } = capture.runs;
 ---
 <Site title="Lemurs" home description={description}>
   <div class="cover">
@@ -17,13 +27,13 @@ const description='Step through a speedrun, see the controller inputs and check 
           <img src="/brand/assets/ember-mark.svg" width="677" height="165" alt="Lemurs" fetchpriority="high"/>
           <span>Speedruns you can take apart<span class="point">.</span></span>
         </h1>
-        <p><strong>TL;DR</strong> {description}</p>
+        <p>{description}</p>
         <div class="actions">
-          <a class="btn" href={game+'#replay'}><Icon name="play" size={17} />Watch a replay</a>
+          <a class="btn" href={fights}><Icon name="play" size={17} />Watch Kung Fu</a>
           <a href="/guide/" class="text-link">Get started <Icon name="arrow"/></a>
         </div>
       </div>
-      <Image class="mascot" src={mascot} width={512} widths={[320, 512, 768, 1024]} sizes="(min-width: 1150px) 460px, 46vw" {...artwork} loading="eager" alt="Leaner the Lemur holds an NES cartridge with a tiny copy of himself on its label." fetchpriority="high"/>
+      <Image class="mascot" src={mascot} width={512} widths={[320, 512, 768, 1024]} sizes="(min-width: 1050px) 368px, 42vw" {...artwork} loading="eager" alt="Leaner the Lemur holds an NES cartridge with a tiny copy of himself on its label." fetchpriority="high"/>
     </div>
     <svg class="ribbon" viewBox="0 0 1600 460" preserveAspectRatio="none" aria-hidden="true">
       <defs><path id="sweep" d="M-20 425H625C761 425 795 395 872 326L1175 61C1226 16 1271 15 1379 15H1620"/></defs>
@@ -35,13 +45,41 @@ const description='Step through a speedrun, see the controller inputs and check 
     </svg>
   </div>
   <div class="wrap">
-    <section class="featured">
-      <a class="cartridge" href={game} aria-label="Open Switchback for NES">
-        <img src="/brand/assets/switchback.svg" width="542" height="610" alt="Switchback cartridge showing the green glider at sunset."/>
+    <section class="collection" aria-labelledby="games">
+      <div>
+        <div class="row">
+          <h2 id="games">Pick a cartridge<span class="stop">.</span></h2>
+          <a class="text-link" href="/games/">All games <Icon name="arrow" size={19}/></a>
+        </div>
+        <div class="rack">
+          {shelf.map(({ Cover, href, title, run }) => (
+            <a class="cartridge" href={href}>
+              <div class="box"><Cover/></div>
+              <h3>{title}</h3>
+              {run && <><span>{run.rule.category}</span><strong>{run.result}</strong></>}
+            </a>
+          ))}
+          <a class="cartridge" href={game}>
+            <div class="box"><img src="/brand/assets/switchback.svg" width="542" height="610" alt=""/></div>
+            <h3>Switchback</h3>
+            <span>Wait 1 tick</span>
+            <strong>{delayed.finishTicks} <span>racing </span>ticks</strong>
+          </a>
+        </div>
+      </div>
+      <a class="watch" href={fights}>
+        <div class="tv">
+          <img src="/replays/kungfu/still-12964.webp" width="256" height="240"
+            alt="Kung Fu, frame 12,964. The 10,000-point award appears over Mr. X."/>
+          <div class="tuner" aria-hidden="true"><i></i><i></i></div>
+        </div>
+        <span><Icon name="play" size={17}/> Replay Kung Fu’s five fights</span>
       </a>
+    </section>
+    <section class="rule featured">
       <div class="copy">
         <h2>Switchback<span class="stop">.</span></h2>
-        <p>Hold Right + A and you hit three hazards. Wait one racing tick and the glider slips past all three.</p>
+        <p>Hold Right + A and the glider hits three hazards. Wait 1 racing tick and it slips past all three. Try both starts.</p>
         <fieldset>
           <legend>Choose when to boost</legend>
           {Object.entries(capture.runs).map(([id,run])=>
@@ -50,12 +88,16 @@ const description='Step through a speedrun, see the controller inputs and check 
               {id==='immediate'?'Boost now':'Wait 1 tick'}
             </button>)}
         </fieldset>
-        <p class="readout" aria-live="polite" data-readout>3 stalls · {capture.runs.immediate.finishTicks} racing ticks</p>
+        <p class="readout" aria-live="polite" data-readout>{immediate.stalls} stalls · {immediate.finishTicks} racing ticks</p>
         <a class="text-link" href={story}>See why waiting works <Icon name="arrow"/></a>
       </div>
-      <figure>
-        <img src="/brand/assets/switchback-92-game.webp" alt="Switchback, frame 92. The green glider covers two crosses." width="256" height="240"/>
-        <figcaption data-caption>Frame 92 · Stalled for 23 more ticks</figcaption>
+      <figure aria-description="Each layer shows a 32 px × 32 px crop at x = 152 px, y = 168 px from the top left. Open any layer for the full frame.">
+        <h3>What the glider hides</h3>
+        <HazardDiagram compact/>
+        <figcaption>
+          <strong data-caption>Frame 92 · Stalled for {immediate.frames[91].stall} more ticks</strong>
+          The glider covers 5 red pixels. <a href={game+'?frame=92#replay'}>Compare both runs</a>
+        </figcaption>
       </figure>
     </section>
     <section class="rule logbook">
@@ -76,28 +118,74 @@ const description='Step through a speedrun, see the controller inputs and check 
 <style>
 .cover {position:relative;isolation:isolate;background:var(--lemurs-sleeve);overflow:hidden}
 .cover::after {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(/brand/assets/tooth.svg);opacity:.45;mix-blend-mode:overlay}
-.sleeve{display:flex;align-items:center;position:relative;min-height:clamp(455px,41vw,560px);padding:34px 0 91px}
+.sleeve{display:flex;align-items:center;position:relative;min-height:clamp(350px,31vw,410px);padding:24px 0 62px}
 .word {width:60%;position:relative;z-index:1}
-h1{color:var(--cream);font-size:clamp(29px,3.15vw,46px);text-shadow:none;line-height:1.05}
-h1 img {width:91%;margin:0 0 31px -1.5%;transform:rotate(-3deg)}
+h1{color:var(--cream);font-size:clamp(29px,3.1vw,43px);text-shadow:none;line-height:1.05}
+h1 img {width:76%;margin:0 0 22px -1.5%;transform:rotate(-3deg)}
 h1>span{display:block}
 .point{color:var(--gold)}
-.word p{margin:17px 0 26px;max-width:47ch;width:88%;font-size:clamp(17px,1.46vw,20px);color:var(--lemurs-lettering);text-wrap:pretty}
+.word p{margin:12px 0 16px;max-width:46ch;width:88%;font-size:clamp(17px,1.46vw,19px);color:var(--lemurs-lettering);text-wrap:pretty}
 .word strong {color:var(--cream)}
-.mascot{position:absolute;z-index:0;right:-1.5%;top:49%;transform:translateY(-50%) rotate(4deg);width:41%;filter:drop-shadow(6px 8px #181411)}
-.ribbon {position:absolute;z-index:-2;inset:auto 0 0;width:100%;height:93%;max-width:none;overflow:visible;fill:none;stroke-width:28px}
+.mascot{position:absolute;z-index:0;right:3%;top:49%;transform:translateY(-50%) rotate(4deg);width:33%;filter:drop-shadow(6px 8px #181411)}
+.ribbon {position:absolute;z-index:-2;inset:auto 0 0;width:100%;height:88%;max-width:none;overflow:visible;fill:none;stroke-width:28px}
 .actions .btn{background:var(--cream);color:var(--ink);font-weight:680}
 .actions .btn :global(svg){color:var(--brick)}
 .actions .text-link{color:var(--cream)}
 .actions .text-link :global(svg){color:var(--gold)}
-.featured {display:grid;grid-template-columns:24% 1fr 26%;align-items:center;gap:4.8%;margin-block:clamp(60px,6vw,86px)}
-.cartridge {display:block;transform:rotate(-7deg);filter:drop-shadow(5px 6px 0 var(--ink)) drop-shadow(3px 3px 0 #ab513998);transition:transform .25s}
-.cartridge:hover {transform:rotate(-3deg) translateY(-5px)}
-.featured h2 {font-size:clamp(38px,4vw,58px)}
 .stop{color:var(--brick)}
+.collection {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:clamp(30px,5vw,72px);margin:clamp(24px,2.75vw,40px) 0 clamp(38px,4vw,58px);
+}
+.collection h2 {font-size:clamp(30px,3vw,42px)}
+.rack {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px;
+}
+.cartridge {display:grid;grid-template-rows:subgrid;grid-row:span 4;text-align:center;text-decoration:none;color:var(--ink)}
+.box {
+  position:relative;padding-bottom:14px;margin-bottom:18px;
+  border-bottom:8px solid var(--ink);box-shadow:0 4px var(--shadow);
+}
+.box::after {
+  content:"";position:absolute;inset:auto 0 0;height:6px;
+  background:var(--gold);border-block:2px solid var(--ink);
+}
+.box > :global(*) {
+  margin:auto;width:74%;max-width:174px;transform:rotate(-5deg);
+  filter:drop-shadow(4px 4px var(--ink)) drop-shadow(3px 2px #ab51398c);
+  transition:transform .2s;
+}
+.cartridge:nth-child(even) .box > :global(*) {transform:rotate(4deg)}
+.cartridge:is(:hover,:focus-visible) .box > :global(*) {transform:translateY(-8px)}
+.cartridge:is(:hover,:focus-visible) h3 {color:var(--red);text-decoration:underline}
+.cartridge h3{align-self:center;font-size:clamp(19px,1.88vw,26px)}
+.cartridge > span {font-size:15px;margin-top:5px;text-wrap:balance}
+.cartridge strong {font:var(--lemurs-code);color:var(--red);font-size:17px}
+.watch {display:grid;justify-items:center;gap:15px;text-decoration:none}
+.tv {
+  display:flex;gap:16px;align-items:stretch;padding:16px;
+  background:#86664e;border:4px solid var(--ink);border-radius:17px;
+  box-shadow:inset 2px 3px #bd9972,inset -3px -5px #533b30,5px 6px var(--ink);
+}
+.tv img {width:256px;height:240px;image-rendering:pixelated;outline:6px solid var(--night)}
+.tuner {
+  background:var(--night);display:flex;flex-direction:column;
+  align-items:center;gap:12px;padding:10px 8px;border-radius:4px;
+}
+.tuner i {
+  width:32px;height:32px;border:3px solid #65584b;border-radius:50%;
+  background:linear-gradient(68deg,transparent 46%,var(--cream) 46% 54%,transparent 54%);
+}
+.tuner i+i {transform:rotate(58deg)}
+.tuner::before{content:"";width:100%;height:23px;background:var(--lemurs-stripe)}
+.tuner::after {content:"";width:100%;flex:1;background:repeating-linear-gradient(#66564a 0 3px,transparent 3px 7px)}
+.watch span {display:flex;align-items:center;gap:10px;min-height:36px;font-weight:680}
+.watch:is(:hover,:focus-visible) span {text-decoration:underline}
+.featured {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;margin-bottom:40px}
+.featured h2 {font-size:clamp(38px,4vw,58px)}
 .featured figure{text-align:center}
-.featured figure img {image-rendering:pixelated;background:#000;width:100%;max-width:256px;margin:auto}
-.featured figcaption{font-size:15px;margin-top:10px}
+.featured figcaption strong {display:block;color:var(--ink);margin-bottom:5px}
+.featured figcaption a{white-space:nowrap}
 fieldset{padding:0;border:0;display:flex;min-width:0;margin:22px 0 0}
 legend{position:absolute;width:1px;overflow:hidden;clip-path:inset(100%);height:1px}
 fieldset button{padding:8px 17px;min-height:46px;font-weight:620;border:2px solid var(--ink);font-size:17px}
@@ -109,21 +197,42 @@ fieldset button:hover{box-shadow:inset 0 -4px var(--gold)}
 .featured .text-link{margin-top:10px}
 .logbook .row {margin-bottom:12px}
 @media(min-width:1800px){.ribbon{transform:scaleX(.9);width:112%;left:-6%}}
-@media(max-width:960px){.featured{grid-template-columns:27% 1fr}.featured figure{display:none}.mascot{width:45%}.word p{font-size:17px}.sleeve{min-height:420px}.ribbon{height:85%}}
-@media(max-width:730px){.sleeve{padding-bottom:77px}.word .actions{gap:18px;font-size:16px}.word{width:63%}.word p{width:90%}.word .btn{padding:10px 14px}.mascot{right:-5%;width:43%}h1 img{margin-bottom:25px}}
-@media(max-width:660px){
-  .sleeve{padding:0 0 36px;display:block;min-height:0}
-  .word{width:100%}
-  h1{font-size:clamp(30px,6.4vw,39px)}
-  h1 img{width:57%;margin:0;position:absolute;top:11vw;left:-2%;transform:rotate(-5deg)}
-  h1>span{padding-top:clamp(176px,49vw,324px);max-width:20ch}
-  .mascot{width:47%;right:-4%;top:3vw;transform:rotate(5deg)}
-  .ribbon{top:4vw;height:28vw;bottom:auto;width:110%;left:-6%}
-  .word p{width:100%;margin:14px 0 22px}
-  .actions{gap:12px 19px}
-  .featured{grid-template-columns:1fr;gap:25px;margin-block:42px}
-  .cartridge{width:48%;margin:0 auto 10px}
-  .featured .copy{max-width:470px}
+@media(max-width:1050px){.mascot{width:36%;right:0}.tuner{display:none}.word p{font-size:17px}}
+@media(min-width:901px) and (max-width:1020px){.cartridge strong{font-size:15px}}
+@media(max-width:900px){
+  .collection{grid-template-columns:minmax(0,1fr)}
+  .tuner{display:flex}
+  .featured {grid-template-columns:1fr;gap:20px}
+  .featured .copy,.featured figure {width:min(100%,560px);margin:auto}
 }
-@media(max-width:362px){.word .actions{gap:11px;font-size:15px}.actions .btn{gap:6px;padding:10px 9px}}
+@media(max-width:730px){.word .actions{gap:18px;font-size:16px}.word{width:63%}.word p{width:90%}.word .btn{padding:10px 14px}.mascot{right:-5%;width:43%}}
+@media(max-width:660px){
+  .sleeve{padding:0 0 26px;display:block;min-height:0}
+  .word{width:100%}
+  h1{font-size:clamp(24px,6.3vw,36px)}
+  h1 img{width:60%;margin:0;position:absolute;top:9vw;left:-2%;transform:rotate(-5deg)}
+  h1>span{padding-top:43vw}
+  .mascot{width:41%;right:-3%;top:2vw;transform:rotate(5deg)}
+  .ribbon{top:3vw;height:27vw;bottom:auto;width:110%;left:-6%}
+  .word p{width:100%;margin:10px 0 16px}
+  .actions{gap:12px 19px}
+  .collection h2 {font-size:clamp(22px,6vw,32px)}
+  .collection .text-link{font-size:15px;gap:5px}
+  .rack{margin-top:12px}
+  .box{padding-bottom:10px;margin-bottom:16px;border-width:5px}
+  .box > :global(*) {width:80%;filter:drop-shadow(2px 3px var(--ink))}
+  .cartridge h3{font-size:clamp(16px,4vw,22px)}
+  .cartridge strong,.cartridge > span{font-size:14px}
+}
+@media(max-width:500px){.cartridge strong span{display:none}}
+@media(max-width:405px){
+  .tv{padding:12px;gap:12px}
+  .tuner {padding-inline:5px}
+}
+@media(max-width:387px){.tuner{display:none}}
+@media(max-width:362px){
+  .word .actions{gap:11px;font-size:15px}.actions .btn{gap:6px;padding:10px 9px}
+  .tv{padding:8px}.cartridge strong,.cartridge > span{font-size:13px}
+  .collection .row{gap:4px}
+}
 </style>

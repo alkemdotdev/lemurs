@@ -5,8 +5,8 @@
   "year": 1985,
   "summary": "Thomas fights through five floors, defeats Mr. X and climbs the last stairs to rescue Sylvia.",
   "articles": {
-    "fights": "Skim clears Game A in 3:30.287",
-    "first-clear": "Skim gains 165 frames before floor 5",
+    "fights": "Beat all five bosses in Game A",
+    "first-clear": "The first four floors save 165 frames",
     "technique": "Turn right for 2 frames to pass the knife thrower",
     "bonus": "One late step costs 11 frames on floor 3"
   },
@@ -14,6 +14,7 @@
     "Speedrun.com rules": "https://www.speedrun.com/api/v1/categories/5dw54ndg",
     "Replay a run": "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/KungFu",
     "Search tools": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md",
-    "Physics and proofs": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Physics.md"
+    "Physics and proofs": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Physics.md",
+    "Cartridge scan · bootgod": "https://nescartdb.com/profile/view/1142/kung-fu"
   }
 }

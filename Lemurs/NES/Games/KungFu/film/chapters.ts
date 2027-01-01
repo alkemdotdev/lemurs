@@ -1,9 +1,9 @@
-import type { Replays } from './experiments.ts';
+import type { trials } from './experiments.ts';
 
 export interface Chapter {
   name: string;
   title: string;
-  scene: keyof Replays;
+  scene: Exclude<keyof typeof trials, 'skim' | 'early'>;
   comparison: string;
   consequence: string;
   cue: number;
@@ -52,7 +52,7 @@ export const chapters: Chapter[] = [
       ],
     ],
     outcome:
-      'Keep Left held on both turn frames and Thomas gets to x = 80 px first, on frame 1,963. The 8 px gap blocks his next step. Skim reaches the same position by trying to move 2 px in one update. That attempt starts the stairs. Watch the other enemies disappear on Skim’s side while the group closes in on the right.',
+      'Keep Left held on both turn frames and Thomas gets to x = 80 px first, on frame 1,963. The 8 px gap blocks his next step. With the turn, Thomas reaches the same position by trying to move 2 px in one update. That attempt starts the stairs. Watch the other enemies disappear after the turn. Without it, the group closes in.',
     loss: 2202,
   },
   {
@@ -124,7 +124,7 @@ export const chapters: Chapter[] = [
       ],
     ],
     outcome:
-      'Remove the kick for that one frame and the Giant keeps 24 health points. Thomas falls to 1 health point on frame 7,350 and takes a lethal hit 3 frames later. Skim leaves with 1 health point, reaches the stairs on frame 7,529 and loads floor 4 on frame 8,444.',
+      'Remove the kick for that one frame and the Giant keeps 24 health points. Thomas falls to 1 health point on frame 7,350 and takes a lethal hit 3 frames later. With the kick, Thomas leaves with 1 health point, reaches the stairs on frame 7,529 and loads floor 4 on frame 8,444.',
     loss: 7563,
   },
   {
@@ -156,7 +156,7 @@ export const chapters: Chapter[] = [
       [
         9893,
         'Thomas takes a hit after the Wizard falls',
-        'Skim lands the fourth hit on frame 9,888. A hit on Thomas 1 frame later leaves 1 health point. The 5,000-point award is visible.',
+        'Thomas lands the fourth hit on frame 9,888. A hit on Thomas 1 frame later leaves 1 health point. The 5,000-point award is visible.',
       ],
     ],
     outcome:
@@ -172,7 +172,7 @@ export const chapters: Chapter[] = [
     cue: 12959,
     poster: 12964,
     focus: 54,
-    lead: 'Skim holds B for 2 frames in the jump over Mr. X. Release it after the first frame and Thomas sails past Mr. X without kicking. Keep only the second frame and he still wins.',
+    lead: 'Hold B for 2 frames as Thomas jumps over Mr. X. Release it after the first frame and Thomas sails past Mr. X without kicking. Keep only the second frame and he still wins.',
     inputs: [
       'After the first kick, Mr. X recovers to 24 health points. Thomas takes a hit on frame 12,932 and has 36 left.',
       'Hold Up + Left from frame 12,945 through frame 12,950. Release Up. Keep Left held.',
@@ -196,7 +196,7 @@ export const chapters: Chapter[] = [
       ],
     ],
     outcome:
-      'Without the second B press, Mr. X has recovered to 25 health points by Skim’s finish. Thomas is still fighting at x = 238 px with 12 health points. The same remaining inputs cost a life on frame 13,540. Removing only the first B press preserves the original knockout and exit.',
+      'Without the second B press, Mr. X has recovered to 25 health points by frame 13,125. Thomas is still fighting at x = 238 px with 12 health points. The same remaining inputs cost a life on frame 13,540. Removing only the first B press preserves the original knockout and exit.',
     loss: 13540,
   },
 ];

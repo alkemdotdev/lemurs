@@ -19,7 +19,7 @@ const replay = z.object({
 }).strict();
 
 const common = {
-  id, metric: id, date: z.iso.date(), authors: z.array(text).min(1), url,
+  id, label: text.optional(), metric: id, date: z.iso.date(), authors: z.array(text).min(1), url,
   value: count.optional(), evidence: url.optional(),
   replay: replay.optional(), reason: text.optional(), excluded: z.literal(true).optional(),
 };
@@ -113,7 +113,7 @@ export function readRecords(input: unknown) {
       if (inputs.has(key)) throw new Error(r.id + ': duplicate input in ' + rule.id);
       inputs.add(key);
     }
-    return { ...r, rule, ...measured, result: formatResult(measured.amount, rule.unit) };
+    return { ...r, label: r.label ?? r.id, rule, ...measured, result: formatResult(measured.amount, rule.unit) };
   }).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 
   const leaders = new Set(sources.flatMap(s => s.leaders));

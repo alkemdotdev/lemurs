@@ -101,7 +101,7 @@ on one clock, each with its own controller.
 ## Review the page
 
 Run the site’s dev server on loopback and share the tested HTTP URL.
-Use the actual page for previews. Keep private captures out of public builds.
+Use the actual page for previews. Check the gameplay images in the built page.
 Read the game links, search results, page titles and scene headings without
 their descriptions. Check the wording again after switching scenes.
 

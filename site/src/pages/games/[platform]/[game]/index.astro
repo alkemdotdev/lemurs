@@ -10,7 +10,7 @@ export function getStaticPaths() {
 }
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { game } = Astro.props;
-const { title, summary, ledger, articles, legacy, href, Cover } = game;
+const { title, summary, ledger, articles, legacy, href, Cover, Feature } = game;
 const archive = href + 'runs/';
 const timed = ledger?.records.every(m => m.unit === 'ms');
 const preview = 5;
@@ -27,7 +27,8 @@ const total = ledger?.results.length ?? 0;
       location.replace(url);
     }
   </script>}
-  <article class="wrap overview">
+  <article class:list={["wrap overview", {featured:!!Feature}]}>
+    {Feature ? <Feature {ledger} {href}/> : <>
     <header>
       {Cover && <div class="sleeve"><Cover/></div>}
       <div class="meta">
@@ -74,6 +75,7 @@ const total = ledger?.results.length ?? 0;
       </section>
     )}
 
+    </>}
     <div class="columns">
       {articles.length > 0 && <section aria-labelledby="articles">
         <h2 id="articles">Articles</h2>
@@ -84,14 +86,14 @@ const total = ledger?.results.length ?? 0;
       {ledger && ledger.results.length > 0 && <section aria-labelledby="recent">
         <h2 id="recent">Recent results</h2>
         <table aria-labelledby="recent">
-          <thead><tr><th>Date</th><th>Category</th><th>Result</th><th>Run</th></tr></thead>
+          <thead><tr><th>Date</th><th>{Feature ? 'Run' : 'Category'}</th><th>Result</th>{!Feature && <th>Run</th>}</tr></thead>
           <tbody>
             {ledger.results.slice(0,4).map(r=>(
               <tr>
                 <td><time datetime={r.date}>{shortDate(r.date)}</time></td>
-                <th scope="row">{r.rule.category}{!ledger.version && ' · ' + r.rule.version}</th>
+                <th scope="row">{Feature ? <a href={archive + '#' + r.id}>{r.label}</a> : r.rule.category + (!ledger.version ? ' · ' + r.rule.version : '')}</th>
                 <td>{r.result}</td>
-                <td><a href={archive + '#' + r.id}>{r.id}</a></td>
+                {!Feature && <td><a href={archive + '#' + r.id}>{r.label}</a></td>}
               </tr>
             ))}
           </tbody>
@@ -147,6 +149,9 @@ const total = ledger?.results.length ?? 0;
   #board td:last-child a{font-weight:665}
   #board a{font-weight:575}
   .columns table{font-size:16px}
+  .featured .columns {grid-template-columns:1fr 1.2fr}
+  .featured .columns th[scope=row]{white-space:normal}
+  .featured .columns td:last-child{white-space:nowrap}
   table:not(#board) th,table:not(#board) td{padding-inline:4px}
   table:not(#board) thead th:first-child{width:23%}
   .columns section:only-child{grid-column:1/-1}

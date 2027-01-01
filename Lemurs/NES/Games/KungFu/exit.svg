@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="404" viewBox="0 0 800 404" role="img" aria-labelledby="title desc">
-<title id="title">Kung Fu · When the last enemies disappear</title><desc id="desc">NTSC Game A · Skim · One column per picture after defeating Mr. X</desc>
+<title id="title">Kung Fu · When the last enemies disappear</title><desc id="desc">NTSC Game A · 3:30.287 run · One column per picture after Mr. X falls</desc>
 <rect width="800" height="404" fill="#fff2d6"/>
 <path d="M0 0H800V9H0Z" fill="#a32d1a"/>
 <g fill="#32221b" font-family="Arial, sans-serif" font-size="20">
 <text x="30" y="55" font-size="31" font-weight="700">Kung Fu · When the last enemies disappear</text>
-<text x="30" y="88">NTSC Game A · Skim · One column per picture after defeating Mr. X</text>
+<text x="30" y="88">NTSC Game A · 3:30.287 run · One column per picture after Mr. X falls</text>
 <text x="28" y="139">Frame</text><text x="28" y="178">Thomas’s X</text>
 <text x="28" y="216">Mode</text><text x="28" y="302">Foreground</text><text x="28" y="326">pixels</text>
 <g transform="translate(184 0)" text-anchor="middle" font-size="18">

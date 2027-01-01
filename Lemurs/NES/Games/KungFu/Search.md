@@ -1,62 +1,63 @@
-# Kung Fu · Skim gains 165 frames on the first four floors
+# Kung Fu · The first four floors account for all 165 frames saved
 
-**TL;DR** On the visible Game A clock, Skim takes 12,638 frames (3:30.287), 165 frames fewer than our replay of TASVideos 6908M.
+**TL;DR** Our three fastest Game A runs finish in 12,638 frames (3:30.287), 165 frames ahead of our replay of TASVideos 6908M.
 
-The [category and sources](Baseline.md) distinguish human runs from tool-assisted
-play. The prototype timed NTSC replays from the first picture without READY to
-the first picture without enemies at the final stairs after Mr. X. It checked
-the rescue separately. Frame numbers count completed QuickNES frames from
-power-on, starting at 1. Every run in the table starts the clock on frame 487.
+We timed [tool-assisted NTSC replays](Baseline.md) from the first picture
+without READY to the first picture without enemies at the final stairs
+after Mr. X. We checked the rescue separately. Count completed QuickNES
+frames from power-on, starting at 1. Every run below starts on frame 487.
 
 ## Floor 1 saves 77 of the 165 frames
 
-Each saving compares complete runs with the row above. Some runs combine edits.
-
-| Route | Elapsed | Change | What carried through the exit |
-| --- | ---: | ---: | --- |
-| [6908M · eien86 and Phil](https://tasvideos.org/6908M) | 12,803 frames | Reference only | [Trade health for a shorter bonus](https://tasvideos.org/10077S). Five rows hold Left and Right together. |
-| Swift | 12,748 frames | Saved 55 frames | Use Next through floor 4, then replay the original last floor. |
-| Ember | 12,726 frames | Saved 22 frames | Take a third hit on floor 2. Thomas survives with 0 health. |
-| Sable | 12,704 frames | Saved 22 frames | Take three knives on floor 1. |
-| Jade | 12,693 frames | Saved 11 frames | Release the D-pad for 3 frames to catch an earlier stair update. |
-| Onyx | 12,671 frames | Saved 22 frames | Finish the staff fight 40 frames earlier and leave with 1 health point. |
-| Lapis | 12,660 frames | Saved 11 frames | Take the knife behind Thomas after beating the Giant. |
-| Hinge, Kestrel and Relay | 12,649 frames | Saved 11 frames | Jump left earlier against the Giant. Three different inputs tie. |
-| Skim | 12,638 frames | Saved 11 frames | Hold Right for 2 frames after the staff fight, then keep Relay from floor 2. |
-| [Tap and LateTurn](Tools.md) | 12,638 frames | Tied | Tap Right for 1 frame or move the turn 43 frames later. |
-
-Compared with 6908M, Skim saves 77 frames on floor 1, 22 frames on floor 2,
-55 frames on floor 3 and 11 frames on floor 4. Floor 5 ties at 1,465 frames.
-Each of the first four splits includes the bonus and ends when READY disappears
+Compared with [6908M by eien86 and Phil](https://tasvideos.org/6908M), the
+fastest runs save 77 frames on floor 1, 22 frames on floor 2, 55 frames on
+floor 3 and 11 frames on floor 4. Floor 5 ties at 1,465 frames. Each of
+the first four splits includes the bonus and ends when READY disappears
 on the next floor.
+
+Each row compares a complete run with the row above. Some runs combine edits.
+
+| What changed | Elapsed | Change |
+| --- | ---: | ---: |
+| In 6908M, [trade health for a shorter bonus](https://tasvideos.org/10077S). Five rows hold Left and Right together. | 12,803 frames | Reference only |
+| Retime grabs and boss attacks through floor 4. Replay the original last floor. | 12,748 frames | Saved 55 frames |
+| Take a third hit on floor 2. Thomas survives with 0 health. | 12,726 frames | Saved 22 frames |
+| Take three knives on floor 1. | 12,704 frames | Saved 22 frames |
+| Release the D-pad for 3 frames to catch an earlier stair update. | 12,693 frames | Saved 11 frames |
+| Finish the staff fight 40 frames earlier and leave with 1 health point. | 12,671 frames | Saved 22 frames |
+| Take a knife from behind after beating the Giant. | 12,660 frames | Saved 11 frames |
+| Jump left earlier against the Giant. Three different inputs tie. | 12,649 frames | Saved 11 frames |
+| Hold Right for 2 frames after the staff fight. Shift the remaining floors 11 frames earlier. | 12,638 frames | Saved 11 frames |
+| [Turn for 1 frame or start the turn 43 frames later](Tools.md). | 12,638 frames | Tied |
 
 ## Check the next floor before keeping a faster split
 
-1. **Time the next floor.** Ember reaches the floor 2 stairs 2 frames later
-   than Swift. Counting 12 fewer health points brings floor 3 forward by
-   22 frames. Reusing the old inputs without moving them earlier costs lives.
-2. **Keep fractional position.** Next and its earlier kick both reach the
-   stairs on frame 7,611 with 12 health points. The actor's fractional byte
-   is 192 in Next and 64 in the other run. The first step comes 1 frame
-   later in the other run, missing an update. Floor 4 loads on frame 8,565
-   instead of frame 8,554. See the [bonus model](Model.lean).
-3. **Check the last step.** In Skim, hold Right on frames 1,799 and 1,800.
+1. **Count the health bonus.** Taking the third hit on floor 2 delays
+   stair entry by 2 frames. Counting 12 fewer health points brings floor 3
+   forward by 22 frames. Keeping the old input timing costs lives.
+2. **Keep fractional position.** Two runs reach the floor 3 stairs on
+   frame 7,611 with 12 health points. With an actor fraction of 192, the
+   next floor loads on frame 8,554. Kicking earlier leaves a fraction of
+   64. The first step comes 1 frame later, missing an update. Floor 4
+   loads on frame 8,565. See the [bonus model](Model.lean).
+3. **Check the last step.** After the staff fight, hold Right on frames 1,799 and 1,800.
    The last approach reaches 80⅛ pixels and crosses the stair trigger on
    frame 1,969. Holding Left instead leaves Thomas at 79¾ pixels beside
    the knife thrower for 33 frames. See the [movement model](Physics.md).
-4. **Keep playing after the knockout.** Lapis, Guard and Clear all beat
-   Mr. X on frame 12,983. Clear avoids all damage on floor 5 but stands
-   3⅜ pixels farther from the exit at the knockout. It finishes 3 frames
+4. **Keep playing after the knockout.** Three runs beat Mr. X on frame
+   12,983. In the run that avoids all damage on floor 5, Thomas stands
+   3⅜ pixels farther from the exit at the knockout and finishes 3 frames
    behind the other two.
 
 ### Floor 3 · Taking the knife at the stairs costs 55 frames
 
-A runner's video suggested taking damage from behind. We approximated its
-inputs. Lapis takes two grab ticks, two Giant hits and one knife. It reaches
-the stairs 17 frames behind Onyx with 1 health point instead of 12. The
-bonus starts 11 frames later and spends 22 fewer frames counting health.
+[Joecurr’s video](https://www.youtube.com/watch?v=yenPEP7UOTw) suggested
+taking damage from behind. We approximated the inputs, then took two grab
+ticks, two Giant hits and one knife. Compared with the 12,671-frame run,
+Thomas reaches the stairs 17 frames later with 1 health point instead of 12.
+The bonus starts 11 frames later and spends 22 fewer frames counting health.
 
-After frame 7,384 of Lapis, hold Left. Try one release lasting from 1 frame
+After the knife hits on frame 7,384, hold Left. Try one release lasting from 1 frame
 to 24 frames starting on any frame from 7,385 through 7,551. Include the
 unchanged input.
 
@@ -72,33 +73,37 @@ All 72 simultaneous hits cost 55 frames. The other 501 trials lost a life.
 That accounts for all 4,009 cases. The byte 255 falls outside the ordinary
 health model. One complete replay of that branch took 12,715 frames.
 
-Kestrel found the earlier cycle by changing the fight. Jump left on frame
-7,340, kick on frame 7,351 and take the knife on frame 7,367. Kestrel enters
-the stairs on frame 7,540. In the Late control, a different turn and a later
-jump leave Thomas ¼ pixel farther from the stairs when the kick lands.
-He arrives 1 frame later and waits 10 more frames. Late ties Lapis.
+### Jump left before kicking the Giant to save 11 frames
 
-## Search tools and limits
+In the 12,649-frame run, jump left on frame 7,340, kick on frame 7,351 and
+take the knife on frame 7,367. Thomas enters the stairs on frame 7,540.
+A different turn and a later jump leave Thomas ¼ pixel farther from the
+stairs when the kick lands. He arrives 1 frame later and waits 10 more
+frames. That run ties the earlier 12,660-frame finish.
 
-Paths below refer to `lemurs-proto` at `48b72d7b` and the local experiments
-through December 29, 2026. The clock tables come from
-`phase2/longplay/games/kung-clock/` in `probe.json`, `floor3.json`,
-`floor5.json` and `kestrel.json`. Our search uses one player and a neutral second controller. It excludes
-resets, pauses, opposed directions and lost lives. We retained 6908M only
-as a timing reference.
+## Repeat the searches and check the finish
+
+[Run the turn and knife searches](Tools.md) or [compare the floor splits](splits.json).
+Our search uses one player and a neutral second controller. It excludes
+resets, pauses, opposed directions and lost lives. We use 6908M only as a
+timing reference.
 
 <details>
 <summary>From the first synchronized replay to the knife search</summary>
+
+The archive paths refer to `lemurs-proto` at `48b72d7b` and local experiments
+through December 29, 2026. The timing receipts are in
+`phase2/longplay/games/kung-clock/`.
 
 | Archive path | Method and result |
 | --- | --- |
 | `crates/kungfu` and `phase2/crates/kungfu` | On a desynced TetaNES run, 40 greedy edits delayed the first life loss by 33 frames. Unshifted QuickNES reproduced 6908M. Neither 250 single-row deletions nor 136 truncations brought the ending forward. |
 | `phase2/fu-finale`, `fu-speed` | Shift two to five button presses together. All 38 survivors of 1,024 paired edits tied at rescue. All 32,256 longer combinations forcing an earlier final Up failed the filter. |
-| `phase2/kung-chain` | Vary Start, grips, direction releases and jump kicks, then join floors. Lunge changed the Giant, the original Relay changed the Wizard, Stride changed floor 5, Rise changed floor 1 and Next retimed the Giant. The later Relay in the table uses Kestrel. |
-| `phase2/kung-new` | Vary two pulses against Mr. X. Of 10,404 schedules, 151 survived and tied the original Relay at rescue. Eight sampled early health wraps all led to a lost life. |
-| `phase2/campaign/games/kungfu` | Five rounds swapped floors, repaired grabs and stairs, and compared scores, movie ends and rescues. Swift takes the final stairs 6 frames before Next but shows the rescue 11 frames later. |
-| `phase2/longplay/games/kung-dragon` | Enumerate 23,424 jump and strike schedules from a second-floor checkpoint, including duplicates. Of these, 21,876 loaded floor 3 before Swift. Replay the shifted continuation to check Ember. |
-| `kung-inverse`, `kung-knife` | Work back from a target bonus cycle. Keep several approaches, refine boss inputs and test the next load. The Giant search tried 10,000 edits, screened 1,070 knockouts and continued 13 candidates. Repeating the Onyx approach search diverged on frame 801. The retained input still replayed. |
+| `phase2/kung-chain` | Vary Start, grips, direction releases and jump kicks, then join floors. Change the Giant and Wizard fights, replace two jumps with a walk on floor 5, escape grabs on floor 1 and retime the Giant fight. |
+| `phase2/kung-new` | Vary two presses against Mr. X. Of 10,404 schedules, 151 survived and tied at rescue on frame 13,997. Eight apparent early health counter resets all led to a lost life. |
+| `phase2/campaign/games/kungfu` | Five rounds swapped floors, repaired grabs and stairs, and compared scores, movie ends and rescues. Restoring the original last floor brought stair entry forward by 6 frames but delayed the rescue by 11 frames. |
+| `phase2/longplay/games/kung-dragon` | Try 23,424 jump and strike schedules from a second-floor checkpoint, including duplicates. Of these, 21,876 loaded floor 3 before frame 5,986. A full replay confirmed the 22-frame saving. |
+| `kung-inverse`, `kung-knife` | Work back from a target bonus cycle. The Giant search tried 10,000 edits, screened 1,070 knockouts and continued 13 candidates. Repeating the staff approach search for the 12,671-frame run diverged on frame 801. The retained input still replayed. |
 
 </details>
 
@@ -112,17 +117,17 @@ different finish.
 | --- | --- | --- | --- |
 | 6908M | `floor-search`, `fu-route`, `fu-refine` | Swap buttons on floor 1, shift attacks on floor 2 and replace two rows on floor 4. | No earlier transition in 861, 274 and 416 edits respectively. |
 | 6908M | `fu-idle-cut`, `fu-idle-repair` | Shorten the wait before floor 5, then retime attacks. | Neither 192 cuts nor 416 repairs yielded a final knockout by frame 14,256. |
-| Swift | `next/advance82` | 2,800 single-row and 1,917 paired edits against the Wizard | No earlier floor 5 load. |
-| Swift | `next/timing` · touchdown | Try all 36 legal button combinations on each of 3 landing frames. Jump for the stairs 1 frame earlier. | All 46,656 triples missed exit mode by frame 13,250. |
-| Swift | `speed227` | Retime the second jump, kick and final Up. | Of 28,320 schedules, 180 tied the stair entry on frame 13,233. None beat it. |
-| Later Relay | `chain68/wizard69` | Vary the jump, low strikes and recovery. | Of 12,735 schedules, 390 reached the stairs. The best prediction tied the floor 5 load on frame 11,512. A cold replay confirmed that split. |
-| Later Relay | `chain68/mrx69` | Remove the crouch kick and vary the next jump and attack. | Among 20,610 schedules, none entered the stairs before frame 13,134. |
-| Skim and later Relay | `chain68/step69` | Change the first reversal and one later action. | No earlier predicted load in 12,480 legal schedules per route. Exclude 960 Up + Down trials per route. |
+| 12,748 frames | `advance82` | 2,800 single-row and 1,917 paired edits against the Wizard | No earlier floor 5 load. |
+| 12,748 frames | `touchdown` | Try all 36 legal button combinations on each of 3 landing frames. Jump for the stairs 1 frame earlier. | All 46,656 triples missed exit mode by frame 13,250. |
+| 12,748 frames | `speed227` | Retime the second jump, kick and final Up. | Of 28,320 schedules, 180 tied the stair entry on frame 13,233. None beat it. |
+| 12,649 frames | `chain68/wizard69` | Vary the jump, low strikes and recovery. | Of 12,735 schedules, 390 reached the stairs. The best prediction tied the floor 5 load on frame 11,512. A cold replay confirmed that split. |
+| 12,649 frames | `chain68/mrx69` | Remove the crouch kick and vary the next jump and attack. | Among 20,610 schedules, none entered the stairs before frame 13,134. |
+| 12,638 frames and 12,649 frames | `chain68/step69` | Change the first reversal and one later action. | No earlier predicted load in 12,480 legal schedules per route. We excluded 960 Up + Down trials per route. |
 
 </details>
 
 <details>
-<summary>Earlier searches against Next · 18 experiments and their limits</summary>
+<summary>None of 18 searches brought the rescue message forward</summary>
 
 These tools in `phase2/longplay/games/` tested for rescue text before
 frame 13,964. None found an earlier match. Some branches stopped at a
@@ -157,20 +162,21 @@ rhythm study required the final floor and boss defeat before reading the tally.
 
 </details>
 
-### After Skim · 404 inputs tied at the stairs
+### 404 inputs tied at the final stairs
 
 In the private `chain68` experiments, `rush` kept 1,151 staff knockouts.
 `surpass` tried different jumps and turns around the final knife. Six
-approaches loaded floor 2 on frame 2,885. Skim carries one through the rescue.
+approaches loaded floor 2 on frame 2,885. The two-frame turn kept that
+lead through the rescue.
 
 The `rolling` search combined segments across 124 completed batches. The
-next batch was incomplete. In 975
-floor 3 checks, stair entries ranged from frame 7,524 to frame 7,529.
+next batch was incomplete. In 975 floor 3 checks, stair entries ranged
+from frame 7,524 to frame 7,529.
 Every one loaded floor 4 on frame 8,444. All 1,949 combinations that reached
 the final stairs entered on frame 13,123. Their 404 distinct input streams
 stop 2 frames later. The search did not check the exit pictures or rescue
 for each stream, so these are checkpoint ties.
 
-Breaking 3:30.000 takes at most 12,620 frames on this clock. Skim needs
-18 fewer frames. One earlier 11-frame cycle alone would leave 7 frames
+Breaking 3:30.000 takes at most 12,620 frames on this clock. The fastest
+runs need 18 fewer frames. Saving one 11-frame cycle would leave 7 frames
 to find.

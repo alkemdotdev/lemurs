@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="425" viewBox="0 0 800 425" role="img" aria-labelledby="title desc">
-<title id="title">Kung Fu · Time saved by floor</title><desc id="desc">NTSC Game A · Skim against TASVideos 6908M · Visible timing cues</desc>
+<title id="title">Kung Fu · Time saved by floor</title><desc id="desc">NTSC Game A · 3:30.287 run against TASVideos 6908M</desc>
 <rect width="800" height="425" fill="#fff2d6"/>
 <path d="M0 0H800V9H0Z" fill="#a32d1a"/>
 <g fill="#32221b" font-family="Arial, sans-serif" font-size="20">
 <text x="30" y="55" font-size="31" font-weight="700">Kung Fu · Time saved by floor</text>
-<text x="30" y="88">NTSC Game A · Skim against TASVideos 6908M · Visible timing cues</text>
+<text x="30" y="88">NTSC Game A · 3:30.287 run against TASVideos 6908M</text>
 <path d="M30 144H770M630 108V404" stroke="#32221b" opacity=".35"/>
 <text x="126" y="130">Frames saved on this floor</text>
 <text x="765" y="130" text-anchor="end">Total lead</text>

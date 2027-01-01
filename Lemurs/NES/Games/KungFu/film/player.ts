@@ -1,31 +1,40 @@
-import type { Chapter } from './chapters.ts';
-import type { Replays, Track } from './experiments.ts';
+import { chapters } from './chapters';
+import observations from './events.json';
+import images from '../frames/index.json';
 
-// The portable article and the site run the same player. In the site the
-// reader selects a file. There is no network or persistence path for it.
+// Each sheet is 8 × 8 native pictures in row-major order. Only the current
+// pair and a short look-ahead need to be decoded, even for a full run.
+type Name = keyof typeof images;
+type Scene = 'full' | Exclude<Name, 'run'>;
+type Reading = [
+  number,
+  string,
+  string | null,
+  string | null,
+  string | null,
+  string | null,
+  number | null,
+];
+type Track = { first: number; last: number; changes: Reading[]; images: string[] };
+const count = 64;
+const tracks = {} as Record<Name, Track>;
+for (const key of Object.keys(images) as Name[]) {
+  const { first, last, changes } = observations[key];
+  if (images[key].length !== Math.ceil((last - first + 1) / count) || changes[0][0] !== first)
+    throw new Error('The recording is incomplete: ' + key);
+  tracks[key] = { first, last, changes: changes as Reading[], images: images[key] };
+}
 const root = document.querySelector<HTMLElement>('#kung-film')!;
 const get = <T extends HTMLElement = HTMLElement>(selector: string, parent: ParentNode = root) =>
   parent.querySelector<T>(selector)!;
-const info: { chapters: Chapter[]; sheets: number; proof: Record<string, string> } = JSON.parse(
-  get('#film-config').textContent!,
-);
 const stage = get('#watch');
 const scrub = get<HTMLInputElement>('.scrub');
-const controls = get('.actions');
-const rate = get<HTMLSelectElement>('select', controls);
+const rate = get<HTMLSelectElement>('.actions select');
 const single = get('.screens');
 const sides = Array.from(root.querySelectorAll<HTMLElement>('.screen'));
 const n = (frame: number) => frame.toLocaleString('en-US');
 const label = (f: number) => 'Frame ' + n(f);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-type Scene = 'full' | keyof Replays;
-const names = ['A', 'B', 'Select', 'Start', 'Up', 'Down', 'Left', 'Right'];
-const buttons = (mask: number) =>
-  names
-    .filter((_, i) => mask & (1 << i))
-    .reverse()
-    .join(' + ') || 'Released';
-let tracks: Replays;
 let scene: Scene = 'final';
 let frame = 12964,
   requested = frame,
@@ -39,30 +48,34 @@ let playFrom = 0,
   began = 0,
   tick = 0,
   stopAt = 0;
-const active = () => (scene === 'full' ? tracks.skim : tracks[scene]);
+const active = () => (scene === 'full' ? tracks.run : tracks[scene]);
 const cache = new Map<string, Promise<HTMLImageElement>>();
 
 function bitmap(t: Track, index: number) {
-  const key = t.rgbaSha256 + ':' + index;
+  const key = t.images[index];
   const cached = cache.get(key);
   if (cached) return cached;
-  const img = new Image();
-  img.src = 'data:image/webp;base64,' + t.images[index];
-  const ready = img.decode().then(() => {
-    if (
-      img.naturalWidth !== 256 ||
-      img.naturalHeight !== 240 * Math.min(info.sheets, t.rows.length - index * info.sheets)
-    )
-      throw new Error('Invalid replay sheet ' + index);
-    return img;
-  });
+  const image = new Image();
+  image.src = '/replays/kungfu/' + key;
+  const ready = image
+    .decode()
+    .then(() => {
+      if (image.naturalWidth !== 2048 || image.naturalHeight !== 1920)
+        throw new Error('Invalid replay sheet ' + key);
+      return image;
+    })
+    .catch((error) => {
+      cache.delete(key);
+      throw error;
+    });
   cache.set(key, ready);
-  if (cache.size > 12) cache.delete(cache.keys().next().value!);
+  if (cache.size > 6) cache.delete(cache.keys().next().value!);
   return ready;
 }
+
 function draw(canvas: HTMLCanvasElement, image: HTMLImageElement, index: number, close: boolean) {
-  const x = close ? focus : 0,
-    y = (index % info.sheets) * 240 + (close ? 100 : 0);
+  const x = (index % 8) * 256 + (close ? focus : 0);
+  const y = Math.floor((index % count) / 8) * 240 + (close ? 100 : 0);
   const w = close ? 128 : 256,
     h = close ? 96 : 240;
   if (canvas.width !== w) {
@@ -73,36 +86,34 @@ function draw(canvas: HTMLCanvasElement, image: HTMLImageElement, index: number,
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(image, x, y, w, h, 0, 0, w, h);
 }
+
+// Readings apply from their first frame until the next change. Binary search
+// works in either direction, including a seek to the last row of a sheet.
+function reading(t: Track, row: number) {
+  let lo = 0,
+    hi = t.changes.length;
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (t.changes[mid][0] <= row) lo = mid;
+    else hi = mid;
+  }
+  return t.changes[lo];
+}
 function display(side: HTMLElement, t: Track, row: number, img: HTMLImageElement) {
-  const idx = row - t.first;
-  const [pad, floor, mode, lives, hp, boss] = t.rows[idx];
-  draw(get('canvas', side), img, idx, zoom);
-  const title =
-    row < 9
-      ? 'Power-on'
-      : mode === 6
-        ? 'Rescue'
-        : mode === 2 && hp > 48
-          ? 'Life lost'
-          : mode === 2
-            ? 'In play'
-            : mode === 1
-              ? 'Ready'
-              : mode === 3
-                ? 'Stairs'
-                : 'Bonus';
-  get('.x', side).textContent =
-    (mode === 2 || mode === 3) && t.rows[idx][6] < 4096 ? n(t.rows[idx][6]) + ' px' : '—';
-  get('.status', side).textContent =
-    (floor < 5 && row >= 9 ? 'Floor ' + (floor + 1) + ' · ' : '') + title;
-  get('.held', side).textContent = buttons(pad);
-  get('.thomas', side).textContent =
-    mode === 2 && hp > 48 ? 'Hit' : mode === 2 || (mode === 3 && hp <= 48) ? hp + ' HP' : '—';
-  get('.boss', side).textContent =
-    mode === 2 && boss <= 48 ? boss + ' HP' : boss >= 240 && row > 9 && mode !== 1 ? 'KO' : '—';
-  side.dataset.lives = String(lives);
+  const [, status, held, hp, boss, x, lives] = reading(t, row);
+  draw(get('canvas', side), img, row - t.first, zoom);
+  get('.x', side).textContent = x ?? '—';
+  get('.status', side).textContent = status;
+  get('.held', side).textContent = held ?? 'Not shown';
+  get('.thomas', side).textContent = hp ?? '—';
+  get('.boss', side).textContent = boss ?? '—';
+  side.dataset.lives = String(lives ?? '');
+  get('.pad', side).style.visibility = held === null ? 'hidden' : 'visible';
   for (const key of side.querySelectorAll<SVGElement>('[data-mask]')) {
-    key.classList.toggle('pressed', (Number(key.dataset.mask) & pad) !== 0);
+    const button = ['A', 'B', 'Select', 'Start', 'Up', 'Down', 'Left', 'Right'][
+      Math.log2(Number(key.dataset.mask))
+    ];
+    key.classList.toggle('pressed', !!held?.split(' + ').includes(button));
   }
 }
 function time(f: number) {
@@ -120,14 +131,14 @@ function fail(error: unknown) {
   const message = get('#film-error');
   message.hidden = false;
   message.textContent =
-    'This replay could not be displayed. ' +
-    (error instanceof Error ? error.message : 'Check the local file.');
+    'Could not load the replay. ' +
+    (error instanceof Error ? error.message : 'Reload the page to retry.');
 }
 async function show(to: number) {
   const nonce = ++sequence;
   const f = (requested = clamp(to, first, last));
-  const list = scene === 'full' ? [tracks.skim] : [tracks.skim, active()];
-  const images = await Promise.all(list.map((t) => bitmap(t, Math.floor((f - t.first) / info.sheets))));
+  const list = scene === 'full' ? [tracks.run] : [tracks.run, active()];
+  const images = await Promise.all(list.map((t) => bitmap(t, Math.floor((f - t.first) / count))));
   if (nonce !== sequence) return;
   // Commit both pictures, both controllers and the counter in one paint.
   list.forEach((t, i) => display(sides[i], t, f, images[i]));
@@ -139,10 +150,11 @@ async function show(to: number) {
   get('.screens').classList.toggle('close', zoom);
   stage.dataset.scene = scene;
   stage.dataset.frame = String(frame);
+  root.dataset.ready = 'true';
   stage.removeAttribute('aria-busy');
   if (playing)
     for (const t of list) {
-      const next = Math.floor((f - t.first) / info.sheets) + 1;
+      const next = Math.floor((f - t.first) / count) + 1;
       if (next < t.images.length) void bitmap(t, next).catch(fail);
     }
 }
@@ -188,7 +200,7 @@ function choose(key: Scene, row?: number) {
   stage.setAttribute('aria-busy', 'true');
   delete stage.dataset.frame;
   delete stage.dataset.scene;
-  const c = info.chapters.find((ch) => ch.scene === (key === 'early' ? 'final' : key));
+  const c = chapters.find((ch) => ch.scene === (key === 'early' ? 'final' : key));
   if (!c || (row !== undefined && (row < tracks[c.scene].first || row > tracks[c.scene].last))) {
     if (key !== 'early') key = 'full';
   }
@@ -206,7 +218,7 @@ function choose(key: Scene, row?: number) {
   scrub.min = String(first);
   scrub.max = String(last);
   rate.value = full ? '1' : '0.5';
-  get('.ribbon span', sides[0]).textContent = 'Skim · original';
+  get('.ribbon span', sides[0]).textContent = 'Original run';
   get('.ribbon span', sides[1]).textContent =
     scene === 'early' ? 'Omit B on frame 12,958' : c?.comparison || '';
   get('#scene-name').textContent = full
@@ -274,7 +286,7 @@ function saveStill() {
   pause();
   const img = get<HTMLCanvasElement>('canvas', sides[0]);
   const link = document.createElement('a');
-  link.download = 'Skim-' + frame + (zoom ? '-crop' : '') + '.png';
+  link.download = 'kung-fu-frame-' + frame + (zoom ? '-crop' : '') + '.png';
   link.href = img.toDataURL('image/png');
   link.click();
 }
@@ -302,7 +314,7 @@ function bind() {
         play();
         break;
       case 'exchange': {
-        const c = info.chapters.find((ch) => ch.scene === (scene === 'early' ? 'final' : scene))!;
+        const c = chapters.find((ch) => ch.scene === (scene === 'early' ? 'final' : scene))!;
         seek(Math.max(first, c.cue - 31));
         play(Math.min(last, c.poster + 35));
         break;
@@ -347,47 +359,17 @@ function bind() {
     if (document.hidden) pause();
   });
 }
-async function start(raw: string) {
-  const pack: Replays = JSON.parse(raw);
-  for (const key of Object.keys(info.proof) as (keyof Replays)[]) {
-    const t = pack[key];
-    if (
-      t?.rgbaSha256 !== info.proof[key] ||
-      !Array.isArray(t.images) ||
-      t.images.length !== Math.ceil((t.last - t.first + 1) / info.sheets) ||
-      t.rows.length !== t.last - t.first + 1 ||
-      t.images.some((i) => typeof i !== 'string' || !i.startsWith('UklGR'))
-    )
-      throw new Error('Expected the verified ' + key + ' recording.');
-  }
-  tracks = pack;
-  get('#film-error').hidden = true;
-  get('#film-load').hidden = true;
-  root.classList.add('loaded');
-  stage.hidden = false;
-  stage.tabIndex = -1;
-  bind();
-  const m = location.hash.match(/^#(full|final|early|turn|boomerang|giant|wizard)-(\d+)$/);
+function readLink() {
+  const query=new URLSearchParams(location.search);
+  const target=location.hash==='#watch' ? query.get('scene')+'-'+query.get('frame') : location.hash.slice(1);
+  const m=target.match(/^(full|final|early|turn|boomerang|giant|wizard)-(\d+)$/);
   if (m) choose(m[1] as Scene, Number(m[2]));
-  else choose('final');
+  else if (!stage.dataset.scene) choose('final');
   if (m || location.hash === '#watch') stage.scrollIntoView({ block: 'start' });
-  for (const canvas of root.querySelectorAll<HTMLCanvasElement>('[data-still]')) {
-    const index = Number(canvas.dataset.still) - 1;
-    const img = await bitmap(tracks.skim, Math.floor(index / info.sheets));
-    draw(canvas, img, index, false);
-  }
-  root.dataset.ready = 'true';
 }
-const embedded = document.querySelector('#film-data');
-if (embedded) void start(embedded.textContent!).catch(fail);
-else
-  get<HTMLInputElement>('input[type=file]').onchange = async (e) => {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    if (file.size > 64 * 1024 * 1024) return fail(new Error('Expected a file smaller than 64 MiB.'));
-    try {
-      await start(await file.text());
-    } catch (error) {
-      fail(error);
-    }
-  };
+bind();
+root.classList.add('loaded');
+stage.hidden = false;
+stage.tabIndex = -1;
+readLink();
+window.addEventListener('hashchange', readLink);

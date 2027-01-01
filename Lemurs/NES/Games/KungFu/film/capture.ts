@@ -12,13 +12,13 @@ import cartridge from '../cartridge.json' with { type: 'json' };
 process.umask(0o077);
 const [image, movie, job] = process.argv.slice(2);
 if (!image || !movie || !job || !/^[a-zA-Z0-9-]+$/.test(job))
-  throw new Error('Expected ROM, Skim BK2 and a fresh job name');
+  throw new Error('Expected ROM, the two-frame turn BK2 and a fresh job name');
 const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const input = readFileSync(movie);
 assert.equal(
   sha(input),
   runs.runs.find((r) => r.id === 'Skim')!.replay!.inputSha256,
-  'expected Skim BK2',
+  'expected the two-frame turn BK2',
 );
 assert.equal(sha(readFileSync(image)), cartridge.file_sha256, 'expected NTSC USA');
 const parent = '.local/kungfu';
@@ -54,4 +54,3 @@ for (const [name, t] of Object.entries(trials)) {
     stdio: 'inherit',
   });
 }
-execFileSync(process.execPath, [join(import.meta.dirname, 'pack.ts'), job], { stdio: 'inherit' });

@@ -1,39 +1,26 @@
-# Kung Fu · Replay Skim’s five fights beside six input edits
+# Kung Fu · Replay all five fights and compare six changes to the controls
 
-**TL;DR** Run the local viewer to see how releasing B on frame 12,959 changes a knockout into a missed kick.
+**TL;DR** Release B on frame 12,959 and Thomas misses the final kick and loses a life.
 
-## Open the replay on the dev server
+[Open the replay](https://lemurs.alkem.dev/games/nes/kungfu/articles/fights/#watch).
+The pictures and comparisons come with the site. You can watch without a
+cartridge or movie file.
 
-From the repository root, set `ROM` to the [US cartridge](../cartridge.json)
-and `SKIM` to the private BK2 identified in [runs.json](../runs.json).
-The capture uses the pinned Rust workspace, the [site’s Node version](../../../../../site/.nvmrc)
-and the WebP tools `cwebp` and `dwebp`. Use a new job name for each capture.
-Allow 5 GB of private storage for the raw pictures.
+## Pressing B on frame 12,959 beats Mr. X
 
-```sh
-node Lemurs/NES/Games/KungFu/film/capture.ts "$ROM" "$SKIM" fights
-cd site
-LEMURS_KUNGFU_CAPTURE=fights npm run dev -- --host 127.0.0.1 --port 4386
-```
+1. The player opens paused on frame 12,964. Look for the 10,000-point
+   award in the original run. In the edited run, Mr. X is still standing.
+2. Select **Replay the move** to watch the kick at half speed. Choose
+   **Input** to pause on the changed frame. Step with ← and →.
+3. Select **Remove the first B**. Both kicks land on frame 12,961 when
+   Thomas keeps B held on frame 12,959.
+4. Select **Watch from READY** to play from frame 487 or **Full run**
+   to start at power-on. **Finish** jumps to frame 13,125, when the last
+   enemies disappear. **Rescue** shows the confirmation on frame 13,865.
 
-After [site setup](../../../../../site/README.md), open
-[the five fights](http://127.0.0.1:4386/games/nes/kungfu/articles/fights/#watch).
-If you already have a running dev server, select the job’s `frames.json`
-on the page. Keep all generated files under `.local/kungfu/`.
-The public build includes instructions and the viewer. It excludes the movie,
-frames and controller streams.
+## Compare the original move and the changed input
 
-## Compare the same frame on both sides
-
-Start paused on frame 12,964. Skim shows the 10,000-point award. The
-other run shows Mr. X still standing. Select **Replay the move** to see
-the lead-in or **Input** to stop on the changed button. Use the arrow
-keys to step through the pictures. Select **Remove the first B** to test
-the adjacent frame. **Full run** starts at power-on and **Finish** jumps
-to the first picture without the enemies. The controller and memory
-readings always use the selected picture.
-
-| Change to Skim | What to look for |
+| Change to the original input | What to look for |
 | --- | --- |
 | Hold Left on frames 1,799 and 1,800 | On frame 1,990 the enemies keep approaching Thomas only in the changed run. |
 | Remove B on frame 4,278 | By frame 4,312 the boomerang thrower still has 48 health points. |
@@ -42,7 +29,35 @@ readings always use the selected picture.
 | Remove B on frame 12,959 | Thomas misses Mr. X and loses a life on frame 13,540. |
 | Remove B on frame 12,958 | The second press still beats Mr. X on frame 12,961. |
 
-## Check the pictures
+## Run the viewer locally
+
+After [site setup](../../../../../site/README.md), run `npm run dev` in
+`site/`. Open `/games/nes/kungfu/articles/fights/#watch` on the address
+the server prints. The normal `npm run build` includes the same replay.
+Neither command needs a capture job or special environment variables.
+
+The [player](player.ts) loads the pictures for the selected frame and
+reads [events](events.json) for that same frame. The controller lights
+up during the five fights. Health can change before the bars catch up.
+The cartridge, original movie, full controller streams and raw memory
+traces stay private.
+
+## Check the public pictures against a fresh capture
+
+This check needs the [US cartridge](../cartridge.json) and the private
+BK2 with the two-frame turn after the staff fight. Its
+[SHA-256](../runs.json) begins with `409f18d4785b`. Set `ROM` and
+`MOVIE` to those files. Use the [site’s Node version](../../../../../site/.nvmrc),
+the Rust workspace and `dwebp`. Allow 5 GB for the raw pictures.
+
+From the repository root, use a fresh job name for each capture. The
+example keeps the raw files under `.local/kungfu/job/`.
+
+```sh
+node Lemurs/NES/Games/KungFu/film/capture.ts "$ROM" "$MOVIE" job
+node Lemurs/NES/Games/KungFu/film/export-images.ts job --check
+node Lemurs/NES/Games/KungFu/film/export-events.ts job --check
+```
 
 [The capture tool](../crates/search/src/bin/capture.rs) boots the NTSC
 batched engine for every input. Two neutral pictures precede movie row 1.
@@ -51,16 +66,15 @@ applies the TetaNES 1.0.0 Pixellate palette to the color and emphasis planes.
 Each frame contains 256 px × 240 px of opaque RGBA at the recorded rate of
 3,579,546/59,561 frames per second. No sound is captured.
 
-[The packer](pack.ts) checks the input and [native pixel digests](checks.ts).
-It joins up to 16 pictures per lossless WebP and compares every decoded RGBA
-byte with the original. Skim supplies 14,256 pictures. The comparison windows
-supply 3,447 more. Use the [game replay](../README.md) to judge a finish.
-The viewer also accepts failed attempts as comparisons.
+The full run supplies 14,256 frames and the six comparisons add 3,447
+frames. The [image index](../frames/index.json) maps all 17,703 frames
+to 274 distinct lossless WebP sheets. Each sheet has 8 rows of 8 pictures,
+with room for 64 frames. Identical sheets share a file. The articles also
+use 23 individual stills.
 
-To check the five edits against a running preview, use the site test from
-the `site` directory with the same capture name and server address.
-
-```sh
-LEMURS_KUNGFU_CAPTURE=fights LEMURS_TEST_ORIGIN=http://127.0.0.1:4386 \
-  npm test -- tests/nes-kungfu.spec.ts -g 'compare the private fights'
-```
+[The image check](export-images.ts) verifies the [native pixel digests](checks.ts),
+compares every decoded RGBA byte with the capture and checks the
+[media credits](../frames/media.toml). [The event check](export-events.ts)
+verifies the edits and reproduces the displayed readings. Use the
+[game replay](../README.md) to judge the finish. The viewer also shows
+failed attempts.

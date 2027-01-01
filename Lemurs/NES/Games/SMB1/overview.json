@@ -16,6 +16,7 @@
     "Instruction booklet": "https://www.nintendo.co.jp/clv/manuals/en/pdf/CLV-P-NAAAE.pdf",
     "Speedrun.com": "https://www.speedrun.com/smb1",
     "NES debugger": "/docs/nes/",
-    "Lean source": "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/SMB1"
+    "Lean source": "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/SMB1",
+    "Cartridge scan · bootgod": "https://nescartdb.com/profile/view/836/super-mario-bros"
   }
 }

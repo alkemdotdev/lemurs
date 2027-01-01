@@ -5,16 +5,11 @@
   font-variant-numeric:tabular-nums; width:100%; min-width:0;
 }
 #kung-film * {box-sizing:border-box}
-#kung-film [hidden],#kung-film:not(.loaded) :is(.shot,.links){display:none!important}
+#kung-film [hidden],#kung-film:not(.loaded) .links{display:none!important}
 #kung-film :where(h2,h3,p,figure,ol){margin:0}
 #kung-film :is(a,button,select,summary){touch-action:manipulation}
 #kung-film :is(button,select){cursor:pointer;font:inherit;color:inherit;border:0;background:transparent;border-radius:0;padding:0}
 #kung-film :is(button,select,a,input,summary):focus-visible{outline:3px solid #368685;outline-offset:3px}
-#kung-film .load {border-block:1px solid #50312465;display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:16px 0}
-#kung-film .load p {max-width:700px}
-#kung-film .load label {cursor:pointer;background:var(--charcoal);color:var(--light);position:relative;padding:10px 16px;font-weight:600}
-#kung-film .load input {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-#kung-film .load label:focus-within {outline:3px solid #702e22;outline-offset:4px}
 #kung-film #film-error {padding:18px;background:#702e22;color:white}
 #kung-film .stage{color:var(--light);background:var(--charcoal);padding:0 32px 22px;outline:0;scroll-margin-top:12px}
 #kung-film .film-nav {display:flex;align-items:stretch;gap:0 12px;border-bottom:1px solid #e3ba8538;justify-content:space-between}
@@ -79,6 +74,8 @@
 #kung-film .plates {margin:24px 0 32px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
 #kung-film .plates figure {min-width:0}
 #kung-film .shot {width:100%;display:grid;place-items:center;background:#17120f;position:relative;cursor:zoom-in}
+#kung-film .shot img {width:256px;image-rendering:pixelated}
+#kung-film:not(.loaded) .shot {cursor:default}
 #kung-film .shot:hover {box-shadow:0 0 0 3px #8c3622}
 #kung-film figcaption {font-size:17px;line-height:1.43;color:#392821}
 #kung-film figcaption span {display:block;margin:14px 0 4px;color:#762e20;font:500 15px/1.3 var(--mono)}

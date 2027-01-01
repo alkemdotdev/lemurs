@@ -1,5 +1,6 @@
 ---
 import splits from './splits.json';
+import catalog from './runs.json';
 const stops = (row: Pick<typeof splits.Skim, 'ready' | 'finish'>) => [...row.ready, row.finish];
 const legs = (row: Pick<typeof splits.Skim, 'ready' | 'finish'>) => row.ready.map((start,i) => stops(row)[i+1] - start);
 const skim = legs(splits.Skim);
@@ -20,19 +21,19 @@ const options = Object.entries(splits).filter(([id]) => id !== 'Skim').map(([id,
   })) };
 });
 const base = options.find(o => o.id === 'M6908')!;
-const label = (id: string) => id === 'M6908' ? '6908M' : id === 'M1358' ? '1358M' : id;
+const byId = new Map(catalog.runs.map(r=>[r.id,r]));
 ---
 <figure id="split-chart">
   <div class="plot">
-    <h2>Kung Fu · Skim’s lead by floor</h2>
+    <h2>Kung Fu · Time saved by floor</h2>
     <p>NTSC Game A · Visible timing cues · f means frames</p>
-    <label hidden>Compare Skim with
+    <label hidden>Compare the 3:30.287 run with
       <select>
-        {options.map(o => <option value={o.id} data-rows={JSON.stringify(o.values)} selected={o === base}>{label(o.id)}</option>)}
+        {options.map(o => <option value={o.id} data-rows={JSON.stringify(o.values)} selected={o === base}>{byId.get(o.id)!.label}</option>)}
       </select>
     </label>
     <div class="matrix" aria-live="polite">
-      <div class="head"><span>Floor</span><span id="original">6908M</span><span>Skim</span><span>On this floor</span><span>Overall</span></div>
+      <div class="head"><span>Floor</span><span id="original">Other run</span><span>2-frame turn</span><span>On this floor</span><span>Overall</span></div>
       {base.values.map((v,i) => <div class="leg">
         <b>{i+1}</b><span>{v.original}</span><span>{skim[i].toLocaleString('en-US')}f</span>
         <span class="bar" style={{'--bar':v.width}}>{v.gain}</span>
@@ -49,7 +50,7 @@ const label = (id: string) => id === 'M6908' ? '6908M' : id === 'M1358' ? '1358M
   selector.addEventListener('change', () => {
     const option = selector.selectedOptions[0];
     const values = JSON.parse(option.dataset.rows!);
-    plot.querySelector('#original')!.textContent = option.text;
+
     plot.querySelectorAll<HTMLElement>('.leg').forEach((row,i) => {
       const data = values[i];
       row.children[1].textContent = data.original;
@@ -66,7 +67,7 @@ const label = (id: string) => id === 'M6908' ? '6908M' : id === 'M1358' ? '1358M
   .plot h2 {font-size:clamp(23px,3vw,32px);text-shadow:none;color:inherit}
   .plot p,figcaption {font-size:16px;margin:6px 0 12px}
   label:not([hidden]) {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:550}
-  select {padding:5px 10px;font:inherit;border:2px solid var(--gold);background:var(--cream);color:var(--night);cursor:pointer}
+  select {max-width:100%;min-width:0;padding:5px 10px;font:inherit;border:2px solid var(--gold);background:var(--cream);color:var(--night);cursor:pointer}
   select:focus-visible {outline:3px solid var(--gold);outline-offset:3px}
   .matrix {margin-top:20px;font-size:17px;font-variant-numeric:tabular-nums}
   .matrix > div {gap:0;display:grid;align-items:center;grid-template-columns:8% 15% 14% auto 23%;text-align:right;padding:10px 0;border-top:1px solid #ffffff35}

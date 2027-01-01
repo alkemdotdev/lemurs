@@ -7,9 +7,15 @@ files = ["opening-comparison.svg"]
 [[source]]
 credit = "Lemurs"
 origin = "Chromium at 1× on /games/nes/smb1/ with ?frame=300 (held), ?frame=301 (desktop) and ?frame=306 (mobile)"
-rights = "Lemurs website screenshots of the public comparison, without cartridge artwork"
+rights = "Lemurs interface. Cartridge artwork remains with its respective owners."
 
 [source.images]
 "preview-held.webp" = { width = 390, height = 890, rgba_sha256 = "23696bb05a5ecbf9da0dc7b64caf6c51a5856edad2473012f0c5031f82d52ed8" }
 "preview-desktop.webp" = { width = 1280, height = 972, rgba_sha256 = "558f678589c9a90008a6c8c11df874edf256459a41085b37e2d120ab0eb91990" }
 "preview-mobile.webp" = { width = 390, height = 890, rgba_sha256 = "be024b30bdb275a5c3dc15307b8f8b8ad4ad3484e3d8bf7169a37773eb445341" }
+
+[[source]]
+credit = "Cartridge scan by bootgod, NES Cart Database. Label art by Nintendo."
+origin = "https://nescartdb.com/profile/view/836/super-mario-bros · NES-SM-USA front label · crop 320 px × 528 px at x = 284 px, y = 4 px"
+rights = "Editorial identification of this release. The scan and original label remain the property of their respective owners."
+artwork = ["label.webp"]

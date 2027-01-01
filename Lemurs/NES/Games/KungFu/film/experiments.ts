@@ -1,4 +1,4 @@
-// All rows count from 1 on the Skim movie clock. A replacement changes only
+// All rows count from 1 on the original movie clock. A replacement changes only
 // the listed port-one byte. Ranges cover the replayed lead-in and consequence.
 export const trials = {
   skim: { first: 1, last: 14256, edits: [] },
@@ -23,7 +23,6 @@ export const trials = {
   final: { first: 12815, last: 13569, edits: [[12959, 66, 64]] },
   early: { first: 12937, last: 13155, edits: [[12958, 66, 64]] },
 } as const;
-export const sheets = 16;
 export const clock = [3579546, 59561] as const;
 export const fields = ['pad', 'floorIndex', 'mode', 'lives', 'health', 'boss', 'x', 'fraction'];
 
@@ -44,5 +43,3 @@ export type Trace = {
   fields: string[];
   rows: number[][];
 };
-export type Track = Trace & { images: string[] };
-export type Replays = Record<keyof typeof trials, Track>;

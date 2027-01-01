@@ -42,7 +42,7 @@ impl Plan {
                     .get(7384..7551)
                     .is_some_and(|p| p.iter().all(|&m| m == 64))
                 {
-                    return Err("expected Lapis holding Left on rows 7385 through 7551".into());
+                    return Err("expected Left on every row from 7385 through 7551".into());
                 }
                 for start in 7385..=7551 {
                     for duration in 1..=24 {

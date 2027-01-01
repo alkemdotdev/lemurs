@@ -16,7 +16,7 @@ response = { version = 1, latestStairs = 7540 }
 request = { version = 1, floor = 3, frame = 7532, phase = 8, health = 12, timer = 1550, fraction = 64, deadline = 8477 }
 response = { version = 1, latestStairs = 7529 }
 
-# Lapis on each floor before Mr. X. Zero health on floor 2 still costs 2 frames.
+# Stair entries from the 3:30.653 run. Zero health on floor 2 still costs 2 frames.
 
 [[cases]]
 request = { version = 1, floor = 1, frame = 1976, phase = 5, health = 1, timer = 1542, fraction = 192 }

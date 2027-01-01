@@ -17,7 +17,7 @@ describes stepping to the disappearance of the enemies.
 uses the start of control. The rules specify control changes and leave the
 exact pictures open. These visible cues are our approximation.
 
-| Skim, one-based QuickNES pictures | When |
+| Two-frame turn after the staff fight · QuickNES | Frame from power-on |
 | --- | ---: |
 | READY disappears | frame 487 |
 | Mr. X falls in the game state | frame 12,961 |
@@ -25,14 +25,15 @@ exact pictures open. These visible cues are our approximation.
 | Enemies disappear | frame 13,125 |
 | The full rescue message appears | frame 13,865 |
 
-[Skim](Search.md) takes **12,638 frames** (13,125 − 487), or 3:30.287 at the [NTSC rate](https://tasvideos.org/10077S).
+[The full run](Search.md) takes **12,638 frames** (13,125 − 487), or 3:30.287
+at the [NTSC rate](https://tasvideos.org/10077S).
 The knockout would stop the timer 164 frames early. The rescue message
 confirms completion 740 frames later. We compare one-player, power-on Game A
 inputs with a neutral second port, no resets, no opposing directions and
 no lives lost. These are local replay restrictions. Rank by elapsed frames
 and keep ties. A TAS cannot enter the human leaderboard.
 
-## Source comparison
+## Compare the human leaderboard and published tool-assisted runs
 
 | Source | Strongest lead or limit |
 | --- | --- |
@@ -66,8 +67,9 @@ lost a life on frame 1,356. Use 1358M as the public replay example.
 [Deviance’s 340M](https://tasvideos.org/676S)
 uses FCEU 0.98.12. Both QuickNES runs of its 13,353 rows lost a life on
 frame 2,246. Check the original cores before attributing either failure to
-the input. The two oldest movies require Famtasia. The strongest verified
-local inputs are Skim, Tap and LateTurn. All three are private.
+the input. The two oldest movies require Famtasia. Our [three fastest
+verified runs](Tools.md) differ in when and how long Thomas turns right
+after the first fight. All three recordings are private.
 
 | Unpacked input | SHA-256 |
 | --- | --- |

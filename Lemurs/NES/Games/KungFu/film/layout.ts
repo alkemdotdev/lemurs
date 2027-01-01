@@ -1,6 +1,4 @@
 import { chapters, ending } from './chapters.ts';
-import { sheets } from './experiments.ts';
-import { proof } from './checks.ts';
 import type { Chapter } from './chapters.ts';
 
 const n = (v: number) => v.toLocaleString('en-US');
@@ -24,7 +22,7 @@ const pad = `<svg class="pad" aria-hidden="true" viewBox="0 0 176 64">
 function display(which: string) {
   return `<div class="screen" data-side="${which}">
     <div class="ribbon"><span></span><output class="status"></output></div>
-    <div class="tube"><canvas width="256" height="240" aria-label="${which === 'left' ? 'Skim' : 'Changed input'} gameplay"></canvas></div>
+    <div class="tube"><canvas width="256" height="240" aria-label="${which === 'left' ? 'Original run' : 'Changed input'} gameplay"></canvas></div>
     <div class="readings">${pad}
       <div><span>Controller</span><b class="held"></b></div>
       <div><span>Thomas</span><b class="thomas"></b></div>
@@ -42,7 +40,7 @@ function stills(id: string, shots: Chapter['stills']) {
     .map(
       ([row, title, copy]) => `<figure>
     <button type="button" class="shot" data-scene="${id}" data-frame="${row}" aria-label="View frame ${n(row)}">
-      <canvas width="256" height="240" data-still="${row}"></canvas>
+      <img width="256" height="240" loading="lazy" src="/replays/kungfu/still-${row}.webp" alt="${title}"/>
     </button>
     <figcaption><span>Frame ${n(row)}</span><strong>${title}</strong>${copy}</figcaption>
   </figure>`,
@@ -66,11 +64,6 @@ export const summary =
   'Release B on frame 12,959 of this tool-assisted run and Thomas misses Mr. X and loses a life.';
 
 export const layout = `<div id="kung-film">
-  <script id="film-config" type="application/json">${JSON.stringify({ chapters, sheets, proof })}</script>
-  <div class="load" id="film-load">
-    <p>The five fights below show which buttons to press. The replay player needs a private <a href="https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/film/README.md">frame file</a>. The pictures stay in this tab.</p>
-    <label>Open frames.json <input type="file" accept=".json,application/json"/></label>
-  </div>
   <p id="film-error" role="alert" hidden></p>
   <section class="stage" id="watch" hidden aria-label="Kung Fu replay">
     <div class="film-nav" aria-label="Choose an exchange">
@@ -90,7 +83,7 @@ export const layout = `<div id="kung-film">
         <button type="button" data-act="next" aria-label="Next frame" title="Next frame (right arrow)">${icon('M17 4h3v16h-3zM4 4v16l12-8z')}</button>
         <select aria-label="Playback speed">${[0.125, 0.25, 0.5, 1, 2].map((s) => `<option value="${s}" ${s === 0.5 ? 'selected' : ''}>${s}×</option>`).join('')}</select>
         <button type="button" data-act="zoom" aria-pressed="false">Close-up</button>
-        <button type="button" data-act="still">Save Skim frame</button>
+        <button type="button" data-act="still">Save original frame</button>
         <button type="button" data-act="run">Watch from READY</button>
       </div>
     </div>
@@ -99,7 +92,7 @@ export const layout = `<div id="kung-film">
       <p id="scene-info"></p>
       <div class="links" id="bookmarks"></div>
     </div>
-    <p class="legend">One frame at a time with ← and →. Space plays or pauses. The controller shows the input for this picture. Health comes from memory and can change before the bars do.</p>
+    <p class="legend">One frame at a time with ← and →. Space plays or pauses. The controller lights up during the five fights. Other inputs stay private. Health comes from memory and can change before the bars do.</p>
   </section>
   <div class="report">
     <div class="contents"><strong>Breakdowns</strong>${chapters.map((c, i) => `<a href="#floor-${i + 1}">${i + 1}. ${c.name}</a>`).join('')}<a href="#timing">Finish</a></div>
@@ -111,16 +104,16 @@ export const layout = `<div id="kung-film">
       ${stills('full', ending)}
       <div class="explain">
         <div><h3>Stop when the last enemies disappear</h3>
-        <p>Start when you gain control as the music begins. Stop at the far-left exit when the game takes over. We use the first picture without READY and the first picture without the remaining enemies at the stairs. Skim takes 12,638 frames on that clock.</p>
+        <p>Start when you gain control as the music begins. Stop at the far-left exit when the game takes over. We use the first picture without READY and the first picture without the remaining enemies at the stairs. The run takes 12,638 frames on that clock.</p>
         <div class="links">${seek('full', 486, 'Before READY clears')}${seek('full', 13123, 'Stair entry')}${seek('full', 13865, 'Rescue')}</div></div>
         <div><h3>The game changes modes before the screen updates</h3>
         <p>Play mode begins on frame 486. The game takes control on frame 13,123. Those changes are 12,637 frames apart. The video start follows by 1 frame and the video stop follows by 2. The first rescue message stays on screen for at least 41 frames.</p></div>
       </div>
     </section>
     <details class="sources"><summary>Recording, timing and credit</summary>
-      <p>Skim is a tool-assisted Lemurs run based on eien86 and Phil’s <a href="https://tasvideos.org/6908M">6908M</a>. The <a href="https://www.speedrun.com/api/v1/categories/5dw54ndg">Game A board</a> excludes movies. Our visible cues approximate the human timing rule.</p>
+      <p>This tool-assisted run builds on eien86 and Phil’s <a href="https://tasvideos.org/6908M">6908M</a>. The <a href="https://www.speedrun.com/api/v1/categories/5dw54ndg">Game A board</a> excludes movies. Our visible cues approximate the human timing rule.</p>
       <p>NTSC USA · 1 player · Game A · 3,579,546/59,561 frames per second. Frame 1 means the first completed movie row after two neutral Lemurs startup pictures. Both ports stay idle after row 13,091. We kept 14,256 frames including the ending. Each comparison starts from power-on. Only the listed buttons change.</p>
-      <p>Images use the Lemurs batched NES renderer and TetaNES 1.0.0 Pixellate palette. Each native frame is 256 px × 240 px. Close-ups use a 128 px × 96 px crop from y = 100 px. The horizontal origin appears beside the frame number. The film is silent. The original recording, controller streams and pictures stay private.</p>
+      <p>Images use the Lemurs batched NES renderer and TetaNES 1.0.0 Pixellate palette. Each native frame is 256 px × 240 px. Close-ups use a 128 px × 96 px crop from y = 100 px. The horizontal origin appears beside the frame number. The film is silent. The complete controller recordings and memory traces stay private.</p>
     </details>
   </div>
 </div>`;

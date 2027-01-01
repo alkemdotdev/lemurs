@@ -95,7 +95,7 @@ ${width ? `<rect x="126" y="-12" width="${width}" height="24" fill="${i%2 ? ink 
 </g>`;
 });
 render('gains.svg', 425, 'Kung Fu · Time saved by floor',
-  'NTSC Game A · Skim against TASVideos 6908M · Visible timing cues',
+  'NTSC Game A · 3:30.287 run against TASVideos 6908M',
   `<path d="M30 144H770M630 108V404" stroke="${ink}" opacity=".35"/>
 <text x="126" y="130">Frames saved on this floor</text>
 <text x="765" y="130" text-anchor="end">Total lead</text>
@@ -123,7 +123,7 @@ ${frame === skim.finish ? `<rect x="-39" y="108" width="78" height="256" fill="$
 </g>`;
 });
 render('exit.svg', 404, 'Kung Fu · When the last enemies disappear',
-  'NTSC Game A · Skim · One column per picture after defeating Mr. X',
+  'NTSC Game A · 3:30.287 run · One column per picture after Mr. X falls',
   `<text x="28" y="139">Frame</text><text x="28" y="178">Thomas’s X</text>
 <text x="28" y="216">Mode</text><text x="28" y="302">Foreground</text><text x="28" y="326">pixels</text>
 ${columns.join('\n')}

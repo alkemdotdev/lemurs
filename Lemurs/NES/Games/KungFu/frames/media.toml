@@ -1,0 +1,345 @@
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "film/export-images.ts · run, frames 1 through 14256 · Native RGBA SHA-256 5bdbeb284f8d49fea2ebabaf820a3d6cbd22b1584d629860f019eeebc6ece355"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"run-001.webp" = { width = 2048, height = 1920, rgba_sha256 = "a0eb18205d0c0bbddabab9f6e9fe9730662b09236562883d0fd2ef99e28dec43" }
+"run-002.webp" = { width = 2048, height = 1920, rgba_sha256 = "27de54a58ec2e131d08856928a97d215eb76b34d988b424542dfe14da7b589b6" }
+"run-006.webp" = { width = 2048, height = 1920, rgba_sha256 = "d9d42cb875584727a7999bbecb46eb5be97f737ab80f6f912533551fca35bb26" }
+"run-007.webp" = { width = 2048, height = 1920, rgba_sha256 = "cbc01fd3125d500787bfa5286b312ac2c3f9d1bcf6748d0a8077b69045f9929c" }
+"still-486.webp" = { width = 256, height = 240, rgba_sha256 = "7d94c4d400e7b2f8be26fdc9661983d80b4a828bf2a54de8f2245b2901506e5d" }
+"still-487.webp" = { width = 256, height = 240, rgba_sha256 = "9606ef4613758039d0ddccbaff1c1a17907316cd34aa05e796f066d7305b5770" }
+"run-008.webp" = { width = 2048, height = 1920, rgba_sha256 = "70958b364041f0420bfe9d342578bca277cefa8fb7d8d982ba1c51241c4a7d68" }
+"run-009.webp" = { width = 2048, height = 1920, rgba_sha256 = "8a692bb750fbffc0fe2682b870012e09205defd1046240bc5734f5560f6e4d30" }
+"run-010.webp" = { width = 2048, height = 1920, rgba_sha256 = "0ba647b27d2f270c93ca4025b088c5fc7657dbf243ed965b2aaf6dc49880c0c4" }
+"run-011.webp" = { width = 2048, height = 1920, rgba_sha256 = "55b7be22ff75a8c51337c9fe769b49f1f1123ea1e6d8bd5ec86bb5ac828ab09b" }
+"run-012.webp" = { width = 2048, height = 1920, rgba_sha256 = "53f5d811ee062ce78f3e17b3e8922c44c25f311334980824a1a98cccf2bd882f" }
+"run-013.webp" = { width = 2048, height = 1920, rgba_sha256 = "8d841ab526baeedec0585f43e813c695d674e4064d58d6b17b4dea799e6b7e88" }
+"run-014.webp" = { width = 2048, height = 1920, rgba_sha256 = "2f63940e1da5f811963e98369f0c6eeab272f75dcaa5d39eee825c3a9afc0388" }
+"run-015.webp" = { width = 2048, height = 1920, rgba_sha256 = "6b2d0169fa81c98164f373a267ca774feac7654a9c075b558287da8465f2a5ef" }
+"run-016.webp" = { width = 2048, height = 1920, rgba_sha256 = "fd69b08b3c05e8739956e4c3caca1ff80e00168fe13809a857973e71c564f3a0" }
+"run-017.webp" = { width = 2048, height = 1920, rgba_sha256 = "da0b7fc65f2b83af997f419aebe41deaae70eef89f4e063cf80c1751fc197a21" }
+"run-018.webp" = { width = 2048, height = 1920, rgba_sha256 = "64de7b02ba2f9c908a59203c1ee582f03c9c89ccc5684897df8d82c61e0edd48" }
+"run-019.webp" = { width = 2048, height = 1920, rgba_sha256 = "2eafafa7716a360be90db7d5acf27e1b7312dffadce2751adc9564f43c06c632" }
+"run-020.webp" = { width = 2048, height = 1920, rgba_sha256 = "5753fed2d104f2f7b1ce9b09a36ff4a4976fddba4246a94b674125b4eab8f626" }
+"run-021.webp" = { width = 2048, height = 1920, rgba_sha256 = "88bece7f21e44e32d5ccac9ac26318dc26a8ea8a1cd8245439b4a3a8b36dd0c4" }
+"run-022.webp" = { width = 2048, height = 1920, rgba_sha256 = "c5bc17e1d2924ce7406c5bc37cf32fc65627bad6b9bbf47f6d394eb0e39e9e8f" }
+"run-023.webp" = { width = 2048, height = 1920, rgba_sha256 = "de513fdb4e49e71610806656a020b8463c4e2754f9f416d0dc6ac0b342476fff" }
+"run-024.webp" = { width = 2048, height = 1920, rgba_sha256 = "8b086f78720e64b909b0cabafbfb4129620ad22749276e421014fde45ed39c9f" }
+"run-025.webp" = { width = 2048, height = 1920, rgba_sha256 = "fa9be69e1b9f1cff6082548363132dd6072c487a68fbf0ad2d6d7d54d8fb0be7" }
+"run-026.webp" = { width = 2048, height = 1920, rgba_sha256 = "3c97813ae5d0ae82628ace6818709ed43970abb41c56ed90d7d5e1cf827d7c9f" }
+"run-027.webp" = { width = 2048, height = 1920, rgba_sha256 = "3e530946c3d8ab16cefac9769e51e642a5e1c8f0b2be8f6a70a9338e25ff8149" }
+"still-1771.webp" = { width = 256, height = 240, rgba_sha256 = "52ad9a44180de3d3a9580da5409cad31994a0a5509c50f5424d69752fd123a16" }
+"still-1784.webp" = { width = 256, height = 240, rgba_sha256 = "91af1504143180ce0c6168395f1424ed3a4c30e35fc576ca5c1bbf1689976b04" }
+"run-028.webp" = { width = 2048, height = 1920, rgba_sha256 = "d622f6231f03414a486e39b11cdb0754db350ba004dc941cb440ac8a703df9a5" }
+"run-029.webp" = { width = 2048, height = 1920, rgba_sha256 = "5d873279c8279ac8b0f0bc1b7756a8b861595c4866c3f9908811b076731df2dc" }
+"run-030.webp" = { width = 2048, height = 1920, rgba_sha256 = "cb2426d9c7e785a3325e8c8270c77a69cbe6e76863e693571208afabbdf88e5e" }
+"still-1968.webp" = { width = 256, height = 240, rgba_sha256 = "721c6da16c9036f5ab15bb3a703d224bec6014f8183ee66bcfeaf49d9d741d32" }
+"run-031.webp" = { width = 2048, height = 1920, rgba_sha256 = "4b4549238b1adc67732c948461c51ddec7619e140807994cc5db71d74a5865a2" }
+"still-1990.webp" = { width = 256, height = 240, rgba_sha256 = "54a6fa388fdf9a1dbe2ec396fc92fc208a4c31961948378353e38f53b790125d" }
+"run-032.webp" = { width = 2048, height = 1920, rgba_sha256 = "d24d61515c88aba72462004cfd4e65b68845823a774fd50c69d9674d00935249" }
+"run-033.webp" = { width = 2048, height = 1920, rgba_sha256 = "e5d7cf6e111873729b29f4b50035bd6f3d0f516e8d61aa5758525eb632ceb03a" }
+"run-034.webp" = { width = 2048, height = 1920, rgba_sha256 = "c87d035bf8d85f706da6f1af9c936bc7072d52bad989221d280854d83cdff197" }
+"run-035.webp" = { width = 2048, height = 1920, rgba_sha256 = "f46d58325a83dda9effff91d4eba33084e145b78393df46a3787c38040626f80" }
+"run-036.webp" = { width = 2048, height = 1920, rgba_sha256 = "9cc513e39e086e5ee6a8858a74b6bf3db36c2d9cb162ab196035815f53d88965" }
+"run-037.webp" = { width = 2048, height = 1920, rgba_sha256 = "256e6d07e7829ed1f0f019f5fa217f2c53976e082f95f401f85d4b50faed917f" }
+"run-038.webp" = { width = 2048, height = 1920, rgba_sha256 = "530b051ec653245a74588cc77a7940eab8d4100610572a0110512ecc3413e206" }
+"run-039.webp" = { width = 2048, height = 1920, rgba_sha256 = "455013b598ada946fc3cb4a1f2a4e0ddfb7b1dbd7d091ac0963da71b92221f31" }
+"run-040.webp" = { width = 2048, height = 1920, rgba_sha256 = "9ac62fb0b73c8343229fe57c0ab21822ba6560b8cd064389b98e5e8a6597f3fb" }
+"run-041.webp" = { width = 2048, height = 1920, rgba_sha256 = "f1e61b0d4efacd26bd6900a20a1f2e0db3ecda7b709a102835206a4f2cb2caaf" }
+"run-042.webp" = { width = 2048, height = 1920, rgba_sha256 = "c0cab2592848d17b55140e707a9848f1a98e52702c53f668514da37078e66104" }
+"run-043.webp" = { width = 2048, height = 1920, rgba_sha256 = "19c5523ac19e296e969c3d130dccee2cd9c869ba75cb7c1f1a04811641e01965" }
+"run-044.webp" = { width = 2048, height = 1920, rgba_sha256 = "75f72953f4a729e8a52384dba26e53a6786e077a2a0ce16595581d2c7f1f76b7" }
+"run-045.webp" = { width = 2048, height = 1920, rgba_sha256 = "894719d3c6cc3b4ed1c37871be2692a9a4d1de80bed6b7c1d56968d74197f3ce" }
+"run-046.webp" = { width = 2048, height = 1920, rgba_sha256 = "a38bcf8ed8ca809d414f81238dbcae68dd267fb4e73e6426c101fe3d3a67e790" }
+"run-047.webp" = { width = 2048, height = 1920, rgba_sha256 = "f49b5606526817434d75e336b2a5e1438ff5b622d5ca488cd5dc4151829e17ce" }
+"run-048.webp" = { width = 2048, height = 1920, rgba_sha256 = "35ae107105d387156c1090601e738ed17aef0bf77a00e84a97931729a4d9071e" }
+"run-049.webp" = { width = 2048, height = 1920, rgba_sha256 = "43fc3e5a318e8f715270730a641cffc6bb38acbcbc26fb8325d9329b5465346b" }
+"run-050.webp" = { width = 2048, height = 1920, rgba_sha256 = "938f0325ed83897de3a263b128879d6b64c86d8773ec107551c938246478188f" }
+"run-051.webp" = { width = 2048, height = 1920, rgba_sha256 = "8bb6f2c63a4b3eff102b76d3b60b29907a050ccd7f5403f11f95b779828d11e3" }
+"run-052.webp" = { width = 2048, height = 1920, rgba_sha256 = "d0a3d7e62e9009fc75a25e4219ec7e0ceda1b3b140ec7f85f3c34488b23f0883" }
+"run-053.webp" = { width = 2048, height = 1920, rgba_sha256 = "c78b0c61b949ac9877f4f7756d74d5de511c603f692fce1b23584dfc4ae5f6e5" }
+"run-054.webp" = { width = 2048, height = 1920, rgba_sha256 = "aa708958393382853a9bb850211e807e06d199a03244fa2baf64bd8a4896a57c" }
+"run-055.webp" = { width = 2048, height = 1920, rgba_sha256 = "d5142ee793c865e7c341d27634a5aa1316a5f79e0aeb37044270e29f55ffc31e" }
+"run-056.webp" = { width = 2048, height = 1920, rgba_sha256 = "773bce5c921a8a3a690697ce57847b47c74368bd8cf24d7aebd522abddcf4084" }
+"run-057.webp" = { width = 2048, height = 1920, rgba_sha256 = "230142cb3165dd9784cb04c2f29fc9aac99e1fe3e70a9c507837213b88e06d31" }
+"run-058.webp" = { width = 2048, height = 1920, rgba_sha256 = "e3cc4992b31e6ccd483d5e9ffd224367bebbd455499c66ffff92662cf5daf306" }
+"run-059.webp" = { width = 2048, height = 1920, rgba_sha256 = "d1d77b68294346ddce19452c69f990cfad8e978446e399dc79c92f286aa1dc75" }
+"run-060.webp" = { width = 2048, height = 1920, rgba_sha256 = "127da44214384485057e45cc35ddeea0a8b0129d2b8190c379cce80e743de38d" }
+"run-061.webp" = { width = 2048, height = 1920, rgba_sha256 = "c7bbc40b4128589c9d6b6e802dd7579e8f35cee0ce47ea565d231d7c76a425ff" }
+"run-062.webp" = { width = 2048, height = 1920, rgba_sha256 = "6e866a00c884b417eae411726ab61bdcbc28c94f9ec34a09d1250e06b52dc74f" }
+"run-063.webp" = { width = 2048, height = 1920, rgba_sha256 = "16000a85dbbfb81709e9dbc627624a2d12b39aded95433614eac3444f5b69663" }
+"run-064.webp" = { width = 2048, height = 1920, rgba_sha256 = "f5e2d599aeab020eae63e5f1871c6ad1bb1f6a66658207d137ef25ce8a6a5e30" }
+"run-065.webp" = { width = 2048, height = 1920, rgba_sha256 = "14e374486e04d1e23ea7188d79d8f5b3f1988dbaf47a22fb785c7e75a74f8fa7" }
+"run-066.webp" = { width = 2048, height = 1920, rgba_sha256 = "fb25d21bd91af28b1775f13c831c4c5ffa58a6da3edd11ebd586f3843c98c4f6" }
+"still-4258.webp" = { width = 256, height = 240, rgba_sha256 = "e11918a2168b0c6f4e507f79a82bd6f0ec8b148f5a1277084731bbbd577db7c9" }
+"run-067.webp" = { width = 2048, height = 1920, rgba_sha256 = "f28d78285a6cb8765b06c38fcd7cf3695bb3f9512fd3855470a8ff423bcfc12c" }
+"still-4289.webp" = { width = 256, height = 240, rgba_sha256 = "dc2ec60c791f818ca05677b89af8e46bab1ab7ae23f4a5697288643782ed619c" }
+"still-4312.webp" = { width = 256, height = 240, rgba_sha256 = "268eb574c597d90e9957b450f108b8fbdfadfb844c9b96858c5ff6c86f66a9fb" }
+"run-068.webp" = { width = 2048, height = 1920, rgba_sha256 = "030666a7d8e5d14cb53a7c183844fe801e46280ed0f391f21d20e18c8ac93250" }
+"run-069.webp" = { width = 2048, height = 1920, rgba_sha256 = "363b303d10c084284f33ae3bdcfeda652596916684195f842f79e892e63bd3c0" }
+"run-070.webp" = { width = 2048, height = 1920, rgba_sha256 = "338770ff87425bd324de1e6fd88faeb5543bc3af0db5af05d3a67b4af730d09d" }
+"run-071.webp" = { width = 2048, height = 1920, rgba_sha256 = "ea07ba896bb9a5e669a373217ea8e075e98566f9d88fbb0210b5de069503cda6" }
+"run-072.webp" = { width = 2048, height = 1920, rgba_sha256 = "426498294d8914ee1dfd5d6e51ba7ec95359842463263d009ebff06a63259570" }
+"run-073.webp" = { width = 2048, height = 1920, rgba_sha256 = "ebe8262f97aef6f9acdf8977a760f734a538139e30c0c732fcc22c516c7af3b1" }
+"run-074.webp" = { width = 2048, height = 1920, rgba_sha256 = "9306ca35a894c08947ade77af6e727de05064a26a1c258e0ce8e84609ac960f6" }
+"run-075.webp" = { width = 2048, height = 1920, rgba_sha256 = "29c6bb830f29a0369ed30a210fcb6fe7afe81b008afcb733d04ac364fa35a5d1" }
+"run-076.webp" = { width = 2048, height = 1920, rgba_sha256 = "3fd5573b113e962c298aecf07b12f32007085ad1360eaf590a9d704b35c14ffc" }
+"run-077.webp" = { width = 2048, height = 1920, rgba_sha256 = "9f1a498d8422aafa32b57d89143b12505532ee6679721c6507bf6aba96060204" }
+"run-078.webp" = { width = 2048, height = 1920, rgba_sha256 = "f404aaf7e38b0913b265e1a53f595b8a9aa3dfd2eaca6541dc51b4e0742db44c" }
+"run-079.webp" = { width = 2048, height = 1920, rgba_sha256 = "115c6e1206c8ef73bfaf6a4fef73844cb95e249a1cb11f6ef6f80f048df94f85" }
+"run-080.webp" = { width = 2048, height = 1920, rgba_sha256 = "673898f688f0f7fadd9006913bbb65fc1f3c165a5dab94e2f2d2d04e1c76ed27" }
+"run-081.webp" = { width = 2048, height = 1920, rgba_sha256 = "3405438d4a1550575525b84a81a44d11deadf14b1d53abe697cedaa761582d14" }
+"run-082.webp" = { width = 2048, height = 1920, rgba_sha256 = "dc0d78bfe2584ec2a7f13290ad0f3212d1da170cd34911af6f13b1a6c5c47137" }
+"run-083.webp" = { width = 2048, height = 1920, rgba_sha256 = "5912bdaecb21d0e69c5de51abf73a8f076d77ba8d4244ca815fde61b55002981" }
+"run-084.webp" = { width = 2048, height = 1920, rgba_sha256 = "b09e3984ab1093bad2234cbfb90c53908255ef3f1639a5f236f429f90a1c894f" }
+"run-085.webp" = { width = 2048, height = 1920, rgba_sha256 = "c9285afaa41b9add22a02fd354ff909804735c0eecae33b55347303862e7e12d" }
+"run-086.webp" = { width = 2048, height = 1920, rgba_sha256 = "026d3b263948f472f006d0b718ef289f6a57c0f27ea689a6b8d5783ddc9fb530" }
+"run-087.webp" = { width = 2048, height = 1920, rgba_sha256 = "92850d8aea0fbcb2fcb0f0613767bf1bd964e7b4967c1a24de8ee302b9d9b5e0" }
+"run-088.webp" = { width = 2048, height = 1920, rgba_sha256 = "fba0c46a2f7fb3c56eb6a2b2bdb3cc7e5fac45dee3247dc18f165a395c42721a" }
+"run-090.webp" = { width = 2048, height = 1920, rgba_sha256 = "8e1313bb03200884ba90be9ce6d83ed376c19fa3506e536ffdb99853e61d2301" }
+"run-091.webp" = { width = 2048, height = 1920, rgba_sha256 = "cc6109a552b731b7001f351aab5ec1ddebb21986415c5e40a41468ee3a2c2970" }
+"run-092.webp" = { width = 2048, height = 1920, rgba_sha256 = "8ee0911105669f3380d6f4df953ec3b3de9e1ca71c8cb211e15a14bde32df5cf" }
+"run-093.webp" = { width = 2048, height = 1920, rgba_sha256 = "45bfb8169ecbca232be458099c881c5928f03a9ea961a45aa28db2dbefe9b208" }
+"run-094.webp" = { width = 2048, height = 1920, rgba_sha256 = "4e37156a22e29769e94447b34bb4be3e3c40550eb4e3a2932f134c9ced4a03de" }
+"run-095.webp" = { width = 2048, height = 1920, rgba_sha256 = "fdafb6e6e68eff652b35016f89a60170e32c6b914300e820e4e1d54dec4566b9" }
+"run-096.webp" = { width = 2048, height = 1920, rgba_sha256 = "36d953ef34e35f22aebb4c763e5ce8636e652fa5988f5fbd64b79c8aa78b27dd" }
+"run-097.webp" = { width = 2048, height = 1920, rgba_sha256 = "557e90f2c3f003efa43c6eec472ab5ab74bb3a1e9b7ad329d4375ce2599fe24d" }
+"run-098.webp" = { width = 2048, height = 1920, rgba_sha256 = "5731ecb12a0b5a312e0e4ae12bd45e8a5aba249aeae0e695ef3c32cb1f73e5e2" }
+"run-099.webp" = { width = 2048, height = 1920, rgba_sha256 = "be05812c5770eb936622db653725bbdc84c3eaa140073d7944a586d943d5ac29" }
+"run-100.webp" = { width = 2048, height = 1920, rgba_sha256 = "fb8c58ffb27e59b8ff3f7e1ffc97184fae66f152e9453d2334d641db3ccc02eb" }
+"run-101.webp" = { width = 2048, height = 1920, rgba_sha256 = "b2b3467d8b6bbb59d49b809075d13dfb71276ae077b62144df76b79216193c08" }
+"run-102.webp" = { width = 2048, height = 1920, rgba_sha256 = "b6b611831423b598853d9b120e772e4896d2ddb125e0e6a4a0b6352b119a1fc4" }
+"run-103.webp" = { width = 2048, height = 1920, rgba_sha256 = "be2e588b968606afb253f24135265c6e2de84f9d738ce3bd5f422ec7fcc8507e" }
+"run-104.webp" = { width = 2048, height = 1920, rgba_sha256 = "dff066ee039320fa01d975f0df432e9f52f034b11e69d1f8b7fc4cebf633a4ef" }
+"run-105.webp" = { width = 2048, height = 1920, rgba_sha256 = "8a63da96210ddc50b34becac59f1bc63d5250232e79f4421ca6e409e860817bc" }
+"run-106.webp" = { width = 2048, height = 1920, rgba_sha256 = "70f346b60991da161436803f1f662f074649c59614a88ac664eb07dc718e0f2c" }
+"run-107.webp" = { width = 2048, height = 1920, rgba_sha256 = "b026271bb4ec2e64418fdf5c8e27bf34ef467f23eaf487bb4f4178bbd1e9c2d3" }
+"run-108.webp" = { width = 2048, height = 1920, rgba_sha256 = "5e9015a8ff703aa914ea55bf637a6a3b335a01e53844ea49e1edfdc3b6e06e39" }
+"run-109.webp" = { width = 2048, height = 1920, rgba_sha256 = "cb18e87b9801dc7f43ece78cd6769f7113265111181740a00b88e7881a3c9322" }
+"run-110.webp" = { width = 2048, height = 1920, rgba_sha256 = "3ccb6fb275ac1028180c3f0328e3cc3e19c4d4c2bba1ff7835227c01b199ac6b" }
+"run-111.webp" = { width = 2048, height = 1920, rgba_sha256 = "8c38b2a92bc8ddf99ebf610367f2200693e2bd1fe739347d9e6a23934ec990c7" }
+"run-112.webp" = { width = 2048, height = 1920, rgba_sha256 = "fcb89d5829aa606af09e029882294c7ef9f932b70a72777766ec08ccddef13ef" }
+"run-113.webp" = { width = 2048, height = 1920, rgba_sha256 = "5856f794d638f2c82f3337a8c8c18dbf02161e2aff5f151d0c0641b51df266d8" }
+"run-114.webp" = { width = 2048, height = 1920, rgba_sha256 = "b65fef59a056f40016e02fd10d355e3f2172e6ecb66f834f1186fa1c57dd322c" }
+"still-7315.webp" = { width = 256, height = 240, rgba_sha256 = "a4020002c021b75ad04bed6be59e965035f175642999af6ade4fe518be43ca4f" }
+"still-7343.webp" = { width = 256, height = 240, rgba_sha256 = "9e0046cbe3f2f25f9a7cd6da760a1c49d2e9cda4885ce0f72630d6cb7f0188e5" }
+"still-7360.webp" = { width = 256, height = 240, rgba_sha256 = "b4bad215e0afe61f2ddaaf039bf8c59e426acf3eb29e95465fa901daeab148d0" }
+"run-115.webp" = { width = 2048, height = 1920, rgba_sha256 = "59bef93ea43c846c396521ebd65b300fca4fc58dc8d571d56fa6db121e410df2" }
+"run-116.webp" = { width = 2048, height = 1920, rgba_sha256 = "acab77a20de65377dd1872bf626f387378aa7c881d235a5294efd310a1f90645" }
+"run-117.webp" = { width = 2048, height = 1920, rgba_sha256 = "df44cd8a3bc5b5516f67442f8d41892f7cb14c4c37bfa198adf91aad4b8ace6b" }
+"run-118.webp" = { width = 2048, height = 1920, rgba_sha256 = "856ca1279f99bede5162122f41a29b885b9a19f01ba069ec2d009b6b1658636c" }
+"run-119.webp" = { width = 2048, height = 1920, rgba_sha256 = "651911aa046cc70f8ae9c37f5b1f97c403f2e57a2e8ebfc4d5d153d3784863f3" }
+"run-120.webp" = { width = 2048, height = 1920, rgba_sha256 = "34c77a5e21ee8ec127c15ada5c26b3b64423b18ad1be3c858d70fe714c87b8f7" }
+"run-121.webp" = { width = 2048, height = 1920, rgba_sha256 = "f05a2d3bb32695842fb86aa570cef62ffff5524539d9c1183049bbd61be72d86" }
+"run-122.webp" = { width = 2048, height = 1920, rgba_sha256 = "03c6a445d0486d67fde0c03686bcea1e7b0c1f1a85dff85036fc0b0896f55e6d" }
+"run-123.webp" = { width = 2048, height = 1920, rgba_sha256 = "8e97086a0d5e094b1f0fc38bfe7844fc2deb83529070fdcbb5b0fbd4112de52a" }
+"run-124.webp" = { width = 2048, height = 1920, rgba_sha256 = "eb99cfaab3193d51ccea4fea1694f4822b701beb3428fa9b4695f0a6f6d3dd2b" }
+"run-125.webp" = { width = 2048, height = 1920, rgba_sha256 = "94f7a40312667fb59ad82d2c9000ef7580551661cfe9653d4605b5181450dd93" }
+"run-126.webp" = { width = 2048, height = 1920, rgba_sha256 = "c27c247ff01692600aaa031413b3fd22632976a02552dcc8cc18f83a4d12d4b8" }
+"run-127.webp" = { width = 2048, height = 1920, rgba_sha256 = "8ba3d820e643bf50e1b4786c199143ee2ac7d56224383822befe31f53d08549b" }
+"run-128.webp" = { width = 2048, height = 1920, rgba_sha256 = "fb9f29a183d06b7a61934599b7920b497f5f2d9ed4339ab884eadbf49939646b" }
+"run-129.webp" = { width = 2048, height = 1920, rgba_sha256 = "fe7ba4b280ea464f32f1651121111b1d1ba3b798742e19583810e93a4ed8f129" }
+"run-130.webp" = { width = 2048, height = 1920, rgba_sha256 = "54149c465bd7b35ccabc29e3677b09f391ec69b0903ab7916e2d11a2263d6c71" }
+"run-131.webp" = { width = 2048, height = 1920, rgba_sha256 = "9044b305e10bb3b1d0a24e065151898a2befbee1e32aa82e7c631812e35a3861" }
+"run-132.webp" = { width = 2048, height = 1920, rgba_sha256 = "85d802f19fadfb79bd5771fa2c899f4917569c94d52f8b8e2313afddd60074b1" }
+"run-133.webp" = { width = 2048, height = 1920, rgba_sha256 = "8b1f9a120e0e5175b371245fbb334e4f27fc40bd1b034b1005b2e53f6e9bea01" }
+"run-134.webp" = { width = 2048, height = 1920, rgba_sha256 = "e6982db8c35ecc4cf5127a613bf8ef3af056c4b83967280432f2640c4253e538" }
+"run-135.webp" = { width = 2048, height = 1920, rgba_sha256 = "93ed3b3e04465a19771c6b714ecea877f1a00f338df3a58b7eebe28b1a743913" }
+"run-136.webp" = { width = 2048, height = 1920, rgba_sha256 = "8101030c868bff22dd5cb3cde9061bcd17f7c9240980d2c5765542f650af97a5" }
+"run-137.webp" = { width = 2048, height = 1920, rgba_sha256 = "553ba122117656502cd77c63360d42d74bcc53be0716eab2412bdbb362164bde" }
+"run-138.webp" = { width = 2048, height = 1920, rgba_sha256 = "3b1f5cb36ba38902e912f2d62a251eed1455e51b81c12560d71f6664234cf67a" }
+"run-139.webp" = { width = 2048, height = 1920, rgba_sha256 = "9b1c5a8a30e1e4659ae961988c317ca91ebfd643cd1963990176184e4cca3cb7" }
+"run-140.webp" = { width = 2048, height = 1920, rgba_sha256 = "bd5a55cd2f0c5f084ddf1cddb5e9fb88bc31ea04f013ade402d2a7c0041518c9" }
+"run-141.webp" = { width = 2048, height = 1920, rgba_sha256 = "1d1d9e8e83694e34a5f1088583dc578d12723c5d0a9dca5c3c3733323d3d8dfb" }
+"run-142.webp" = { width = 2048, height = 1920, rgba_sha256 = "e228df4e0fc18ba93762948d5dc43f9f488dd84604133f8e36bb220e39d89497" }
+"run-143.webp" = { width = 2048, height = 1920, rgba_sha256 = "df95036d43a5f8f6a020a96e3abb8b2f3521b40e8f3007b37c393764ef23de71" }
+"run-144.webp" = { width = 2048, height = 1920, rgba_sha256 = "2e323c4117926aa74e1c7f8327adae7b8b007b1b5cecab4d8c116d094252389b" }
+"run-145.webp" = { width = 2048, height = 1920, rgba_sha256 = "06bd47c79e605db60798fe909e6f873b587b17b92683e47747d744fbb38923eb" }
+"run-146.webp" = { width = 2048, height = 1920, rgba_sha256 = "04ced6b2d024adca804ec2748a4700561bba162f3455611e9d34dffa88ca7b22" }
+"run-147.webp" = { width = 2048, height = 1920, rgba_sha256 = "0671c4a1598191f055ebd9a65a2bdbc89f23bc375d0a8b194eac22dd1edd4427" }
+"run-148.webp" = { width = 2048, height = 1920, rgba_sha256 = "35cdc2f59b347f65fd4dec50def12a1abb44b36dfb7a58280897ee567a223c32" }
+"run-149.webp" = { width = 2048, height = 1920, rgba_sha256 = "2f67f600cc31f82ab7806cb0f24e31084d1d8656ec8673e0eaa7e3dbe4e5d670" }
+"run-150.webp" = { width = 2048, height = 1920, rgba_sha256 = "abe00f4f6e4c454c7d4619428ea004c674a388bcea98f55f1e011ee387d87b6a" }
+"run-151.webp" = { width = 2048, height = 1920, rgba_sha256 = "45e1708df9e883b7df0efdc534bdf0fbe6f7c02dc25898e823db01f7ce8aa894" }
+"run-152.webp" = { width = 2048, height = 1920, rgba_sha256 = "468650ccccdfb2f147591a407b6d1d17b69e5990fe550a421828a19c0cbdfafb" }
+"run-153.webp" = { width = 2048, height = 1920, rgba_sha256 = "1ca101a6361847ee55acf9ee1035806768f140480fc626757399e19f72480317" }
+"run-154.webp" = { width = 2048, height = 1920, rgba_sha256 = "058800daf25293906b0594c4aec08121268a7a61ecec9893ce252b9b2c4d83ca" }
+"still-9860.webp" = { width = 256, height = 240, rgba_sha256 = "d90c208f7c55586164558f89777a3b7477940efd4b59ecb924db2478b3df9fa2" }
+"still-9871.webp" = { width = 256, height = 240, rgba_sha256 = "1c79844990987ef6acd6be7bd1b8118baf07f4384a89416d069a55e37874af6f" }
+"still-9893.webp" = { width = 256, height = 240, rgba_sha256 = "3350c188266093e005a4b53a884830048812f9510470de378dca36f117874517" }
+"run-155.webp" = { width = 2048, height = 1920, rgba_sha256 = "aeac5ebbc9d03b160170e343ec254263a2d5bfb39315c3484b62ebb7a8628c2f" }
+"run-156.webp" = { width = 2048, height = 1920, rgba_sha256 = "0e429b63c3f6f371b439608829c296e538c64bf6e3c54a115e409cf0507cc6a9" }
+"run-157.webp" = { width = 2048, height = 1920, rgba_sha256 = "b7657dd0e0c3a6e711abd46cd79c38203046c89db488ad7620e6c61cecb8e967" }
+"run-158.webp" = { width = 2048, height = 1920, rgba_sha256 = "37ec9d9c289ce78ef0d260a5981923426817974f803376f70121f249729cf436" }
+"run-159.webp" = { width = 2048, height = 1920, rgba_sha256 = "396349f79bf1b0b34e9f2625a1923dad2d68d1ea3d60930ea4159fdcf720d848" }
+"run-160.webp" = { width = 2048, height = 1920, rgba_sha256 = "dabb1f3166da089c621c305029a4bb6a8682dfeb22756d1ad4271577e35b12db" }
+"run-161.webp" = { width = 2048, height = 1920, rgba_sha256 = "86efbbbdad148d5480a5751ac21be7e57a6b7a031142a6b98bef8b79e7fbff7a" }
+"run-162.webp" = { width = 2048, height = 1920, rgba_sha256 = "dd05f7678ce449bac720dcdcec02b3385b74bc415c44602f2aac38d3e9a897aa" }
+"run-163.webp" = { width = 2048, height = 1920, rgba_sha256 = "aa6d1ddb63d4515f96250f409d1548413b04a508bb8fe537d0243fb065949ecc" }
+"run-164.webp" = { width = 2048, height = 1920, rgba_sha256 = "3535f02d82235941893d9a5b0cd6ab87035e906802020fbe9249e8f3db50eaef" }
+"run-165.webp" = { width = 2048, height = 1920, rgba_sha256 = "90a7955d8dae7778292bdf7802561d185c6a2ccadef5b39d833dbaf90911ed80" }
+"run-166.webp" = { width = 2048, height = 1920, rgba_sha256 = "a7d6166b134e1c7895726243af51933588b4c2d0a450f58094e66ebe66d84ad0" }
+"run-167.webp" = { width = 2048, height = 1920, rgba_sha256 = "123966047baa2519afb3bcc508862a5001ecd44cf4fbbc72c9d92134ad4cbbd0" }
+"run-168.webp" = { width = 2048, height = 1920, rgba_sha256 = "8e95022eaedfee0fa0938897e40bf43c681def7b9206579e65dcab5ef870438d" }
+"run-169.webp" = { width = 2048, height = 1920, rgba_sha256 = "8a5c5e22830d37149ef7586e9c90ce272a4085535e1ed3c09b0ba82614002579" }
+"run-170.webp" = { width = 2048, height = 1920, rgba_sha256 = "51b6f31b079e2f203e69cc204df5ef608b4d203d07443646fcf3ba6143ab22fe" }
+"run-171.webp" = { width = 2048, height = 1920, rgba_sha256 = "10989ab9122e4b25501f9678624a83192b124f5821753e9685a6295b24348cb7" }
+"run-172.webp" = { width = 2048, height = 1920, rgba_sha256 = "911821fa769f24131ecf2633cafef378e94d211fb74e398c00a1ac0241fd69ae" }
+"run-173.webp" = { width = 2048, height = 1920, rgba_sha256 = "fa4df192c4e7a1034eb0a666257e052bd089d536c796741c483b1276607e7932" }
+"run-174.webp" = { width = 2048, height = 1920, rgba_sha256 = "073e459871914254e838790833b046b977a830cbaa44fb071329e0fb016d8e11" }
+"run-175.webp" = { width = 2048, height = 1920, rgba_sha256 = "1fb49e95f512f076651179fc6eb353f8c0890f2ac8afdca7e03febcc13f9b5ea" }
+"run-177.webp" = { width = 2048, height = 1920, rgba_sha256 = "e864203e7c4b7f13b1a5f60c786aff492437ed53bbd851c3d4a999037e9db0f5" }
+"run-178.webp" = { width = 2048, height = 1920, rgba_sha256 = "85d7ca470c0adc308e8f7d84dd253f61bbf4a8c909b5ec601837b9aef98d5776" }
+"run-179.webp" = { width = 2048, height = 1920, rgba_sha256 = "0cb05e62a6e12c08164ab706ae0140200cbb3bcfb5f90686cd59ed02aa00da2f" }
+"run-180.webp" = { width = 2048, height = 1920, rgba_sha256 = "4d777687784fd00071b26df2724e9c97588fbf35a8152932bceeeda0d7298051" }
+"run-181.webp" = { width = 2048, height = 1920, rgba_sha256 = "13121e70ff12446dadf60158042b19c97465ebd63596c053600d1a0bf0dcd38c" }
+"run-182.webp" = { width = 2048, height = 1920, rgba_sha256 = "2f1684619bb71f3cef6df9266ffb4ab928d3153969971b740d002aa58876ffc4" }
+"run-183.webp" = { width = 2048, height = 1920, rgba_sha256 = "e539bc111c2790cae175b2fd4f3e4ab290e9726ca9bb38f81ea38b30d6de3870" }
+"run-184.webp" = { width = 2048, height = 1920, rgba_sha256 = "ad08f4901f061c23ce9fe9ac02ab6212c86d3190168d44f957dfca26e11d4f3e" }
+"run-185.webp" = { width = 2048, height = 1920, rgba_sha256 = "67c243d2c47d8f15d745bef0bb5e3f8473d469300687962014cfe24ac1981cd1" }
+"run-186.webp" = { width = 2048, height = 1920, rgba_sha256 = "9f474f8d08dd8d8a8c93f3d800432e855c35e49c6c107b1fe233c7049b993f87" }
+"run-187.webp" = { width = 2048, height = 1920, rgba_sha256 = "0241ac4c7d6c7b68fb0671d352296a207cfe05a92b4cac24c2c86dd5a7883ff0" }
+"run-188.webp" = { width = 2048, height = 1920, rgba_sha256 = "72f58679129d283e4a9d2ac4cab056c7957c50f021be091e4d527c793fa07ac5" }
+"run-189.webp" = { width = 2048, height = 1920, rgba_sha256 = "cfccc2ea48612e1ecb91e48f32586e3f2c451524762d588ceccc960ac995f7c6" }
+"run-190.webp" = { width = 2048, height = 1920, rgba_sha256 = "8bf7cc0128c04097624659ff631238d0c04f845f637fd4a0c5fecf59bb6589f1" }
+"run-191.webp" = { width = 2048, height = 1920, rgba_sha256 = "1141b1964a2acf03110e8f7fae2120d199a8a4a5190a245d05e5d00ac2a4bd39" }
+"run-192.webp" = { width = 2048, height = 1920, rgba_sha256 = "4929e81cb52be953346802c35285d375ead90b9b91ddf3e17613f0f5aded8f60" }
+"run-193.webp" = { width = 2048, height = 1920, rgba_sha256 = "afada144001031c1537ed33ae33649801011205c5a65b9fa67b5bdbb83657de1" }
+"run-194.webp" = { width = 2048, height = 1920, rgba_sha256 = "c29571be3a867bc60842ae37b6ce24818792591fff5f742c9c784047d7d601e6" }
+"run-195.webp" = { width = 2048, height = 1920, rgba_sha256 = "3473d8425d4f6adaf61e9fca215f6bbaa0d489423138d706e53b0b284bcdda4c" }
+"run-196.webp" = { width = 2048, height = 1920, rgba_sha256 = "f5cfc1f5d1c891b706610d173f5abce11036a3d157bfcc0bd7053be53883260b" }
+"run-197.webp" = { width = 2048, height = 1920, rgba_sha256 = "1365dd0db419d4c95b0598e8d19b92a378a0fbda65aa9947d8efb76d0738cbd1" }
+"run-198.webp" = { width = 2048, height = 1920, rgba_sha256 = "5453454e05f6d64000a04615e1b48a63d49fc6f840321cb163f97eaa06368caf" }
+"run-199.webp" = { width = 2048, height = 1920, rgba_sha256 = "959ba3ba2ffea23557fd374531748106784f2e120d385e095d347a4f2c9e42fe" }
+"run-200.webp" = { width = 2048, height = 1920, rgba_sha256 = "26e91eede2a693fd742448b33e77b273d2c420c0b32169a24c1553a2808f7023" }
+"run-201.webp" = { width = 2048, height = 1920, rgba_sha256 = "87337e3213c5a5dfca953bbc03d6a44cdc4c476fa95dfe2fce97ffefad31865b" }
+"run-202.webp" = { width = 2048, height = 1920, rgba_sha256 = "29d47bdc678212e8cbda96a8cda3888dfb6577359678c5061b982e562c7b4d8e" }
+"still-12959.webp" = { width = 256, height = 240, rgba_sha256 = "aa88caa00b190df7fed6918b57ae53e9f9985a3df19e8cbdd725a9cfc3b8b805" }
+"still-12961.webp" = { width = 256, height = 240, rgba_sha256 = "fe597b1bf56b41e8d3f032efe0a3c263561c9198ebcd645ff93df4093a727dd6" }
+"still-12964.webp" = { width = 256, height = 240, rgba_sha256 = "d79b2018afc2d143c843598fbad46b7f183585cc55801a0a99faa0c2191dee4b" }
+"still-12966.webp" = { width = 256, height = 240, rgba_sha256 = "5c429e03e7315ac17722e0cea7f08be35dad0c3e4adc23100fd44fcc7dc95027" }
+"run-203.webp" = { width = 2048, height = 1920, rgba_sha256 = "36bfa2fd42891d293b17876e1aeefbd62f28e4021c7574601fe689f8d5e02aa1" }
+"run-204.webp" = { width = 2048, height = 1920, rgba_sha256 = "82d4aa3e8b32ca28f0457b0e3d94da5d5155895c6294a72f6ab23203cba337dc" }
+"run-205.webp" = { width = 2048, height = 1920, rgba_sha256 = "de66985e62b496b53fde28a110c83411ec2612e5afc09af041dd2759230e762c" }
+"still-13124.webp" = { width = 256, height = 240, rgba_sha256 = "50bb7d897325460e3e294858d4071acaa7819f32bdfb2030afd6582b138f3956" }
+"still-13125.webp" = { width = 256, height = 240, rgba_sha256 = "64b20b154fa241521c90396da5ea7f558f30bd9efeb3675342c3a9a8dc903e5b" }
+"run-206.webp" = { width = 2048, height = 1920, rgba_sha256 = "65c9d0bce0efca215401a46ca8f312ab75f01751f4274ef51cb6ca2e45ec4b03" }
+"run-207.webp" = { width = 2048, height = 1920, rgba_sha256 = "aeab8e97689d170956880ae4271ed26aa21cb40866aa17bc35561eb931f21e1b" }
+"run-208.webp" = { width = 2048, height = 1920, rgba_sha256 = "d810e8dcc75583f50a92d420566a190b1ed4fdbd1d6573e8d6997123ab5e66b8" }
+"run-209.webp" = { width = 2048, height = 1920, rgba_sha256 = "01af573e7ecbe706488282870037a4069bc2f4ced790af97376d4140ed5321c8" }
+"run-210.webp" = { width = 2048, height = 1920, rgba_sha256 = "2938dac64af9e47811ebeecb8a3377b9ddf4d10f4eff7d0670f47bc6a5306de1" }
+"run-211.webp" = { width = 2048, height = 1920, rgba_sha256 = "35692a2f30ddb88ccf3b11864d69781c503c304724f158ac8e12b9427b376869" }
+"run-212.webp" = { width = 2048, height = 1920, rgba_sha256 = "1d48e230313b525b3bf1b47b946265c39a0f948b9262f39ed217017c3ddc72e7" }
+"run-213.webp" = { width = 2048, height = 1920, rgba_sha256 = "163866d79ea484bb81209ac94e312d86280a729abb3f345feff5395e5b23053b" }
+"run-214.webp" = { width = 2048, height = 1920, rgba_sha256 = "98197260670f58e6a3a00d56a31188c3b135b0865b82a109ff140722b7df07df" }
+"run-215.webp" = { width = 2048, height = 1920, rgba_sha256 = "1f873516e742fffcf56e05d9a48b72a43a2b75f90232d181abf81e0c2b3c062a" }
+"run-216.webp" = { width = 2048, height = 1920, rgba_sha256 = "bcb957baddcb7de2a5b0f27e6722bede2fcc4f8dd16faa34b9eb29874321d86e" }
+"still-13865.webp" = { width = 256, height = 240, rgba_sha256 = "a274dbc4b7310eca40db1dac39e6b443079d47964c456abf52c48ad62167677b" }
+"run-217.webp" = { width = 2048, height = 1920, rgba_sha256 = "fe413c1819743fe8da841dd035779744ee1564509fe6491e58dcd8fab0723d2b" }
+"run-218.webp" = { width = 2048, height = 1920, rgba_sha256 = "01bb526df3a388f0bdf7613e96b51ccfde9732e03021e48b2ae92ac0d4b00b8c" }
+"run-219.webp" = { width = 2048, height = 1920, rgba_sha256 = "e4f33edab7dcc2a721f9a4f64159ff919bc9dce9546e45c3e5d8102cfb73b69e" }
+"run-220.webp" = { width = 2048, height = 1920, rgba_sha256 = "8debb73559d3697a7c6f5d03932429a9e96c64b8decda4f462f3d1dd2e8c150c" }
+"run-221.webp" = { width = 2048, height = 1920, rgba_sha256 = "193252c0aeb342b4612d53ff02aba0f90c6955039e3ec0bb45936a24e3a22282" }
+"run-222.webp" = { width = 2048, height = 1920, rgba_sha256 = "dc4711ba68e3662f36285cae14dd33a410ffa29045760be10e3ef91742cbd1fb" }
+"run-223.webp" = { width = 2048, height = 1920, rgba_sha256 = "f1d94be18358d940411a5449d8e79486886736a6021d9104be9acdb8807ff714" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "film/export-images.ts · turn, frames 1740 through 2219 · Native RGBA SHA-256 0af441adfdf4a16ea281b09ce5020af14e218a1b402d28eb7fab2784ba75fb25"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"turn-001.webp" = { width = 2048, height = 1920, rgba_sha256 = "757a5e0234916358659f760f864396d0f5f3a5230ab283938dcbf7f219d68eda" }
+"turn-002.webp" = { width = 2048, height = 1920, rgba_sha256 = "3ce3bdf57756ed8eacc147c126f5914ebee29918bc3d73030b6f703b91be6d78" }
+"turn-003.webp" = { width = 2048, height = 1920, rgba_sha256 = "11fe908a58707848f5c65538288d4a3c4929dd4dba63924e8849b8f6ef96eb34" }
+"turn-004.webp" = { width = 2048, height = 1920, rgba_sha256 = "303584bdafdee70aeaf01d1a537e318b26bb353c2f3b1e86305600d6c62dc35c" }
+"turn-005.webp" = { width = 2048, height = 1920, rgba_sha256 = "87a2bed6ea2dab22b6d2ce8d7f7c0f3e4136043f49979f7a9bf4139a78b8971f" }
+"turn-006.webp" = { width = 2048, height = 1920, rgba_sha256 = "ce7f39bdaf3673ba60828d08090e2d9cc4f2d24e06f618032e36eb9500431a98" }
+"turn-008.webp" = { width = 2048, height = 1920, rgba_sha256 = "bac7780fffa0be05f783c029983a4c57ad2ce2a16ad32bc6782f1442eb77111f" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "film/export-images.ts · boomerang, frames 4215 through 5310 · Native RGBA SHA-256 c9d044dd2b352bc0e21072a91a04645f11a8f10c16e2c3fab8f8f29c3bd03c8b"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"boomerang-001.webp" = { width = 2048, height = 1920, rgba_sha256 = "71d1531b39519b3926e002e0d54087d8cbee040768012b0000ca0e494c320115" }
+"boomerang-002.webp" = { width = 2048, height = 1920, rgba_sha256 = "1e8b899aba3087b2d9623959aefd5ba82e5a2d4b23a2da076f806f9a7563c715" }
+"boomerang-003.webp" = { width = 2048, height = 1920, rgba_sha256 = "72288b0dcecb2f8c021651cd65d9837bb0cc5e064ec0fb5665f9e20099875be8" }
+"boomerang-004.webp" = { width = 2048, height = 1920, rgba_sha256 = "61a3f07a8177a3cfeb8f9ba44c38737705f7760b6c239d1267e8718e79a7912b" }
+"boomerang-005.webp" = { width = 2048, height = 1920, rgba_sha256 = "038a37fdd45bcd683eee2f2ebb0c4bfe44ff5c6c6381e9ccd19d2ec00fe1377a" }
+"boomerang-006.webp" = { width = 2048, height = 1920, rgba_sha256 = "2c321f5a7311141e105a41870e3041fc646dfe37b81c69b6567939809572a91b" }
+"boomerang-007.webp" = { width = 2048, height = 1920, rgba_sha256 = "ca21a7c9042998d5785d8ae0d01c1d19b3a88700b379a9d14f5680119d27c8d1" }
+"boomerang-008.webp" = { width = 2048, height = 1920, rgba_sha256 = "74545e979a22691e61a6a2f7d7003cbf3feccd3b004d7d277bddecb1b366010d" }
+"boomerang-009.webp" = { width = 2048, height = 1920, rgba_sha256 = "3f4d9a5315a39e38205dd978731c0b9a7e674f14b0cd741d2f2fde3399897a44" }
+"boomerang-010.webp" = { width = 2048, height = 1920, rgba_sha256 = "225b1b7aefb3c50dcb95f2cf4f8483bfb6ff563b1b460aa2de26aafd9b4a0d02" }
+"boomerang-011.webp" = { width = 2048, height = 1920, rgba_sha256 = "a31508c6b4bbc14e6cf98bc7d04f2f78ce1b5d9a03ea0ba56f3fb456e4410d42" }
+"boomerang-012.webp" = { width = 2048, height = 1920, rgba_sha256 = "ca765ccfb5993d68196a250b41aa1a9bb31035c78314783979ac2b2f645c7e39" }
+"boomerang-013.webp" = { width = 2048, height = 1920, rgba_sha256 = "1283d3f0414cb0eac407f178f7aa8194bea37c3d9d1584d94caed852afe1e513" }
+"boomerang-014.webp" = { width = 2048, height = 1920, rgba_sha256 = "c5350aee57917c94ed4c2ababbd7c254c018ee9e15a3036a242e9467fb327a13" }
+"boomerang-015.webp" = { width = 2048, height = 1920, rgba_sha256 = "8d7ab78157bca11120563826f5f80a9478eda9a96d6def0ec19fdf39e61575fa" }
+"boomerang-016.webp" = { width = 2048, height = 1920, rgba_sha256 = "8393411dbcde297d208a2fda0172e9d0e078d2423b1fd7bd755278b2f3c70747" }
+"boomerang-017.webp" = { width = 2048, height = 1920, rgba_sha256 = "f32e8af6c56ab5486912f536e2653aec73cb9e7a863d905d665ce45e7872d6c2" }
+"boomerang-018.webp" = { width = 2048, height = 1920, rgba_sha256 = "204e1c2baae39f06d180991b9ec5ce76fdcbdeee8e0dde7460394750d5ca77ab" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "film/export-images.ts · giant, frames 7285 through 7585 · Native RGBA SHA-256 69903609d9f92a1b6cbbd7832c1446f35b51398cb0ddf867f64cc0a5b9cab4b2"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"giant-001.webp" = { width = 2048, height = 1920, rgba_sha256 = "eaa03f2afc3ca988dfc21026c7b9a4fac21f2263b41d0907d37bb375335b064d" }
+"giant-002.webp" = { width = 2048, height = 1920, rgba_sha256 = "05e4749e353d29b2af4402bd0109c99ef79f037167205ca8f7a09c6ccbd88585" }
+"giant-003.webp" = { width = 2048, height = 1920, rgba_sha256 = "1b18bc436563d2a9bddc6d9c827e5eeea13f17dc953cd47f0e1aebef0fbdddd3" }
+"giant-004.webp" = { width = 2048, height = 1920, rgba_sha256 = "a76202d877929b04311009c61603394b9a33873a0a0088b5b54e0f93ed0ba9c5" }
+"giant-005.webp" = { width = 2048, height = 1920, rgba_sha256 = "85ed4e8c866f31cf4453acbc3e9e77b3e0d8c1460fe707b06ba1cf71ee83506a" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "film/export-images.ts · wizard, frames 9815 through 10410 · Native RGBA SHA-256 d0cc8b58768b9c7cf9686f1d3b5120ce6140cfffacb497b27ff392cf1e8f8f36"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"wizard-001.webp" = { width = 2048, height = 1920, rgba_sha256 = "907f7ca6605146370cd47a050b40cd5f3a85b4864bbe9d2326f86b82f05a4a65" }
+"wizard-002.webp" = { width = 2048, height = 1920, rgba_sha256 = "b3d34348f358aa2d427510da94659207f147e3f13781ec32a210242a3ca59061" }
+"wizard-003.webp" = { width = 2048, height = 1920, rgba_sha256 = "97e2f5614ab2805d524622fef84e04833d7d6db08ce83c406d5aaefa15219f12" }
+"wizard-004.webp" = { width = 2048, height = 1920, rgba_sha256 = "fae6f4f29fd331b5964e4673de1411ea904b9cf612119c52de230dd56cfb6e49" }
+"wizard-005.webp" = { width = 2048, height = 1920, rgba_sha256 = "aea7dfa0dbbd843bb23a0335a7f5e8f1c5bef49d76ba4de175a430023668dff9" }
+"wizard-006.webp" = { width = 2048, height = 1920, rgba_sha256 = "70832c9571fd0631dd78d1ac1a2ad8123b051a04f7c6f70f34ee93e43d15495e" }
+"wizard-007.webp" = { width = 2048, height = 1920, rgba_sha256 = "1e7b3ad4f5cc4220eb22dda6a015e1a9f9893794c2ac530dcdb16cdec1cc3f7a" }
+"wizard-008.webp" = { width = 2048, height = 1920, rgba_sha256 = "3af7ba1f90f5b26bde34ee583eaaf251f0676a808619f172c730848022fd2613" }
+"wizard-009.webp" = { width = 2048, height = 1920, rgba_sha256 = "865da0d1af9a7f51bc595dd154d4f5a70945d0239cb47bbdab535ed6d3e17b9d" }
+"wizard-010.webp" = { width = 2048, height = 1920, rgba_sha256 = "aa9834ef4052c332a5d5f191653bf829ac74ace222cd2fbc46f729709c649207" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "film/export-images.ts · final, frames 12815 through 13569 · Native RGBA SHA-256 1547ee3a84c31c85f0fd3c362b0c56ee166de355c2138d362bfd9978e030a652"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"final-001.webp" = { width = 2048, height = 1920, rgba_sha256 = "b55ee7b745f3e679c44cebaca5a081323e6716652b54d9c617cda2cee69e87b2" }
+"final-002.webp" = { width = 2048, height = 1920, rgba_sha256 = "1e4de3171f12143786f4f5a2728a8386b31fb660f45c0bafd0ffe1fdc5ded5e5" }
+"miss-12964.webp" = { width = 256, height = 240, rgba_sha256 = "874ea97094db1739bb17e8e47c11beccc9df93668efaeebe3376f93500f72c2a" }
+"final-003.webp" = { width = 2048, height = 1920, rgba_sha256 = "5837783f24ca96b0be572ccf0a01d9cd5e70398754a02f66bcae92403d8f4f2e" }
+"final-004.webp" = { width = 2048, height = 1920, rgba_sha256 = "fc40235e94fe4f9311968769a478d19a34694a71b69a845830424a5bab952349" }
+"final-005.webp" = { width = 2048, height = 1920, rgba_sha256 = "fdffbe038ebaf08e9fabbd3d8c5420128cb7f8d39bf494ad1cc35a81f8a6fc1a" }
+"final-006.webp" = { width = 2048, height = 1920, rgba_sha256 = "677f08f9f9076c6c9447d1c244ac8b5a3b2de6c66a1c33a21b47569aec1f0ef5" }
+"final-007.webp" = { width = 2048, height = 1920, rgba_sha256 = "ba19baa42790071b54149567758318229b4df9a7f02d8d2daa14cbc18cea2493" }
+"final-008.webp" = { width = 2048, height = 1920, rgba_sha256 = "efc09a2b6f1194514611b11e4178a59e92f03400f9a3d9d83eaada3a03436ee4" }
+"final-009.webp" = { width = 2048, height = 1920, rgba_sha256 = "56929c0849fa4e55d045ab345411922222ac9321dec2fc3a7f029a2d81fc047a" }
+"final-010.webp" = { width = 2048, height = 1920, rgba_sha256 = "5ae2beab33fbd9cf70fe0a426fb9e6d5de33a7810854c36c7a109d7d6bfeed8e" }
+"final-011.webp" = { width = 2048, height = 1920, rgba_sha256 = "e74b85faa725e2b44429c154aa3ffb50941f06894f45d69e452d1a822cf32b42" }
+"final-012.webp" = { width = 2048, height = 1920, rgba_sha256 = "c44c0a1e0c27c20c8602777ceedd1a7f034130965ec327bcc6e689ee2d9ddbd8" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "film/export-images.ts · early, frames 12937 through 13155 · Native RGBA SHA-256 25f87e8e3358606c6afbbd31931af28c49737313f452fc0a619fe479fbbe5faa"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"early-001.webp" = { width = 2048, height = 1920, rgba_sha256 = "139cdb247866841501acb6482726bb3cf99590390e9357a4777d214a4e4e7d52" }
+"early-002.webp" = { width = 2048, height = 1920, rgba_sha256 = "ffda6b5e740a3affb5b4c326374338c48669cdae2e9cd93102b81bbd67f55a25" }
+"early-003.webp" = { width = 2048, height = 1920, rgba_sha256 = "564b7315888f9599eda734a4cc0fb4665f70a5027440100533c8a883981db51d" }
+"early-004.webp" = { width = 2048, height = 1920, rgba_sha256 = "d6d2252dc4659dde603a2cd4d933ae1ccc1b5b4ea960d04f1d7a9235114b7475" }

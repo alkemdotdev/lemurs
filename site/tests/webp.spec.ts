@@ -38,6 +38,10 @@ test('serve public WebPs unchanged and compress only generated illustrations', a
     for (const text of html) {
       const doc = parser.parseFromString(text, 'text/html');
       sticker ??= doc.querySelector('#sticker-art')?.getAttribute('src') ?? null;
+      // A game may place its printed label inside a vector cartridge shell.
+      for (const image of doc.querySelectorAll('svg image[data-artwork]')) {
+        art.add(image.getAttribute('href')!);
+      }
       for (const img of doc.querySelectorAll<HTMLImageElement>('img[data-artwork]')) {
         art.add(img.getAttribute('src')!);
         for (const source of img.srcset.split(',')) {
