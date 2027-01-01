@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="283" viewBox="0 0 880 283" role="img" aria-label="What the CPU reads from a 16 KiB NROM cartridge" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>What the CPU reads from a 16 KiB NROM cartridge</title><desc>CPU addresses $8000 to $FFFF · One 16 KiB chip answers both halves</desc><rect x=".5" y=".5" width="879" height="282" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">What the CPU reads from a 16 KiB NROM cartridge</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">CPU addresses $8000 to $FFFF · One 16 KiB chip answers both halves</text>
+<text x="28.0" y="114.0" font-size="17" fill="#191919" xml:space="preserve">32 KiB board</text>
+<rect x="29.0" y="122.0" width="409.0" height="38.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="234.0" y="147.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">$8000–$BFFF: first 16 KiB</text>
+<rect x="441.0" y="122.0" width="409.0" height="38.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="646.0" y="147.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">$C000–$FFFF: second 16 KiB</text>
+<text x="28.0" y="190.0" font-size="17" fill="#191919" xml:space="preserve">16 KiB board</text>
+<rect x="29.0" y="198.0" width="409.0" height="38.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="234.0" y="223.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">$8000–$BFFF: the chip</text>
+<rect x="441.0" y="198.0" width="409.0" height="38.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="646.0" y="223.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">$C000–$FFFF: the same chip again</text>
+<text x="28.0" y="260.0" font-size="16" fill="#5c5c5c" xml:space="preserve">The start address sits at $FFFC, so a 16 KiB game starts only if the second half mirrors the first.</text></svg>
