@@ -1,0 +1,16 @@
+[workspace]
+
+[package]
+name = "nes-bench-workers"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+anyhow = "1"
+monsoon-core = "=0.2.5"
+nes-sim = { version = "=0.4.0", features = ["debug"] }
+serde_json = "1"
+xnes = { package = "x-nes", version = "=0.1.2" }
+yane = { version = "=1.1.11", default-features = false }

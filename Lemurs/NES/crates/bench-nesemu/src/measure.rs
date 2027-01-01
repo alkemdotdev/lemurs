@@ -1,25 +1,11 @@
 //! Keep the timers inside each worker. A cold boot can take a different
 //! number of pictures, so synchronize on the cartridge's own interrupt.
-use crate::{BASELINE, BATCHED, NATIVE, Sample, libretro::Retro};
+use crate::{BASELINE, BATCHED, NATIVE, OutputMode, Sample, libretro::Retro};
 use anyhow::{Context, Result, bail, ensure};
+use bench_nesemu::markers::{PAD_A, WARM, expected};
 use lemurs_nes_accelerator::{Machine, Output};
-use lemurs_nes_tetanes::{Headless, Nes};
+use lemurs_nes_tetanes::{Frame, Headless, Nes};
 use std::{hint::black_box, path::Path, time::Instant};
-
-const WARM: u32 = 24;
-const PAD_A: u8 = 1;
-
-fn expected(n: u32) -> [u8; 6] {
-    let n = u64::from(n);
-    [
-        n as u8,
-        (n >> 8) as u8,
-        0x4c,
-        0x4d,
-        PAD_A,
-        (n * (n + 1) / 2 + 17 * n) as u8,
-    ]
-}
 
 fn snapshot(ram: &[u8]) -> Result<[u8; 6]> {
     Ok(*ram
@@ -37,6 +23,10 @@ trait Engine {
         (if Self::STATE_ONLY { "State" } else { "PPU" }, 0.)
     }
     fn audio(&self) -> u64 {
+        0
+    }
+    fn reset_peak(&mut self) {}
+    fn audio_peak(&self) -> u32 {
         0
     }
 }
@@ -71,6 +61,87 @@ impl Engine for Machine {
         }
         black_box(f);
         Ok(bytes)
+    }
+}
+
+// For RGB benchmarks both Rust engines and TetaNES use the same Pixellate
+// palette and keep a full opaque RGBA buffer. The conversion is timed.
+fn check_rgb(frame: &Frame) -> Result<(u32, u32)> {
+    let pixels = frame.rgba().as_chunks::<4>().0;
+    ensure!(
+        pixels.len() == 256 * 240 && pixels.iter().any(|&p| p != pixels[0]),
+        "blank or incomplete RGB picture"
+    );
+    Ok((256, 240))
+}
+
+struct NativeRgb(Machine, Frame);
+
+impl Engine for NativeRgb {
+    fn advance(&mut self) -> Result<[u8; 6]> {
+        let f = self.0.run_frame([PAD_A, 0]).map_err(anyhow::Error::msg)?;
+        self.1
+            .render_planes(f.colors, f.emphasis)
+            .map_err(anyhow::Error::msg)?;
+        black_box(self.1.rgba());
+        snapshot(f.ram)
+    }
+    fn video(&self) -> Result<(u32, u32)> {
+        check_rgb(&self.1)
+    }
+    fn output(&self) -> (&'static str, f64) {
+        ("RGBA8888", 0.)
+    }
+}
+
+struct TetaRgb {
+    nes: Nes,
+    frame: Frame,
+    audio_rate: f64,
+    samples: u64,
+    peak: u32,
+}
+
+// TetaNES supplies normalized mono samples. Scale to signed PCM before
+// taking the magnitude so i16::MIN counts as a peak of 32,768.
+fn pcm_peak(samples: &[f32]) -> Result<u32> {
+    let mut peak = 0;
+    for &s in samples {
+        ensure!(s.is_finite(), "non-finite TetaNES audio sample");
+        let pcm = (s * 32768.).round() as i16;
+        peak = peak.max(u32::from(pcm.unsigned_abs()));
+    }
+    Ok(peak)
+}
+
+impl Engine for TetaRgb {
+    fn advance(&mut self) -> Result<[u8; 6]> {
+        self.nes.step(PAD_A)?;
+        self.nes.frame_buffer_into(&mut self.frame);
+        black_box(self.frame.rgba());
+        let samples = self.nes.audio_samples();
+        ensure!(
+            samples.is_empty() == (self.audio_rate == 0.),
+            "unexpected TetaNES audio output"
+        );
+        self.samples += samples.len() as u64;
+        self.peak = self.peak.max(pcm_peak(samples)?);
+        snapshot(self.nes.wram())
+    }
+    fn video(&self) -> Result<(u32, u32)> {
+        check_rgb(&self.frame)
+    }
+    fn output(&self) -> (&'static str, f64) {
+        ("RGBA8888", self.audio_rate)
+    }
+    fn audio(&self) -> u64 {
+        self.samples
+    }
+    fn reset_peak(&mut self) {
+        self.peak = 0;
+    }
+    fn audio_peak(&self) -> u32 {
+        self.peak
     }
 }
 
@@ -115,6 +186,12 @@ impl Engine for Retro {
     fn audio(&self) -> u64 {
         self.audio_frames()
     }
+    fn reset_peak(&mut self) {
+        Retro::reset_peak(self);
+    }
+    fn audio_peak(&self) -> u32 {
+        Retro::audio_peak(self)
+    }
 }
 
 fn run(mut core: impl Engine, name: String, frames: u32) -> Result<Sample> {
@@ -130,6 +207,7 @@ fn run(mut core: impl Engine, name: String, frames: u32) -> Result<Sample> {
         }
     }
     let audio = core.audio();
+    core.reset_peak();
     let start = Instant::now();
     for n in WARM + 1..=WARM + frames {
         let got = core.advance()?;
@@ -154,6 +232,7 @@ fn run(mut core: impl Engine, name: String, frames: u32) -> Result<Sample> {
         height,
         audio_frames,
         audio_rate_hz,
+        audio_peak: core.audio_peak(),
         video_format: format.to_owned(),
     })
 }
@@ -163,7 +242,7 @@ pub fn worker(
     frames: u32,
     engine: &str,
     path: Option<&Path>,
-    headless: bool,
+    mode: OutputMode,
 ) -> Result<Sample> {
     match (engine, path) {
         ("native" | "batched", None) => {
@@ -173,19 +252,44 @@ pub fn worker(
                 (Machine::load(rom), NATIVE)
             };
             let machine = machine.map_err(anyhow::Error::msg)?;
-            if headless {
-                run(NativeState(machine), name.into(), frames)
-            } else {
-                run(machine, name.into(), frames)
+            match mode {
+                OutputMode::State => run(NativeState(machine), name.into(), frames),
+                OutputMode::Raw => run(machine, name.into(), frames),
+                OutputMode::Rgb => run(NativeRgb(machine, Frame::default()), name.into(), frames),
+                OutputMode::Av => bail!("Lemurs Rust engines do not mix audio"),
             }
         }
-        ("tetanes", None) if headless => run(Headless::new(rom)?, BASELINE.into(), frames),
-        ("tetanes", None) => run(Nes::new(rom)?, BASELINE.into(), frames),
+        ("tetanes", None) => match mode {
+            OutputMode::State => run(Headless::new(rom)?, BASELINE.into(), frames),
+            OutputMode::Raw => run(Nes::new(rom)?, BASELINE.into(), frames),
+            OutputMode::Rgb | OutputMode::Av => {
+                let (nes, audio_rate) = if mode == OutputMode::Av {
+                    (Nes::with_audio(rom)?, f64::from(Nes::AUDIO_RATE_HZ))
+                } else {
+                    (Nes::new(rom)?, 0.)
+                };
+                run(
+                    TetaRgb {
+                        nes,
+                        audio_rate,
+                        frame: Frame::default(),
+                        samples: 0,
+                        peak: 0,
+                    },
+                    BASELINE.into(),
+                    frames,
+                )
+            }
+        },
         ("libretro", Some(file)) => {
-            ensure!(!headless, "libretro requires full video");
+            ensure!(
+                mode != OutputMode::Raw,
+                "libretro does not expose raw NES color codes"
+            );
             // SAFETY: only an explicit --core path supplied as trusted native code
             // reaches this worker. Load exactly one ABI-compatible core per process.
-            let core = unsafe { Retro::load(file, rom) }?;
+            let mut core = unsafe { Retro::load(file, rom) }?;
+            core.set_output(mode != OutputMode::State, mode == OutputMode::Av)?;
             let name = core.name();
             let hz = core.fps();
             ensure!(
@@ -230,9 +334,28 @@ mod tests {
         );
     }
     #[test]
-    fn headless_rejects_libretro_before_loading_a_library() {
-        let error = worker(&[], 1, "libretro", Some(Path::new("unused")), true).unwrap_err();
-        assert_eq!(error.to_string(), "libretro requires full video");
+    fn unsupported_output_rejects_libretro_before_loading_a_library() {
+        let error = worker(
+            &[],
+            1,
+            "libretro",
+            Some(Path::new("unused")),
+            OutputMode::Raw,
+        )
+        .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "libretro does not expose raw NES color codes"
+        );
+    }
+
+    #[test]
+    fn normalized_audio_peak_tracks_both_polarities_and_rejects_nan() {
+        assert_eq!(pcm_peak(&[0., 0.]).unwrap(), 0);
+        assert_eq!(pcm_peak(&[0.25, -0.5, 0.]).unwrap(), 16384);
+        assert_eq!(pcm_peak(&[1.]).unwrap(), 32767);
+        assert_eq!(pcm_peak(&[1., -1.]).unwrap(), 32768);
+        assert!(pcm_peak(&[f32::NAN]).is_err());
     }
 
     #[test]

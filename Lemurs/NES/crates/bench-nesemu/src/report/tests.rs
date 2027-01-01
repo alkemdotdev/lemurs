@@ -1,0 +1,121 @@
+use super::*;
+use crate::Sample;
+
+fn entry(name: &str, mode: OutputMode, times: &[u64]) -> Entry {
+    Entry {
+        name: name.into(),
+        kind: "native".into(),
+        mode,
+        samples: times
+            .iter()
+            .map(|&elapsed_ns| Sample {
+                name: name.into(),
+                elapsed_ns,
+                ..Default::default()
+            })
+            .collect(),
+        ..Default::default()
+    }
+}
+
+fn fixture() -> Report {
+    use OutputMode::*;
+    Report {
+        schema: 2,
+        workload: "ntsc-scroll-v1".into(),
+        baseline: BASELINE.into(),
+        cpu: "A & B".into(),
+        rounds: 2,
+        frames: 1,
+        engines: vec![
+            entry("Candidate", Raw, &[250_000, 750_000]),
+            entry(BASELINE, Raw, &[750_000, 1_250_000]),
+            entry("Candidate", Rgb, &[2_000_000, 4_000_000]),
+            entry(BASELINE, Rgb, &[1_500_000, 1_500_000]),
+        ],
+        ..Default::default()
+    }
+}
+
+#[test]
+fn ranks_by_unrounded_duration_and_displays_every_trial_in_the_range() {
+    let mut r = fixture();
+    let (md, svg) = render(Case::Scroll, OutputMode::Raw, &r).unwrap();
+    assert!(md.contains("**2.00×** | 2,000.0 frames/s | 1,333.3–4,000.0 frames/s"));
+    assert!(md.contains("750,000ns"));
+    assert!(svg.contains("1,333.3–4,000.0 frames/s"));
+    assert!(svg.contains("A &amp; B"));
+    assert!(svg.find("Candidate · 2.00×").unwrap() < svg.find("TetaNES 1.0.0 · 1.00×").unwrap());
+    r.engines.reverse();
+    assert_eq!(
+        (md, svg),
+        render(Case::Scroll, OutputMode::Raw, &r).unwrap()
+    );
+    assert_eq!(median_twice(vec![1, 4, 2]), 4);
+    assert_eq!(
+        median_twice(vec![u64::MAX, u64::MAX]),
+        2 * u128::from(u64::MAX)
+    );
+}
+
+#[test]
+fn requires_the_reference_from_the_same_workload_and_output() {
+    let mut r = fixture();
+    let (_, svg) = render(Case::Scroll, OutputMode::Rgb, &r).unwrap();
+    assert!(svg.contains("Candidate · 0.50×"));
+    assert!(render(Case::Background, OutputMode::Rgb, &r).is_err());
+    r.engines[3].kind = "worker".into();
+    assert!(render(Case::Scroll, OutputMode::Rgb, &r).is_err());
+    r.engines.pop();
+    assert!(render(Case::Scroll, OutputMode::Rgb, &r).is_err());
+    r.engines.push(entry(BASELINE, OutputMode::Raw, &[1, 1]));
+    assert!(render(Case::Scroll, OutputMode::Raw, &r).is_err());
+}
+
+#[test]
+fn reports_gaps_without_assigning_a_speed() {
+    let mut r = fixture();
+    for status in [
+        Status::Unsupported,
+        Status::Unavailable,
+        Status::Failed,
+        Status::Inconclusive,
+    ] {
+        let mut e = entry(&format!("Omitted {status:?}"), OutputMode::Raw, &[]);
+        e.invalidate(status, "No <value> | no time");
+        r.engines.push(e);
+    }
+    let (md, svg) = render(Case::Scroll, OutputMode::Raw, &r).unwrap();
+    assert_eq!(svg.matches("<circle ").count(), 2);
+    assert_eq!(svg.matches("Omitted ").count(), 4);
+    assert_eq!(md.matches("No &#60;value&#62; &#124; no time").count(), 4);
+    assert_eq!(xml("A<B & C>"), "A&lt;B &amp; C&gt;");
+    r.engines[4].samples.push(Sample::default());
+    assert!(render(Case::Scroll, OutputMode::Raw, &r).is_err());
+}
+
+#[test]
+fn summarizes_each_mode_and_rejects_core_changes_between_scenes() {
+    let mut r = fixture();
+    r.workload = "ntsc-sprites-v1".into();
+    r.engines[0].invalidate(Status::Failed, "Lost sync");
+    let mut results = [(Case::Scroll, fixture()), (Case::Sprites, r)];
+    let summary = summary(&results).unwrap();
+    assert!(summary.contains("| Candidate | 2.00× | Failed |"));
+    assert!(summary.contains("| Candidate | 0.50× | 0.50× |"));
+    results[1].1.engines[0].sha256 = "different".into();
+    assert!(super::summary(&results).is_err());
+}
+
+#[test]
+fn a_single_trial_has_no_range() {
+    let mut r = fixture();
+    r.rounds = 1;
+    for e in &mut r.engines {
+        e.samples.truncate(1);
+    }
+    let (md, svg) = render(Case::Scroll, OutputMode::Raw, &r).unwrap();
+    assert!(md.contains("4,000.0 frames/s | — |"));
+    assert!(svg.contains(">Speed</text>"));
+    assert!(!svg.contains("Median and range"));
+}

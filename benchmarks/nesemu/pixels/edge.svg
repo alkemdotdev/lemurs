@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="656" viewBox="0 0 1080 656" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
+<title id="title">NES sprite colors at the right edge</title>
+<desc id="desc">At x 255 and y 43, Lean reports color $14 and TetaNES 1.0.0 reports $0F. Each crop shows the same ten rows and columns at 32 times the original size.</desc>
+<rect width="1080" height="656" fill="#d7bf9e"/>
+<rect width="1080" height="120" fill="#211b19"/>
+<g fill="#f0d6ad">
+<text x="48" y="53" font-family="Fraunces,Georgia,serif" font-size="37" font-weight="700">NES sprite colors at the right edge</text>
+<text x="48" y="92" font-size="21">NTSC · Scrolling with 64 sprites · First measured frame · Interrupt 25</text>
+</g>
+<path d="M0 123H216" stroke-width="6" stroke="#c18f45"/><path d="M216 123H432" stroke-width="6" stroke="#b46233"/><path d="M432 123H648" stroke-width="6" stroke="#a54636"/><path d="M648 123H864" stroke-width="6" stroke="#793f49"/><path d="M864 123H1080" stroke-width="6" stroke="#425f65"/>
+<g transform="translate(48 0)">
+<text y="183" font-size="27" font-weight="700">Lemurs Lean</text>
+<g transform="translate(0 216) scale(32)" shape-rendering="crispEdges">
+<rect x="0" y="0" width="10" height="1" fill="#030303"/>
+<rect x="0" y="1" width="10" height="1" fill="#030303"/>
+<rect x="0" y="2" width="8" height="1" fill="#030303"/>
+<rect x="8" y="2" width="2" height="1" fill="#9818ca"/>
+<rect x="0" y="3" width="7" height="1" fill="#030303"/>
+<rect x="7" y="3" width="1" height="1" fill="#9818ca"/>
+<rect x="8" y="3" width="2" height="1" fill="#ffc1ff"/>
+<rect x="0" y="4" width="6" height="1" fill="#030303"/>
+<rect x="6" y="4" width="1" height="1" fill="#9818ca"/>
+<rect x="7" y="4" width="3" height="1" fill="#ffc1ff"/>
+<rect x="0" y="5" width="5" height="1" fill="#030303"/>
+<rect x="5" y="5" width="1" height="1" fill="#9818ca"/>
+<rect x="6" y="5" width="4" height="1" fill="#ffc1ff"/>
+<rect x="0" y="6" width="6" height="1" fill="#030303"/>
+<rect x="6" y="6" width="2" height="1" fill="#9818ca"/>
+<rect x="8" y="6" width="2" height="1" fill="#ffc1ff"/>
+<rect x="0" y="7" width="8" height="1" fill="#030303"/>
+<rect x="8" y="7" width="2" height="1" fill="#9818ca"/>
+<rect x="0" y="8" width="10" height="1" fill="#030303"/>
+<rect x="0" y="9" width="10" height="1" fill="#030303"/>
+</g>
+<path d="M288 209h32M328 280v32" stroke="#913d2d" stroke-width="5"/>
+<path d="M333 296h45" stroke="#913d2d" stroke-width="3"/>
+<path d="M332 296l12 -8v16z" fill="#913d2d"/>
+<text x="390" y="305" font-size="26" font-weight="700" fill="#783225">$14</text>
+<text y="564">246 px</text>
+<text x="320" y="564" text-anchor="end">255 px</text>
+</g>
+<g transform="translate(568 0)">
+<text y="183" font-size="27" font-weight="700">TetaNES 1.0.0</text>
+<g transform="translate(0 216) scale(32)" shape-rendering="crispEdges">
+<rect x="0" y="0" width="10" height="1" fill="#030303"/>
+<rect x="0" y="1" width="10" height="1" fill="#030303"/>
+<rect x="0" y="2" width="8" height="1" fill="#030303"/>
+<rect x="8" y="2" width="1" height="1" fill="#9818ca"/>
+<rect x="9" y="2" width="1" height="1" fill="#030303"/>
+<rect x="0" y="3" width="7" height="1" fill="#030303"/>
+<rect x="7" y="3" width="1" height="1" fill="#9818ca"/>
+<rect x="8" y="3" width="1" height="1" fill="#ffc1ff"/>
+<rect x="9" y="3" width="1" height="1" fill="#030303"/>
+<rect x="0" y="4" width="6" height="1" fill="#030303"/>
+<rect x="6" y="4" width="1" height="1" fill="#9818ca"/>
+<rect x="7" y="4" width="2" height="1" fill="#ffc1ff"/>
+<rect x="9" y="4" width="1" height="1" fill="#030303"/>
+<rect x="0" y="5" width="5" height="1" fill="#030303"/>
+<rect x="5" y="5" width="1" height="1" fill="#9818ca"/>
+<rect x="6" y="5" width="3" height="1" fill="#ffc1ff"/>
+<rect x="9" y="5" width="1" height="1" fill="#030303"/>
+<rect x="0" y="6" width="6" height="1" fill="#030303"/>
+<rect x="6" y="6" width="2" height="1" fill="#9818ca"/>
+<rect x="8" y="6" width="1" height="1" fill="#ffc1ff"/>
+<rect x="9" y="6" width="1" height="1" fill="#030303"/>
+<rect x="0" y="7" width="8" height="1" fill="#030303"/>
+<rect x="8" y="7" width="1" height="1" fill="#9818ca"/>
+<rect x="9" y="7" width="1" height="1" fill="#030303"/>
+<rect x="0" y="8" width="10" height="1" fill="#030303"/>
+<rect x="0" y="9" width="10" height="1" fill="#030303"/>
+</g>
+<path d="M288 209h32M328 280v32" stroke="#913d2d" stroke-width="5"/>
+<path d="M333 296h45" stroke="#913d2d" stroke-width="3"/>
+<path d="M332 296l12 -8v16z" fill="#913d2d"/>
+<text x="390" y="305" font-size="26" font-weight="700" fill="#783225">$0F</text>
+<text y="564">246 px</text>
+<text x="320" y="564" text-anchor="end">255 px</text>
+</g>
+<path d="M48 589H1032" stroke="#6d5544"/>
+<text x="48" y="628" font-size="21" font-weight="700">Color at x = 255 px, y = 43 px</text>
+<text x="1032" y="628" font-size="20" text-anchor="end">32× crop · Rows 41–50 · TetaNES NTSC palette</text>
+</svg>

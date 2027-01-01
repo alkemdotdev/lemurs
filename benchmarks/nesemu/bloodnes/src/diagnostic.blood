@@ -10,7 +10,15 @@ fn stop_test(reason: str) needs { std.sys.Stdio, std.sys.Process } {
 pub fn main() fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        if args.len() != 2 { return stop_test("expected IMAGE MAX_FRAMES") }
+        if args.len() == 1 && args[0] == "--describe" {
+            std.sys.Stdio.write_out("{\"name\":\"BloodNES 3493200\"}\n")?
+            return
+        }
+        let coin = args.len() == 3 && args[2] == "--coin"
+        let sprites = args.len() == 3 && args[2] == "--sprites"
+        if args.len() != 2 && !coin && !sprites {
+            return stop_test("expected IMAGE MAX_FRAMES [--coin|--sprites]")
+        }
         let limit = std.num.parse_u64(args[1]) ?? 0
         if limit == 0 || limit > 10000000 { return stop_test("invalid diagnostic budget") }
         let bytes = std.sys.Fs.read_regular_bounded(args[0], 49168)?
@@ -23,8 +31,31 @@ pub fn main() fails { std.sys.IoError } {
         let reset_at: u64 = 0
         for i in 1u64..(limit + 1) {
             nes.bus.pads = [0,0]
+            if coin && (i == 58 || i == 59) { nes.bus.pads = [8,0] }
             frame(mut nes)
             if nes.cpu.halt { return stop_test("CPU halted") }
+            // nes-sprites checks $F8 plus the six visible verdict tiles.
+            if sprites {
+                let row = std.bytes.Bytes.with_capacity(385)
+                row.push_byte(nes.bus.memory[0xf8])
+                for y in 48u64..56 {
+                    let start = y * 256 + 16
+                    row.push_bytes(nes.bus.video.frame[start..start+48])
+                }
+                std.sys.Stdio.write_out(row.view_of())?
+                continue
+            }
+            // nes-coin validates the start, finish, table and on-screen totals.
+            if coin {
+                let row: Vec<u8> = []
+                for addr in [0x35u64,0x37,0x38,0x3f] { row.push(nes.bus.memory[addr]) }
+                if row[0] == 0 && row[1] == 147 {
+                    for addr in 0x403u64..0x499 { row.push(nes.bus.memory[addr]) }
+                }
+                let line = std.json.encode(row)
+                std.sys.Stdio.write_out("$line\n")?
+                continue
+            }
             if peek(nes.bus,0x6001) != 0xde || peek(nes.bus,0x6002) != 0xb0 ||
                 peek(nes.bus,0x6003) != 0x61 {
                 if !running { continue }
@@ -60,6 +91,6 @@ pub fn main() fails { std.sys.IoError } {
             }
             return stop_test("unterminated diagnostic message")
         }
-        std.sys.Stdio.write_out("timeout\n")?
+        if !coin && !sprites { std.sys.Stdio.write_out("timeout\n")? }
     }
 }
