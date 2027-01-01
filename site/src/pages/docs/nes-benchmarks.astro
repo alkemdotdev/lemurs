@@ -1,5 +1,6 @@
 ---
 import Site from '../../layouts/Site.astro';
+import DiagnosticResults from '../../components/DiagnosticResults.astro';
 import Intro from '../../components/Intro.astro';
 import { repo } from '../../lib/library';
 import { cases, baseline, frames, rounds, cpu, compared, scale } from '../../lib/nes-benchmarks';
@@ -83,8 +84,9 @@ const number = (x:number) => x.toLocaleString('en-US');
       <dl class="checks">
         <div><dt>Lemurs Lean</dt><dd>Passed <a href={nes+'Diagnostics.md'}>68 RAM tests and 16 sprite tests</a>, plus <a href={nes+'Accuracy.md'}>147 AccuracyCoin checks</a>.</dd></div>
         <div><dt>TetaNES 1.0.0</dt><dd>Passed 66 of 68 RAM tests. One MMC3 scanline test failed. The video buffer test returned no verdict. <a href={nes+'crates/lemurs-tetanes/suites.md'}>Compare the two results</a>.</dd></div>
-        <div><dt>BloodNES</dt><dd>Matched Lean’s pixel color indices on all {number(compared)} frames across the three video tests. The comparison runs before timing. <a href={source+'bloodnes/src/main.blood'}>Read the pixel check</a>.</dd></div>
+        <div><dt>BloodNES</dt><dd>Passed 68 of 68 RAM tests and matched Lean’s pixel color indices on all {number(compared)} frames across the three video tests. The comparison runs before timing. <a href={source+'bloodnes/src/main.blood'}>Read the pixel check</a>.</dd></div>
       </dl>
+      <DiagnosticResults/>
       <details>
         <summary>Two TetaNES results in detail</summary>
         <p><strong>MMC3 timing.</strong> The cartridge reported an early interrupt on scanline 0. Lean passed on frame 320. TetaNES reported code <code>$02</code> on frame 59.</p>
@@ -96,6 +98,11 @@ const number = (x:number) => x.toLocaleString('en-US');
       <h2>Run the benchmark</h2>
       <p>From a Lemurs checkout, compare Lean, both Rust modes and TetaNES. The command generates the cartridges locally.</p>
       <pre><code>cargo lemurs bench-nesemu</code></pre>
+      <details>
+        <summary>Lean, native and batched playback</summary>
+        <p>Lean is the reference. The native Rust engine advances the video chip one dot at a time. Batched Rust playback draws a full line when the video settings stay stable and skips repeated CPU waits when devices are idle.</p>
+        <p>Use <code>--engine compare-batched</code> with <code>cargo lemurs replay</code> to stop at the first frame that differs from Lean.</p>
+      </details>
       <p>The <a href={source+'README.md'}>benchmark guide</a> covers BloodNES, QuickNES, FCEUmm, Nestopia and Mesen. Those five engines require video in this test.</p>
     </section>
   </article>

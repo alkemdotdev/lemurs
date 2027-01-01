@@ -84,6 +84,29 @@ All 1,800 video frames matched in the [saved runs](example/). This check
 covers the synthetic scenes. It does not cover emphasis, audio, hidden
 state or the timing of individual bus accesses.
 
+## Run the shared RAM diagnostics
+
+The same helper builds `test-bloodnes`. Run it with the [pinned suite](../../Lemurs/NES/Diagnostics.md).
+Each test starts from power-on with neutral controllers. The runner checks
+the ROM hash and gives each cartridge 3,600 frames. It requires the
+running signature, expected reset count, success code and final text.
+
+```sh
+python3 infra/nes_diagnostics.py --fetch --engine bloodnes --bloodnes "$out/test-bloodnes"
+```
+
+| Engine | Pass | Fail | No verdict |
+| --- | ---: | ---: | ---: |
+| [Lemurs Lean](diagnostics/lean.json) | 68 | 0 | 0 |
+| [TetaNES 1.0.0](diagnostics/tetanes.json) | 66 | 1 | 1 |
+| [BloodNES 3493200](diagnostics/bloodnes.json) | 68 | 0 | 0 |
+
+[Compare individual tests](https://lemurs.alkem.dev/docs/nes-benchmarks/#checks).
+The [TetaNES analysis](../../Lemurs/NES/crates/lemurs-tetanes/suites.md)
+separates an early scanline interrupt from a missing result channel.
+A different finish frame alone cannot identify a hardware error. These
+reports omit process output and retain the verdict fields and build hashes.
+
 ## Add libretro cores
 
 The optional [build helper](build_cores.py) downloads pinned archives,

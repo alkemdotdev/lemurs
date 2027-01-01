@@ -54,3 +54,25 @@ test('the full benchmark remains readable without scripts', async ({browser,base
     await expect(page.locator('#checks')).toContainText('147 AccuracyCoin');
   } finally {await page.close();}
 });
+
+test('each diagnostic keeps the frame, failure or missing verdict for each engine', async ({page})=>{
+  await page.goto(url+'#checks');
+  const details=page.locator('.diagnostics');
+  await details.locator('summary').click();
+  const rows=details.locator('tbody tr:visible');
+  await expect(rows).toHaveCount(68);
+  await expect(details.getByText('Pass',{exact:true})).toHaveCount(202);
+  const field=details.getByRole('searchbox');
+  await field.fill('MMC3 scanline');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator('td')).toHaveText(['PassFrame 320','FailFrame 59','PassFrame 321']);
+  await field.fill('test_ppu_read_buffer');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('No verdict');
+  await field.fill('no-such-diagnostic');
+  await expect(rows).toHaveCount(0);
+  await expect(details.getByRole('status')).toHaveText('0 tests');
+  await field.fill('');
+  await expect(rows).toHaveCount(68);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
