@@ -1,0 +1,21 @@
+<svg width="760" height="192" viewBox="0 0 760 192" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d">
+  <title id="t">Two limits on the fastest possible finish</title>
+  <desc id="d">A proof rules out earlier finishes. A faster run lowers the best known time. The optimum lies between those limits, including the endpoints.</desc>
+  <rect width="760" height="192" rx="10" fill="#e6cda6"/>
+  <g font-family="Georgia,serif" font-size="32" font-weight="bold">
+    <text x="24" y="47" fill="#25494e">Proven lower bound</text>
+    <text x="736" y="47" fill="#702e22" text-anchor="end">Fastest known run</text>
+  </g>
+  <g font-family="Chivo,Arial,sans-serif" fill="#30221f" font-size="26">
+    <path d="M25 96H735" stroke="#342924" stroke-width="2" stroke-dasharray="5 7"/>
+    <path d="M25 96H221" stroke="#425f65" stroke-width="15"/>
+    <path d="M735 96H539" stroke="#a54636" stroke-width="15"/>
+    <path d="M220 75L252 96L220 117Z" fill="#425f65"/>
+    <path d="M540 75L508 96L540 117Z" fill="#a54636"/>
+    <path d="M254 67V125M506 67V125" stroke="#30221f" stroke-width="3"/>
+    <rect x="269" y="69" width="222" height="54" rx="4" fill="#30221f"/>
+    <text x="380" y="105" fill="#f4ddbb" font-weight="bold" text-anchor="middle">Possible range</text>
+    <text x="25" y="164">Fewer frames</text>
+    <text x="735" y="164" text-anchor="end">More frames</text>
+  </g>
+</svg>
