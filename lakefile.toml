@@ -121,5 +121,9 @@ name = "nes-frame-check"
 root = "Lemurs.NES.Accelerator.Check"
 
 [[lean_exe]]
+name = "nes-reference"
+root = "Lemurs.NES.Accelerator.Reference"
+
+[[lean_exe]]
 name = "bench-nesemu-lean"
 root = "benchmarks.NesEmu"
