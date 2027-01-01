@@ -49,6 +49,7 @@ pub(super) fn validate(
     game: &str,
     image: &Path,
     input: &Path,
+    category: Option<&str>,
 ) -> Result<String, Error> {
     let invalid = |why: &str| Error::Message(format!("{game}: invalid grade receipt ({why})"));
     let output = String::from_utf8(bytes).map_err(|_| invalid("expected UTF-8"))?;
@@ -58,6 +59,9 @@ pub(super) fn validate(
     let r: Receipt = serde_json::from_str(&output).map_err(|_| invalid("expected one receipt"))?;
     if r.game != game {
         return Err(invalid("wrong game"));
+    }
+    if category.is_some_and(|requested| requested != r.category) {
+        return Err(invalid("wrong category"));
     }
     if r.version == 0
         || [&r.category, &r.clock, &r.profile, &r.unit]

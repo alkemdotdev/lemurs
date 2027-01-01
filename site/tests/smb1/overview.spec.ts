@@ -13,37 +13,51 @@ test('show records, recent results and articles on the game home', async ({ page
   const records = main.getByRole('table', { name: 'NTSC records' });
   await expect(records.locator('tbody th a')).toHaveText(['Any%', 'Any% (no ACE)', 'Warpless']);
   await expect(records.locator('tbody data:visible')).toHaveText(['0:56.390', '4:57.310', '18:36.777']);
-  await expect(records.locator('tbody td:last-child a')).toHaveText(['0:56.839', '4:57.310', '18:36.777']);
-  await expect(main.getByRole('link', { name: 'All 5 runs' })).toBeVisible();
+  await expect(records.locator('tbody td:last-child a')).toHaveText(['0:56.390', '4:57.310', '18:36.777']);
+  await expect(main.getByRole('link', { name: 'All 7 runs' })).toBeVisible();
   await expect(main.locator('[data-expand]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   const recent = main.getByRole('table', { name: 'Recent results' });
-  await expect(recent.locator('tbody a')).toHaveText(['elian', 'ratnes', 'M3728', 'M1715']);
+  await expect(recent.locator('tbody a')).toHaveText(['elite', 'elite-plus', 'elian', 'ratnes']);
   await expect(main.getByRole('region', { name: 'Articles' }).getByRole('link')).toHaveCount(5);
 });
 
-test('open the public Any% input while preserving the faster private report', async ({ page }) => {
+test('open the first public Any% input and inspect all three ties', async ({ page }) => {
   await page.goto(home);
-  await page.getByRole('link', { name: '0:56.839' }).click();
-  await expect(page).toHaveURL(/\/runs\/#ratnes$/);
+  await page.getByRole('link', { name: '0:56.390' }).click();
+  await expect(page).toHaveURL(/\/runs\/#elian$/);
   await expect(page.locator('main')).not.toContainText('PAL');
-  await expect(page.locator('#elian')).toContainText('Private input');
-  await expect(page.locator('tr:target')).toContainText('3,416 frames');
+  await expect(page.locator('tr:target')).toContainText('3,389 frames');
   await expect(page.locator('tr:target')).toContainText('Starting input');
-  await expect(page.locator('main summary').filter({hasText: 'Lean NES + FCEUX 2.7.0'})).toHaveCount(3);
+  await expect(page.locator('main summary').filter({hasText: 'Lean NES + FCEUX 2.7.0'})).toHaveCount(6);
+  await expect(page.locator('#any summary').filter({hasText: 'Starting input'})).toHaveCount(3);
+  await expect(page.locator('#elian')).toContainText('Elián');
+  for (const [id, date, rows, hash] of [
+    ['elian', '2026-12-26', '4,090', '236912186e5cee7752f69a9ce4c98d16dba39f23a0730ff0f9d7223cbaf26d31'],
+    ['elite', '2026-12-28', '5,390', '4b07c269b4b69ccf3dda4af7d5f0cddc16b5e9a5b453be887bc7081c59d29e8a'],
+    ['elite-plus', '2026-12-28', '5,390', '6cc9cb0ef6161535c35140c6a170901dc3f6552087aa3e7f0163af6a75e2f752'],
+  ]) {
+    const run = page.locator('#' + id);
+    await expect(run.locator('time')).toHaveAttribute('datetime', date);
+    await run.locator('summary').click();
+    await expect(run.locator('dd')).toHaveText(['42', '3,430', '3,389 frames', rows + ' frames']);
+    await expect(run.locator('code')).toHaveText(hash);
+    await expect(run.getByRole('link', { name: 'Open input file' })).toHaveAttribute('href', /\/[a-f0-9]{40}\/.*\.fm2$/);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.locator('#ratnes summary').click();
   await expect(page.locator('#ratnes dd')).toHaveText(['42', '3,457', '3,416 frames', '6,057 frames']);
   await page.locator('#M1715 summary').click();
   await expect(page.locator('#M1715 dd')).toHaveText(['42', '17,867', '17,826 frames', '17,868 frames']);
   await expect(page.locator('main section h2')).toHaveText(['Any%', 'Any% (no ACE)', 'Warpless', 'Sources and timing']);
-  await expect(page.locator('main tbody tr')).toHaveCount(5);
-  await expect(page.locator('#warps tbody a')).toHaveText(['M1715', 'M663']);
+  await expect(page.locator('main tbody tr')).toHaveCount(7);
+  await expect(page.locator('#warps tbody th a')).toHaveText(['M1715', 'M663']);
   await expect(page.locator('#M1715')).toContainText('HappyLee');
   await expect(page.locator('#M1715')).toContainText('17,868 frames');
   await expect(page.locator('#M1715')).toContainText('4:57.310');
   await expect(page.locator('#sources')).toContainText('4:54.032');
   await page.goBack();
-  await page.getByRole('link', { name: 'M3728' }).click();
+  await page.getByRole('link', { name: '18:36.777' }).click();
   await expect(page.locator('#warpless tr:target')).toContainText('18:36.777');
   await expect(page.getByRole('link', { name: 'M3728' })).toHaveAttribute('href', 'https://toolassisted.run/runs/M3728/');
 });

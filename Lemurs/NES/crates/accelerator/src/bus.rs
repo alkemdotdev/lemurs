@@ -31,6 +31,7 @@ pub(crate) struct Devices {
     pub(crate) cycles: u64,
     pub(crate) ram: [u8; 2048],
     pub(crate) pads: [u8; 2],
+    pub(crate) pad2_connected: bool,
     pub(crate) fault: bool,
     pub(crate) apu: Apu,
     poll: Poll,
@@ -64,6 +65,7 @@ impl Devices {
             apu: Apu::new(GET_FIRST),
             cycles: 0,
             pads: [0; 2],
+            pad2_connected: true,
             latched: [0; 2],
             reading: 0,
             strobe: false,
@@ -288,7 +290,10 @@ impl Devices {
         self.release(port);
         let mut value = if port == 0x4016 || port == 0x4017 {
             let i = (port & 1) as usize;
-            let pad = if self.strobe {
+            // Empty port 2 reads low, even after a neutral pad would shift in ones.
+            let pad = if i == 1 && !self.pad2_connected {
+                0
+            } else if self.strobe {
                 self.pads[i]
             } else {
                 self.latched[i]

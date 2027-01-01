@@ -31,10 +31,45 @@ movie must match the registered SHA-256 values.
 cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"
 ```
 
-Lean runs both controllers through every recorded picture. It reports the
+Lean reads the controller states for every recorded picture. It reports the
 first Start press, victory, closing prompt and the frame count for the
 category. The [timing rules](Baseline.md#replay-evidence) distinguish
 the full movie length from the interval that ends on victory.
+
+## Grade a new full-game recording
+
+Set `MOVIE` to the original NTSC FM2. The grader accepts unlisted inputs.
+
+```sh
+cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" --category any
+```
+
+| Category | Rule | Ranked frames |
+| --- | --- | --- |
+| `any` | Any route, including arbitrary code execution (ACE) | First Start through World 8 victory, inclusive |
+| `warps` | Reach the 8-4 axe without ACE. Warp Zones are allowed. | Full recording |
+| `warpless` | Clear all 32 stages in order without Warp Zones and reach the 8-4 axe. | Full recording |
+
+- Use the World image, FCEUX legacy video and default power-on RAM.
+  Connect pad 1. Keep pad 2 as recorded, including a disconnected port.
+  Leave row 1 neutral with either no command or a reset. No later commands
+  or saved states are allowed. The first Start press must enter gameplay.
+- Victory must occur in the recording. The world-selection prompt can
+  appear later.
+- Lean runs by default. Add `--engine compare` or `--engine compare-batched`
+  to check either Rust engine against Lean. Use `--engine native` or
+  `--engine batched` to run that engine alone. With `--headless`, the
+  grader still checks the rows that show the ending.
+- Read `value` in frames, `victory_row` and `comparison` in the JSON receipt.
+  For example, grading Elián’s movie under `any` gives `3389`, `3430` and `tie`.
+  A shorter file with the same victory row gets `shorter_input`. A movie
+  that ties or beats the file length but finishes later gets `later_victory`.
+  `ranked_frame_delta` and `victory_row_delta` subtract the baseline from the
+  candidate. A negative value means fewer frames or an earlier victory.
+  Review the route and replay independently before listing a result.
+
+Omit `--category` for the [World 1-1 grader](Stage.md), which takes binary
+controller inputs.
 
 ## How discovery works
 
@@ -54,5 +89,3 @@ decides which boards and hardware features it can run.
 To repeat the public checks without a cartridge, run
 `cargo test --locked -p lemurs-nes-cartridge` and
 `cargo test --locked -p lemurs-cli --test identify`.
-
-To time a complete World 1-1 recording, see [the local stage grader](Stage.md).

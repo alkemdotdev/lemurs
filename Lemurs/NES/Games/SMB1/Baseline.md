@@ -1,133 +1,153 @@
 # Super Mario Bros. on NTSC NES — starting recordings
 
-**TL;DR** Lean and FCEUX replayed three public inputs to the ending, and the fastest reported Any% run is 27 frames ahead of the fastest one we could replay.
+**TL;DR** Lean and FCEUX reproduced three public Any% movies in 3,389 frames, improving our starting input by 27 frames.
 
-Checked 31 December 2026 for the [World cartridge](cartridge.json).
-Use [runs.json](runs.json) for the input hashes, authors, dates and exact counts.
-These are tool-assisted runs. Real-time records use a different clock.
+Checked 1 January 2027 for the [World cartridge](cartridge.json).
+[runs.json](runs.json) lists the original input hashes, credits and dates.
+These are the fastest comparable tool-assisted runs we reproduced.
 
-| Category | Fastest report found | Starting input | What the clock counts |
-| --- | ---: | ---: | --- |
-| Any% | [Elián](https://github.com/mikolalysenko/ratnes/blob/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce/docs/optimality.md#the-3389-frame-replay) · 3,389 frames | [Mikola Lysenko](https://github.com/mikolalysenko/ratnes/tree/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce#best-runs) · 3,416 frames | First Start through victory, inclusive |
-| Any% (no ACE) | [HappyLee](https://toolassisted.run/runs/M1715/) · 17,868 frames | M1715 · 17,868 frames | Full movie from power-on |
-| Warpless | [HappyLee and Mars608](https://toolassisted.run/runs/M3728/) · 67,117 frames | M3728 · 67,117 frames | Full movie from power-on |
+| Category | Movie files | Ranked count | Clock |
+| --- | --- | ---: | --- |
+| Any% | [Elián][original], [Elite][elite] and [Elite Plus][plus] | 3,389 frames · 0:56.390 | First Start through World 8 victory, inclusive |
+| Any% (no ACE) | [HappyLee · M1715][m1715] | 17,868 frames · 4:57.310 | Full movie from power-on |
+| Warpless | [HappyLee and Mars608 · M3728][m3728] | 67,117 frames · 18:36.777 | Full movie from power-on |
 
-Any% allows glitches and arbitrary code execution (ACE). Confirm that
-the game actually displays the ending. Any% (no ACE) uses the final axe
-in 8-4 and permits Warp Zones. Warpless goes through all 32 stages in order.
-We used the authors’ category declarations and checked the routes. A replay
-alone cannot prove the absence of ACE.
+[original]: https://gist.githubusercontent.com/AIOvernight/65898d18d25662f37e641ae35c3b9e48/raw/2cc76754920f180c24ee0b3cf2400add8a3910db/3389.fm2
+[elite]: https://raw.githubusercontent.com/hoodbroskillson/SMB1-Elite-3389/dd78f082fac1e4eefe0fef1127ad324229277d75/elite-3389.fm2
+[plus]: https://raw.githubusercontent.com/hoodbroskillson/SMB1-Elite-3389/dd78f082fac1e4eefe0fef1127ad324229277d75/elite-plus/elite-plus-3389.fm2
+[m1715]: https://raw.githubusercontent.com/ToolAssisted-run/archive/356ab895fcfd01440e3d810640516bde65d81c7a/games/nes/super-mario-bros/runs/M1715/M1715.fm2
+[m3728]: https://raw.githubusercontent.com/ToolAssisted-run/archive/3c85fd3d6a7f81a071b477424c7e70198326e324/games/nes/super-mario-bros/runs/M3728/M3728.fm2
+
+Any% allows glitches and arbitrary code execution (ACE). The other two
+routes finish at the World 8-4 axe. Any% (no ACE) allows Warp Zones.
+Warpless requires all 32 stages in order. Review the route separately.
+A victory transition alone cannot establish that a player avoided ACE.
 
 ## Source comparison
 
-| Source | Strongest result or gap |
-| --- | --- |
-| [ratnes results](https://github.com/mikolalysenko/ratnes/blob/a5d8941e4f2c185aede2fd8209c345e8cb60a1ce/docs/optimality.md) | Elián · 0:56.390. The team reports its replay on 28 December. The input is private. The public run takes 0:56.839. |
-| [0 FPS](https://0fps.net/2026/12/30/finding-code-execution-in-world-1-2-of-super-mario-bros/) | Lysenko credits Elián with the improvement. The author and project describe the same two runs. |
-| [toolAssisted.run](https://toolassisted.run/games/nes/super-mario-bros/) | M1715 leads NTSC warps. M3728 leads Warpless. We mapped warps to Any% (no ACE) for this comparison. Its unclassified demo has no timed finish. |
-| [TASVideosChannel](https://www.youtube.com/watch?v=siYert4HOSo) and [Warpless publication](https://www.youtube.com/watch?v=TjVwAZRRIZA) | Same two performances. Direct access to TASVideos publications, pending submissions, UserFiles and forum results was incomplete. We could not rule out a newer submission. |
-| [Runs.TAS.Bot](https://runs.tas.bot/runs.html) | Console confirmations for HappyLee at 4:57.31 and HappyLee and Mars608 at 18:36.78. Credits go to micro500 and GhostSonic respectively. |
-| [HappyLee](https://www.youtube.com/watch?v=mDUmUW346sA) | M1715 takes 4:57.310 by movie time and 4:54.032 on the real-time clock. The re-upload is the same run. |
-| [Warpless author notes](https://toolassisted.run/runs/M3728/) and [Bilibili](https://www.bilibili.com/video/BV1ip411o7Cz/) | The movie time rounds to 18:36.78. The authors describe a 42-frame gain at the goal despite a different change in input length. |
-| [Speedrun.com](https://www.speedrun.com/smb1) and [SDA](https://kb.speeddemosarchive.com/Super_Mario_Bros./Any%25_Strategy) | Human leaderboards and timing references. Keep their starting picture, controller rules and visual endpoint separate. |
-| [M663](https://toolassisted.run/runs/M663/) | Earlier Famtasia recording at 60 frames/s. Retained as history. It leads none of the surveyed categories. |
+[AIOvernight posted the FM2](https://gist.github.com/AIOvernight/65898d18d25662f37e641ae35c3b9e48/2cc76754920f180c24ee0b3cf2400add8a3910db)
+on 26 December 2026. Its SHA-256 matches the copy [RatNES credits to Elián](https://github.com/mikolalysenko/ratnes/blob/255b4129f56b58e6c44c18bc94bae727d0bb9dbf/docs/optimality.md#the-3389-frame-replay)
+on 28 December. We count it once. [hoodbroskillson’s two variants](https://github.com/hoodbroskillson/SMB1-Elite-3389/tree/dd78f082fac1e4eefe0fef1127ad324229277d75)
+show the closing prompt 1 frame earlier. All three reach victory on the same frame.
 
-The search covered SMB1, Super Mario Bros., NES, Famicom, NTSC,
-Any%, warps, Warpless, author names and exact times. Representative queries
-included `"17,826" "HappyLee" axe Super Mario Bros speedrun timing World 8-4`,
-`"Warpless" "67117" Super Mario Bros. TAS TASVideos faster WIP`,
-`"Super Mario Bros" "3,389" "Elián" ratnes speedrun improvement`,
-`スーパーマリオブラザーズ TAS ワープなし 更新` and
-`超级玛丽 初代 不跳关 TAS 18分36秒 纪录 更新 全关 HappyLee Mars608`.
-We found no stronger comparable public inputs. Refresh this survey before
-making a new record claim. We have no evidence that these times are optimal.
+| Source | Strongest match or exclusion |
+| --- | --- |
+| [RatNES inputs](https://github.com/mikolalysenko/ratnes/blob/255b4129f56b58e6c44c18bc94bae727d0bb9dbf/runs/README.md) and [0 FPS](https://0fps.net/2026/12/30/finding-code-execution-in-world-1-2-of-super-mario-bros/) | Both describe Elián’s 3,389 frames and Mikola Lysenko’s [3,416-frame FM2](https://raw.githubusercontent.com/mikolalysenko/ratnes/255b4129f56b58e6c44c18bc94bae727d0bb9dbf/runs/mario-3416.fm2). |
+| [TASVideos](https://tasvideos.org/1G) and [toolAssisted.run](https://toolassisted.run/games/nes/super-mario-bros/) | [M1715](https://tasvideos.org/1715M) leads NTSC warps and [M3728](https://tasvideos.org/3728M) leads Warpless. Both archives supply identical copies of each movie. |
+| [194 submissions](https://tasvideos.org/Subs-List?GameId=1) and [302 UserFiles](https://tasvideos.org/UserFiles/Game/1) | No faster qualifying input found. [4032S](https://tasvideos.org/4032S) misses the ending, [10555S](https://tasvideos.org/10555S) starts from a save and [10859S](https://tasvideos.org/10859S) changes the game. |
+| [Warpless forum](https://tasvideos.org/Forum/Posts/538432) and [HappyLee’s reply](https://tasvideos.org/Forum/Posts/538747) | The proposed 5-1 improvement lacks a faster complete movie. |
+| [Runs.TAS.Bot](https://runs.tas.bot/runs.html) and [hardware discussion](https://tasvideos.org/Forum/Posts/546723) | micro500 verified M1715 on console and GhostSonic verified M3728. We could not match a hardware run to the 3,389-frame hash. |
+| [HappyLee](https://www.youtube.com/watch?v=mDUmUW346sA), [Speedrun.com](https://www.speedrun.com/smb1) and [SDA](https://kb.speeddemosarchive.com/Super_Mario_Bros./Any%25_Strategy) | M1715 takes 4:57.310 on the movie clock and 4:54.032 on the real-time clock. Human records use different rules. |
+| [Warpless notes](https://tasvideos.org/5975S), [Bilibili](https://www.bilibili.com/video/BV1ip411o7Cz/) and [Japanese coverage](https://www.appbank.net/2026/12/26/game/3216228.php) | The Warpless authors saved 41 input rows and reached the goal 42 frames sooner than [M3665](https://tasvideos.org/3665M). The Japanese article covers Lysenko’s earlier Any% run. |
+| [M663](https://toolassisted.run/runs/M663/) | Historical Famtasia movie at 60 frames/s. Excluded from ranking. |
+
+<details>
+<summary>Search terms and gaps</summary>
+
+We checked public repositories, Gists, forum posts, leaderboards and
+video descriptions. Repeat the search before making a record claim.
+Some social posts were inaccessible. Private and unindexed work remains unknown.
+
+- `"Super Mario Bros" ratnes "3389" input fm2 download Mikola Lysenko Elián`
+- `"スーパーマリオブラザーズ" 56秒 "3389" 入力 TAS 任意コード実行 記録 更新`
+- `site:tasvideos.org "Super Mario Bros." "warps" HappyLee NES 17868 2026 improvements`
+- `"67117" OR "67116" "SMB1" warpless frame TAS Aknell download`
+- `超级玛丽 初代 不跳关 TAS 18分36秒 纪录 更新 全关 HappyLee Mars608 无法跳关`
+
+</details>
+
+### Short recordings and ties
+
+We replayed [20 distinct inputs](survey-2027-01-01.csv) twice each in
+FCEUX 2.7.0 and graded the originals with `--engine batched --headless`.
+The survey uses one-based FM2 rows throughout. It records timing evidence.
+Only [reviewed runs](runs.json) can set a baseline.
+
+- All 12 scored inputs matched FCEUX on Start, victory and the closing prompt.
+- Seven inputs ended before victory. We continued in FCEUX with neutral
+  input to locate the finish. The grader stops at the last recorded row.
+- One recording pressed Start on row 15 and entered play on row 36. The
+  grader rejected the mismatch.
+
+| Candidate | Movie rows | Victory row | Comparison |
+| --- | ---: | ---: | --- |
+| [N1](https://github.com/mrwatts88/smb1-tas/blob/f64848d9a9419161930ef735e66d3024da7722ac/docs/experiments/N1-bowser-reroll.md#result) | 17,846 | 17,868 | Victory comes 22 frames after the file ends and 1 frame later than M1715. |
+| [DarkMatrix · 6485S](https://tasvideos.org/6485S) | 17,847 | 17,868 | Also 1 frame later than M1715. |
+| [Bobo the King](https://tasvideos.org/UserFiles/Info/10250678766083200) | 17,849 | 17,867 | Same victory as M1715, 18 frames after input ends. |
+| [Same length, later victory](https://tasvideos.org/UserFiles/Info/72467714410344781) | 17,868 | 17,868 | Ties M1715 on movie time but reaches victory 1 frame later. |
+| [7110S](https://tasvideos.org/7110S) and [Aknell’s upload](https://tasvideos.org/UserFiles/Info/638402414833450012) | 17,868 | 17,867 | Match M1715 on both counts. |
+| [Aknell’s Warpless upload](https://tasvideos.org/UserFiles/Info/638909616499952431) | 67,117 | 67,116 | Matches M3728 through all 32 stages. Start falls on row 34 with one pad connected. |
+
+The tied recordings still need category review before joining the list
+of starting inputs.
 
 ## Replay evidence
 
-Run the [Lean replay](FullGame.lean) with the registered World image and
-the original FM2. The [Rust reader](../../crates/movie/) supplies the
-command and both pad states from every row. Lean drives the console.
+Set `SMB1_ROM` to your [World image](cartridge.json) and `MOVIE` to an
+original FM2. Use [replay](FullGame.lean) to check the catalog hash and
+counters. Use [grade](README.md#grade-a-new-full-game-recording) to time
+a new file against a reviewed result.
 
 ```sh
 cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE"
+cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" --category any
 ```
-
-The command identifies the original movie by SHA-256, reads the NTSC
-metric and clock from `runs.json`, and checks the observed counters.
-It reproduces the listed inputs. It does not grade a new route or prove
-that the player avoided a technique.
 
 ### Which clock?
 
-| Receipt field | Definition |
+| Observation | Definition |
 | --- | --- |
-| `value_frames` | The category’s ranked count. Use this integer for comparisons. |
-| `movie_rows` | Every row, including the first idle reset and any recorded tail. |
-| `start_to_victory_frames` | Victory row minus Start row plus one. Lag counts. |
-| `start_to_victory_ppu_dots` | Video dots between the boundary preceding Start and the boundary ending victory. |
-| `start_to_victory_ns` | Convert dots at the NTSC master rate and round once to nanoseconds. |
-| `prompt_picture` | First of two consecutive pictures showing both lines of the world-selection prompt. |
+| Ranked frames | `value_frames` in a replay or `value` in a grade. Compare the integer counts before rounding. |
+| Movie rows | Every recorded row, including the idle startup row and recorded tail. |
+| Start through victory | Victory row minus Start row plus one. Lag counts. |
+| Video dots | From the boundary preceding Start to the boundary ending victory, at scanline 240, dot 0. Subtract any part of the last instruction past that boundary. |
+| Closing prompt | First of two consecutive pictures showing both lines of the world-selection prompt. Allow up to 900 neutral pictures after the movie to confirm it. |
 
-[Source row 2 drives Lean picture 1](../../Playback.md#match-an-fceux-cold-start).
-Both counters start at 1. The offset cancels in a difference. For example,
-the public Any% interval is 3,457 − 42 + 1 = 3,416 frames. The game enters
-victory before the text appears. Confirmation never advances the timer.
-Lean consumes the rest of the recording and allows up to 900 neutral
-pictures after the movie solely to check the ending.
+[FM2 row 2 drives Lean picture 1](../../Playback.md#match-an-fceux-cold-start).
+Both counters start at 1. Any% takes **3,430 − 42 + 1 = 3,389 frames**.
+Lean counts 302,778,405 video dots at 35,200/189 nanoseconds per dot
+and rounds once to 56,390,475,429ns. The source displays 0:56.390.
 
-Each dot lasts 35,200/189 nanoseconds at the nominal NTSC frequency.
-The interval ends at scanline 240, dot 0. Lean subtracts the part of the
-last instruction past that boundary. For Any%, 305,190,626 dots give
-56.839736s to six decimal places. The source prints 56.839s. Use the
-source display for the listing and keep exact counts for comparison.
-
-The [real-time rule](https://www.speedrun.com/smb1/runs/yve0xj6m) uses
-two **visual** events. Start on the first picture with 400 in 1-1. Stop on
-the first picture without sprites after the axe in 8-4. This replay
-does not assign an RTA time.
+The [real-time rule](https://www.speedrun.com/smb1/runs/yve0xj6m) starts
+on the first picture with 400 in 1-1 and stops on the first picture without
+sprites after the 8-4 axe. The grader reports no real-time score.
 
 ### Lean results
 
 | Input | Start picture | Victory picture | First closing prompt | Start through victory |
 | --- | ---: | ---: | ---: | ---: |
+| Elián | 41 | 3,429 | 4,158 | 3,389 frames |
+| Elite and Elite Plus | 41 | 3,429 | 4,157 | 3,389 frames |
 | ratnes | 41 | 3,456 | 4,184 | 3,416 frames |
 | M1715 | 41 | 17,866 | 18,576 | 17,826 frames |
 | M3728 | 41 | 67,115 | 67,826 | 67,075 frames |
 
-A second Lean process replayed each movie from power-on and exported
-RAM and timing at each picture boundary. The two processes agreed on
-the start, victory and video-dot interval. We compared 92,839 snapshots
-against FCEUX, including the unscored tail. All 2,048 bytes matched on
-92,837 snapshots. The two remaining samples straddled one sprite write
-each, as described below.
+For each 3,389-frame movie, we checked the Rust native and batched
+engines against Lean from separate cold starts with `--headless`.
+Both matched the observed state and ending on every requested picture.
+
+The earlier comparison covered ratnes, M1715 and M3728. Two Lean
+processes agreed on Start, victory and video dots. Of 92,839 RAM snapshots
+compared with FCEUX, 92,837 matched on all 2,048 bytes. The remaining
+[two samples](#two-samples-straddle-a-sprite-update) straddled sprite writes.
 
 ### Independent replay
 
-Use a fresh FCEUX 2.7.0 profile, NTSC and the unedited FM2 for each
-attempt. Match the full image SHA-256 in [cartridge.json](cartridge.json)
-and each input SHA-256 in [runs.json](runs.json). The [pinned archive](https://github.com/ToolAssisted-run/archive/tree/e9c77f1f7e975f1d100d0d964fc6ae7e4db3d05b/games/nes/super-mario-bros)
-supplied M1715 and M3728. Use the ratnes project revision above for Any%.
-Do not load a save state or change the controller log.
+1. Use a fresh FCEUX 2.7.0 profile, NTSC, legacy video and the original
+   controller settings. Check the image and input SHA-256 before replay.
+2. Confirm the first Start press enters gameplay. Record the one-based
+   movie counter, world, stage and operation mode after each frame.
+3. Require a transition from gameplay (mode 1) to victory (mode 2) in
+   World 8 during the recording. For the axe routes, check 8-4 on both sides.
+4. Check the closing prompt against the cartridge font. Repeat from
+   power-on. Compare the route and counters across both runs.
 
-| Input | First play counter | Victory counter | Start through victory | Route observed |
-| --- | ---: | ---: | ---: | --- |
-| ratnes | 42 | 3,457 | 3,416 frames | Ending from 1-2 |
-| M1715 | 42 | 17,867 | 17,826 frames | 1-1, 1-2, 4-1, 4-2 and all of World 8 |
-| M3728 | 42 | 67,116 | 67,075 frames | All 32 stages in order |
-
-1. Record the movie counter after each frame. Confirm the first Start
-   press and entry to play. Watch the world, stage and operation mode.
-2. Require play immediately before the first transition to victory, with
-   World 8 selected. For the axe finishes, require 8-4 on both sides.
-   All three first transitions occurred while the movie was active.
-3. Check the next frame and the later ending screen. At 880 frames after
-   the transition, each run showed the completed quest and world selection.
-   Two cold runs per movie matched on route, counter and ending picture.
-   A stalled launch and a process that crashed on exit were discarded
-   and rerun. We did not infer real-time finishes from these counters.
-4. Count both endpoints for the elapsed clock. Keep the archive’s full
-   movie length for the other two categories. Never subtract a constant
-   from that length to estimate a visual finish.
+| Input | First play counter | Victory counter | Route observed |
+| --- | ---: | ---: | --- |
+| All three Any% leaders | 42 | 3,430 | Ending from 1-2 |
+| ratnes | 42 | 3,457 | Ending from 1-2 |
+| M1715 | 42 | 17,867 | 1-1, 1-2, 4-1, 4-2 and all of World 8 |
+| M3728 | 42 | 67,116 | All 32 stages in order |
 
 ### Cross-checks
 
@@ -139,7 +159,7 @@ Do not load a save state or change the controller log.
   time. The published console checks provide independent evidence.
 - The [stage grader](Stage.md) still covers World 1-1. Public CI runs the
   [synthetic full-game checks](FullGameTests.lean) without a cartridge.
-  The three full replays require local files.
+  Full replays require local files.
 
 ## Why Warpless can lose one update in World 3-1
 
@@ -161,7 +181,7 @@ depends on whether the flag is still set when the game enables interrupts.
 The input file advances in both cases. At the first missed poll,
 289 of the 2,048 RAM bytes disagree with the legacy FCEUX recording.
 With put first, all 2,048 agree at that boundary. We select that fixed
-[boot profile](../../FCEUX.lean) for all three replays. The standard
+[boot profile](../../FCEUX.lean) for every replay. The standard
 [console](../../Console.md) still uses get first. We never change phase
 or add a controller row during a run.
 

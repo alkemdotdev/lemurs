@@ -13,6 +13,7 @@ const metric = z.object({
 }).strict();
 
 const replay = z.object({
+  inputUrl: url.optional(),
   inputSha256: z.string().regex(/^[a-f0-9]{64}$/),
   emulator: text, movieRows: count.positive(), start: count, finishes: z.array(count).min(2),
 }).strict();
@@ -63,7 +64,8 @@ function measure(rule: Metric, r: Run) {
     if (rule.clock === 'movie' && movieRows !== timing.frames) {
       throw new Error(r.id + ': movie length disagrees with replay');
     }
-    if (finishes.some(f => f < start || f !== finishes[0])) throw new Error(r.id + ': inconsistent finishes');
+    if (start < 1 || start > movieRows) throw new Error(r.id + ': start outside the movie');
+    if (finishes.some(f => f < start || f > movieRows || f !== finishes[0])) throw new Error(r.id + ': inconsistent finishes');
     if (rule.clock === 'elapsed' && finishes[0] - start + 1 !== timing.frames) {
       throw new Error(r.id + ': elapsed frame count disagrees with replay');
     }
@@ -74,6 +76,13 @@ function measure(rule: Metric, r: Run) {
   }
   if (r.value === undefined || !r.evidence) throw new Error(r.id + ': missing count or evidence');
   return { ...timing, amount: r.value };
+}
+
+type Score = { frames: number; amount: number };
+
+function compareScores(m: Metric, a: Score, b: Score) {
+  const direction = m.direction === 'min' ? 1 : -1;
+  return direction * (m.unit === 'ms' ? a.frames - b.frames : a.amount - b.amount) || a.frames - b.frames;
 }
 
 export function readRecords(input: unknown) {
@@ -104,7 +113,6 @@ export function readRecords(input: unknown) {
     if (!r.excluded && !leaders.has(r.id)) throw new Error(r.id + ': missing source review');
   }
   const records = metrics.flatMap(m => {
-    const direction = m.direction === 'min' ? 1 : -1;
     const rows = results.filter(r => r.metric === m.id);
     const contenders = rows.filter(r => !r.excluded).sort((a, b) => a.frames - b.frames);
     if (!contenders.length) return [];
@@ -116,11 +124,12 @@ export function readRecords(input: unknown) {
         throw new Error(m.id + ': conflicting frame counts and times for ' + prev.id + ' and ' + r.id);
       }
     }
-    const compare = (a: typeof rows[number], b: typeof rows[number]) =>
-      direction * (m.unit === 'ms' ? a.frames - b.frames : a.amount - b.amount) || a.frames - b.frames;
+    const compare = (a: Score, b: Score) => compareScores(m, a, b);
     contenders.sort(compare);
-    const verified = contenders.filter(r => r.replay);
-    const seeds = verified.filter(r => compare(r, verified[0]) === 0);
+    const verified = contenders.filter(r => r.replay !== undefined);
+    // Link to the earliest public input when more than one shares the record.
+    const seeds = verified.filter(r => compare(r, verified[0]) === 0)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
     // This catches single-site imports. A reviewer checks independence.
     const coverage = sources.filter(s => contenders.some(r => s.leaders.includes(r.id)));
     const hosts = new Set(coverage.map(s => new URL(s.url).hostname.replace(/^www\./, '')));
@@ -130,6 +139,36 @@ export function readRecords(input: unknown) {
   const versions = new Set(records.map(r => r.version));
   const version = versions.size === 1 ? records[0].version : undefined;
   return { asOf, review, sources, results, records, version };
+}
+
+type Board = ReturnType<typeof readRecords>['records'][number];
+
+function earliestVictory(board: Board) {
+  return Math.min(...board.seeds.map(r => r.replay!.finishes[0]));
+}
+
+// A private report can lead the public table. Only reviewed replays set the floor.
+export function checkLeaders(previous: Board[], current: Board[]) {
+  for (const before of previous) {
+    const leader = before.seeds[0];
+    if (!leader) continue;
+    const after = current.find(m => m.id === before.id);
+    if (!after?.seeds.length) throw new Error(before.id + ': missing reviewed replay for ' + leader.id);
+    for (const field of ['version', 'category', 'rule', 'clock', 'unit', 'direction'] as const) {
+      if (after[field] !== before[field]) throw new Error(before.id + ': changed ' + field + ', use a new metric ID');
+    }
+    const candidate = after.seeds[0];
+    if (compareScores(before, candidate, leader) > 0) {
+      throw new Error(before.id + ': ' + candidate.id + ' ranks below ' + leader.id
+        + ' (' + candidate.result + ' vs ' + leader.result + ', ' + candidate.frames + ' vs ' + leader.frames + ' frames)');
+    }
+    // Trimming trailing input cannot justify reaching the goal later.
+    if (before.clock === 'movie' && before.unit === 'ms' && before.direction === 'min') {
+      const oldFinish = earliestVictory(before);
+      const finish = earliestVictory(after);
+      if (finish > oldFinish) throw new Error(before.id + ': victory moved from frame ' + oldFinish + ' to frame ' + finish);
+    }
+  }
 }
 
 const dates = new Intl.DateTimeFormat('en-GB', {

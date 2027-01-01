@@ -45,6 +45,12 @@ struct Case {
 }
 
 impl Game {
+    fn replay_target(&self) -> Result<&str, Error> {
+        self.replay
+            .as_deref()
+            .ok_or_else(|| Error::Message(format!("{} has no cartridge replay", self.id)))
+    }
+
     pub fn case_count(&self) -> usize {
         self.cases.len()
     }
@@ -107,6 +113,14 @@ impl MovieEngine {
 pub struct ReplayOptions<'a> {
     pub engine: Option<MovieEngine>,
     pub profile: Option<&'a Path>,
+    pub headless: bool,
+}
+
+/// A full-game submission. The selected game owns the category and clock.
+#[derive(Clone, Copy, Debug)]
+pub struct Candidate<'a> {
+    pub category: &'a str,
+    pub engine: Option<MovieEngine>,
     pub headless: bool,
 }
 
@@ -187,10 +201,7 @@ impl Workspace {
     }
 
     fn replay_command(&self, game: &Game, image: &Path) -> Result<Command, Error> {
-        let target = game
-            .replay
-            .as_deref()
-            .ok_or_else(|| Error::Message(format!("{} has no cartridge replay", game.id)))?;
+        let target = game.replay_target()?;
         // Resolve paths in the caller's directory before invoking Lake at the root.
         let image = local_file(image, "cartridge file for --rom")?;
         let mut child = Command::new("lake");
@@ -266,19 +277,67 @@ impl Workspace {
             .grader
             .as_deref()
             .ok_or_else(|| Error::Message(format!("{} has no grader", game.id)))?;
+        self.run_grader(game, target, image, input, None)
+    }
+
+    /// Replay an unregistered input under a game-defined category.
+    /// The receipt must identify the selected game, both files and this category.
+    pub fn grade_candidate(
+        &self,
+        game: &Game,
+        image: &Path,
+        input: &Path,
+        candidate: Candidate<'_>,
+    ) -> Result<String, Error> {
+        if !valid_target(candidate.category) {
+            return Err(Error::Message(
+                "expected a category ID for --category".into(),
+            ));
+        }
+        self.run_grader(game, game.replay_target()?, image, input, Some(candidate))
+    }
+
+    fn run_grader(
+        &self,
+        game: &Game,
+        target: &str,
+        image: &Path,
+        input: &Path,
+        candidate: Option<Candidate<'_>>,
+    ) -> Result<String, Error> {
         let image = local_file(image, "file for --rom")?;
         let input = local_file(input, "file for --input")?;
-        let result = Command::new("lake")
+        let mut child = Command::new("lake");
+        child
             .current_dir(&self.root)
             .args(["exe", target])
-            .arg(&image)
-            .arg(&input)
-            .stderr(Stdio::inherit())
-            .output()?;
+            .arg(&image);
+        if let Some(c) = candidate {
+            child
+                .arg("--candidate")
+                .arg(&input)
+                .arg("--category")
+                .arg(c.category);
+            if let Some(engine) = c.engine {
+                child.arg("--engine").arg(engine.as_str());
+            }
+            if c.headless {
+                child.arg("--headless");
+            }
+        } else {
+            child.arg(&input);
+        }
+        let result = child.stderr(Stdio::inherit()).output()?;
         if !result.status.success() {
             return Err(Error::Message(format!("{}: grading failed", game.id)));
         }
-        receipt::validate(result.stdout, &game.id, &image, &input)
+        receipt::validate(
+            result.stdout,
+            &game.id,
+            &image,
+            &input,
+            candidate.map(|c| c.category),
+        )
     }
 
     /// Send each case to a fresh Lean executable and check the complete JSON reply.

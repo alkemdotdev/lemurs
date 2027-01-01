@@ -1,4 +1,4 @@
-import Lemurs.Core.Fixture
+import Lemurs.NES.Games.SMB1.FullGame
 
 /-! Exercise one already-built stage executable against two synthetic
     identities. Only the manifest changes between the first two calls. -/
@@ -9,7 +9,19 @@ private def manifest (bytes : ByteArray) : IO String := do
   return "{\"name\":\"fixture\",\"mapper\":0,\"file_sha256\":\"" ++ file ++
     "\",\"payload_sha256\":\"" ++ payload ++ "\"}"
 
+open Lemurs.NES.Games.SMB1
+
+/-- Check the same catalog that local full-game grading reads, without a ROM. -/
+private def checkCatalog : IO Unit := do
+  let source ← IO.FS.readFile "Lemurs/NES/Games/SMB1/runs.json"
+  let json ← IO.ofExcept (Lean.Json.parse source)
+  let catalog ← IO.ofExcept (Lean.fromJson? (α := FullGame.Catalog) json)
+  for metric in catalog.metrics do
+    let best ← IO.ofExcept (FullGame.leader catalog metric.id)
+    IO.println s!"{metric.id}: {best.id}, {best.frames} frames"
+
 def main : IO Unit := do
+  checkCatalog
   let exe := (← IO.currentDir) / ".lake/build/bin/smb1-stage"
   IO.FS.withTempDir fun root => do
     let game := root / "Lemurs/NES/Games/SMB1"
