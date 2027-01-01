@@ -2,10 +2,7 @@
 //!
 //! Both follow from memory alone while nobody touches a register. Neither
 //! needs the pixels of a line, so a picture without output stays cheap.
-use super::{
-    lines::Sprite,
-    paint::{leading, spread},
-};
+use super::paint::{leading, spread};
 use crate::ppu::Ppu;
 use std::ops::Range;
 
@@ -82,17 +79,18 @@ impl Ppu {
         if self.status & 0x40 != 0 || self.mask & 0x18 != 0x18 {
             return None;
         }
-        let sprite = self.sprite(0);
-        let end = sprite.first + self.sprite_height();
-        let mut shown = sprite.first.max(lines.start)..end.min(lines.end);
-        shown.find_map(|line| Some((line, self.collision_on(line, &sprite)?)))
+        let top = u16::from(self.oam[0]) + 1;
+        let end = top + self.sprite_height();
+        let mut shown = top.max(lines.start)..end.min(lines.end);
+        shown.find_map(|line| Some((line, self.collision_on(line)?)))
     }
 
     /// The first pixel on which sprite zero meets the background of a later
     /// line that shows it.
-    fn collision_on(&self, line: u16, sprite: &Sprite<'_>) -> Option<u16> {
-        let x = sprite.x;
-        let [lo, hi] = sprite.planes(line);
+    fn collision_on(&self, line: u16) -> Option<u16> {
+        let sprite = self.oam.as_chunks::<4>().0[0];
+        let x = usize::from(sprite[3]);
+        let [lo, hi] = self.sprite_on(sprite, line);
         // The last pixel never collides, nor does a hidden left column.
         let mut opaque = (lo | hi) & leading(255 - x);
         if x < 8 && self.mask & 6 != 6 {

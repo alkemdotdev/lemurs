@@ -126,6 +126,8 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   stop on any dot. A write that takes effect a few dots late still lands on
   its own dot. The [whole-line renderer](src/ppu/batch/lines.rs) finds the
   sprites of a picture once. It keeps the chip's sprite overflow fault.
+  [Painted tiles](src/ppu/batch/paint.rs) last from one picture to the next,
+  until the patterns on the board or the palettes change.
 - The [sound chip](src/apu/advance.rs) crosses the same cycles in one step,
   with any channels playing. Between two sequencer steps every timer only
   counts.
