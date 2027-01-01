@@ -2,6 +2,9 @@
 //! Keep the effective-address, interrupt and stack sequences in lockstep with
 //! Lemurs/Hardware/MOS6502/Execute.lean. Each bus method consumes a real cycle.
 
+#[allow(dead_code)] // The bus runs it once it keeps deadlines.
+pub(crate) mod calm;
+
 pub(crate) trait Bus {
     fn read(&mut self, addr: u16) -> u8;
     fn write(&mut self, addr: u16, value: u8);
@@ -257,7 +260,7 @@ mod tests {
 
     #[test]
     fn all_opcodes_match_lean_registers_and_every_bus_cycle() {
-        assert_eq!(CPU_CASES.len(), 4 * 256);
+        assert_eq!(CPU_CASES.len(), 12 * 256);
         for c in CPU_CASES {
             let mut cpu = c.initial;
             let mut bus = Trace {

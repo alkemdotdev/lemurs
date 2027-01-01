@@ -6,7 +6,7 @@ fn main() {
     if env::var("TARGET").as_deref() == Ok("wasm32-unknown-unknown") {
         let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
         println!("cargo:rerun-if-changed=wasm");
-        for device in ["cpu", "apu", "ppu", "boot"] {
+        for device in ["cpu", "calm", "apu", "ppu", "boot"] {
             let file = format!("{device}_generated.rs");
             std::fs::copy(PathBuf::from("wasm").join(&file), out.join(file))
                 .expect("regenerate the browser sources with lake exe nes-codegen");

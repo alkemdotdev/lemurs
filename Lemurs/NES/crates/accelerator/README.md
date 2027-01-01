@@ -106,48 +106,20 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
 - The [bus](src/bus.rs) delays video work during visible lines. It catches
   up before register access, before leaving the visible area and before
   returning a frame. The video clock keeps running during CPU waits.
-- The [video chip](src/ppu/batch.rs) draws the lines between two register
-  changes straight from memory, eight pixels at a time. It can start and
-  stop on any dot. A write that takes effect a few dots late still lands on
-  its own dot. The [whole-line renderer](src/ppu/batch/lines.rs) finds the
-  sprites of a picture once. It keeps the chip's sprite overflow fault.
+- The [video chip](src/ppu/sprites/batch.rs) groups whole scanlines into
+  eight-pixel tiles. It steps through partial lines and pending changes
+  one dot at a time. It retains the original sprite overflow checks.
 - The [CPU](src/lib.rs) can skip complete laps of a read-only loop after
   the program counter, registers and flags repeat. A write, device read,
-  DMA stall or active interrupt prevents the skip. So does a sample fetch or
-  a frame interrupt that would fall inside it. The CPU executes the lap that
-  crosses the boundary.
-- The [sound chip](src/apu/advance.rs) crosses the same cycles in one step,
-  with any channels playing. Between two sequencer steps every timer only
-  counts.
-  The [synthesis](src/apu/audio/stretch.rs) writes down each change of level
-  at the first 48kHz sample that hears it. One pass then adds them up. Lean
-  generates both mixer tables and proves the [arithmetic](../../Accelerator/ApuStretch.lean).
-  The [random register programs](src/apu/advance_tests.rs) compare every
-  sample and the complete state with single ticks.
+  DMA stall or active interrupt prevents the skip. The audio guard allows
+  only idle channels with frame interrupts masked. Lean generates the two
+  sequencer periods. The CPU executes the lap that crosses the boundary.
 
-Writes to pattern RAM or a bank register finish the previous batch first.
-On MMC3 every picture-processor address matters, because a rise of A12
-clocks the interrupt counter. While the registers hold still, the order of
-pattern tables on a line decides which rises pass the filter. The
-[edge model](src/board/edges.rs) counts them a line at a time. Lean checks
-both facts that it relies on. While the cartridge interrupt is enabled, the
-bus still clocks every dot, because any rise could interrupt the CPU.
-
-The video chip can also [predict](src/ppu/horizon.rs) how long it stays
-quiet. It bounds the wait for a change of the NMI line, for the cartridge
-interrupt and for a status flag. No prediction may come too late. The bus
-does not ask for them yet.
-
-[Random register programs](src/ppu/batch/programs.rs) compare every field of
-the chip with individual dots after each span, on all three boards and with
-full, partial and no output. Run a longer campaign like this.
-
-```sh
-PPU_PROGRAMS=20000 PPU_SEED=1 PPU_THREADS=8 \
-  cargo test --release --locked -p lemurs-nes-accelerator random_programs -- --nocapture
-```
-
-Further tests compare [single lines](src/ppu/batch/tests.rs),
+For NROM and CNROM, writes to pattern RAM or a bank register finish
+the previous batch first. On MMC3 every picture-processor address matters.
+The batched engine keeps the per-dot fetch sequence. It can defer work
+while cartridge interrupts are masked, but it catches up before a register
+write and clocks synchronously while the interrupt is enabled. The tests compare the [video state](src/ppu/sprites/batch_tests.rs),
 [audio counters](src/apu/batch_tests.rs) and [register access timing](src/bus/batch_tests.rs)
 against individual ticks. They cover the tested cases. General equivalence
 remains open.
@@ -157,15 +129,15 @@ remains open.
 [Generate.lean](../../Accelerator/Generate.lean) writes into Cargo’s private
 build directory for native builds. Cloudflare builds the browser worker
 without Lean, using the same Rust source in [wasm/](wasm/). CI regenerates
-all four files and compares them byte for byte. After changing a kernel,
+every file and compares it byte for byte. After changing a kernel,
 run `lake exe nes-codegen Lemurs/NES/crates/accelerator/wasm` from the root.
 No game input participates in generation.
 
 | Source | Generated result |
 | --- | --- |
 | [Cpu.lean](../../Accelerator/Cpu.lean) | Specialized Rust dispatch for 256 opcodes and 1,024 expected instruction traces from the Lean CPU |
-| [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas, bit planes as eight pixels and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
-| [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables, sample periods, waveforms and mixer levels computed through the reference audio unit |
+| [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
+| [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables and sample periods computed through the reference audio unit |
 | [FCEUX.lean](../../FCEUX.lean) | Initial memory pattern and clock phase |
 
 Rust supplies the [bus](src/bus.rs), [instruction primitives](src/cpu.rs),
