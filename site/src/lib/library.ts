@@ -10,6 +10,7 @@ export const sections = [
 export const pageLinks = [
   ...gamePages.flatMap(g => [
     [g.href, g.title, g.summary],
+    ...(g.Replay ? [[g.href + 'replay/', g.title + ' replay', 'Watch both controllers and scrub a recorded movie.']] : []),
     ...g.articles.map(a => [a.href, a.title, a.summary]),
     ...(g.ledger?.results.length ? [[g.href + 'runs/', g.title + ' runs', 'Category rules, authors and sources.']] : []),
   ]),

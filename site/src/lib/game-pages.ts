@@ -14,6 +14,7 @@ type Article = { default: AstroComponentFactory; title?: string; summary: string
 
 const info = import.meta.glob('../../../Lemurs/*/Games/*/overview.json', { eager: true, import: 'default' });
 const tables = import.meta.glob('../../../Lemurs/*/Games/*/runs.json', { eager: true, import: 'default' });
+const replays = import.meta.glob<AstroComponentFactory | undefined>('../../../Lemurs/*/Games/*/replay.astro', { eager: true, import: 'default' });
 const covers = import.meta.glob<AstroComponentFactory>('../../../Lemurs/*/Games/*/cover.astro', { eager: true, import: 'default' });
 const features = import.meta.glob<AstroComponentFactory | undefined>('../../../Lemurs/*/Games/*/Feature.astro', { eager: true, import: 'default' });
 const articles = import.meta.glob<Article>('../../../Lemurs/*/Games/*/articles/*.astro', { eager: true });
@@ -36,5 +37,6 @@ export const gamePages = Object.entries(info).map(([path, raw]) => {
   const rawTable = tables[folder + 'runs.json'];
   const ledger = rawTable === undefined ? undefined : readRecords(rawTable);
   return { ...game, params, href, articles: entries, legacy, ledger,
+    Replay: replays[folder + 'replay.astro'],
     Cover: covers[folder + 'cover.astro'], Feature: features[folder + 'Feature.astro'] };
 });

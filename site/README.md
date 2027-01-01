@@ -144,3 +144,25 @@ a new ROM before replacing the active session.
 Run `npm run build` and `npm test -- 'tests/nes'` to check both Chromium
 viewports. The tests compare frame 8 with the native 256 px × 240 px
 [still](public/sunset.webp) and verify the changed pixels on frame 9.
+
+## Replay both NES controllers
+
+Open [Super Mario Bros. replay](https://lemurs.alkem.dev/games/nes/smb1/replay/?run=elian&frame=3426).
+The selected public FM2 comes from the pinned source in the game’s catalog.
+The browser checks its SHA-256. You can also open a local FM2. Frame numbers
+count from 1, including the neutral setup row.
+
+- Scrub, step or play without a cartridge. The highlighted column gives
+  the current buttons. Both controllers change together on row 3,426.
+- Open your own World cartridge for video. The browser verifies it locally
+  and runs the Lemurs batched engine in a worker with sound off. Remembering
+  a ROM uses the same slot as the NES debugger.
+- Check Victory on row 3,430. The recording ends on row 4,090. With both
+  pads released, the closing prompt appears on row 4,159. The extra pictures
+  confirm the ending and never extend the score.
+- Use **Link to frame** for a reviewed input. An unlisted local movie has no
+  share link, published time or victory markers.
+
+Games opt in with a game-owned [replay component](../Lemurs/NES/Games/SMB1/replay.astro).
+Use the [WASM interface](../Lemurs/NES/crates/debugger/) for playback.
+Keep the cartridge, raw inputs and machine snapshots out of the public build.

@@ -47,6 +47,11 @@ jobs:
           use-github-cache: false
           use-mathlib-cache: false
           build: true
+      - name: Compare the browser NES sources with the Lean generator
+        run: |
+          mkdir "$RUNNER_TEMP/nes-source"
+          lake exe nes-codegen "$RUNNER_TEMP/nes-source"
+          diff -qr Lemurs/NES/crates/accelerator/wasm "$RUNNER_TEMP/nes-source"
       - name: Test CI helpers
         run: python3 -m unittest discover -s tests
       - name: Audit Lean axioms and replay the shared imports in a fresh kernel

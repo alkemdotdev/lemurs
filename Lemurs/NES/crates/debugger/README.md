@@ -1,6 +1,30 @@
 # Step through an NES replay in the browser
 
-**TL;DR** The debugger runs the native replay adapter’s NTSC configuration in WebAssembly and can stop after each CPU instruction.
+**TL;DR** Inspect each controller in an NTSC movie or pause the debugger after a CPU instruction.
+
+## Replay a movie
+
+`new MovieInputs(movie)` reads a local FM2 of up to 4 MiB and 100,000 rows.
+Use `inputs()` to inspect the two controller bytes for each row without
+loading a cartridge. `pad2Connected()` distinguishes an empty port from
+a neutral controller. The first port must be connected. The host checks
+the image and the movie’s `romChecksum()` before pairing the files.
+
+`new MoviePlayer(rom, movie)` uses the [batched NES engine](../accelerator/)
+with [FCEUX startup](../../Playback.md#match-an-fceux-cold-start). These
+movies use legacy video, default power-on RAM and no saved state.
+
+- Row 1 shows a black screen. Both pads must be neutral. A reset is optional
+  on this row and no commands are allowed afterward.
+- `seekTo(2)` applies input bytes 2 and 3 and draws the first picture.
+  The picture and RAM always describe the same completed row.
+- To scrub a long movie, call `rewindTo(target)`, then read `row()` and
+  advance in short batches. An in-memory cache budgets 32 MiB for copies
+  of the full machine. Only the requested rows and checkpoints need video.
+- `length()` counts recorded rows. Up to 900 neutral rows can follow to
+  confirm an ending. They do not extend the recording or its score.
+- Call `free()` on both WebAssembly objects when switching movies or leaving
+  the player.
 
 ## Try a breakpoint
 

@@ -1,0 +1,20 @@
+---
+import NesMovie from '../../../../site/src/components/NesMovie.astro';
+import type { readRecords } from '../../../../site/src/lib/records';
+import cartridge from './cartridge.json';
+
+interface Props { ledger: ReturnType<typeof readRecords>; href: string }
+const { ledger, href }: Props = Astro.props;
+const variants: Record<string, string> = { elite:'Elite', 'elite-plus':'Elite Plus' };
+const movies = ledger.records.flatMap(m => m.rows.flatMap(r => {
+  const p = r.replay;
+  if (!p?.inputUrl) return [];
+  return [{
+    id:r.id, title:m.category + ' · ' + (variants[r.id] ?? r.authors.join(' & ')) + ' · ' + r.result,
+    start:p.start, victory:p.finishes[0], prompt:p.promptRow, rows:p.movieRows,
+    sha:p.inputSha256, url:p.inputUrl,
+  }];
+}));
+---
+<NesMovie {movies} {href} initial={ledger.records[0].seeds[0].id} image={cartridge.file_sha256}
+  checksum="8e3630186e35d477231bf8fd50e54cdd" name={cartridge.name}/>
