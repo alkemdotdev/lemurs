@@ -112,7 +112,9 @@ Keep video side effects and any pixels the finish rule needs.
 Run the [same cartridge and output](benchmarks/nesemu/) on every eligible
 engine. Use the TetaNES median for that exact scene and output as 1.00×.
 Report the frame count, trials, host, spread and the reason for each
-missing time. A disabled display does not establish state-only execution.
+missing time. Give every engine a visible row in the site, exported chart
+and comparison table. Write the reason in the row when no time is available.
+A disabled display does not establish state-only execution.
 Check that the engine really skipped the requested output.
 
 Keep the active sound test and silent controls. Report an explicit failed

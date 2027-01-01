@@ -1,8 +1,8 @@
 //! The dot is measured against the reference median. The thin segment
 //! spans the individual trials, so a noisy run stays visible in the export.
 use super::{
-    BASELINE, Comparison, Report, Status, Timing, frames_per_second, name_and_version, relative,
-    setup, status_label, xml,
+    BASELINE, Comparison, Report, Timing, frames_per_second, name_and_version, relative, setup,
+    status_label, xml,
 };
 use std::fmt::Write;
 
@@ -100,38 +100,31 @@ fn row(body: &mut String, t: &Timing<'_>, scale: &Scale, y: usize) {
     .unwrap();
 }
 
-fn gaps(body: &mut String, data: &Comparison<'_>, mut y: usize) -> usize {
-    for status in [
-        Status::Failed,
-        Status::Inconclusive,
-        Status::Unsupported,
-        Status::Unavailable,
-    ] {
-        let mut line = String::new();
-        for e in data.omitted.iter().filter(|e| e.status == status) {
-            let label = name_and_version(&e.name).0;
-            if line.is_empty() {
-                y += 31;
-                writeln!(
-                    body,
-                    r#"<text x="34" y="{y}" font-weight="700">{}</text>"#,
-                    status_label(status)
-                )
-                .unwrap();
-            } else if line.len() + label.len() > 76 {
-                writeln!(body, r#"<text x="222" y="{y}">{}</text>"#, xml(&line)).unwrap();
-                y += 28;
-                line.clear();
-            } else {
-                line.push_str("   ·   ");
-            }
-            line.push_str(label);
-        }
-        if !line.is_empty() {
-            writeln!(body, r#"<text x="222" y="{y}">{}</text>"#, xml(&line)).unwrap();
-        }
+// Untimed engines have the same name column as timed ones. There is no
+// point on the speed scale for a missing result, even when it was a failure.
+fn untimed_rows(body: &mut String, data: &Comparison<'_>, mut y: usize) -> usize {
+    for e in &data.omitted {
+        let (project, version) = name_and_version(&e.name);
+        let offset = if version.is_empty() { 32 } else { 23 };
+        let reason = e.reason.as_deref().expect("validated by Comparison");
+        writeln!(
+            body,
+            r##"<g transform="translate(0,{y})">
+<text x="34" y="{offset}" font-size="20" font-weight="700">{}</text>
+<text x="34" y="42" font-size="16" fill="#594135">{}</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">{}</text>
+<text x="456" y="32" font-size="17">{}</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>"##,
+            xml(project),
+            xml(version),
+            status_label(e.status),
+            xml(reason)
+        )
+        .unwrap();
+        y += 52;
     }
-    y + 18
+    y + 10
 }
 
 pub(super) fn draw(title: &str, subtitle: &str, report: &Report, data: &Comparison<'_>) -> String {
@@ -158,7 +151,7 @@ pub(super) fn draw(title: &str, subtitle: &str, report: &Report, data: &Comparis
         r##"<path d="M18 {bottom}H1102" stroke="#785946" stroke-width="2"/>"##
     )
     .unwrap();
-    let footer = gaps(&mut body, data, bottom);
+    let footer = untimed_rows(&mut body, data, bottom);
     let h = footer + 76;
     let title_size = if title.chars().count() > 47 { 30 } else { 34 };
     let subtitle_size = if subtitle.chars().count() > 68 {

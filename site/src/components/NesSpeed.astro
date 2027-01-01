@@ -5,6 +5,8 @@ import NesTrials from './NesTrials.astro';
 const initial='audio-av';
 const percent=(value:number)=>value.toFixed(4)+'%';
 const reference=position(1);
+// Keep each engine in the same position when comparing outputs side by side.
+const overviewOrder=[...charts[0].rows,...charts[0].blocked].map(row=>row.label);
 const grid=ticks.map(t=>percent(t.position));
 const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsupported',failed:'Failed',inconclusive:'No verdict'};
 ---
@@ -64,17 +66,19 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
                     <td class="spread">{row.range}</td>
                   </tr>
                 })}
+                {chart.blocked.map(row=>(
+                  <tr class="untimed">
+                    <th scope="row">{row.label}</th>
+                    <td colspan="4"><strong>{gaps[row.status]}</strong> <span>{row.reason}</span></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
           <div class="note">
-            <p>{cpu} · Median of {rounds} trials · {frames} frames per trial</p>
-            <p class="key">Log scale<span hidden data-hint> · Select an emulator to inspect its trials</span></p>
+            <p>{cpu} · {chart.rows.length} of {chart.rows.length+chart.blocked.length} timed · {rounds} trials × {frames} frames</p>
+            <p class="key">Median · Log scale<span hidden data-hint> · Select an emulator for trials</span></p>
           </div>
-          <details class="missing">
-            <summary>{chart.rows.length} of {chart.rows.length+chart.blocked.length} measured · {chart.blocked.length} without a time</summary>
-            <dl>{chart.blocked.map(row=><div><dt>{row.label}</dt><dd><b>{gaps[row.status]}.</b> {row.reason}</dd></div>)}</dl>
-          </details>
           <div class="links">
             <a href={chart.chart} download={'nes-'+key+'.svg'}>Download chart</a>
             <a href={'/docs/nes-benchmarks/trials/'+chart.id+'.json'} download={'nes-'+chart.id+'.json'}>Trial data</a>
@@ -93,35 +97,42 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
 <NesTrials/>
 <section class="chapter" id="compare">
   <h2>NES speed across seven scenes</h2>
-  <p>Each cell compares one emulator with TetaNES on the same scene and output. Select a column to open its chart.</p>
+  <p>Each table compares all 13 configurations against TetaNES for one output. Select a scene to open its chart.</p>
   {outputs.map(([mode,,title])=>{
     const panels=charts.filter(c=>c.mode===mode);
-    return <div data-comparison={mode} hidden={mode!=='av'}>
-      <p class="matrix-title">NTSC · {title} · {cpu} · <span class="baseline">TetaNES 1.0.0 = 1.00×</span></p>
+    return <section data-comparison={mode} aria-labelledby={'overview-'+mode}>
+      <h3 id={'overview-'+mode}>NES speed · {title}</h3>
+      <p class="matrix-title">NTSC · {cpu} · <span class="baseline">TetaNES 1.0.0 = 1.00×</span> · {rounds} trials × {frames} frames</p>
       <div class="matrix-scroll" role="region" aria-label={'Speed table · '+title} tabindex="0">
         <table class="matrix">
           <caption class="sr">NES speed across seven scenes · {title}</caption>
           <thead><tr>
             <th scope="col">Emulator</th>
-            {panels.map(p=><th scope="col"><a data-scene={p.id} href={p.chart}>{p.short}</a></th>)}
+            {panels.map(p=><th scope="col"><a data-scene={p.id} data-mode={mode} href={p.chart}>{p.short}</a></th>)}
           </tr></thead>
-          <tbody>{[...panels[0].rows,...panels[0].blocked].map(({label})=><tr>
-            <th scope="row">{label}</th>
-            {panels.map(p=>{
-              const row=p.rows.find(r=>r.label===label);
-              const reason=p.blocked.find(r=>r.label===label)?.reason;
-              const intensity=row?Math.abs(Math.log2(row.ratio)):0;
-              const level=intensity>2.5?Math.min(100,72+intensity*5):Math.min(32,8+intensity*10);
-              return <td title={row?row.median+' frames/s':reason}
-                style={row && intensity>0 ? {background:'color-mix(in srgb, '+(row.ratio>1?'var(--smoke)':'var(--red)')+' '+Math.max(12,level)+'%, var(--paper))',color:level>53?'#fff3d9':'var(--night)'}:{}}>
-                {row?relative(row.ratio):<span aria-label={reason}>—</span>}
-              </td>
-            })}
-          </tr>)}</tbody>
+          <tbody>{overviewOrder.map(label=>{
+            const cells=panels.map(p=>p.rows.find(r=>r.label===label) ?? p.blocked.find(r=>r.label===label)!);
+            const first=cells[0];
+            const sameGap=!('ratio' in first) && cells.every(c=>!('ratio' in c) &&
+              c.status===first.status && c.reason===first.reason);
+            return <tr>
+              <th scope="row">{label}</th>
+              {sameGap ? (
+                <td class="gap" colspan={panels.length}><strong>{gaps[first.status]}</strong> {first.reason}</td>
+              ) : cells.map(cell=>{
+                if(!('ratio' in cell)) return <td class="gap" title={cell.reason ?? undefined}>{gaps[cell.status]}</td>;
+                const intensity=Math.abs(Math.log2(cell.ratio));
+                const level=intensity>2.5?Math.min(100,72+intensity*5):Math.min(32,8+intensity*10);
+                return <td title={cell.median+' frames/s'}
+                  style={intensity>0 ? {background:'color-mix(in srgb, '+(cell.ratio>1?'var(--smoke)':'var(--red)')+' '+Math.max(12,level)+'%, var(--paper))',color:level>53?'#fff3d9':'var(--night)'}:{}}>
+                  {relative(cell.ratio)}
+                </td>
+              })}
+            </tr>;
+          })}</tbody>
         </table>
       </div>
-      <p class="caption">A dash means no time for that output. <a href="#speed">Change output ↑</a></p>
-    </div>
+    </section>
   })}
 </section>
 <script>
@@ -129,8 +140,7 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
   const scene=controls.querySelector('select')!;
   const modes=Array.from(controls.querySelectorAll('button'));
   const panels=Array.from(document.querySelectorAll<HTMLElement>('[data-plot]'));
-  const matrices=Array.from(document.querySelectorAll<HTMLElement>('[data-comparison]'));
-  const links=Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-scene]'));
+  const links=Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-comparison] a[data-scene]'));
   let output='av';
   function show(id:string, mode:string, write=false){
     const key=id+'-'+mode;
@@ -139,10 +149,10 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
     scene.value=id;
     for(const b of modes) b.setAttribute('aria-pressed',String(b.dataset.output===mode));
     for(const p of panels) p.hidden=p.dataset.plot!==key;
-    for(const m of matrices) m.hidden=m.dataset.comparison!==mode;
     for(const a of links) {
-      a.href='#'+a.dataset.scene+'-'+mode;
-      a.setAttribute('aria-current',String(a.dataset.scene===id));
+      const target=a.dataset.scene+'-'+a.dataset.mode;
+      a.href='#'+target;
+      a.setAttribute('aria-current',String(target===key));
     }
     if(write) history.replaceState(null,'','#'+key);
   }
@@ -164,7 +174,7 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
   for(const a of links)a.addEventListener('click',event=>{
     if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
     event.preventDefault();
-    show(a.dataset.scene!,output,true);
+    show(a.dataset.scene!,a.dataset.mode!,true);
     scene.focus({preventScroll:true});
     controls.scrollIntoView({block:'start'});
   });
@@ -213,15 +223,14 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
   .rank tr:hover {background:color-mix(in srgb,var(--cream) 70%,var(--paper))}
   .sr {clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .note {flex-wrap:wrap;justify-content:space-between;gap:8px;margin:14px 0;font-size:15px}
-  .missing {border-top:var(--line);border-bottom:var(--line);padding:11px 0;background:none;border-radius:0;font-size:16px}
-  .missing summary {font-weight:620}
-  .missing dl {margin:12px 0 4px}
-  .missing dl div {display:grid;grid-template-columns:150px 1fr;gap:6px 16px;padding:5px 0}
-  .missing dt {font-weight:670}
-  .missing dd {margin:0}
+  .rank tr:not(.untimed)+.untimed > * {border-top:2px solid var(--ink)}
+  .rank .untimed td,.matrix td.gap {font-size:15px;font-weight:410;line-height:1.3;text-align:left;white-space:normal}
+  .untimed strong, .gap strong {color:var(--red);margin-right:.55em}
+  .untimed td strong, .matrix .gap[colspan] strong {display:inline-block;min-width:112px}
   .links {gap:6px 26px;flex-wrap:wrap;margin-top:16px;font-size:16px;font-weight:580}
   .links a:nth-child(3){margin-left:auto}
-  .matrix-title {font-size:16px;font-weight:620;margin-top:14px}
+  [data-comparison] {margin-top:32px}
+  .matrix-title {font-size:16px;font-weight:540;margin-top:6px}
   .matrix-scroll {margin:10px 0 0;overflow:auto;scrollbar-color:var(--smoke) transparent}
   .matrix {font-size:16px;min-width:785px}
   .matrix .sr {position:absolute}
@@ -229,9 +238,9 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
   .matrix thead th {font-weight:670}
   .matrix th:first-child {position:sticky;left:0;background:var(--paper);box-shadow:2px 0 var(--night)}
   .matrix td {border-left:2px solid var(--paper);text-align:center}
+  .matrix td.gap {background:color-mix(in srgb,var(--cream) 50%,transparent);padding-inline:15px}
   .matrix th:not(:first-child) {text-align:center}
   .matrix a[aria-current=true] {text-decoration-thickness:3px;color:var(--ink)}
-  .caption {font-size:15px;margin-top:12px}
   noscript a {margin:0 8px;display:inline-block}
   @media(max-width:1040px) {
     .controls {justify-content:start}
@@ -262,7 +271,7 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
     .plot h2 {font-size:23px;text-wrap:pretty}
     .plot header p {font-size:14px}
     .paper {padding:8px 12px 13px}
-    .explanation, .missing {font-size:15px}
+    .explanation {font-size:15px}
     .rank table,.rank thead,.rank tbody {display:block}
     .rank tr {display:grid;grid-template-columns:minmax(0,1fr) 25% 29%;border-bottom:var(--line)}
     .rank :is(td,th) {border:none;padding:8px 3px 2px;font-size:clamp(13px,3.9vw,16px)}
@@ -276,7 +285,14 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
     .dot {height:10px;width:10px}
     .whisker {height:12px;top:calc(50% - 6px)}
     .guide,.guide.base {top:5px;bottom:5px}
-    .missing dl div {display:block}
+    .rank .untimed {grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:5px 0 8px}
+    .rank .untimed th {grid-area:1/1;font-weight:680}
+    .rank .untimed td {display:contents;font-size:14px}
+    .rank .untimed td strong {grid-area:1/2;margin:0;min-width:auto;padding:8px 3px 2px;font-size:14px;text-align:right}
+    .rank tr:not(.untimed)+.untimed {border-top:2px solid var(--ink)}
+    .rank tr:not(.untimed)+.untimed > * {border-top:none}
+    .rank .untimed td span {grid-column:1/-1;padding:0 3px}
+    .matrix td.gap {font-size:14px}
     .links {display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .links a:nth-child(3){margin-left:0}
     .matrix :is(th,td) {font-size:14px}

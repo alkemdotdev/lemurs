@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const url = '/docs/nes-benchmarks/';
 const scenes = ['scroll','background','sprites','cpu','dma','palette','audio'];
 const modes = ['raw','state','rgb','av'];
-type Entry = {name:string; status:string; mode:string; samples:{elapsed_ns:number}[]};
+type Entry = {name:string; status:string; reason?:string; mode:string; samples:{elapsed_ns:number}[]};
 const fps = (rate:number)=>rate.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
 function medianTime(e:Entry) {
   const all=e.samples.map(s=>s.elapsed_ns).sort((a,b)=>a-b);
@@ -26,18 +26,25 @@ test('every scene uses its own TetaNES result for the selected output',async ({p
       expect(entries).toHaveLength(13);
       const rows=entries.filter(e=>e.status==='measured').sort((a,b)=>medianTime(a)-medianTime(b));
       const baseline=medianTime(rows.find(e=>e.name===report.baseline)!);
-      const shown=await visible.locator('tbody tr').evaluateAll(lines=>lines.map(tr=>[
+      const label=(entry:Entry)=>entry.name.startsWith('Lemurs ')?entry.name:entry.name.split(' ')[0];
+      const ranked=visible.locator('tbody tr:visible');
+      await expect(ranked).toHaveCount(13);
+      const untimed=entries.filter(e=>e.status!=='measured');
+      const reasons=await visible.locator('tbody tr.untimed:visible').evaluateAll(lines=>lines.map(tr=>[
+        tr.querySelector('th')!.textContent,tr.querySelector('td strong')!.textContent?.toLowerCase(),tr.querySelector('td span')!.textContent,
+      ]));
+      expect(reasons).toEqual(untimed.map(e=>[label(e),e.status==='inconclusive'?'no verdict':e.status,e.reason]));
+      const shown=await visible.locator('tbody tr:not(.untimed)').evaluateAll(lines=>lines.map(tr=>[
         tr.querySelector('button')!.textContent,tr.querySelector('.multiplier')!.textContent,
         tr.querySelectorAll('td')[2].textContent,
       ]));
       expect(shown).toEqual(rows.map(e=>{
         const ratio=baseline/medianTime(e);
-        return [e.name.startsWith('Lemurs ')?e.name:e.name.split(' ')[0],
+        return [label(e),
           ratio.toFixed(Math.abs(ratio-1)<0.005 && Math.abs(ratio-1)>=0.0005?3:2)+'×',
           fps(1e9*report.frames/medianTime(e))];
       }));
       measured+=shown.length;
-      await expect(visible.locator('.missing dt')).toHaveCount(13-shown.length);
       await expect(visible.getByRole('link',{name:'Download chart'})).toHaveAttribute('download','nes-'+scene+'-'+mode+'.svg');
       await expect(visible.getByRole('link',{name:'Trial data'})).toHaveAttribute('download','nes-'+scene+'.json');
       expect(await visible.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
@@ -66,8 +73,11 @@ test('read ten individual trials and open the same mode on a different cartridge
   await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','palette-av');
   await page.goto(url+'#headless');
   await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','scroll-state');
-  await page.locator('.plot:visible .missing summary').click();
-  await expect(page.locator('.plot:visible .missing')).toContainText('This BloodNES build always draws a frame.');
+  const blood=page.locator('.plot:visible tr.untimed').filter({hasText:'BloodNES'});
+  await expect(blood).toBeVisible();
+  await expect(blood).toContainText('This BloodNES build always draws a frame.');
+  await page.locator('[data-comparison="rgb"] [data-scene="cpu"]').click();
+  await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','cpu-rgb');
   await page.goto(url+'#sprites');
   await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','sprites-raw');
 });
@@ -88,6 +98,15 @@ test('all 28 plots and the 13-engine table remain available without scripts', as
     await expect(page.locator('.plot:visible')).toHaveCount(1);
     await expect(page.locator('.plot:visible')).toContainText('BloodNES');
     await expect(page.locator('noscript a')).toHaveCount(28);
+    await expect(page.locator('.plot:visible tbody tr:visible')).toHaveCount(13);
+    await expect(page.locator('[data-comparison]:visible')).toHaveCount(4);
+    for(const mode of modes) {
+      const table=page.locator('[data-comparison="'+mode+'"] .matrix');
+      await expect(table.locator('tbody tr:visible')).toHaveCount(13);
+      const columns=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
+        Array.from(row.querySelectorAll('td')).reduce((sum,td)=>sum+td.colSpan,0)));
+      expect(columns).toEqual(Array(13).fill(7));
+    }
     await expect(page.locator('#checks')).toContainText('147 AccuracyCoin');
   } finally {await page.close();}
 });

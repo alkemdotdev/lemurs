@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="668" viewBox="0 0 1120 668" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1014" viewBox="0 0 1120 1014" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
 <title id="title">NES emulator speed · Four sprite transfers per frame</title>
 <desc id="desc">NTSC · State only · Sound channels off · TetaNES 1.0.0 = 1.00×. Apple M3 Max · 10 trials · 240 frames per trial. The dot marks the median. The range covers the slowest to fastest trial. Equal distances show equal speed ratios.</desc>
-<rect width="1120" height="668" fill="#d7bf9e"/>
+<rect width="1120" height="1014" fill="#d7bf9e"/>
 <path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/>
 <g fill="#f0d6ad">
 <text x="34" y="49" font-size="30" font-family="Fraunces,Georgia,serif" font-weight="700">NES emulator speed · Four sprite transfers per frame</text>
@@ -96,12 +96,64 @@
 <text x="1086" y="21" font-size="16" fill="#594135">63.3–66.0 frames/s</text>
 </g></g>
 <path d="M18 512H1102" stroke="#785946" stroke-width="2"/>
-<text x="34" y="543" font-weight="700">Unsupported</text>
-<text x="222" y="543">BloodNES   ·   FCEUmm   ·   Mesen   ·   Nestopia</text>
-<text x="34" y="574" font-weight="700">Unavailable</text>
-<text x="222" y="574">Monsoon   ·   YANE   ·   nes-sim   ·   x-nes</text>
+<g transform="translate(0,512)">
+<text x="34" y="23" font-size="20" font-weight="700">BloodNES</text>
+<text x="34" y="42" font-size="16" fill="#594135">3493200</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">This BloodNES build always draws a frame.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,564)">
+<text x="34" y="23" font-size="20" font-weight="700">FCEUmm</text>
+<text x="34" y="42" font-size="16" fill="#594135">(SVN)dac51b8</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">The core kept sending video or audio when asked to disable it.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,616)">
+<text x="34" y="23" font-size="20" font-weight="700">Mesen</text>
+<text x="34" y="42" font-size="16" fill="#594135">0.9.9</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">The core kept sending video or audio when asked to disable it.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,668)">
+<text x="34" y="23" font-size="20" font-weight="700">Monsoon</text>
+<text x="34" y="42" font-size="16" fill="#594135">0.2.5</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,720)">
+<text x="34" y="23" font-size="20" font-weight="700">Nestopia</text>
+<text x="34" y="42" font-size="16" fill="#594135">2.0.0f7f5868</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unsupported</text>
+<text x="456" y="32" font-size="17">The core kept sending video or audio when asked to disable it.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,772)">
+<text x="34" y="23" font-size="20" font-weight="700">YANE</text>
+<text x="34" y="42" font-size="16" fill="#594135">1.1.11</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,824)">
+<text x="34" y="23" font-size="20" font-weight="700">nes-sim</text>
+<text x="34" y="42" font-size="16" fill="#594135">0.4.0</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,876)">
+<text x="34" y="23" font-size="20" font-weight="700">x-nes</text>
+<text x="34" y="42" font-size="16" fill="#594135">0.1.2</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
 
-<g transform="translate(0,592)">
+<g transform="translate(0,938)">
 <rect width="1120" height="76" fill="#322826"/>
 <text x="34" y="32" fill="#f0d6ad" font-weight="700">Apple M3 Max · 10 trials · 240 frames per trial</text>
 <text x="34" y="58" fill="#f0d6ad" font-size="17">Log scale · The dot marks the median. The range covers the slowest to fastest trial.</text>

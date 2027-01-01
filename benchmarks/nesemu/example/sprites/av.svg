@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="967" viewBox="0 0 1120 967" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1084" viewBox="0 0 1120 1084" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
 <title id="title">NES emulator speed · 64 moving sprites only</title>
 <desc id="desc">NTSC · RGB + 48kHz audio · Sound channels off · TetaNES 1.0.0 = 1.00×. Apple M3 Max · 10 trials · 240 frames per trial. The dot marks the median. The range covers the slowest to fastest trial. Equal distances show equal speed ratios.</desc>
-<rect width="1120" height="967" fill="#d7bf9e"/>
+<rect width="1120" height="1084" fill="#d7bf9e"/>
 <path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/>
 <g fill="#f0d6ad">
 <text x="34" y="49" font-size="34" font-family="Fraunces,Georgia,serif" font-weight="700">NES emulator speed · 64 moving sprites only</text>
@@ -159,10 +159,29 @@
 <text x="1086" y="21" font-size="16" fill="#594135">54.2–55.1 frames/s</text>
 </g></g>
 <path d="M18 842H1102" stroke="#785946" stroke-width="2"/>
-<text x="34" y="873" font-weight="700">Unavailable</text>
-<text x="222" y="873">Lemurs batched   ·   Lemurs native   ·   Monsoon</text>
+<g transform="translate(0,842)">
+<text x="34" y="32" font-size="20" font-weight="700">Lemurs batched</text>
+<text x="34" y="42" font-size="16" fill="#594135"></text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This engine tracks audio timing without producing sound samples.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,894)">
+<text x="34" y="32" font-size="20" font-weight="700">Lemurs native</text>
+<text x="34" y="42" font-size="16" fill="#594135"></text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This engine tracks audio timing without producing sound samples.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,946)">
+<text x="34" y="23" font-size="20" font-weight="700">Monsoon</text>
+<text x="34" y="42" font-size="16" fill="#594135">0.2.5</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
 
-<g transform="translate(0,891)">
+<g transform="translate(0,1008)">
 <rect width="1120" height="76" fill="#322826"/>
 <text x="34" y="32" fill="#f0d6ad" font-weight="700">Apple M3 Max · 10 trials · 240 frames per trial</text>
 <text x="34" y="58" fill="#f0d6ad" font-size="17">Log scale · The dot marks the median. The range covers the slowest to fastest trial.</text>

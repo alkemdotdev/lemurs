@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="769" viewBox="0 0 1120 769" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1042" viewBox="0 0 1120 1042" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
 <title id="title">NES emulator speed · Four active sound channels</title>
 <desc id="desc">NTSC · NES color codes · 2 pulse channels, triangle and noise · TetaNES 1.0.0 = 1.00×. Apple M3 Max · 10 trials · 240 frames per trial. The dot marks the median. The range covers the slowest to fastest trial. Equal distances show equal speed ratios.</desc>
-<rect width="1120" height="769" fill="#d7bf9e"/>
+<rect width="1120" height="1042" fill="#d7bf9e"/>
 <path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/>
 <g fill="#f0d6ad">
 <text x="34" y="49" font-size="34" font-family="Fraunces,Georgia,serif" font-weight="700">NES emulator speed · Four active sound channels</text>
@@ -122,10 +122,50 @@
 <text x="1086" y="21" font-size="16" fill="#594135">62.0–63.6 frames/s</text>
 </g></g>
 <path d="M18 644H1102" stroke="#785946" stroke-width="2"/>
-<text x="34" y="675" font-weight="700">Unavailable</text>
-<text x="222" y="675">FCEUmm   ·   Mesen   ·   Nestopia   ·   QuickNES   ·   YANE   ·   nes-sim</text>
+<g transform="translate(0,644)">
+<text x="34" y="23" font-size="20" font-weight="700">FCEUmm</text>
+<text x="34" y="42" font-size="16" fill="#594135">(SVN)dac51b8</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">The libretro interface returns RGB colors.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,696)">
+<text x="34" y="23" font-size="20" font-weight="700">Mesen</text>
+<text x="34" y="42" font-size="16" fill="#594135">0.9.9</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">The libretro interface returns RGB colors.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,748)">
+<text x="34" y="23" font-size="20" font-weight="700">Nestopia</text>
+<text x="34" y="42" font-size="16" fill="#594135">2.0.0f7f5868</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">The libretro interface returns RGB colors.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,800)">
+<text x="34" y="23" font-size="20" font-weight="700">QuickNES</text>
+<text x="34" y="42" font-size="16" fill="#594135">1.0-WIPa3bcb8f</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">The libretro interface returns RGB colors.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,852)">
+<text x="34" y="23" font-size="20" font-weight="700">YANE</text>
+<text x="34" y="42" font-size="16" fill="#594135">1.1.11</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
+<g transform="translate(0,904)">
+<text x="34" y="23" font-size="20" font-weight="700">nes-sim</text>
+<text x="34" y="42" font-size="16" fill="#594135">0.4.0</text>
+<text x="284" y="32" fill="#702e22" font-size="18" font-weight="700">Unavailable</text>
+<text x="456" y="32" font-size="17">This adapter does not expose this output.</text>
+<path d="M18 52H1102" stroke="#b49a7b"/>
+</g>
 
-<g transform="translate(0,693)">
+<g transform="translate(0,966)">
 <rect width="1120" height="76" fill="#322826"/>
 <text x="34" y="32" fill="#f0d6ad" font-weight="700">Apple M3 Max · 10 trials · 240 frames per trial</text>
 <text x="34" y="58" fill="#f0d6ad" font-size="17">Log scale · The dot marks the median. The range covers the slowest to fastest trial.</text>

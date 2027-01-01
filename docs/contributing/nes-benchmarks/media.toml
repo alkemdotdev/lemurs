@@ -1,10 +1,10 @@
 [[source]]
 credit = "Lemurs contributors"
-origin = "Chromium at 1× on /docs/nes-benchmarks/. Four-channel audio speed, seven-scene comparison and diagnostics at 1280px. Audio speed at 390px."
+origin = "Chromium at 1× on /docs/nes-benchmarks/. Four-channel audio speed at 1280px and 390px, diagnostics at 1280px and the four seven-scene tables in a two-column layout at 2000px."
 rights = "Original Lemurs website and charts, MIT. AccuracyCoin data terms in benchmarks/nesemu/diagnostics/coin/LICENSE."
 
 [source.images]
-"desktop.webp" = { width = 1080, height = 930, rgba_sha256 = "3d1d9b29e55135fa57d54e6967107a942a3c3574bc42a8ecc1c250e6d0c7f553" }
-"phone.webp" = { width = 350, height = 1351, rgba_sha256 = "5df653b2740da8e924f8453035392928cf9449cac7f1b7b5e1fa265788267c88" }
+"desktop.webp" = { width = 1080, height = 977, rgba_sha256 = "373cb452affcd0c771bdd45c97b3b8ca9c1b8eda84a4d4c5fd7242a433eb570b" }
+"phone.webp" = { width = 350, height = 1503, rgba_sha256 = "e8bb21fd47dc320d284993d0d0e43f646fb341f0a1c373214b1b223f688e1df0" }
 "diagnostics.webp" = { width = 1080, height = 989, rgba_sha256 = "cc58cc5a97ac11b027b110c63a73b3713a6e843171a6e505adab7417b08b16ba" }
-"overview.webp" = { width = 1080, height = 746, rgba_sha256 = "10337b1922bab20cd4fa1e63a2d90c95d915642a757d1ea6b096e307c9e5a3d1" }
+"overview.webp" = { width = 1960, height = 1375, rgba_sha256 = "2cd3bdeeae4e819ef6990640126e68da194c60bfe2dcd704e355eb8e68423ac0" }

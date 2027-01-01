@@ -88,6 +88,15 @@ fn reports_gaps_without_assigning_a_speed() {
     let (md, svg) = render(Case::Scroll, OutputMode::Raw, &r).unwrap();
     assert_eq!(svg.matches("<circle ").count(), 2);
     assert_eq!(svg.matches("Omitted ").count(), 4);
+    assert_eq!(svg.matches("No &lt;value&gt; | no time").count(), 4);
+    for group in svg
+        .split(r#"<g transform="translate(0,"#)
+        .filter(|g| g.contains("Omitted "))
+    {
+        assert_eq!(group.matches("Omitted ").count(), 1);
+        assert!(group.contains("No &lt;value&gt; | no time"));
+        assert!(!group.contains("<circle "));
+    }
     assert_eq!(md.matches("No &#60;value&#62; &#124; no time").count(), 4);
     assert_eq!(xml("A<B & C>"), "A&lt;B &amp; C&gt;");
     r.engines[4].samples.push(Sample::default());
@@ -135,6 +144,15 @@ fn every_published_chart_matches_the_recorded_trials() {
             assert!(svg.contains(&format!(">NES emulator speed · {}</text>", case.title())));
             assert!(svg.contains(&format!(">NTSC · {} · ", mode.title())));
             assert!(svg.contains(&format!("{BASELINE} = 1.00×</text>")));
+            let entries = r.engines.iter().filter(|e| e.mode == mode);
+            assert_eq!(entries.clone().count(), 13);
+            for entry in entries {
+                let project = name_and_version(&entry.name).0;
+                assert_eq!(svg.matches(&format!(">{}</text>", xml(project))).count(), 1);
+                if let Some(reason) = &entry.reason {
+                    assert!(svg.contains(&xml(reason)));
+                }
+            }
             assert_eq!(
                 svg,
                 std::fs::read_to_string(folder.join(format!("{}.svg", mode.id()))).unwrap()
