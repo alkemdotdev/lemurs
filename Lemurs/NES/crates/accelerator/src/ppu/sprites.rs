@@ -243,11 +243,12 @@ impl Ppu {
         }
         self.oam_addr = 0;
         if phase & 1 == 0 {
-            self.fetch_addr = if phase < 4 {
+            let addr = if phase < 4 {
                 0x2000 | (self.v & 0xf00) | (old_v & 255)
             } else {
                 p.pattern_address(self.scanline, self.ctrl, self.dot)
             };
+            self.present_fetch(addr);
         } else if phase >= 4 && was_rendering {
             let height = if self.ctrl & 0x20 == 0 { 8 } else { 16 };
             let in_range = (self.scanline & 255).wrapping_sub(u16::from(p.y)) < height;

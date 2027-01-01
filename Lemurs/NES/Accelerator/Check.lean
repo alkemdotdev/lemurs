@@ -103,13 +103,59 @@ private def checkWaitLoop : IO Unit := do
         unless frame.ram[0]! == 28 && frame.ram[4]! == 1 do
           throw <| IO.userError "expected 28 interrupts with A held after 32 frames"
 
+-- Both cartridges switch the first background tile between solid colors
+-- each vblank. On MMC3 the sprite table also raises an IRQ in visible lines.
+private def mapperImage (mmc3 : Bool) : ByteArray := Id.run do
+  let header : ByteArray := ⟨#[0x4e,0x45,0x53,0x1a,2,2,if mmc3 then 0x41 else 0x31,
+                              0,0,0,0,0,0,0,0,0]⟩
+  let boot : ByteArray := ⟨#[
+    0x78,0xd8,0xa2,0xff,0x9a,0xa9,0x40,0x8d,0x17,0x40,  -- mask APU IRQ
+    0xa9,0,0x85,0,0x85,1,                               -- NMI and IRQ counts
+    0x2c,2,0x20,0x10,0xfb,0x2c,2,0x20,0x10,0xfb,          -- wait out startup
+    0xa9,0x3f,0x8d,6,0x20,0xa9,0,0x8d,6,0x20,
+    0xa9,0x0f,0x8d,7,0x20,0x8d,7,0x20,0x8d,7,0x20,
+    0xa9,0x21,0x8d,7,0x20,                              -- palette entries 0 and 3
+    0xa9,0,0x8d,6,0x20,0x8d,6,0x20,
+    0xa9,0x88,0x8d,0,0x20,0xa9,0x1e,0x8d,1,0x20,       -- sprite patterns at $1000
+    0x58,0x4c,0x80,0xe0]⟩
+  let change : ByteArray := if mmc3 then
+      ⟨#[0x0a,0x0a,0x0a,0x8d,1,0x80,                    -- R0 selects bank 0 or 8
+         0xa9,2,0x8d,0,0xc0,0x8d,1,0xc0,0x8d,1,0xe0]⟩  -- set latch, reload, enable
+    else ⟨#[0x8d,0,0x90]⟩                                -- CNROM write sees $ff on the bus
+  let nmi : ByteArray := ⟨#[0x48,0xe6,0,0xa5,0,0x29,1]⟩ ++ change ++ ⟨#[0x68,0x40]⟩
+  let irq : ByteArray := ⟨#[0xe6,1,0x8d,0,0xe0,0x40]⟩  -- increment count, acknowledge
+  let idle : ByteArray := ⟨#[0x4c,0x80,0xe0]⟩
+  let vectors : ByteArray := ⟨#[0,0xe1,0,0xe0,0,0xe2]⟩
+  let mut prg : ByteArray := ⟨Array.replicate 32768 0xff⟩
+  for (offset,part) in [(0x6000,boot),(0x6080,idle),(0x6100,nmi),(0x6200,irq),(0x7ffa,vectors)] do
+    prg := part.copySlice 0 prg offset part.size
+  return header ++ prg ++ ⟨Array.replicate 8192 0⟩ ++ ⟨Array.replicate 8192 255⟩
+
+private def checkMapper (engine : Engine) (mmc3 : Bool) : IO Unit := do
+  let board := if mmc3 then "MMC3" else "CNROM"
+  withEngine engine (mapperImage mmc3) fun advance ↦ do
+    for i in [1:13] do
+      let headless := i % 4 == 3
+      let f ← try advance i 0 0 (if headless then .ram else .video) catch e =>
+        throw <| IO.userError s!"{engine.name} {board} frame {i}: {e}"
+      if i ≥ 4 then
+        let count := (i - 3).toUInt8
+        let irq := if mmc3 then count else 0
+        let color : UInt8 := if count % 2 == 1 then 0x21 else 0x0f
+        unless f.ram[0]! == count && f.ram[1]! == irq do
+          throw <| IO.userError s!"{board} frame {i}: expected NMI/IRQ {count}/{irq}, got {f.ram[0]!}/{f.ram[1]!}"
+        unless headless || f.colors[64*256 + 64]! == color do
+          throw <| IO.userError s!"{board} frame {i}: expected color {color} at (64,64), got {f.colors[64*256 + 64]!}"
+
 def run : IO Unit := do
   for engine in [Engine.compare, .compareBatched] do
+    for mmc3 in [false, true] do checkMapper engine mmc3
     for vertical in [false, true] do
       for dmc in [false, true] do exercise engine vertical dmc
   for engine in [Engine.native, .batched] do checkCapture engine
   checkWaitLoop
   IO.println "Native and batched matched Lean on 96 full frames and 16 mixed requests each"
+  IO.println "Native and batched matched Lean on 12 CNROM frames and 12 MMC3 frames each"
   IO.println "Batched also matched Lean on 32 frames with a read-only wait loop"
 
 end Lemurs.NES.Accelerator.Check

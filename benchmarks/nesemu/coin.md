@@ -57,7 +57,7 @@ python3 infra/nes_coin.py "$image" --out "$out/all" \
 ```
 
 The collector requires a report from every requested engine and a clean
-Lean verdict. To require all 147 passes on one engine, run the checker
+Lean or Rust verdict. To require all 147 passes on one engine, run the checker
 directly. It returns a nonzero exit code on any other outcome.
 
 ```sh

@@ -3,7 +3,7 @@ import Lemurs.NES.FCEUX
 import Lemurs.NES.FrameEnd
 
 /-! One input per picture, with Lean in charge of the clock and the comparison.
-    The native runner is an optional projection of the NTSC NROM machine. -/
+    The native runner is an optional projection of the NTSC NES. -/
 namespace Lemurs.NES.FrameReplay
 
 inductive Engine where
@@ -29,14 +29,14 @@ private def Engine.compares (engine : Engine) : Bool :=
   engine == .compare || engine == .compareBatched
 
 private def Engine.workerArgs (engine : Engine) : Array String :=
-  if engine == .batched || engine == .compareBatched then #["--frames-v1", "--batched"]
-  else #["--frames-v1"]
+  if engine == .batched || engine == .compareBatched then #["--frames-v2", "--batched"]
+  else #["--frames-v2"]
 
 #guard [Engine.lean, .native, .batched, .compare, .compareBatched].all fun e =>
   (parse e.name).toOption == some e
 #guard Engine.compareBatched.compares && !Engine.batched.compares
-#guard Engine.compareBatched.workerArgs == #["--frames-v1", "--batched"]
-#guard Engine.compare.workerArgs == #["--frames-v1"]
+#guard Engine.compareBatched.workerArgs == #["--frames-v2", "--batched"]
+#guard Engine.compare.workerArgs == #["--frames-v2"]
 
 structure Picture where
   timing : FrameEnd
@@ -72,8 +72,7 @@ private def prepare (state : Console.State) (capture : Capture) : Except String 
   let next := { pixels with firstRow := first, framebuffer := blank, emphasis := blank }
   return { state with bus.ppu.pixels := next }
 
-private def reference (rom : ByteArray) : IO Step := do
-  let board ← IO.ofExcept (Cartridge.parseWith .compatibility rom)
+private def reference (board : Cartridge.State) : IO Step := do
   let cell ← IO.mkRef (some (Console.powerWith board FCEUX.profile false))
   return fun n one two capture ↦ do
     let some prior ← cell.swap none | throw (IO.userError "missing reference state")
@@ -91,7 +90,19 @@ private def exact (h : IO.FS.Handle) (n : Nat) : IO ByteArray := do
     buf := buf ++ chunk
   return buf
 
--- Wire format v1. CPU cycles, scanline, dot, PC, A, X, Y, SP and status,
+-- v2 prefixes the entire cartridge with a little-endian byte count.
+-- Largest supported image: NES 2.0 CNROM, trainer, 32 KiB PRG and 2 MiB CHR.
+private def imageLength (n : Nat) : Except String ByteArray := do
+  let maxBytes := 16 + 512 + 32768 + 2097152
+  unless 16 + 16384 ≤ n && n ≤ maxBytes do
+    throw s!"native image size {n} bytes outside 16400..{maxBytes}"
+  return ⟨#[n.toUInt8, (n >>> 8).toUInt8, (n >>> 16).toUInt8, (n >>> 24).toUInt8]⟩
+
+#guard (imageLength 49168).toOption == some ⟨#[16,192,0,0]⟩
+#guard (imageLength 2130448).toOption == some ⟨#[16,130,32,0]⟩
+#guard !(imageLength 2130449).isOk && !(imageLength 16399).isOk
+
+-- Frame packets stay identical to v1. CPU cycles, scanline, dot, PC, A, X, Y, SP and status,
 -- followed by RAM and optionally both 256 × 240 planes. Words are little endian.
 private def packetSize (area : Nat) : Nat := 19 + 2048 + 2 * area
 
@@ -131,9 +142,12 @@ def check (a b : Picture) (firstRow := 0) (candidate := "native") : Except Strin
     to the judge. A protocol failure or a disagreement never returns a score. -/
 def withEngine (engine : Engine) (rom : ByteArray)
     (run : Step → IO α) : IO α := do
-  if engine == .lean then return ← run (← reference rom)
-  unless rom.size == 40976 do throw <| IO.userError "native playback requires NROM-256"
-  let oracle ← if engine.compares then some <$> reference rom else pure none
+  let board ← IO.ofExcept (Cartridge.parseWith .compatibility rom)
+  if engine == .lean then return ← run (← reference board)
+  unless board.mapper == 0 || board.mapper == 3 || board.mapper == 4 do
+    throw <| IO.userError s!"native playback does not support mapper {board.mapper}.{board.submapper}"
+  let size ← IO.ofExcept (imageLength rom.size)
+  let oracle ← if engine.compares then some <$> reference board else pure none
   let candidate := if engine == .compareBatched then "batched" else "native"
   let env ← cargoEnv
   let child ← IO.Process.spawn {
@@ -143,6 +157,7 @@ def withEngine (engine : Engine) (rom : ByteArray)
     stdin := .piped, stdout := .piped
   }
   try
+    child.stdin.write size
     child.stdin.write rom
     let result ← run fun n one two capture ↦ do
       let capture := if oracle.isSome && capture == .state then Capture.video else capture

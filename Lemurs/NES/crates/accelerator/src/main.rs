@@ -4,9 +4,55 @@
 use lemurs_nes_accelerator::{AREA, Machine, Output};
 use std::io::{self, BufWriter, IsTerminal, Read, Write};
 
-fn serve(mut input: impl Read, output: impl Write, batched: bool) -> io::Result<()> {
-    let mut rom = vec![0; 40976];
-    input.read_exact(&mut rom)?;
+#[derive(Clone, Copy)]
+enum Protocol {
+    FixedNrom,
+    LengthPrefixed,
+}
+
+// Keep the legacy stream separate. Guessing from the first bytes of the image
+// could consume part of a frame request as ROM data.
+fn cartridge(input: &mut impl Read, protocol: Protocol) -> io::Result<Vec<u8>> {
+    // Same envelope as FrameReplay.imageLength. Board::parse validates the
+    // chips, header and exact length independently before the CPU starts.
+    const MAX: usize = 16 + 512 + 32768 + 2097152;
+    let size = match protocol {
+        Protocol::FixedNrom => 40976,
+        Protocol::LengthPrefixed => {
+            let mut length = [0; 4];
+            input.read_exact(&mut length).map_err(|e| {
+                io::Error::new(e.kind(), format!("reading 4-byte cartridge length: {e}"))
+            })?;
+            let n = u32::from_le_bytes(length) as usize;
+            if !(16400..=MAX).contains(&n) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("native image size {n} bytes outside 16400..{MAX}"),
+                ));
+            }
+            n
+        }
+    };
+    let mut rom = vec![0; size];
+    input
+        .read_exact(&mut rom)
+        .map_err(|e| io::Error::new(e.kind(), format!("reading {size}-byte cartridge: {e}")))?;
+    if matches!(protocol, Protocol::FixedNrom) && (rom[6] >> 4 != 0 || rom[7] >> 4 != 0) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "--frames-v1 requires NROM-256",
+        ));
+    }
+    Ok(rom)
+}
+
+fn serve(
+    mut input: impl Read,
+    output: impl Write,
+    protocol: Protocol,
+    batched: bool,
+) -> io::Result<()> {
+    let rom = cartridge(&mut input, protocol)?;
     let mut machine = if batched {
         Machine::load_batched(&rom)
     } else {
@@ -51,21 +97,27 @@ fn serve(mut input: impl Read, output: impl Write, batched: bool) -> io::Result<
 
 fn main() -> io::Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    let batched = args == ["--frames-v1", "--batched"];
-    if (!batched && args != ["--frames-v1"])
-        || io::stdin().is_terminal()
-        || io::stdout().is_terminal()
-    {
-        return Err(io::Error::other(
-            "use lemurs replay --movie with a native or comparison engine",
-        ));
+    let usage = || io::Error::other("use lemurs replay --movie with a native or comparison engine");
+    if io::stdin().is_terminal() || io::stdout().is_terminal() {
+        return Err(usage());
     }
-    serve(io::stdin().lock(), io::stdout().lock(), batched)
+    let protocol = match args.first().map(String::as_str) {
+        Some("--frames-v1") => Protocol::FixedNrom,
+        Some("--frames-v2") => Protocol::LengthPrefixed,
+        _ => return Err(usage()),
+    };
+    let batched = match &args[1..] {
+        [] => false,
+        [flag] if flag == "--batched" => true,
+        _ => return Err(usage()),
+    };
+    serve(io::stdin().lock(), io::stdout().lock(), protocol, batched)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use Protocol::{FixedNrom, LengthPrefixed};
 
     // A synthetic program copies the first button to zero page and loops.
     fn image() -> Vec<u8> {
@@ -87,8 +139,8 @@ mod tests {
         mixed.extend([2, 1, 0, 1, 0, 0, 0]);
         let mut both = Vec::new();
         let mut small = Vec::new();
-        serve(&full[..], &mut both, false).unwrap();
-        serve(&mixed[..], &mut small, true).unwrap();
+        serve(&full[..], &mut both, FixedNrom, false).unwrap();
+        serve(&mixed[..], &mut small, FixedNrom, true).unwrap();
         let state = 19 + 2048;
         let frame = state + 2 * AREA;
         assert_eq!(both.len(), frame * 2);
@@ -110,8 +162,67 @@ mod tests {
             let mut bytes = image();
             bytes.extend_from_slice(tail);
             let mut out = Vec::new();
-            assert!(serve(&bytes[..], &mut out, false).is_err());
+            assert!(serve(&bytes[..], &mut out, FixedNrom, false).is_err());
             assert!(out.is_empty());
+        }
+    }
+
+    #[test]
+    fn length_prefix_preserves_frame_boundaries_across_boards() {
+        let commands = [1, 1, 0, 3, 0, 1, 4, 0, 8, 1, 0, 0];
+        let mut old = image();
+        old.extend(commands);
+        let mut expected = Vec::new();
+        serve(&old[..], &mut expected, FixedNrom, false).unwrap();
+        for (mapper, chr_pages) in [(0, 1), (3, 4), (4, 0)] {
+            let mut rom = image();
+            rom[6] = mapper << 4;
+            rom[5] = chr_pages;
+            rom.resize(16 + 32768 + usize::from(chr_pages) * 8192, 0);
+            let mut bytes = (rom.len() as u32).to_le_bytes().to_vec();
+            bytes.extend(rom);
+            bytes.extend(commands);
+            for batched in [false, true] {
+                let mut out = Vec::new();
+                serve(&bytes[..], &mut out, LengthPrefixed, batched).unwrap();
+                assert_eq!(out, expected, "mapper {mapper}, batched={batched}");
+            }
+        }
+    }
+
+    #[test]
+    fn largest_cnrom_includes_the_trainer_and_last_chr_bank() {
+        // NES 2.0: 32 KiB PRG, 256 banks of CHR and 8 KiB WRAM.
+        let mut transfer = 2_130_448u32.to_le_bytes().to_vec();
+        transfer.extend_from_slice(b"NES\x1a");
+        transfer.extend([2, 0, 0x34, 8, 0, 0x10, 7, 0, 0, 0, 0, 0]);
+        transfer.resize(4 + 2_130_448, 0);
+        transfer.push(0);
+        serve(&transfer[..], io::sink(), LengthPrefixed, false).unwrap();
+        let over = 2_130_449u32.to_le_bytes();
+        let error = cartridge(&mut &over[..], LengthPrefixed).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn malformed_images_never_produce_a_frame() {
+        let mut rom = image();
+        rom[6] = 0x40;
+        assert!(serve(&rom[..], io::sink(), FixedNrom, false).is_err());
+        let mut truncated = 40976u32.to_le_bytes().to_vec();
+        truncated.extend_from_slice(&rom[..16]);
+        let mut wrong = 40975u32.to_le_bytes().to_vec();
+        wrong.extend(rom);
+        wrong.extend([1, 0, 0, 0]);
+        for bytes in [
+            vec![1, 2, 3],
+            16399u32.to_le_bytes().to_vec(),
+            truncated,
+            wrong,
+        ] {
+            let mut output = Vec::new();
+            assert!(serve(&bytes[..], &mut output, LengthPrefixed, false).is_err());
+            assert!(output.is_empty());
         }
     }
 }

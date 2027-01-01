@@ -221,8 +221,9 @@ class WorkflowTests(unittest.TestCase):
             'python3 infra/game_checks.py --base "$CHECK_BASE"',
             "github.event.pull_request.base.sha || github.event.before",
             "lake build nes-smb1",
-            "lake exe nes-accuracy",
-            "python3 infra/nes_diagnostics.py --fetch",
+            'curl --retry 3 -fsSL "$base/AccuracyCoin.nes"',
+            'python3 infra/nes_matrix.py --lemurs-only --coin "$RUNNER_TEMP/AccuracyCoin.nes"',
+            "lake exe nes-frame-check",
             "python3 infra/benchmarks.py",
             "(cd Lemurs/Toy/Games/Dash && cargo lemurs check)",
         ]:

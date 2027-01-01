@@ -116,7 +116,7 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 | Video | NTSC 2C02, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
 | Audio | [Early RP2A03G](APU.lean), get first, deterministic DMC phase | Late G/H double fetches and analog output |
 | Input | NES-001, two standard controllers | Famicom wiring, light guns and expansion devices |
-| Cartridge | [NROM, CNROM, MMC2 and Sharp MMC3B/C](Cartridge.lean) | Other boards, battery persistence and PAL timing |
+| Cartridge | [NROM, CNROM, MMC2 and Sharp or NEC MMC3](Cartridge.lean) | Other boards, battery persistence and PAL timing |
 
 The initial clock phase and frame parity can change the instruction that
 first sees an interrupt. Record both when comparing consoles.

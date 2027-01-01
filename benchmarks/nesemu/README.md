@@ -94,7 +94,7 @@ lake exe bench-nesemu-lean check-audio
 
 The first command fetches each public test once and checks its digest.
 Use `--roms DIR` for a local directory with the original paths. A missing
-reference pass fails the run. Other emulators can fail tests and still
+pass on any Lemurs engine fails the run. Other emulators can fail tests and still
 produce a complete report. See [all results and missing verdicts](diagnostics/).
 
 ## What the timer includes
@@ -145,7 +145,7 @@ their local changes and never contribute a time.
 
 ## CI and history
 
-Routine checks time the four built-ins for three trials of 60 frames.
+Routine checks require all 231 results on each Lemurs mode and time the four built-ins for three trials of 60 frames.
 The Checks workflow’s `compare_libretro` option adds all nine optional
 workers, five trials of 240 frames, the complete diagnostic matrix and
 the independent pixel check. Timings stay advisory.

@@ -9,10 +9,41 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import nes_diagnostics as suite
+if __package__:
+    from . import nes_diagnostics as suite
+else:
+    import nes_diagnostics as suite
+
+LEMURS = ("lean", *suite.NATIVE)
 
 
-def collect(args, roms):
+def check_reports(folder, engines):
+    revisions = set()
+    for engine in engines:
+        for group, expected in (("suite", 68), ("sprites", 16), ("coin", 147)):
+            path = folder / group / f"{engine}.json"
+            report = json.loads(path.read_text())
+            if report["engine"] != engine or report["total"] != expected:
+                raise ValueError(f"incorrect engine or count in {path}")
+            revisions.add((report["revision"], report["dirty"]))
+            if engine in LEMURS:
+                rows = report["tests" if group == "coin" else "cases"]
+                ids = [row["address" if group == "coin" else "rom"] for row in rows]
+                if (
+                    report["status"] != "pass"
+                    or report["passed"] != expected
+                    or len(rows) != expected
+                    or len(set(ids)) != expected
+                    or any(row["status"] != "pass" for row in rows)
+                ):
+                    raise ValueError(f"{engine} did not pass every {group} check")
+    if len(revisions) != 1:
+        raise ValueError("checkout changed while running diagnostics")
+
+
+def external(args):
+    if args.lemurs_only:
+        return {}, {}, None
     suffix = "dylib" if sys.platform == "darwin" else "so"
     cores = {name: args.cores / f"{name}_libretro.{suffix}" for name in suite.LIBRETRO}
     workers = {
@@ -23,12 +54,18 @@ def collect(args, roms):
     for file in [blood, *cores.values(), *workers.values()]:
         if not file.is_file():
             raise ValueError(f"missing trusted NES worker: {file}")
+    return cores, workers, blood
+
+
+def collect(args, roms):
+    engines = LEMURS if args.lemurs_only else tuple(suite.PROFILES)
+    cores, workers, blood = external(args)
     for group in suite.GROUPS:
         entries = suite.cases(group)
         if not args.roms:
             with ThreadPoolExecutor(args.jobs) as pool:
                 list(pool.map(lambda item: suite.download(roms, item), entries))
-        for engine in suite.PROFILES:
+        for engine in engines:
             target = args.out / group / f"{engine}.json"
             cmd = [
                 sys.executable,
@@ -59,35 +96,25 @@ def collect(args, roms):
                 report["status"] != "pass"
             ):
                 raise ValueError(f"could not run {group} on {engine}")
-            if len(report["cases"]) != len(entries) or (
-                engine == "lean" and report["status"] != "pass"
-            ):
-                raise ValueError(
-                    f"incomplete suite or reference regression for {engine}"
-                )
-    subprocess.run(
-        [
-            sys.executable,
-            suite.ROOT / "infra/nes_coin.py",
-            args.coin,
-            "--out",
-            args.out / "coin",
-            "--core",
-            *cores.values(),
-            "--worker-bin",
-            blood,
-            *workers.values(),
-        ],
-        check=True,
-    )
-    reports = [json.loads(p.read_text()) for p in args.out.glob("*/*.json")]
-    if (
-        len(reports) != len(suite.PROFILES) * 3
-        or len({(r["revision"], r["dirty"]) for r in reports}) != 1
-    ):
-        raise ValueError(
-            "missing reports or checkout changed while running diagnostics"
+            if len(report["cases"]) != len(entries):
+                raise ValueError(f"incomplete {group} report for {engine}")
+    cmd = [
+        sys.executable,
+        suite.ROOT / "infra/nes_coin.py",
+        args.coin,
+        "--out",
+        args.out / "coin",
+    ]
+    if args.lemurs_only:
+        cmd.append("--lemurs-only")
+    else:
+        cmd.extend(
+            ["--core", *cores.values(), "--worker-bin", blood, *workers.values()]
         )
+    subprocess.run(cmd, check=True)
+    check_reports(args.out, engines)
+    for engine in LEMURS:
+        print(f"{engine} passed 231/231 NES checks")
 
 
 def main():
@@ -96,14 +123,16 @@ def main():
         "--coin", type=Path, required=True, help="Original AccuracyCoin.nes"
     )
     parser.add_argument(
-        "--cores",
-        type=Path,
-        required=True,
-        help="Trusted libretro and BloodNES binaries",
+        "--lemurs-only",
+        action="store_true",
+        help="Require all 231 checks on Lean and both Rust engines, without external cores",
     )
     parser.add_argument(
-        "--workers", type=Path, required=True, help="Trusted Rust worker binaries"
+        "--cores",
+        type=Path,
+        help="Trusted libretro and BloodNES binaries",
     )
+    parser.add_argument("--workers", type=Path, help="Trusted Rust worker binaries")
     parser.add_argument("--out", type=Path, required=True, help="New report directory")
     parser.add_argument(
         "--roms",
@@ -112,6 +141,10 @@ def main():
     )
     parser.add_argument("--jobs", type=int, default=2)
     args = parser.parse_args()
+    if args.lemurs_only and (args.cores or args.workers):
+        parser.error("--lemurs-only excludes --cores and --workers")
+    if not args.lemurs_only and not (args.cores and args.workers):
+        parser.error("supply --cores and --workers or use --lemurs-only")
     if not 1 <= args.jobs <= 8:
         parser.error("expected 1 to 8 workers")
     args.out.mkdir(parents=True)

@@ -33,10 +33,7 @@ impl diagnostics::Console for Native {
     }
 
     fn peek(&mut self, address: u16) -> Option<u8> {
-        self.0
-            .cartridge_ram()
-            .get(usize::from(address.checked_sub(0x6000)?))
-            .copied()
+        self.0.peek_cartridge(address)
     }
 
     fn reset(&mut self) -> bool {
@@ -52,7 +49,7 @@ fn run(args: &Args, image: &[u8]) -> Result<String> {
             "native replay cannot use a libretro library"
         );
         // All pinned cartridges have ordinary iNES headers.
-        if image[6] & 0xf0 != 0 || image[7] & 0xf0 != 0 {
+        if !matches!((image[6] >> 4) | (image[7] & 0xf0), 0 | 3 | 4) {
             return Ok("unsupported-mapper\n".into());
         }
         let machine = if args.engine == "native" {

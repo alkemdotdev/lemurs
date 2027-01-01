@@ -1,5 +1,5 @@
 /-!
-NTSC NROM, CNROM, PxROM (MMC2) and ordinary TxROM (Sharp MMC3B/C).
+NTSC NROM, CNROM, PxROM (MMC2) and TxROM (Sharp and NEC MMC3).
 The PPU presents addresses with `observe` separately from transferring data.
 The profile starts with zero RAM, linear MMC3 CHR slots and enabled WRAM. Save files
 and battery persistence across power cycles are outside the machine state.
@@ -10,7 +10,8 @@ and battery persistence across power cycles are outside the machine state.
 * https://www.nesdev.org/wiki/NROM
 * https://www.nesdev.org/wiki/CNROM
 * https://www.nesdev.org/wiki/MMC2
-* https://www.nesdev.org/wiki/MMC3
+* https://www.nesdev.org/wiki/MMC3#IRQ_Specifics
+* https://forums.nesdev.org/viewtopic.php?p=310935#p310935
 -/
 
 namespace Lemurs.NES.Cartridge
@@ -29,6 +30,17 @@ structure MMC2 where
   highSelectFE : Bool := false
   deriving Inhabited
 
+/-- Headers distinguish the common IRQ types but cannot identify every
+    die revision. Set this field explicitly for a known revision A. -/
+inductive MMC3Chip where
+  | sharpBC | sharpA | necBC | necA
+  deriving Inhabited, BEq, Repr
+
+private def MMC3Chip.reloadBits : MMC3Chip → UInt8
+  | .sharpBC | .sharpA => 0x80
+  | .necA => 0xf0
+  | .necBC => 0xff
+
 /-- The default is a blank NROM-256 development board with CHR RAM. -/
 structure State where
   mapper : Nat := 0
@@ -43,11 +55,15 @@ structure State where
   conflicts : Bool := true
   chrBank : UInt8 := 0
   mmc2 : MMC2 := {}
+  chip : MMC3Chip := .sharpBC
   select : UInt8 := 0
   banks : ByteArray := ⟨#[0, 2, 4, 5, 6, 7, 0, 1]⟩
   ramControl : UInt8 := 0x80
   latch : UInt8 := 0
   counter : UInt8 := 0
+  -- A forced reload needs one more qualified edge before it can re-arm.
+  reload : Bool := false
+  reloadBlocked : Bool := false
   enabled : Bool := false
   pending : Bool := false
   a12 : Bool := false
@@ -103,7 +119,9 @@ def cpuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
     | 0xa000 => if c.fourScreen || c.submapper == 2 then c else { c with vertical := v &&& 1 == 0 }
     | 0xa001 => { c with ramControl := v }
     | 0xc000 => { c with latch := v }
-    | 0xc001 => { c with counter := 0 }
+    | 0xc001 =>
+      -- Every write sets the high bits, including during the inhibit window.
+      { c with counter := c.counter ||| c.chip.reloadBits, reload := !c.reloadBlocked }
     | 0xe000 => { c with enabled := false, pending := false }
     | _ => { c with enabled := true }
 
@@ -165,10 +183,11 @@ def observe (c : State) (addr : Nat) (dot : Nat) : State :=
     else if (dot - c.m2Phase) / 3 < (c.lowSince - c.m2Phase) / 3 + 3 then
       { c with a12 := true }
     else
-      -- $C001 clears the counter. The next qualified rise reloads even if IRQ is disabled.
-      let next := if c.counter == 0 then c.latch else c.counter - 1
-      { c with a12 := true, counter := next
-               pending := c.pending || (c.enabled && next == 0) }
+      let next := if c.counter == 0 || c.reload then c.latch else c.counter - 1
+      -- Sharp B/C fires at zero. Sharp A and NEC require a transition to zero.
+      let fire := next == 0 && (c.chip == .sharpBC || c.counter != 0)
+      { c with a12 := true, counter := next, reload := false, reloadBlocked := c.reload
+               pending := c.pending || (c.enabled && fire) }
 
 def irq (c : State) : Bool := c.pending
 
@@ -220,7 +239,7 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
   let mapper := (b 6 >>> 4) ||| (b 7 &&& 240) ||| (if nes2 then (b 8 &&& 15) <<< 8 else 0)
   let submapper := if nes2 then b 8 >>> 4 else 0
   unless (mapper == 0 && submapper == 0) || (mapper == 3 && submapper <= 2) ||
-      (mapper == 4 && (submapper == 0 || submapper == 2)) ||
+      (mapper == 4 && (submapper == 0 || submapper == 2 || submapper == 4)) ||
       (mapper == 9 && submapper == 0) do
     throw s!"unsupported mapper {mapper}.{submapper}"
   let hi := if nes2 then b 9 else 0
@@ -254,6 +273,7 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
   let fourScreen := b 6 &&& 8 != 0
   return {
     mapper, submapper, fourScreen, vertical := b 6 &&& 1 != 0
+    chip := if mapper == 4 && submapper == 4 then .necBC else .sharpBC
     prg := rom.extract prgStart chrStart
     chr := if chrSize == 0 then zeros chrRamSize else rom.extract chrStart endPos
     chrRam := chrSize == 0
