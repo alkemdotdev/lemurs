@@ -1,0 +1,2469 @@
+{
+  "schema": 2,
+  "native_audio": true,
+  "workload": "ntsc-scroll-v1",
+  "baseline": "TetaNES 1.0.0",
+  "rom_sha256": "6ca7e5bafcf09a837acd11f5879fb54119c2f8ed169797f83ec89f998498817c",
+  "frames": 240,
+  "rounds": 10,
+  "platform": "macos aarch64",
+  "cpu": "Apple M3 Max",
+  "commit": "18882682f6b9f0d219bf5a4b263ed66f4ad8cc16",
+  "dirty": false,
+  "unix_seconds": 1798839407,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "lean": "leanprover/lean4:v4.33.1",
+  "engines": [
+    {
+      "name": "TetaNES 1.0.0",
+      "kind": "native",
+      "sha256": "35c2df2693daee69b1cb3c0633ed8a57c3657071ff3c58eca3ecdef479bae34e",
+      "mode": "raw",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 244280084,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 242971792,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 243265416,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 242085125,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 242356042,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 237994875,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 241552875,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 247374958,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 277755166,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 252280708,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        }
+      ]
+    },
+    {
+      "name": "BloodNES 3493200 patched",
+      "kind": "patched",
+      "sha256": "0b03cb0a2a0266ed55f3b99732178df59697bb4a6a4d27081c1c06b04c1956d1",
+      "mode": "raw",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "FCEUmm (SVN)dac51b8 patched",
+      "kind": "patched",
+      "sha256": "af267d656ac6882aa0ef7d8da224d4e3a16b61898df855ea1e576f4eda6e73e6",
+      "mode": "raw",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Mesen 0.9.9 patched",
+      "kind": "patched",
+      "sha256": "218fd55e1c5b9966f7d23e92526799f499e822ded91c8efdf64591c0ab8bc8d5",
+      "mode": "raw",
+      "status": "measured",
+      "compared_frames": 240,
+      "samples": [
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 301739000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 296827000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 297851000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 305415000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 297451000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 299668000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 294050000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 296629000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 298212000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 315170000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        }
+      ]
+    },
+    {
+      "name": "Nestopia 2.0.0f7f5868 patched",
+      "kind": "patched",
+      "sha256": "a76bec3d8016edd89af4c155565f013b8cc4cb72f6f24ee653d1955db22be0b5",
+      "mode": "raw",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Monsoon 0.2.5 audio patched",
+      "kind": "patched",
+      "sha256": "f45aa2d4db6243a57e15f412a6d4dc892b2c3def876c15f6b95dfc7540d5c7f7",
+      "mode": "raw",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Monsoon 0.2.5 patched",
+      "kind": "patched",
+      "sha256": "e2f84676932b74eec47dee08878e229f72a6739f5f60ad2a71e5d6a28300d5ca",
+      "mode": "raw",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "nes-sim 0.4.0 patched",
+      "kind": "patched",
+      "sha256": "26c925537fcb347c09855c54a9a80d427f61446a8bf1c822c768c0d7b4eca1fe",
+      "mode": "raw",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 416587500,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 419229875,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 427330958,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 415637584,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 421953833,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 419904750,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 424100542,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 418369334,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 430305708,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 415863458,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        }
+      ]
+    },
+    {
+      "name": "x-nes 0.1.2 patched",
+      "kind": "patched",
+      "sha256": "4e042c5c1795ac28ac546f8f99e1ac315b17abed87bc8c0961331469f603fdf5",
+      "mode": "raw",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "YANE 1.1.11 patched",
+      "kind": "patched",
+      "sha256": "9704678a0d9663402bc91ce91efdc578751113f850f38eb8120e6acb27feb085",
+      "mode": "raw",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 238076666,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 244730000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 234727000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 231346250,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 244387541,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 236894084,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 238415792,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 237101667,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 240839708,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 234023125,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "PPU"
+        }
+      ]
+    },
+    {
+      "name": "TetaNES 1.0.0",
+      "kind": "native",
+      "sha256": "35c2df2693daee69b1cb3c0633ed8a57c3657071ff3c58eca3ecdef479bae34e",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 239055959,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 239899459,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 253095250,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 246990833,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 235966583,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 244751834,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 237544000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 240223208,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 251307708,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 246599625,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "BloodNES 3493200 patched",
+      "kind": "patched",
+      "sha256": "0b03cb0a2a0266ed55f3b99732178df59697bb4a6a4d27081c1c06b04c1956d1",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 50994250,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 51251334,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 55643208,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 53573416,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 50468167,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 50945334,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 50275125,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 50632375,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 50693500,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "BloodNES 3493200 patched",
+          "elapsed_ns": 52013375,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "FCEUmm (SVN)dac51b8 patched",
+      "kind": "patched",
+      "sha256": "af267d656ac6882aa0ef7d8da224d4e3a16b61898df855ea1e576f4eda6e73e6",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 8770000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 8927000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 9107000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 9054000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 8686000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 9472000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 8724000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 9274000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 9175000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "FCEUmm (SVN)dac51b8 patched",
+          "elapsed_ns": 9322000,
+          "warmup": 29,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "Mesen 0.9.9 patched",
+      "kind": "patched",
+      "sha256": "218fd55e1c5b9966f7d23e92526799f499e822ded91c8efdf64591c0ab8bc8d5",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 297098000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 303401000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 300008000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 312938000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 291627000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 296988000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 296886000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 293548000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 300689000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 297909000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "Nestopia 2.0.0f7f5868 patched",
+      "kind": "patched",
+      "sha256": "a76bec3d8016edd89af4c155565f013b8cc4cb72f6f24ee653d1955db22be0b5",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 70527000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 69636000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 70203000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 70715000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 69189000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 68352000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 68468000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 68184000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 71858000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Nestopia 2.0.0f7f5868 patched",
+          "elapsed_ns": 69771000,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "Monsoon 0.2.5 audio patched",
+      "kind": "patched",
+      "sha256": "f45aa2d4db6243a57e15f412a6d4dc892b2c3def876c15f6b95dfc7540d5c7f7",
+      "mode": "state",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Monsoon 0.2.5 patched",
+      "kind": "patched",
+      "sha256": "e2f84676932b74eec47dee08878e229f72a6739f5f60ad2a71e5d6a28300d5ca",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 815852291,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 814076209,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 822907750,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 811326167,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 802982708,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 800563000,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 804877750,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 803472791,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 810463167,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "Monsoon 0.2.5 patched",
+          "elapsed_ns": 817216000,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "nes-sim 0.4.0 patched",
+      "kind": "patched",
+      "sha256": "26c925537fcb347c09855c54a9a80d427f61446a8bf1c822c768c0d7b4eca1fe",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 418659833,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 416519000,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 419155083,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 423756792,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 413870833,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 412831500,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 415678250,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 416824709,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 413081250,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 414826000,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "x-nes 0.1.2 patched",
+      "kind": "patched",
+      "sha256": "4e042c5c1795ac28ac546f8f99e1ac315b17abed87bc8c0961331469f603fdf5",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 280660916,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 281149875,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 277830667,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 277376833,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 274839292,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 273988500,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 278180334,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 279159042,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 290384458,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "x-nes 0.1.2 patched",
+          "elapsed_ns": 277367042,
+          "warmup": 27,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "YANE 1.1.11 patched",
+      "kind": "patched",
+      "sha256": "9704678a0d9663402bc91ce91efdc578751113f850f38eb8120e6acb27feb085",
+      "mode": "state",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 232627584,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 234201291,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 238723542,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 229132500,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 231303500,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 233098833,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 232393250,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 232480833,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 233603542,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 228965916,
+          "warmup": 28,
+          "width": 0,
+          "height": 0,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "State"
+        }
+      ]
+    },
+    {
+      "name": "TetaNES 1.0.0",
+      "kind": "native",
+      "sha256": "35c2df2693daee69b1cb3c0633ed8a57c3657071ff3c58eca3ecdef479bae34e",
+      "mode": "rgb",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 249434792,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 262392167,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 248675250,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 252878416,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250121666,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 249773333,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250359625,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 251087042,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 247153917,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250931208,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        }
+      ]
+    },
+    {
+      "name": "BloodNES 3493200 patched",
+      "kind": "patched",
+      "sha256": "0b03cb0a2a0266ed55f3b99732178df59697bb4a6a4d27081c1c06b04c1956d1",
+      "mode": "rgb",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "FCEUmm (SVN)dac51b8 patched",
+      "kind": "patched",
+      "sha256": "af267d656ac6882aa0ef7d8da224d4e3a16b61898df855ea1e576f4eda6e73e6",
+      "mode": "rgb",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Mesen 0.9.9 patched",
+      "kind": "patched",
+      "sha256": "218fd55e1c5b9966f7d23e92526799f499e822ded91c8efdf64591c0ab8bc8d5",
+      "mode": "rgb",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 314005000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 313186000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 304713000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 308778000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 311179000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 311734000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 307879000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 308069000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 305056000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Mesen 0.9.9 patched",
+          "elapsed_ns": 303553000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        }
+      ]
+    },
+    {
+      "name": "Nestopia 2.0.0f7f5868 patched",
+      "kind": "patched",
+      "sha256": "a76bec3d8016edd89af4c155565f013b8cc4cb72f6f24ee653d1955db22be0b5",
+      "mode": "rgb",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Monsoon 0.2.5 audio patched",
+      "kind": "patched",
+      "sha256": "f45aa2d4db6243a57e15f412a6d4dc892b2c3def876c15f6b95dfc7540d5c7f7",
+      "mode": "rgb",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Monsoon 0.2.5 patched",
+      "kind": "patched",
+      "sha256": "e2f84676932b74eec47dee08878e229f72a6739f5f60ad2a71e5d6a28300d5ca",
+      "mode": "rgb",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "nes-sim 0.4.0 patched",
+      "kind": "patched",
+      "sha256": "26c925537fcb347c09855c54a9a80d427f61446a8bf1c822c768c0d7b4eca1fe",
+      "mode": "rgb",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 419100375,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 420206958,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 427427875,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 436756584,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 420708750,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 420941583,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 425593084,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 421951166,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 420473583,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "nes-sim 0.4.0 patched",
+          "elapsed_ns": 425407750,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        }
+      ]
+    },
+    {
+      "name": "x-nes 0.1.2 patched",
+      "kind": "patched",
+      "sha256": "4e042c5c1795ac28ac546f8f99e1ac315b17abed87bc8c0961331469f603fdf5",
+      "mode": "rgb",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "YANE 1.1.11 patched",
+      "kind": "patched",
+      "sha256": "9704678a0d9663402bc91ce91efdc578751113f850f38eb8120e6acb27feb085",
+      "mode": "rgb",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 247608500,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 243986917,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 238087166,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 237960583,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 242247583,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 241115542,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 240326084,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 239660917,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 242090167,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "YANE 1.1.11 patched",
+          "elapsed_ns": 237236375,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 0,
+          "audio_rate_hz": 0.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        }
+      ]
+    },
+    {
+      "name": "TetaNES 1.0.0",
+      "kind": "native",
+      "sha256": "35c2df2693daee69b1cb3c0633ed8a57c3657071ff3c58eca3ecdef479bae34e",
+      "mode": "av",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 249119083,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 253311875,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250896292,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250692791,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 246752875,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250024000,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250050958,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 251885958,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 250695750,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        },
+        {
+          "name": "TetaNES 1.0.0",
+          "elapsed_ns": 248155167,
+          "warmup": 28,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191679,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "RGBA8888"
+        }
+      ]
+    },
+    {
+      "name": "BloodNES 3493200 patched",
+      "kind": "patched",
+      "sha256": "0b03cb0a2a0266ed55f3b99732178df59697bb4a6a4d27081c1c06b04c1956d1",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "FCEUmm (SVN)dac51b8 patched",
+      "kind": "patched",
+      "sha256": "af267d656ac6882aa0ef7d8da224d4e3a16b61898df855ea1e576f4eda6e73e6",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Mesen 0.9.9 patched",
+      "kind": "patched",
+      "sha256": "218fd55e1c5b9966f7d23e92526799f499e822ded91c8efdf64591c0ab8bc8d5",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Nestopia 2.0.0f7f5868 patched",
+      "kind": "patched",
+      "sha256": "a76bec3d8016edd89af4c155565f013b8cc4cb72f6f24ee653d1955db22be0b5",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "Monsoon 0.2.5 audio patched",
+      "kind": "patched",
+      "sha256": "f45aa2d4db6243a57e15f412a6d4dc892b2c3def876c15f6b95dfc7540d5c7f7",
+      "mode": "av",
+      "status": "measured",
+      "samples": [
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 883374667,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 884684333,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 886932541,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 876759459,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 897886416,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 884660750,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 894129833,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 890970834,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 891158916,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        },
+        {
+          "name": "Monsoon 0.2.5 audio patched",
+          "elapsed_ns": 886820417,
+          "warmup": 27,
+          "width": 256,
+          "height": 240,
+          "audio_frames": 191684,
+          "audio_rate_hz": 48000.0,
+          "audio_peak": 0,
+          "video_format": "XRGB8888"
+        }
+      ]
+    },
+    {
+      "name": "Monsoon 0.2.5 patched",
+      "kind": "patched",
+      "sha256": "e2f84676932b74eec47dee08878e229f72a6739f5f60ad2a71e5d6a28300d5ca",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "nes-sim 0.4.0 patched",
+      "kind": "patched",
+      "sha256": "26c925537fcb347c09855c54a9a80d427f61446a8bf1c822c768c0d7b4eca1fe",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "x-nes 0.1.2 patched",
+      "kind": "patched",
+      "sha256": "4e042c5c1795ac28ac546f8f99e1ac315b17abed87bc8c0961331469f603fdf5",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    },
+    {
+      "name": "YANE 1.1.11 patched",
+      "kind": "patched",
+      "sha256": "9704678a0d9663402bc91ce91efdc578751113f850f38eb8120e6acb27feb085",
+      "mode": "av",
+      "status": "unavailable",
+      "reason": "Outside this patch’s scope.",
+      "samples": []
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+--- a/src/bin/bench-monsoon.rs
++++ b/src/bin/bench-monsoon.rs
+@@ -8,12 +8,8 @@
+ struct Machine(Nes);
+ impl Engine for Machine {
+     type Color = u16;
+-    const NAME: &str = "Monsoon 0.2.5";
+-    const MODES: &[&str] = &["raw", "rgb"];
+-    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[
+-        worker::DRAWS_FRAME,
+-        ("av", "Monsoon 0.2.5 does not emulate the audio unit."),
+-    ];
++    const NAME: &str = "Monsoon 0.2.5 patched";
++    const MODES: &[&str] = &["state"];
+     const MAPPERS: &[u8] = &[0, 1];
+     fn boot(image: &mut [u8], _: bool) -> Result<Self> {
+         let file = RomFile::load(image, None, false).map_err(|e| anyhow!("{e:?}"))?;
+@@ -35,6 +31,15 @@
+         );
+         Ok(())
+     }
++    fn silent(image: &mut [u8], video: bool) -> Result<Self> {
++        let mut core = Self::boot(image, false)?;
++        core.0.set_video_output(video);
++        Ok(core)
++    }
++    #[cfg(lemurs_audit)]
++    fn audit(&self) -> (u64, u64) {
++        (self.0.pixel_writes(), 0)
++    }
+     fn pixels(&self) -> &[u16] {
+         self.0.get_pixel_buffer()
+     }
+--- a/src/bin/bench-nes-sim.rs
++++ b/src/bin/bench-nes-sim.rs
+@@ -8,15 +8,17 @@
+ }
+ impl Engine for Machine {
+     type Color = u8;
+-    const NAME: &str = "nes-sim 0.4.0";
+-    // nes-sim always generates audio. Its debug feature exposes internal
+-    // RAM and does not require a debug build or active breakpoints.
+-    const MODES: &[&str] = &["av"];
+-    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[
+-        worker::DRAWS_FRAME,
+-        ("raw", "nes-sim keeps generating samples when muted."),
+-        ("rgb", "nes-sim keeps generating samples when muted."),
+-    ];
++    const NAME: &str = "nes-sim 0.4.0 patched";
++    const MODES: &[&str] = &["raw", "rgb", "state"];
++    fn silent(image: &mut [u8], video: bool) -> Result<Self> {
++        let mut core = Self::boot(image, false)?;
++        core.nes.configure_benchmark(video);
++        Ok(core)
++    }
++    #[cfg(lemurs_audit)]
++    fn audit(&self) -> (u64, u64) {
++        self.nes.benchmark_counts()
++    }
+     const MAPPERS: &[u8] = &[0, 3, 4];
+     fn boot(image: &mut [u8], _: bool) -> Result<Self> {
+         let mut nes = NES::new();
+--- a/src/bin/bench-xnes.rs
++++ b/src/bin/bench-xnes.rs
+@@ -6,13 +6,8 @@
+     cpu: CpuRp2a03,
+     bus: Bus,
+ }
+-impl Engine for Machine {
+-    type Color = u8;
+-    const NAME: &str = "x-nes 0.1.2";
+-    const MODES: &[&str] = &["raw", "rgb", "av"];
+-    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[worker::DRAWS_FRAME];
+-    const MAPPERS: &[u8] = &[0, 1, 2, 3, 4, 7, 66];
+-    fn boot(image: &mut [u8], sound: bool) -> Result<Self> {
++impl Machine {
++    fn load(image: &mut [u8], sound: bool, video: bool) -> Result<Self> {
+         let rom = Rom::new(image).context("invalid x-nes cartridge")?;
+         let mut machine = Self {
+             cpu: CpuRp2a03::new(0),
+@@ -23,8 +18,22 @@
+             .bus
+             .apu
+             .set_sample_rate(if sound { f64::from(RATE) } else { 0. });
++        // The two reset-vector reads already clock the first five pixels.
++        machine.bus.ppu.video_output = video;
+         machine.reset();
+         Ok(machine)
++    }
++}
++impl Engine for Machine {
++    type Color = u8;
++    const NAME: &str = "x-nes 0.1.2 patched";
++    const MODES: &[&str] = &["state"];
++    const MAPPERS: &[u8] = &[0, 1, 2, 3, 4, 7, 66];
++    fn boot(image: &mut [u8], sound: bool) -> Result<Self> {
++        Self::load(image, sound, true)
++    }
++    fn silent(image: &mut [u8], video: bool) -> Result<Self> {
++        Self::load(image, false, video)
+     }
+     fn advance(&mut self, pad: u8, output: &mut Audio) -> Result<()> {
+         let bus = &mut self.bus;
+@@ -39,6 +48,10 @@
+         }
+         bus.apu.sample_count = 0;
+         Ok(())
++    }
++    #[cfg(lemurs_audit)]
++    fn audit(&self) -> (u64, u64) {
++        (self.bus.ppu.pixel_writes, self.bus.apu.mixes)
+     }
+     fn pixels(&self) -> &[u8] {
+         &self.bus.ppu.frame
+--- a/src/bin/bench-yane.rs
++++ b/src/bin/bench-yane.rs
+@@ -10,13 +10,18 @@
+ }
+ impl Engine for Machine {
+     type Color = usize;
+-    const NAME: &str = "YANE 1.1.11";
+-    const MODES: &[&str] = &["av"];
+-    const UNAVAILABLE: &'static [(&'static str, &'static str)] = &[
+-        worker::DRAWS_FRAME,
+-        ("raw", "YANE mixes audio every CPU cycle."),
+-        ("rgb", "YANE mixes audio every CPU cycle."),
+-    ];
++    const NAME: &str = "YANE 1.1.11 patched";
++    const MODES: &[&str] = &["raw", "rgb", "state"];
++    fn silent(image: &mut [u8], video: bool) -> Result<Self> {
++        let mut core = Self::boot(image, false)?;
++        core.nes.ppu.skip_pixels = !video;
++        core.nes.apu.skip_samples = true;
++        Ok(core)
++    }
++    #[cfg(lemurs_audit)]
++    fn audit(&self) -> (u64, u64) {
++        (self.nes.ppu.pixels_written, self.nes.apu.samples_mixed)
++    }
+     const MAPPERS: &[u8] = &[0, 1, 2, 3, 4, 7, 9];
+     fn boot(image: &mut [u8], sound: bool) -> Result<Self> {
+         let cart = Cartridge::from_ines(image, None).map_err(Error::msg)?;
+@@ -40,11 +45,9 @@
+         self.nes
+             .advance_frame(&Settings::default())
+             .map_err(Error::msg)?;
+-        // YANE always mixes one sample per CPU clock. Average each 48kHz
+-        // output interval, carrying partial intervals across video frames.
+-        let samples = self.nes.apu.sample_queue();
++        // The unmodified AV control still drains the original sample queue.
+         if self.sound {
+-            for value in samples {
++            for value in self.nes.apu.sample_queue() {
+                 self.sum += value;
+                 self.taps += 1;
+                 self.phase += RATE;

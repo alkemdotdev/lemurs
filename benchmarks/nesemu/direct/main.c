@@ -52,7 +52,11 @@ int main(int argc, char **argv) {
             printf("%s\"%s\"", sep, names[i]);
             sep = ",";
         }
+#ifdef LIBRARY_HASH
         puts("],\"libretro_sha256\":\"" LIBRARY_HASH "\"}");
+#else
+        puts("]}");
+#endif
         return 0;
     }
     if (argc < 3 || argc > 4) return reject("expected ROM FRAMES [--rgb|--state|LEAN_PIXELS]");

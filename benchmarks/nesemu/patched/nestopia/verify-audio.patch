@@ -1,0 +1,4 @@
+--- a/source/core/NstApu.cpp
++++ b/source/core/NstApu.cpp
+@@ -883,0 +884 @@
++			if (updater != &Apu::SyncOff) throw "Unexpected sample generation";

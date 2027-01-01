@@ -1,0 +1,45 @@
+name: Patched NES workers
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/nes-patches.yml
+      - benchmarks/nesemu/patched/**
+      - benchmarks/nesemu/direct/**
+      - benchmarks/nesemu/extra/**
+      - benchmarks/nesemu/build_*.py
+      - Lemurs/NES/crates/bench-nesemu/**
+      - Lemurs/NES/BenchScene.lean
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: false
+      - name: Check each patch against its pinned source
+        run: python3 benchmarks/nesemu/patched/build.py --out-dir "$RUNNER_TEMP/patches"
+      - name: Run all seven synthetic scenes separately from stock results
+        run: |
+          out="$RUNNER_TEMP/results"
+          cargo lemurs bench-nesemu --patched-bin "$RUNNER_TEMP/patches"/bench-*-patched \
+            --frames 240 --rounds 3 --out "$out"
+          python3 benchmarks/nesemu/patched/check.py "$out"
+          cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: patched-nes-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/results/
+          if-no-files-found: error

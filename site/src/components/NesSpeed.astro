@@ -1,39 +1,51 @@
 ---
-import {charts, cpu, frames, outputs, position, relative, rounds, scenes, ticks} from '../lib/nes-benchmarks';
+import {stock, outputs, scale, relative, scenes} from '../lib/nes-benchmarks';
 import NesTrials from './NesTrials.astro';
 
-const initial='audio-av';
+interface Props { experiment?: typeof stock }
+const { experiment } = Astro.props;
+const {charts,cpu,frames,rounds} = experiment ?? stock;
+const {position,ticks} = scale(charts);
+const initial = experiment ? 'scroll-state' : 'audio-av';
+const heading = experiment ? 'Patched NES emulator speed' : 'NES emulator speed';
+const prefix = experiment ? 'nes-patched-' : 'nes-';
+const trials = experiment ? '/docs/nes-benchmarks/patched/trials/' : '/docs/nes-benchmarks/trials/';
+const overview = experiment ? 'Patched NES speed' : 'NES speed';
 const percent=(value:number)=>value.toFixed(4)+'%';
 const reference=position(1);
-// Keep each engine in the same position when comparing outputs side by side.
-const overviewOrder=[...charts[0].rows,...charts[0].blocked].map(row=>row.label);
 const grid=ticks.map(t=>percent(t.position));
 const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsupported',failed:'Failed',inconclusive:'No verdict'};
 ---
-<div id="speed">
+<div id="speed" data-initial={initial}>
   <div class="controls" hidden>
     <label>Scene
       <select id="scene">
-        {scenes.map(([id,,title])=><option value={id} selected={id==='audio'}>{title}</option>)}
+        {scenes.map(([id,,title])=><option value={id} selected={initial.startsWith(id+'-')}>{title}</option>)}
       </select>
     </label>
     <div role="group" aria-label="Output" class="outputs" id="mode-picker">
-      {outputs.map(([key,name])=><button type="button" data-output={key} aria-pressed={key==='av'?'true':'false'}>{name}</button>)}
+      {outputs.map(([key,name])=><button type="button" data-output={key} aria-pressed={initial.endsWith('-'+key)?'true':'false'}>{name}</button>)}
     </div>
   </div>
   <div id="plots" aria-live="polite" aria-atomic="false">
     {charts.map(chart=>{
       const key=chart.id+'-'+chart.mode;
       const subtitle='NTSC · '+chart.modeTitle+' · TetaNES 1.0.0 = 1.00×';
+      const timed=chart.rows.length-(experiment ? 1 : 0);
+      const total=timed+chart.blocked.length;
+      const count=timed+' of '+total;
+      const coverage=experiment && total===1 ? (timed ? '1 patch timed' : 'Patch unavailable')
+        : count+(experiment ? ' patches timed' : ' timed');
       return <section class="plot" data-plot={key} hidden={key!==initial} aria-labelledby={'title-'+key}>
         <header>
-          <h2 id={'title-'+key}>NES emulator speed · {chart.title}</h2>
+          <h2 id={'title-'+key}>{heading} · {chart.title}</h2>
           <p>NTSC · {chart.modeTitle} · <span class="baseline">TetaNES 1.0.0 = 1.00×</span></p>
         </header>
         <div class="paper">
-          <p class="explanation">{chart.explanation} {chart.description}</p>
+          <p class="explanation">{chart.explanation} {chart.description}
+            {experiment && chart.mode==='av' && ' Monsoon uses a four-channel audio backport.'}</p>
           <div class="rank">
-            <table aria-label={'NES emulator speed · '+chart.title+' · '+subtitle}>
+            <table aria-label={heading+' · '+chart.title+' · '+subtitle}>
               <thead>
                 <tr>
                   <th scope="col">Emulator</th>
@@ -76,14 +88,14 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
             </table>
           </div>
           <div class="note">
-            <p>{cpu} · {chart.rows.length} of {chart.rows.length+chart.blocked.length} timed · {rounds} trials × {frames} frames</p>
+            <p>{cpu} · {coverage} · {rounds} trials × {frames} frames</p>
             <p class="key">Median · Log scale<span hidden data-hint> · Select an emulator for trials</span></p>
           </div>
           <div class="links">
-            <a href={chart.chart} download={'nes-'+key+'.svg'}>Download chart</a>
-            <a href={'/docs/nes-benchmarks/trials/'+chart.id+'.json'} download={'nes-'+chart.id+'.json'}>Trial data</a>
+            <a href={chart.chart} download={prefix+key+'.svg'}>Download chart</a>
+            <a href={trials+chart.id+'.json'} download={prefix+chart.id+'.json'}>Trial data</a>
             <a href="#compare">All scenes ↓</a>
-            <a href="#checks">Correctness ↓</a>
+            {experiment ? <a href="#patches">Patch details ↓</a> : <a href="#checks">Correctness ↓</a>}
           </div>
         </div>
       </section>
@@ -91,21 +103,26 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
   </div>
   <noscript>
     <p>Open a chart for each scene and output.</p>
-    {scenes.map(([id,,title])=><p><b>{title}</b> {charts.filter(c=>c.id===id).map(c=><a href={c.chart}>{c.button}</a>)}</p>)}
+    {scenes.map(([id,,title])=><p><b>{title}</b> {charts.filter(c=>c.id===id).map(c=><a href={c.chart}>{c.button}</a>)}
+      {experiment && <a href={trials+id+'.json'} download={prefix+id+'.json'}>Trial data</a>}</p>)}
   </noscript>
 </div>
-<NesTrials/>
+<NesTrials {cpu} {frames} patched={!!experiment}/>
 <section class="chapter" id="compare">
-  <h2>NES speed across seven scenes</h2>
-  <p>Each table compares all 13 configurations against TetaNES for one output. Select a scene to open its chart.</p>
+  <h2>{overview} across seven scenes</h2>
+  <p>{experiment ? 'Each table covers the builds that lacked this output in the stock run.'
+    : 'Each table compares all 13 configurations against TetaNES for one output.'} Select a scene to open its chart.</p>
   {outputs.map(([mode,,title])=>{
     const panels=charts.filter(c=>c.mode===mode);
+    // Patches target different engines per output. Keep the stock order stable.
+    const first = experiment ? panels[0] : charts[0];
+    const overviewOrder = [...first.rows,...first.blocked].map(r=>r.label);
     return <section data-comparison={mode} aria-labelledby={'overview-'+mode}>
-      <h3 id={'overview-'+mode}>NES speed · {title}</h3>
+      <h3 id={'overview-'+mode}>{overview} · {title}</h3>
       <p class="matrix-title">NTSC · {cpu} · <span class="baseline">TetaNES 1.0.0 = 1.00×</span> · {rounds} trials × {frames} frames</p>
       <div class="matrix-scroll" role="region" aria-label={'Speed table · '+title} tabindex="0">
         <table class="matrix">
-          <caption class="sr">NES speed across seven scenes · {title}</caption>
+          <caption class="sr">{overview} across seven scenes · {title}</caption>
           <thead><tr>
             <th scope="col">Emulator</th>
             {panels.map(p=><th scope="col"><a data-scene={p.id} data-mode={mode} href={p.chart}>{p.short}</a></th>)}
@@ -141,7 +158,8 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
   const modes=Array.from(controls.querySelectorAll('button'));
   const panels=Array.from(document.querySelectorAll<HTMLElement>('[data-plot]'));
   const links=Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-comparison] a[data-scene]'));
-  let output='av';
+  const [initialScene,initialMode] = document.getElementById('speed')!.dataset.initial!.split('-');
+  let output=initialMode;
   function show(id:string, mode:string, write=false){
     const key=id+'-'+mode;
     if(!panels.some(p=>p.dataset.plot===key)) return;
@@ -160,13 +178,13 @@ const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsuppo
     const hash=location.hash.slice(1);
     if(hash==='headless') return show('scroll','state');
     const [id,mode]=hash.split('-');
-    if(!hash) return show('audio','av');
+    if(!hash) return show(initialScene,initialMode);
     if(hash==='checks'||hash==='compare'||hash==='speed') return;
     show(id,mode||'raw');
   }
   for(const hint of document.querySelectorAll<HTMLElement>('[data-hint]')) hint.hidden=false;
   controls.hidden=false;
-  show('audio','av');
+  show(initialScene,initialMode);
   restore();
   window.addEventListener('hashchange',restore);
   scene.addEventListener('change',()=>show(scene.value,output,true));

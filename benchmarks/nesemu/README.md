@@ -41,6 +41,11 @@ This run measured 259 of 364 combinations. The other 105 represent
 the reason for every untimed row. The [direct adapters](direct/)
 explain how we check that each core actually omits disabled work.
 
+[Patched builds](patched/) cover all 105 missing outputs in a separate
+experiment. [View the patched results](https://lemurs.alkem.dev/docs/nes-benchmarks/patched/)
+to compare them with fresh TetaNES trials. The table above stays on the
+original cores.
+
 ## Run locally
 
 The built-in comparison runs Lean, both Rust engines and TetaNES.
