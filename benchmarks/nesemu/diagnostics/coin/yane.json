@@ -1,0 +1,19 @@
+{
+  "dirty": false,
+  "engine": "yane",
+  "executable_sha256": "c16f81317b6b5045524257ec33eb217ab6e4fe656b9967f4af28d2a28289da2b",
+  "failed": 0,
+  "frames": 215,
+  "max_frames": 8000,
+  "missing": 147,
+  "name": "YANE 1.1.11",
+  "passed": 0,
+  "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
+  "reason": "worker-error",
+  "revision": "49f810834e2407868f56819b3aa31f5e871c236f",
+  "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
+  "skipped": 0,
+  "status": "worker-error",
+  "tests": [],
+  "total": 147
+}

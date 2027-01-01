@@ -1,0 +1,293 @@
+---
+import {charts, cpu, frames, outputs, position, relative, rounds, scenes, ticks} from '../lib/nes-benchmarks';
+import NesTrials from './NesTrials.astro';
+
+const initial='audio-av';
+const percent=(value:number)=>value.toFixed(4)+'%';
+const reference=position(1);
+const grid=ticks.map(t=>percent(t.position));
+const gaps:Record<string,string>={unavailable:'Unavailable',unsupported:'Unsupported',failed:'Failed',inconclusive:'No verdict'};
+---
+<div id="speed">
+  <div class="controls" hidden>
+    <label>Scene
+      <select id="scene">
+        {scenes.map(([id,,title])=><option value={id} selected={id==='audio'}>{title}</option>)}
+      </select>
+    </label>
+    <div role="group" aria-label="Output" class="outputs" id="mode-picker">
+      {outputs.map(([key,name])=><button type="button" data-output={key} aria-pressed={key==='av'?'true':'false'}>{name}</button>)}
+    </div>
+  </div>
+  <div id="plots" aria-live="polite" aria-atomic="false">
+    {charts.map(chart=>{
+      const key=chart.id+'-'+chart.mode;
+      const subtitle='NTSC · '+chart.modeTitle+' · TetaNES 1.0.0 = 1.00×';
+      return <section class="plot" data-plot={key} hidden={key!==initial} aria-labelledby={'title-'+key}>
+        <header>
+          <h2 id={'title-'+key}>NES emulator speed · {chart.title}</h2>
+          <p>NTSC · {chart.modeTitle} · <span class="baseline">TetaNES 1.0.0 = 1.00×</span></p>
+        </header>
+        <div class="paper">
+          <p class="explanation">{chart.explanation} {chart.description}</p>
+          <div class="rank">
+            <table aria-label={'NES emulator speed · '+chart.title+' · '+subtitle}>
+              <thead>
+                <tr>
+                  <th scope="col">Emulator</th>
+                  <th scope="col" class="scale"><div class="track"><span class="sr">Median speed and trial range</span>
+                    {ticks.map((tick,i)=><span aria-hidden="true" class:list={['axis',{base:tick.base}]} style={{left:grid[i]}}>{tick.text}</span>)}
+                  </div></th>
+                  <th scope="col">vs. TetaNES</th>
+                  <th scope="col">Frames/s</th>
+                  <th scope="col" class="spread">Trial range</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chart.rows.map(row=>{
+                  const point=position(row.ratio), low=position(row.low), high=position(row.high);
+                  const tip=row.name+' · '+row.format+' · '+row.warmup+' warmup frames';
+                  return <tr class:list={{reference:row.label==='TetaNES',slow:row.ratio<1,fast:row.ratio>1}}>
+                    <th scope="row">
+                      <span>{row.label}</span>
+                      <button hidden type="button" class="read" aria-haspopup="dialog" aria-label={'View '+row.label+' trials'}
+                        data-engine={row.label} data-info={tip} data-times={row.times} data-mode={chart.modeTitle} data-scene={chart.title}>{row.label}</button>
+                    </th>
+                    <td class="scale" aria-hidden="true"><div class="track">
+                      {grid.map((x,i)=><span class:list={['guide',{base:ticks[i].base}]} style={{left:x}}/>)}
+                      <span class="bar" style={{left:percent(Math.min(reference,point)),width:percent(Math.abs(reference-point))}}/>
+                      <span class="whisker" style={{left:percent(low),width:percent(high-low)}}/>
+                      <span class="dot" style={{left:percent(point)}}/>
+                    </div></td>
+                    <td class="multiplier">{relative(row.ratio)}</td>
+                    <td>{row.median}</td>
+                    <td class="spread">{row.range}</td>
+                  </tr>
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div class="note">
+            <p>{cpu} · Median of {rounds} trials · {frames} frames per trial</p>
+            <p class="key">Log scale<span hidden data-hint> · Select an emulator to inspect its trials</span></p>
+          </div>
+          <details class="missing">
+            <summary>{chart.rows.length} of {chart.rows.length+chart.blocked.length} measured · {chart.blocked.length} without a time</summary>
+            <dl>{chart.blocked.map(row=><div><dt>{row.label}</dt><dd><b>{gaps[row.status]}.</b> {row.reason}</dd></div>)}</dl>
+          </details>
+          <div class="links">
+            <a href={chart.chart} download={'nes-'+key+'.svg'}>Download chart</a>
+            <a href={'/docs/nes-benchmarks/trials/'+chart.id+'.json'} download={'nes-'+chart.id+'.json'}>Trial data</a>
+            <a href="#compare">All scenes ↓</a>
+            <a href="#checks">Correctness ↓</a>
+          </div>
+        </div>
+      </section>
+    })}
+  </div>
+  <noscript>
+    <p>Open a chart for each scene and output.</p>
+    {scenes.map(([id,,title])=><p><b>{title}</b> {charts.filter(c=>c.id===id).map(c=><a href={c.chart}>{c.button}</a>)}</p>)}
+  </noscript>
+</div>
+<NesTrials/>
+<section class="chapter" id="compare">
+  <h2>NES speed across seven scenes</h2>
+  <p>Each cell compares one emulator with TetaNES on the same scene and output. Select a column to open its chart.</p>
+  {outputs.map(([mode,,title])=>{
+    const panels=charts.filter(c=>c.mode===mode);
+    return <div data-comparison={mode} hidden={mode!=='av'}>
+      <p class="matrix-title">NTSC · {title} · {cpu} · <span class="baseline">TetaNES 1.0.0 = 1.00×</span></p>
+      <div class="matrix-scroll" role="region" aria-label={'Speed table · '+title} tabindex="0">
+        <table class="matrix">
+          <caption class="sr">NES speed across seven scenes · {title}</caption>
+          <thead><tr>
+            <th scope="col">Emulator</th>
+            {panels.map(p=><th scope="col"><a data-scene={p.id} href={p.chart}>{p.short}</a></th>)}
+          </tr></thead>
+          <tbody>{[...panels[0].rows,...panels[0].blocked].map(({label})=><tr>
+            <th scope="row">{label}</th>
+            {panels.map(p=>{
+              const row=p.rows.find(r=>r.label===label);
+              const reason=p.blocked.find(r=>r.label===label)?.reason;
+              const intensity=row?Math.abs(Math.log2(row.ratio)):0;
+              const level=intensity>2.5?Math.min(100,72+intensity*5):Math.min(32,8+intensity*10);
+              return <td title={row?row.median+' frames/s':reason}
+                style={row && intensity>0 ? {background:'color-mix(in srgb, '+(row.ratio>1?'var(--smoke)':'var(--red)')+' '+Math.max(12,level)+'%, var(--paper))',color:level>53?'#fff3d9':'var(--night)'}:{}}>
+                {row?relative(row.ratio):<span aria-label={reason}>—</span>}
+              </td>
+            })}
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p class="caption">A dash means no time for that output. <a href="#speed">Change output ↑</a></p>
+    </div>
+  })}
+</section>
+<script>
+  const controls=document.querySelector<HTMLElement>('#speed .controls')!;
+  const scene=controls.querySelector('select')!;
+  const modes=Array.from(controls.querySelectorAll('button'));
+  const panels=Array.from(document.querySelectorAll<HTMLElement>('[data-plot]'));
+  const matrices=Array.from(document.querySelectorAll<HTMLElement>('[data-comparison]'));
+  const links=Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-scene]'));
+  let output='av';
+  function show(id:string, mode:string, write=false){
+    const key=id+'-'+mode;
+    if(!panels.some(p=>p.dataset.plot===key)) return;
+    output=mode;
+    scene.value=id;
+    for(const b of modes) b.setAttribute('aria-pressed',String(b.dataset.output===mode));
+    for(const p of panels) p.hidden=p.dataset.plot!==key;
+    for(const m of matrices) m.hidden=m.dataset.comparison!==mode;
+    for(const a of links) {
+      a.href='#'+a.dataset.scene+'-'+mode;
+      a.setAttribute('aria-current',String(a.dataset.scene===id));
+    }
+    if(write) history.replaceState(null,'','#'+key);
+  }
+  function restore(){
+    const hash=location.hash.slice(1);
+    if(hash==='headless') return show('scroll','state');
+    const [id,mode]=hash.split('-');
+    if(!hash) return show('audio','av');
+    if(hash==='checks'||hash==='compare'||hash==='speed') return;
+    show(id,mode||'raw');
+  }
+  for(const hint of document.querySelectorAll<HTMLElement>('[data-hint]')) hint.hidden=false;
+  controls.hidden=false;
+  show('audio','av');
+  restore();
+  window.addEventListener('hashchange',restore);
+  scene.addEventListener('change',()=>show(scene.value,output,true));
+  for(const b of modes)b.addEventListener('click',()=>show(scene.value,b.dataset.output!,true));
+  for(const a of links)a.addEventListener('click',event=>{
+    if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+    event.preventDefault();
+    show(a.dataset.scene!,output,true);
+    scene.focus({preventScroll:true});
+    controls.scrollIntoView({block:'start'});
+  });
+</script>
+<style>
+  .controls,.outputs,.links,.note,.controls label {display:flex;align-items:center}
+  .controls {justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin:0 0 20px;scroll-margin:22px}
+  .controls label {gap:14px;font-weight:670;min-width:0}
+  .controls select {background:var(--cream);color:var(--ink);border:1.5px solid var(--ink);border-radius:5px;min-height:46px;padding:7px 16px 7px 10px;min-width:0;font-weight:510}
+  .outputs {border:1.5px solid var(--ink);border-radius:5px;gap:0;overflow:hidden}
+  .outputs button {border-left:var(--line);font-weight:600;font-size:16px;padding:7px 17px;min-height:44px;white-space:nowrap}
+  .outputs button:first-child {border-left:0}
+  .outputs button:hover {background:var(--cream)}
+  .outputs button[aria-pressed=true] {background:var(--night);color:var(--cream)}
+  .outputs button:focus-visible {outline-offset:-5px;outline-color:var(--gold)}
+  .plot {border:2px solid var(--night);border-radius:8px;box-shadow:4px 5px var(--shadow);overflow:hidden}
+  .plot header {position:relative;color:var(--cream);background:var(--night);border-bottom-right-radius:82px;margin:0 50px 24px 0;padding:21px 52px 19px 26px;box-shadow:0 0 0 4px var(--gold),0 0 0 8px var(--lemurs-orange),0 0 0 12px var(--brick),0 0 0 16px var(--lemurs-wine),0 0 0 20px var(--smoke)}
+  .plot h2 {font-size:clamp(25px,3.25vw,38px);text-shadow:none;color:inherit;line-height:1.12}
+  .plot header p {margin-top:9px;font-size:17px;font-weight:560}
+  .paper {padding:14px 26px 20px}
+  .explanation {max-width:96ch;text-wrap:pretty;font-size:16px}
+  .rank {margin:11px 0 0}
+  .rank :is(th,td), .matrix :is(th,td) {font:inherit;font-variant-numeric:tabular-nums;letter-spacing:-.015em;line-height:1.2}
+  .rank :is(th,td) {padding:10px 8px;white-space:nowrap}
+  .rank thead th,.matrix thead th {font-weight:680;font-size:16px}
+  .rank tbody th {font-weight:560}
+  .read {text-decoration:underline;text-decoration-thickness:1px;text-decoration-style:dotted;text-underline-offset:4px;min-height:38px;margin-block:-10px}
+  .read:hover {color:var(--red);text-decoration-style:solid}
+  .rank tr {--mark:var(--smoke)}
+  .rank tr.slow {--mark:var(--lemurs-wine)}
+  .rank tr.reference {background:var(--cream);--mark:var(--ink)}
+  .rank .reference th {font-weight:700}
+  .rank .multiplier {font-weight:740;color:var(--ink)}
+  .rank .spread {font-size:15px}
+  .rank .scale {position:relative;padding:0;width:48%}
+  .track {position:absolute;inset:0 24px 0 16px}
+  .baseline {white-space:nowrap}
+  .scale span {display:block;position:absolute}
+  .axis {transform:translate(-50%,-50%);top:50%;font-size:14px;font-weight:510;color:var(--muted)}
+  .axis.base {color:var(--night);font-weight:800}
+  .guide {width:1px;background:rgb(48 34 31 / 19%);top:0;bottom:0}
+  .guide.base {width:2px;background:var(--night)}
+  .bar {top:calc(50% - 3px);background:var(--mark);height:6px;opacity:.65}
+  .whisker {top:calc(50% - 7px);height:14px;background:var(--mark);border-radius:4px}
+  .dot {width:12px;height:12px;background:var(--mark);top:50%;transform:translate(-50%,-50%);border:2px solid var(--paper);box-shadow:0 0 0 1px var(--mark);border-radius:50%}
+  .rank tr:hover {background:color-mix(in srgb,var(--cream) 70%,var(--paper))}
+  .sr {clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .note {flex-wrap:wrap;justify-content:space-between;gap:8px;margin:14px 0;font-size:15px}
+  .missing {border-top:var(--line);border-bottom:var(--line);padding:11px 0;background:none;border-radius:0;font-size:16px}
+  .missing summary {font-weight:620}
+  .missing dl {margin:12px 0 4px}
+  .missing dl div {display:grid;grid-template-columns:150px 1fr;gap:6px 16px;padding:5px 0}
+  .missing dt {font-weight:670}
+  .missing dd {margin:0}
+  .links {gap:6px 26px;flex-wrap:wrap;margin-top:16px;font-size:16px;font-weight:580}
+  .links a:nth-child(3){margin-left:auto}
+  .matrix-title {font-size:16px;font-weight:620;margin-top:14px}
+  .matrix-scroll {margin:10px 0 0;overflow:auto;scrollbar-color:var(--smoke) transparent}
+  .matrix {font-size:16px;min-width:785px}
+  .matrix .sr {position:absolute}
+  .matrix :is(th,td) {padding:10px 8px;white-space:nowrap;font-weight:570}
+  .matrix thead th {font-weight:670}
+  .matrix th:first-child {position:sticky;left:0;background:var(--paper);box-shadow:2px 0 var(--night)}
+  .matrix td {border-left:2px solid var(--paper);text-align:center}
+  .matrix th:not(:first-child) {text-align:center}
+  .matrix a[aria-current=true] {text-decoration-thickness:3px;color:var(--ink)}
+  .caption {font-size:15px;margin-top:12px}
+  noscript a {margin:0 8px;display:inline-block}
+  @media(max-width:1040px) {
+    .controls {justify-content:start}
+    .outputs {width:100%}
+    .outputs button {flex:1}
+    .rank .spread {display:none}
+    .matrix-scroll {margin-right:calc(-1 * var(--margin));padding-right:var(--margin)}
+  }
+  @media(max-width:780px) {
+    .plot header {margin-right:28px;border-radius:0 0 50px 0;padding:17px 26px 17px 18px}
+    .plot header p {font-size:15px}
+    .paper {padding:12px 15px 15px}
+    .controls label {width:100%;font-size:16px}
+    .controls select {flex:1}
+    .outputs button {padding:6px 7px;font-size:15px}
+    .rank .scale {width:37%}
+    .rank :is(td,th) {font-size:15px}
+    .axis {font-size:11px}
+    .note {display:block;font-size:14px}
+    .links {font-size:15px}
+  }
+  @media(max-width:650px) {
+    .outputs {display:grid;grid-template-columns:1fr 1fr}
+    .outputs button:nth-child(3){border-left:0}
+    .outputs button:nth-child(n+3){border-top:var(--line)}
+    .controls {gap:10px}
+    .plot header {padding:15px 24px 13px 12px;margin:0 18px 18px 0;box-shadow:0 0 0 3px var(--gold),0 0 0 6px var(--lemurs-orange),0 0 0 9px var(--brick),0 0 0 12px var(--lemurs-wine),0 0 0 15px var(--smoke)}
+    .plot h2 {font-size:23px;text-wrap:pretty}
+    .plot header p {font-size:14px}
+    .paper {padding:8px 12px 13px}
+    .explanation, .missing {font-size:15px}
+    .rank table,.rank thead,.rank tbody {display:block}
+    .rank tr {display:grid;grid-template-columns:minmax(0,1fr) 25% 29%;border-bottom:var(--line)}
+    .rank :is(td,th) {border:none;padding:8px 3px 2px;font-size:clamp(13px,3.9vw,16px)}
+    .read {min-height:30px;margin-block:-7px}
+    .rank thead th {font-size:clamp(12px,3.5vw,15px)}
+    .rank .scale {display:block;grid-column:1/-1;grid-row:2;width:auto;height:28px;margin:0 12px;border:none}
+    .rank tbody .scale {margin-bottom:5px}
+    .track {inset:0}
+    .rank thead {border-bottom:2px solid var(--ink)}
+    .axis {font-size:11px}
+    .dot {height:10px;width:10px}
+    .whisker {height:12px;top:calc(50% - 6px)}
+    .guide,.guide.base {top:5px;bottom:5px}
+    .missing dl div {display:block}
+    .links {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .links a:nth-child(3){margin-left:0}
+    .matrix :is(th,td) {font-size:14px}
+    .matrix th:first-child {padding-left:1px}
+    .matrix-title {font-size:14px}
+  }
+  @media(max-width:370px){
+    .paper {padding:8px}
+    .outputs button {font-size:14px}
+    .rank tr {grid-template-columns:minmax(0,1fr) 26% 27%}
+    .rank thead th {font-size:11px}
+    .rank tbody th {letter-spacing:-.04em}
+  }
+</style>

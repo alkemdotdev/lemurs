@@ -119,3 +119,28 @@ fn a_single_trial_has_no_range() {
     assert!(svg.contains(">Speed</text>"));
     assert!(!svg.contains("Median and range"));
 }
+
+#[test]
+fn every_published_chart_matches_the_recorded_trials() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../benchmarks/nesemu/example");
+    let mut reports = Vec::new();
+    for &case in Case::value_variants() {
+        let folder = root.join(case.id());
+        let r: Report =
+            serde_json::from_slice(&std::fs::read(folder.join("raw.json")).unwrap()).unwrap();
+        assert!(!r.dirty);
+        for &mode in OutputMode::value_variants() {
+            let (_, svg) = render(case, mode, &r).unwrap();
+            assert!(svg.contains(&format!(">NES emulator speed · {}</text>", case.title())));
+            assert!(svg.contains(&format!(">NTSC · {} · ", mode.title())));
+            assert!(svg.contains(&format!("{BASELINE} = 1.00×</text>")));
+            assert_eq!(
+                svg,
+                std::fs::read_to_string(folder.join(format!("{}.svg", mode.id()))).unwrap()
+            );
+        }
+        reports.push((case, r));
+    }
+    summary(&reports).unwrap();
+}

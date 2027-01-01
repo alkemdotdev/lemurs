@@ -1,75 +1,108 @@
-// The website and Rust plots use the same checked samples, including slow trials.
-import scroll from '../../../benchmarks/nesemu/example/scroll/raw.json';
-import background from '../../../benchmarks/nesemu/example/background/raw.json';
-import sprites from '../../../benchmarks/nesemu/example/sprites/raw.json';
-import headless from '../../../benchmarks/nesemu/example/headless/raw.json';
+// Build every plot from the same individual trials as the downloadable SVGs.
+// The site never divides across scenes, hardware or video/audio settings.
+import {engines} from './nes-diagnostics';
 
-type Engine = {
-  name: string;
-  kind: string;
-  compared_frames?: number;
-  samples: {elapsed_ns: number; width: number; height: number; audio_frames: number; video_format: string}[];
+export const scenes = [
+  ['scroll','Combined','Scrolling with 64 sprites','The background moves 1px per frame and each sprite moves 2px in the other direction.'],
+  ['background','Background','Scrolling background','The background scrolls without sprites or sprite transfers.'],
+  ['sprites','Sprites','64 moving sprites','The cartridge draws all 64 sprites and leaves the background off.'],
+  ['cpu','CPU','CPU memory loop','The CPU transforms four blocks of 256 bytes per frame while the screen scrolls.'],
+  ['dma','Sprite DMA','Four sprite transfers','The CPU pauses four times per frame while the console copies 256 bytes to sprite memory.'],
+  ['palette','Palette','Changing the color palette','The cartridge updates all 32 palette entries during vertical blanking, between visible frames.'],
+  ['audio','Sound','Four active sound channels','Two pulse channels, the triangle channel and the noise channel play a fixed test signal.'],
+] as const;
+
+export const outputs = [
+  ['av','RGB + audio','RGB + 48kHz audio','Each engine converts pixels to RGB and delivers audio samples.'],
+  ['rgb','RGB only','RGB video','Each engine converts the full 256 × 240 picture to RGB without producing audio.'],
+  ['raw','Color codes','Raw NES color codes','Each engine returns the NES palette index for every pixel, before color conversion.'],
+  ['state','State only','State only','The engine advances the machine without drawing a picture or producing audio.'],
+] as const;
+
+const reference = 'TetaNES 1.0.0';
+type Sample = {
+  elapsed_ns:number; name:string; warmup:number; width:number; height:number;
+  audio_frames:number; audio_rate_hz:number; audio_peak:number; video_format:string;
+};
+type Entry = {
+  name:string; sha256:string; mode:string; samples:Sample[]; compared_frames?:number;
+  status:'measured'|'failed'|'inconclusive'|'unsupported'|'unavailable'; reason?:string;
 };
 type Report = {
-  workload: string;
-  frames: number;
-  rounds: number;
-  baseline: string;
-  cpu: string;
-  commit: string;
-  dirty: boolean;
-  rom_sha256: string;
-  engines: Engine[];
+  schema:number; workload:string; baseline:string; frames:number; rounds:number;
+  cpu:string; commit:string; dirty:boolean; rom_sha256:string; engines:Entry[];
 };
-
-function median(engine: Engine, rounds: number) {
-  const times = engine.samples.map(s => s.elapsed_ns).sort((a,b) => a-b);
-  if (times.length !== rounds || !times.length || times.some(t => !Number.isSafeInteger(t) || t <= 0))
-    throw Error('Invalid NES timings for ' + engine.name);
-  return (times[Math.floor((rounds - 1)/2)] + times[Math.floor(rounds/2)]) / 2;
+const raw = import.meta.glob<Report>('../../../benchmarks/nesemu/example/*/raw.json',{eager:true,import:'default'});
+const assets = import.meta.glob<string>('../../../benchmarks/nesemu/example/*/*.svg',{eager:true,query:'?url',import:'default'});
+const base = '../../../benchmarks/nesemu/example/';
+const first = raw[base+'scroll/raw.json'];
+const atlas = new Map(Object.values(engines).map(name=>[name, '']));
+export const {cpu,frames,rounds,commit} = first;
+const fixed = (value:number) => value.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+export const relative = (value:number) => value.toFixed(Math.abs(value-1)<0.005 && Math.abs(value-1)>=0.0005 ? 3 : 2)+'×';
+function measurement(entry:Entry, active:boolean) {
+  const {samples,mode,name,sha256}=entry;
+  const label = name.startsWith('Lemurs ') ? name : name.split(' ')[0];
+  if (!atlas.has(label) || !/^[0-9a-f]{64}$/.test(sha256) || (atlas.get(label) && atlas.get(label)!==sha256))
+    throw Error('Missing or inconsistent NES executable for '+name);
+  atlas.set(label, sha256);
+  if(entry.status!=='measured') {
+    if(samples.length || !entry.reason || !['unsupported','unavailable','failed','inconclusive'].includes(entry.status))
+      throw Error('Missing reason or unexpected trial for '+name);
+    return {name,label,status:entry.status,reason:entry.reason, data:null};
+  }
+  const state=mode==='state', sound=mode==='av', first=samples[0];
+  if(samples.length!==rounds || samples.some(s=>s.name!==name || !Number.isSafeInteger(s.elapsed_ns)
+    || s.elapsed_ns<=0 || s.width!==(state?0:256) || s.height!==(state?0:240)
+    || s.warmup!==first.warmup || s.warmup<24 || s.warmup>64 || s.video_format!==first.video_format
+    || (state ? s.video_format!=='State' : mode==='raw'?s.video_format!=='PPU':!s.video_format.includes('RGB'))
+    || s.audio_rate_hz!==(sound?48000:0) || (s.audio_frames>0)!==sound || (s.audio_peak>0)!==(sound && active)))
+    throw Error('Inconsistent NES trials for '+name);
+  if (label==='BloodNES' && mode==='raw' && entry.compared_frames!==Math.min(frames,600))
+    throw Error('Missing BloodNES video check');
+  const times=samples.map(s=>s.elapsed_ns).sort((a,b)=>a-b);
+  const elapsed=(times[Math.floor((rounds-1)/2)]+times[Math.floor(rounds/2)])/2;
+  const rates=times.map(t=>frames*1e9/t);
+  const fps=frames*1e9/elapsed;
+  return {name,label, status:entry.status,reason:null,data:{
+    fps, median:fixed(fps), min:rates[rates.length-1], max:rates[0], format:first.video_format,
+    times:samples.map(s=>s.elapsed_ns).join(","), warmup:first.warmup,
+    range:fixed(rates[rates.length-1])+'–'+fixed(rates[0]),
+  }};
 }
 
-function workload(id: string, title: string, test: string, summary: string, report: Report) {
-  const reference = report.engines.find(e => e.name === report.baseline);
-  if (!reference || report.baseline !== 'TetaNES 1.0.0' || report.dirty ||
-      report.workload !== 'ntsc-' + id + '-v1' || report.commit !== scroll.commit ||
-      report.frames !== scroll.frames || report.rounds !== scroll.rounds || report.cpu !== scroll.cpu)
-    throw Error('Wrong NES measurements for ' + id);
-  const base = median(reference, report.rounds);
-  const rows = report.engines.map(engine => {
-    const time = median(engine, report.rounds);
-    const ratio = base / time;
-    // Match the SVG's logarithmic scale. A twofold speed difference always
-    // spans the same distance to the left or right of the TetaNES line.
-    const length = Math.abs(Math.log2(ratio));
-    const format = engine.samples[0].video_format;
-    const state = id === 'headless';
-    if (engine.samples.some(s => s.width !== (state ? 0 : 256) || s.height !== (state ? 0 : 240)
-        || s.video_format !== format || (s.audio_frames > 0) !== (engine.kind === 'libretro')))
-      throw Error('Inconsistent output for ' + engine.name);
-    const name = engine.name.startsWith('Lemurs ') ? engine.name : engine.name.split(' ')[0];
-    return {
-      name, version: engine.name, group:engine.kind, format, ratio, length,
-      fps:(report.frames * 1e9 / time).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),
-      compared:engine.compared_frames ?? 0,
-    };
-  });
-  const order = ['TetaNES', 'Lemurs batched', 'Lemurs native', 'Lemurs Lean', 'BloodNES'];
-  const raw = rows.filter(r => r.group === 'native').sort((a,b) => order.indexOf(a.name)-order.indexOf(b.name));
-  const rgb = rows.filter(r => r.group === 'libretro');
-  const blood = raw.find(r => r.name === 'BloodNES');
-  if (id === 'headless' ? (blood || rgb.length || report.rom_sha256 !== scroll.rom_sha256)
-      : (blood?.compared !== Math.min(report.frames,600) || blood.format !== 'PPU'))
-    throw Error('Check BloodNES coverage for ' + id);
-  return {id,title,test,summary,raw,rgb,compared:blood?.compared ?? 0};
+function build(scene:typeof scenes[number],output:typeof outputs[number]) {
+  const [id,short,title,explanation]=scene;
+  const [mode,button,modeTitle,work]=output;
+  const prefix=base+id+'/';
+  const report=raw[prefix+'raw.json'];
+  const chart=assets[prefix+mode+'.svg'];
+  if (!chart || report.schema!==2 || report.workload!=='ntsc-'+id+'-v1' || report.dirty ||
+      report.commit!==commit || report.cpu!==cpu || report.rounds!==rounds || rounds<1 ||
+      report.frames!==frames || frames<1 || report.baseline!==reference ||
+      report.engines.length!==atlas.size*outputs.length)
+    throw Error('Incompatible NES report or missing chart for '+id);
+  const entries=report.engines.filter(e=>e.mode===mode).map(e=>measurement(e,id==='audio'));
+  if (entries.length!==atlas.size || new Set(entries.map(e=>e.label)).size!==atlas.size)
+    throw Error('Duplicate or missing engine in '+id+' '+mode);
+  const baseline=entries.find(e=>e.name===reference)?.data;
+  if(!baseline) throw Error('Missing TetaNES result for '+id+' '+mode);
+  const blocked=entries.filter(e=>!e.data);
+  const rows=entries.flatMap(e=>e.data ? [{
+    ...e.data,label:e.label,name:e.name,ratio:e.data.fps/baseline.fps,
+    low:e.data.min/baseline.fps, high:e.data.max/baseline.fps,
+  }]:[]).sort((a,b)=>b.fps-a.fps);
+  const description=work+(mode==='av' && id!=='audio'?' The cartridge leaves all sound channels off.':'');
+  return {id,mode,chart,short,title,explanation,button,modeTitle,description,blocked,rows};
 }
-
-export const cases = [
-  workload('scroll','Combined','Scrolling with 64 sprites','The background scrolls one pixel per frame. Each sprite moves two pixels to the left.',scroll),
-  workload('background','Background','Scrolling background only','The cartridge scrolls the track and skips sprite transfers.',background),
-  workload('sprites','Sprites','64 moving sprites only','The cartridge moves 64 sprites and switches the background off.',sprites),
-  workload('headless','Headless','Scrolling with 64 sprites, no video','The combined scene runs without drawing. The test reads six bytes of memory after every frame.',headless),
-];
-export const scale = Math.max(1,...cases.flatMap(c => [...c.raw,...c.rgb].map(r => r.length)));
-export const compared = cases.reduce((total,c) => total+c.compared,0);
-export const {baseline,frames,rounds,cpu,commit} = scroll;
+export const charts=outputs.flatMap(mode=>scenes.map(scene=>build(scene,mode)));
+export const measured=charts.reduce((n,p)=>n+p.rows.length,0);
+// Keep one scale for all scenes so a 2x speedup always occupies the same distance.
+const values=charts.flatMap(c=>c.rows);
+const left=Math.min(-2,...values.map(r=>2*Math.floor(Math.log2(r.low)/2)));
+const right=Math.max(2,...values.map(r=>2*Math.ceil(Math.log2(r.high)/2)));
+export const position=(ratio:number)=>100*(Math.log2(ratio)-left)/(right-left);
+export const ticks=Array.from({length:(right-left)/2+1},(_,i)=>{
+  const e=left+2*i;
+  return {text:(e<0?'1/'+2**(-e):2**e)+'×',position:position(2**e),base:e===0};
+});

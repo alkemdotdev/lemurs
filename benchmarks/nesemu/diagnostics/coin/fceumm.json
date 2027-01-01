@@ -1,0 +1,19 @@
+{
+  "dirty": false,
+  "engine": "fceumm",
+  "executable_sha256": "d0f2e47f20b5c3fbb5100a0b7f62b24e6356f43b7719e3c5564b1f1d5f07ad8d",
+  "failed": 0,
+  "frames": 8000,
+  "max_frames": 8000,
+  "missing": 147,
+  "name": "FCEUmm (SVN)dac51b8",
+  "passed": 0,
+  "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
+  "reason": "no-stable-result",
+  "revision": "49f810834e2407868f56819b3aa31f5e871c236f",
+  "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
+  "skipped": 0,
+  "status": "timeout",
+  "tests": [],
+  "total": 147
+}

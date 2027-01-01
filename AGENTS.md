@@ -107,6 +107,19 @@ Keep video side effects and any pixels the finish rule needs.
    [profiling guide](benchmarks/replay/) and keep commercial inputs,
    screenshots and raw traces private.
 
+### Compare NES emulators
+
+Run the [same cartridge and output](benchmarks/nesemu/) on every eligible
+engine. Use the TetaNES median for that exact scene and output as 1.00×.
+Report the frame count, trials, host, spread and the reason for each
+missing time. A disabled display does not establish state-only execution.
+Check that the engine really skipped the requested output.
+
+Keep the active sound test and silent controls. Report an explicit failed
+check separately from a timeout, a missing observation or a blocked test.
+Retain the original core and cartridge for public scores. Use a separate
+build to test a fix, and explain what observation changed.
+
 ## Check CPU and console changes
 
 Use the [shared Lean CPU](Lemurs/Hardware/MOS6502/README.md) as the executable

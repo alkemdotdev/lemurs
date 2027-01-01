@@ -1,0 +1,106 @@
+{
+  "group": "sprites",
+  "engine": "monsoon",
+  "profile": "Monsoon 0.2.5, NTSC, cold start, neutral pads",
+  "rom_revision": "95d8f621ae55cee0d09b91519a8989ae0e64753b",
+  "manifest_sha256": "4ee1dc3b381d575068b8d58421c9e1895a91d41a8262e7624afaee7d0c6ce207",
+  "max_frames": 3600,
+  "timeout_seconds": 300,
+  "cases": [
+    {
+      "rom": "sprite_hit_tests_2005.10.05/01.basics.nes",
+      "rom_sha256": "51819e8e502bd88fe3b7244198a074dbeef2e848f66c587be04b04f1f0d4bb52",
+      "status": "frame-timeout",
+      "frames": 3600
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/02.alignment.nes",
+      "rom_sha256": "125bbb3ce1e67370f1f4559c2ad3221e52a3e98880b9789400292b5f3a8b39e6",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/03.corners.nes",
+      "rom_sha256": "9dd57776bc6267fe6183c5521d67cbe3fccc6662ae545eb2c419949bf39644d3",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/04.flip.nes",
+      "rom_sha256": "5f7142bddb51b7577f93fa22f9f668efebbeea00346d7255089e1863acb9d46a",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/05.left_clip.nes",
+      "rom_sha256": "69b329658c17b953f149c2f0de77eb272089df22c815bd2fd3d6f43206791c13",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/06.right_edge.nes",
+      "rom_sha256": "8e6653fcb869e06873e29e5e4423122ea72ba0bf38f3ba9e39f471420db759a4",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/07.screen_bottom.nes",
+      "rom_sha256": "05849956f80267838c5b6556310266b794078a4300841cbb36339fd141905a0b",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/08.double_height.nes",
+      "rom_sha256": "127fd966b6b32d6d88a53c5f59d7e938827783c9ad056091f119be1c4ab21c71",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
+      "rom_sha256": "311698c717e50150edd0b5fd0016c41de686463205c20efb5630d6adb90859fd",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/10.timing_order.nes",
+      "rom_sha256": "0f36bc07bfe51c416e3cc1a5231053572aa6b15aa60e6d2fd0568be49b6dc2e9",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/11.edge_timing.nes",
+      "rom_sha256": "5a7c121f6e76617be88a0a7035c0e402293be5c685c95b97190a8d70835736ab",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_overflow_tests/1.Basics.nes",
+      "rom_sha256": "1a6782f63ccb3a3dd1aa6a24272036c9c3aa232c2d1ff0b21e872741a3ee4fe2",
+      "status": "frame-timeout",
+      "frames": 3600
+    },
+    {
+      "rom": "sprite_overflow_tests/2.Details.nes",
+      "rom_sha256": "6405a7ff1042fe7a50d9bfe521e43460a3251799425bd3e1863b29b67e7cd587",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_overflow_tests/3.Timing.nes",
+      "rom_sha256": "2252ec8fc35932b408f409ef9b6863edf084aa871fc10ad180b0ac4c2468ef8c",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_overflow_tests/4.Obscure.nes",
+      "rom_sha256": "aebf2199344321465ae0d8dcd81f6c528c7f661f31f1814711365b4e573a8263",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_overflow_tests/5.Emulator.nes",
+      "rom_sha256": "cf994454219696de82794f0b84f2bd63458444d12a1171c85bba8697ab94acb4",
+      "status": "blocked"
+    }
+  ],
+  "revision": "49f810834e2407868f56819b3aa31f5e871c236f",
+  "dirty": false,
+  "executable_sha256": "b97eb7ca403bba2bfdd1d88099f6bc9b637b440cab1c3e8672680ccc50ec0eb8",
+  "worker_sha256": "6689f6842392a7aa958482df7ed9a3098a53650544ac4bb945360d7b54d27826",
+  "passed": 0,
+  "failed": 2,
+  "blocked": 14,
+  "total": 16,
+  "status": "failed",
+  "status_counts": {
+    "blocked": 14,
+    "frame-timeout": 2
+  }
+}
