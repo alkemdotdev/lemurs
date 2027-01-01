@@ -1,0 +1,11 @@
+---
+import '../film/film.css';
+import {layout, summary as intro} from '../film/layout';
+export const summary = intro;
+export const wide = true;
+
+---
+<Fragment set:html={layout}/>
+<script>
+  import '../film/player';
+</script>

@@ -602,6 +602,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemurs-nes-kungfu-search"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "lemurs-nes-accelerator",
+ "lemurs-nes-cartridge",
+ "lemurs-nes-movie",
+ "lemurs-nes-tetanes",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "lemurs-nes-movie"
 version = "0.1.0"
 dependencies = [

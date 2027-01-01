@@ -3,7 +3,7 @@ import type { InferGetStaticPropsType } from 'astro';
 import Site from '../../../../layouts/Site.astro';
 import Intro from '../../../../components/Intro.astro';
 import { gamePages } from '../../../../lib/game-pages';
-import { formatResult, shortDate } from '../../../../lib/records';
+import { formatResult, interval, shortDate } from '../../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.flatMap(g => g.ledger?.results.length ? [{
@@ -31,7 +31,7 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
           <thead><tr><th>Run</th><th>Date</th><th>Authors</th><th>Frames</th><th>{m.label}</th><th>Evidence</th></tr></thead>
           <tbody>
             {m.rows.map(r=><tr id={r.id}>
-              <th scope="row"><a href={r.url}>{r.id}</a></th>
+              <th scope="row"><a href={r.url}>{r.label}</a></th>
               <td><time datetime={r.date}>{shortDate(r.date)}</time></td>
               <td>{r.authors.join(', ')}</td>
               <td>{r.frames.toLocaleString('en-US')} frames</td>
@@ -40,10 +40,11 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
                 <details>
                   <summary>{m.seeds.includes(r) ? 'Starting input' : 'Replayed'} · {r.replay.emulator}</summary>
                   <dl>
-                    <dt>Start row</dt><dd>{r.replay.start.toLocaleString('en-US')}</dd>
-                    <dt>Finish row</dt><dd>{r.replay.finishes[0].toLocaleString('en-US')}</dd>
-                    <dt>Start to finish</dt><dd>{formatResult(r.replay.finishes[0] - r.replay.start + 1, 'frames')}</dd>
+                    <dt>{m.clock === 'edges' ? 'Start frame' : 'Start row'}</dt><dd>{r.replay.start.toLocaleString('en-US')}</dd>
+                    <dt>{m.clock === 'edges' ? 'Finish frame' : 'Finish row'}</dt><dd>{r.replay.finishes[0].toLocaleString('en-US')}</dd>
+                    <dt>Start to finish</dt><dd>{formatResult(interval(r.replay.start, r.replay.finishes[0], m.clock), 'frames')}</dd>
                     <dt>Whole movie</dt><dd>{formatResult(r.replay.movieRows, 'frames')}</dd>
+                    {r.replay.neutralFrames && <><dt>Released after input</dt><dd>{formatResult(r.replay.neutralFrames, 'frames')}</dd></>}
                   </dl>
                   {r.replay.inputUrl && <a href={r.replay.inputUrl}>Open input file</a>}
                   <small>SHA-256 <code>{r.replay.inputSha256}</code></small>
@@ -57,8 +58,9 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
     <section id="sources">
       <h2>Sources and timing</h2>
       <p>We checked {ledger.version && ledger.version + ' '}results on {shortDate(ledger.asOf)}.
-        Movie time counts the full recording. The run must finish during the recording.
-        We can confirm the ending afterward.</p>
+         {ledger.records.some(m => m.clock === 'edges')
+          ? 'For visible cues, subtract the start frame from the finish frame. After the last input, both controllers stay released through the ending check.'
+          : 'Movie time counts the full recording. The run must finish during the recording. We can confirm the ending afterward.'}</p>
       <ul>
         {ledger.sources.map(s=><li><a href={s.url}>{s.name}</a> — {s.note}</li>)}
       </ul>
@@ -84,6 +86,7 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
   dd{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   th,td,td:not(:first-child){font:inherit;font-size:16px;white-space:nowrap}
   th,th:not(:first-child){font-weight:620;font-size:15px}
+  th[scope="row"] {white-space:normal;min-width:145px;max-width:225px}
   tr > :nth-child(-n+3){text-align:left}
   tr > :nth-child(3){white-space:normal;min-width:120px;width:21%}
   tr :is(td,th):last-child{white-space:normal;text-align:left;width:28%;min-width:160px}
@@ -96,6 +99,7 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
     thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     tr{padding:14px 4px;border-block-end:var(--line)}
     tr :is(td,th),td:not(:first-child),tr > :nth-child(3),tr :is(td,th):last-child{display:block;width:auto;min-width:0;white-space:normal;border:0;text-align:left;padding:2px}
+    tr th[scope="row"] {max-width:none}
     td:nth-child(5)::before{content:attr(data-label) ' · '}
   }
 </style>

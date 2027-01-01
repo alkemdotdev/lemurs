@@ -135,6 +135,30 @@ mod tests {
     }
 
     #[test]
+    fn branching_preserves_the_seed_and_matches_a_cold_replay() {
+        let rom = image();
+        for batched in [false, true] {
+            let boot = || Machine::load_with_audio(&rom, batched).unwrap();
+            let mut root = boot();
+            root.advance([0, 0], Output::State).unwrap();
+            let mut other = root.clone();
+            assert_eq!(other.run_frame([1, 0]).unwrap().ram[0] & 1, 1);
+            let mut cold = boot();
+            cold.advance([0, 0], Output::State).unwrap();
+            for pad in [[0, 0], [1, 0], [0, 0]] {
+                let a = root.run_frame(pad).unwrap();
+                let b = cold.run_frame(pad).unwrap();
+                assert_eq!((a.cycles, a.scanline, a.dot), (b.cycles, b.scanline, b.dot));
+                assert_eq!((a.pc, a.registers), (b.pc, b.registers));
+                assert_eq!(a.ram, b.ram);
+                assert_eq!(a.colors, b.colors);
+                assert_eq!(a.emphasis, b.emphasis);
+                assert_eq!(a.audio, b.audio);
+            }
+        }
+    }
+
+    #[test]
     fn ninth_read_distinguishes_an_empty_port_from_a_neutral_controller() {
         let mut rom = image();
         // Pulse $4016, read $4017 nine times, then save the last byte in RAM.

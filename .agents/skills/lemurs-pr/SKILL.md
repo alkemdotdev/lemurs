@@ -198,6 +198,8 @@ mention a unique ID and its own return link, as in the tunnel example.
 
 ## Before sharing
 
+- Read the PR title and the changed headings without the surrounding
+  paragraphs. Apply [Start with the answer](../../../AGENTS.md#start-with-the-answer).
 - Close all notes and hide the diff. Can you match each major change in
   Results to a diagnosis, fix and decisive check in Approach? Can you see
   every claimed visual change? Fill those gaps before requesting review.

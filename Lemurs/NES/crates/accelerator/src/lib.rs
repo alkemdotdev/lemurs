@@ -41,6 +41,9 @@ pub enum Output {
     },
 }
 
+/// Clone at a completed instruction boundary to branch an input search.
+/// The fork owns all CPU, bus, video, clock and controller state.
+#[derive(Clone)]
 pub struct Machine {
     cpu: Cpu,
     bus: Devices,

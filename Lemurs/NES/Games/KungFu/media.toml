@@ -1,0 +1,21 @@
+[[source]]
+credit = "Lemurs"
+origin = "figures.ts, splits.json and the exit measurements from two QuickNES replays"
+rights = "Original diagrams from timed observations, with no cartridge artwork"
+files = ["gains.svg", "exit.svg"]
+
+[[source]]
+credit = "Lemurs"
+origin = "Chromium at 1× on the NES Kung Fu overview, the phone overview with Release B selected, and the side-by-side replay at frame 12,964."
+rights = "Lemurs interface and captures. Cartridge label and gameplay art remain with their respective owners."
+
+[source.images]
+"preview-desktop.webp" = { width = 1280, height = 1106, rgba_sha256 = "1c457543f639b06b1aac1b5569adf5fbef79967f1799423eb9e3be98fc8c47e3" }
+"preview-phone.webp" = { width = 390, height = 1088, rgba_sha256 = "2bd90d22d209931af6ce5d717aad5617d34d9968236fc1d730e0e37e66a8e3c5" }
+"preview-technique.webp" = { width = 1280, height = 940, rgba_sha256 = "867559e4bb4071194836e6a3030a7a234495980980ec23623f7d2f0e7de0327f" }
+
+[[source]]
+credit = "Cartridge scan by bootgod, NES Cart Database. Label art by Irem and Nintendo."
+origin = "https://nescartdb.com/profile/view/1142/kung-fu · NES-SX-USA front label · crop 320 px × 528 px at x = 284 px, y = 4 px"
+rights = "Editorial identification of this release. The scan and original label remain the property of their respective owners."
+artwork = ["label.webp"]

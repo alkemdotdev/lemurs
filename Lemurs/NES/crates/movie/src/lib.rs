@@ -18,6 +18,8 @@ mod checksum;
 pub mod fcm;
 pub mod fm2;
 
+pub use bk2::decode_quicknes;
+
 use serde::{Deserialize, Serialize};
 use std::{fs::File, io::Read, path::Path};
 

@@ -78,6 +78,20 @@ test('rank within a category and version, independent of submission order', () =
   expect(readRecords({ ...snapshot, runs: [], sources: [] }).records).toEqual([]);
 });
 
+test('time between picture edges excludes the stop picture even after the last input', () => {
+  const { movieFrames, movieMs, ...meta } = first;
+  const run = { ...meta, reason: undefined, elapsedFrames: movieFrames - 1, elapsedMs: movieMs - 17,
+    replay: { ...replay, finishes: [64,64], neutralFrames: 4 } };
+  const input = { ...snapshot, metrics: [{ ...metric, clock: 'edges' }], sources: sources('r1') };
+  expect(readRecords({ ...input, runs: [run] }).records[0].seeds[0].frames).toBe(59);
+  for (const neutralFrames of [undefined, 3]) {
+    expect(() => readRecords({ ...input, runs: [{ ...run, replay: { ...run.replay, neutralFrames } }] })).toThrow(/inconsistent finishes/);
+  }
+  expect(() => readRecords({ ...input, metrics: [{ ...metric, clock: 'elapsed' }], runs: [run] })).toThrow(/unexpected neutral/);
+  expect(() => readRecords({ ...input, runs: [{ ...run, elapsedFrames: 60 }] })).toThrow(/elapsed frame count/);
+  expect(() => readRecords({ ...input, runs: [first] })).toThrow(/wrong clock/);
+});
+
 test('reject ambiguous times, duplicate anchors and counts without evidence', () => {
   const check = (...runs: unknown[]) => () => readRecords({ ...snapshot, sources: sources('r1'), runs });
   expect(check(first, first)).toThrow(/Duplicate/);

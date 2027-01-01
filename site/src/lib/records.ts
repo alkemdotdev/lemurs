@@ -7,19 +7,19 @@ const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
 const metric = z.object({
   id, category: text, version: text, label: text, rule: text,
-  clock: z.enum(['elapsed', 'movie']),
+  clock: z.enum(['elapsed', 'edges', 'movie']),
   unit: z.enum(['ms', 'presses', 'coins', 'points', 'frames']),
   direction: z.enum(['min', 'max']),
 }).strict();
 
 const replay = z.object({
-  inputUrl: url.optional(),
+  inputUrl: url.optional(), neutralFrames: count.positive().optional(),
   inputSha256: z.string().regex(/^[a-f0-9]{64}$/),
   emulator: text, movieRows: count.positive(), start: count, finishes: z.array(count).min(2),
 }).strict();
 
 const common = {
-  id, metric: id, date: z.iso.date(), authors: z.array(text).min(1), url,
+  id, label: text.optional(), metric: id, date: z.iso.date(), authors: z.array(text).min(1), url,
   value: count.optional(), evidence: url.optional(),
   replay: replay.optional(), reason: text.optional(), excluded: z.literal(true).optional(),
 };
@@ -50,13 +50,17 @@ export function formatResult(n: number, unit: Metric['unit']) {
   return n.toLocaleString('en-US') + ' ' + (n === 1 ? singular[unit] : unit);
 }
 
-// A recording can contain setup or trailing input. Only elapsed intervals
-// use the inclusive difference between the two observed frame counters.
+// Some runs count both endpoint frames. A video timer measures the time
+// between the leading edges of two pictures, excluding the stop picture.
+export function interval(start: number, finish: number, clock: Metric['clock']) {
+  return finish - start + (clock === 'edges' ? 0 : 1);
+}
+
 function measure(rule: Metric, r: Run) {
   const timing = 'movieFrames' in r
     ? { basis: 'movie', frames: r.movieFrames, ms: r.movieMs }
     : { basis: 'elapsed', frames: r.elapsedFrames, ms: r.elapsedMs };
-  if (timing.basis !== rule.clock) throw new Error(r.id + ': wrong clock for ' + rule.id);
+  if ((timing.basis === 'movie') !== (rule.clock === 'movie')) throw new Error(r.id + ': wrong clock for ' + rule.id);
   if (!!r.reason === !!r.replay) throw new Error(r.id + ': provide a replay or explain the gap');
   if (r.replay) {
     if (r.excluded) throw new Error(r.id + ': excluded rows require a reason');
@@ -65,8 +69,14 @@ function measure(rule: Metric, r: Run) {
       throw new Error(r.id + ': movie length disagrees with replay');
     }
     if (start < 1 || start > movieRows) throw new Error(r.id + ': start outside the movie');
-    if (finishes.some(f => f < start || f > movieRows || f !== finishes[0])) throw new Error(r.id + ': inconsistent finishes');
-    if (rule.clock === 'elapsed' && finishes[0] - start + 1 !== timing.frames) {
+    // An edge can follow the last recorded input during an explicitly
+    // measured neutral continuation. No other clock permits this.
+    const tail = r.replay.neutralFrames ?? 0;
+    if (tail && rule.clock !== 'edges') throw new Error(r.id + ': unexpected neutral continuation');
+    if (finishes.some(f => f < start || f - movieRows > tail || f !== finishes[0])) {
+      throw new Error(r.id + ': inconsistent finishes');
+    }
+    if (rule.clock !== 'movie' && interval(start, finishes[0], rule.clock) !== timing.frames) {
       throw new Error(r.id + ': elapsed frame count disagrees with replay');
     }
   }
@@ -103,7 +113,7 @@ export function readRecords(input: unknown) {
       if (inputs.has(key)) throw new Error(r.id + ': duplicate input in ' + rule.id);
       inputs.add(key);
     }
-    return { ...r, rule, ...measured, result: formatResult(measured.amount, rule.unit) };
+    return { ...r, label: r.label ?? r.id, rule, ...measured, result: formatResult(measured.amount, rule.unit) };
   }).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 
   const leaders = new Set(sources.flatMap(s => s.leaders));

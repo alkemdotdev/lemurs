@@ -10,11 +10,12 @@ const overview = z.object({
   legacyFrameArticle: slug.optional(),
   links: z.record(text, z.string().regex(/^(https:\/\/|\/[a-z])/)),
 }).strict();
-type Article = { default: AstroComponentFactory; title: string; summary: string; wide?: boolean };
+type Article = { default: AstroComponentFactory; title?: string; summary: string; wide?: boolean };
 
 const info = import.meta.glob('../../../Lemurs/*/Games/*/overview.json', { eager: true, import: 'default' });
 const tables = import.meta.glob('../../../Lemurs/*/Games/*/runs.json', { eager: true, import: 'default' });
 const covers = import.meta.glob<AstroComponentFactory>('../../../Lemurs/*/Games/*/cover.astro', { eager: true, import: 'default' });
+const features = import.meta.glob<AstroComponentFactory | undefined>('../../../Lemurs/*/Games/*/Feature.astro', { eager: true, import: 'default' });
 const articles = import.meta.glob<Article>('../../../Lemurs/*/Games/*/articles/*.astro', { eager: true });
 
 export const gamePages = Object.entries(info).map(([path, raw]) => {
@@ -25,13 +26,15 @@ export const gamePages = Object.entries(info).map(([path, raw]) => {
   const game = overview.parse(raw);
   const entries = Object.entries(game.articles).map(([key, label]) => {
     const article = articles[folder + 'articles/' + key + '.astro'];
-    if (!article?.title || !article.summary) throw new Error(path + ': missing article metadata for ' + key);
-    return { key, label, href: href + 'articles/' + key + '/', title: article.title,
+    if (!article?.summary?.trim()) throw new Error(path + ': missing article summary for ' + key);
+    const title = text.parse(article.title ?? game.title + ' — ' + label);
+    return { key, label, href: href + 'articles/' + key + '/', title,
       summary: article.summary, wide: article.wide, Body: article.default };
   });
   const legacy = entries.find(a => a.key === game.legacyFrameArticle);
   if (game.legacyFrameArticle && !legacy) throw new Error(path + ': unknown frame article');
   const rawTable = tables[folder + 'runs.json'];
   const ledger = rawTable === undefined ? undefined : readRecords(rawTable);
-  return { ...game, params, href, articles: entries, legacy, ledger, Cover: covers[folder + 'cover.astro'] };
+  return { ...game, params, href, articles: entries, legacy, ledger,
+    Cover: covers[folder + 'cover.astro'], Feature: features[folder + 'Feature.astro'] };
 });

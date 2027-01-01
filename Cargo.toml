@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "Lemurs/Core/crates/search",
+    "Lemurs/NES/Games/KungFu/crates/search",
     "Lemurs/NES/Games/SMB1/crates/reference",
     "Lemurs/NES/crates/accelerator",
     "Lemurs/NES/crates/bench-nesemu",

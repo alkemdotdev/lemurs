@@ -1,0 +1,51 @@
+id = "nes/kungfu"
+target = "kungfu-model"
+replay = "nes-kungfu"
+
+[[cases]]
+request = { version = 1, check = "bonus" }
+response = { version = 1, entries = 116, observations = 598, wrongLoadsWithoutFraction = 37 }
+
+# Given the same update grid, when must Thomas enter to load floor 4 by frame 8,477?
+
+[[cases]]
+request = { version = 1, floor = 3, frame = 7532, phase = 8, health = 12, timer = 1550, fraction = 192, deadline = 8477 }
+response = { version = 1, latestStairs = 7540 }
+
+[[cases]]
+request = { version = 1, floor = 3, frame = 7532, phase = 8, health = 12, timer = 1550, fraction = 64, deadline = 8477 }
+response = { version = 1, latestStairs = 7529 }
+
+# Stair entries from the 3:30.653 run. Zero health on floor 2 still costs 2 frames.
+
+[[cases]]
+request = { version = 1, floor = 1, frame = 1976, phase = 5, health = 1, timer = 1542, fraction = 192 }
+response = { version = 1, walkStart = 2083, walkFraction = 192, edge = 2156, flag = 2157, bonus = 2377, firstHealth = 2631, timerEnd = 2826, nextFloor = 2896 }
+
+[[cases]]
+request = { version = 1, floor = 2, frame = 4494, phase = 0, health = 0, timer = 1557, fraction = 128 }
+response = { version = 1, walkStart = 4596, walkFraction = 128, edge = 4667, flag = 4668, bonus = 4888, firstHealth = 5144, timerEnd = 5341, nextFloor = 5909 }
+
+[[cases]]
+request = { version = 1, floor = 3, frame = 7551, phase = 0, health = 1, timer = 1544, fraction = 128 }
+response = { version = 1, walkStart = 7653, walkFraction = 128, edge = 7726, flag = 7727, bonus = 7947, firstHealth = 8201, timerEnd = 8397, nextFloor = 8466 }
+
+[[cases]]
+request = { version = 1, floor = 4, frame = 10107, phase = 1, health = 1, timer = 1544, fraction = 128 }
+response = { version = 1, walkStart = 10210, walkFraction = 128, edge = 10281, flag = 10282, bonus = 10502, firstHealth = 10758, timerEnd = 10954, nextFloor = 11523 }
+
+# Two frames earlier on the stairs. Both routes load floor 4 on frame 8,466.
+
+[[cases]]
+request = { version = 1, floor = 3, frame = 7549, phase = 2, health = 1, timer = 1544, fraction = 192 }
+response = { version = 1, walkStart = 7653, walkFraction = 192, edge = 7726, flag = 7727, bonus = 7947, firstHealth = 8201, timerEnd = 8397, nextFloor = 8466 }
+
+# Same stair frame. Missing the first carry delays the load by 11 frames.
+
+[[cases]]
+request = { version = 1, floor = 3, frame = 7532, phase = 8, health = 12, timer = 1550, fraction = 192 }
+response = { version = 1, walkStart = 7642, walkFraction = 192, edge = 7715, flag = 7716, bonus = 7936, firstHealth = 8190, timerEnd = 8408, nextFloor = 8477 }
+
+[[cases]]
+request = { version = 1, floor = 3, frame = 7532, phase = 8, health = 12, timer = 1550, fraction = 64 }
+response = { version = 1, walkStart = 7642, walkFraction = 64, edge = 7716, flag = 7717, bonus = 7937, firstHealth = 8201, timerEnd = 8419, nextFloor = 8488 }
