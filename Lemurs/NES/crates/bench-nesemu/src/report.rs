@@ -75,6 +75,12 @@ fn status_label(s: Status) -> &'static str {
 }
 
 fn name_and_version(name: &str) -> (&str, &str) {
+    // Keep the patch marker on the version line even for long build IDs.
+    if let Some((project, rest)) = name.split_once(' ')
+        && name.ends_with(" patched")
+    {
+        return (project, rest);
+    }
     if let Some((project, version)) = name.rsplit_once(' ')
         && (version.starts_with("(SVN)") || version.starts_with(|c: char| c.is_ascii_digit()))
     {
@@ -125,7 +131,7 @@ impl<'a> Comparison<'a> {
         let mut rows = report
             .engines
             .iter()
-            .filter(|e| e.mode == mode)
+            .filter(|e| e.mode == mode && !(e.kind == "patched" && e.status == Status::Unavailable))
             .collect::<Vec<_>>();
         rows.sort_by_key(|e| &e.name);
         ensure!(
@@ -212,8 +218,13 @@ pub fn summary(results: &[(Case, Report)]) -> Result<String> {
     {
         return Ok(render(*case, first.mode, r)?.0);
     }
+    let prefix = if first.engines.iter().any(|e| e.kind == "patched") {
+        "Patched NES"
+    } else {
+        "NES"
+    };
     let mut md = format!(
-        "# NES emulator speed\n\n**TL;DR** {BASELINE} sets the 1.00× baseline separately for each NTSC workload and output mode.\n\n{}\n",
+        "# {prefix} emulator speed\n\n**TL;DR** {BASELINE} sets the 1.00× baseline separately for each NTSC workload and output mode.\n\n{}\n",
         cell(&setup(first))
     );
     ensure!(!first.engines.is_empty(), "no engines to report");
@@ -287,7 +298,12 @@ fn pixel_counts<'a>(md: &mut String, entries: impl Iterator<Item = &'a Entry>) {
 
 pub fn render(case: Case, mode: OutputMode, report: &Report) -> Result<(String, String)> {
     let data = Comparison::new(case, mode, report)?;
-    let title = format!("NES emulator speed · {}", case.title());
+    let prefix = if report.engines.iter().any(|e| e.kind == "patched") {
+        "Patched NES"
+    } else {
+        "NES"
+    };
+    let title = format!("{prefix} emulator speed · {}", case.title());
     let channels = if case == Case::Audio {
         "2 pulse channels, triangle and noise"
     } else {

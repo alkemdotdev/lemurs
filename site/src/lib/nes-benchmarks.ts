@@ -19,18 +19,18 @@ export const outputs = [
   ['state','State only','State only','The engine advances the machine without drawing a picture or producing audio.'],
 ] as const;
 
-const reference = 'TetaNES 1.0.0';
+export const reference = 'TetaNES 1.0.0';
 type Sample = {
   elapsed_ns:number; name:string; warmup:number; width:number; height:number;
   audio_frames:number; audio_rate_hz:number; audio_peak:number; video_format:string;
 };
-type Entry = {
+export type Entry = {
   name:string; sha256:string; libretro_sha256?:string; kind:string; mode:string; samples:Sample[]; compared_frames?:number;
   status:'measured'|'failed'|'inconclusive'|'unsupported'|'unavailable'; reason?:string;
 };
-type Report = {
+export type Report = {
   schema:number; native_audio?:boolean; workload:string; baseline:string; frames:number; rounds:number;
-  cpu:string; commit:string; dirty:boolean; rom_sha256:string; engines:Entry[];
+  cpu:string; platform:string; commit:string; dirty:boolean; rom_sha256:string; engines:Entry[];
 };
 const raw = import.meta.glob<Report>('../../../benchmarks/nesemu/example/*/raw.json',{eager:true,import:'default'});
 const assets = import.meta.glob<string>('../../../benchmarks/nesemu/example/*/*.svg',{eager:true,query:'?url',import:'default'});
@@ -42,9 +42,10 @@ const sha = /^[0-9a-f]{64}$/;
 export const {cpu,frames,rounds,commit} = first;
 const fixed = (value:number) => value.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
 export const relative = (value:number) => value.toFixed(Math.abs(value-1)<0.005 && Math.abs(value-1)>=0.0005 ? 3 : 2)+'×';
+const engineLabel = (name:string)=>name.startsWith('Lemurs ') ? name : name.split(' ')[0];
 function measurement(entry:Entry, active:boolean) {
-  const {samples,mode,name,sha256}=entry;
-  const label = name.startsWith('Lemurs ') ? name : name.split(' ')[0];
+  const {mode,name,sha256}=entry;
+  const label = engineLabel(name);
   // Direct modes use the same upstream objects as the linked libretro core.
   const library=entry.libretro_sha256 ?? sha256;
   if (!atlas.has(label) || !sha.test(sha256) || !sha.test(library) ||
@@ -57,6 +58,15 @@ function measurement(entry:Entry, active:boolean) {
       throw Error('Inconsistent direct host for '+name);
     companions.set(label,sha256);
   }
+  if ((label==='BloodNES'||entry.libretro_sha256) && mode==='raw' && entry.status==='measured' && entry.compared_frames!==Math.min(frames,600))
+    throw Error('Missing video check for '+name);
+  return trialData(entry,active,frames,rounds);
+}
+
+// Both dashboards derive each rate from the recorded duration of its own trial.
+export function trialData(entry:Entry, active:boolean, frames:number, rounds:number) {
+  const {samples,mode,name}=entry;
+  const label = engineLabel(name);
   if(entry.status!=='measured') {
     if(samples.length || !entry.reason || !['unsupported','unavailable','failed','inconclusive'].includes(entry.status))
       throw Error('Missing reason or unexpected trial for '+name);
@@ -69,8 +79,6 @@ function measurement(entry:Entry, active:boolean) {
     || (state ? s.video_format!=='State' : mode==='raw'?s.video_format!=='PPU':!s.video_format.includes('RGB'))
     || s.audio_rate_hz!==(sound?48000:0) || (s.audio_frames>0)!==sound || (s.audio_peak>0)!==(sound && active)))
     throw Error('Inconsistent NES trials for '+name);
-  if ((label==='BloodNES'||entry.libretro_sha256) && mode==='raw' && entry.compared_frames!==Math.min(frames,600))
-    throw Error('Missing video check for '+name);
   const times=samples.map(s=>s.elapsed_ns).sort((a,b)=>a-b);
   const elapsed=(times[Math.floor((rounds-1)/2)]+times[Math.floor(rounds/2)])/2;
   const rates=times.map(t=>frames*1e9/t);
@@ -83,8 +91,8 @@ function measurement(entry:Entry, active:boolean) {
 }
 
 function build(scene:typeof scenes[number],output:typeof outputs[number]) {
-  const [id,short,title,explanation]=scene;
-  const [mode,button,modeTitle,work]=output;
+  const [id]=scene;
+  const [mode]=output;
   const prefix=base+id+'/';
   const report=raw[prefix+'raw.json'];
   const chart=assets[prefix+mode+'.svg'];
@@ -99,6 +107,13 @@ function build(scene:typeof scenes[number],output:typeof outputs[number]) {
   const entries=report.engines.filter(e=>e.mode===mode).map(e=>measurement(e,id==='audio'));
   if (entries.length!==atlas.size || new Set(entries.map(e=>e.label)).size!==atlas.size)
     throw Error('Duplicate or missing engine in '+id+' '+mode);
+  return plot(scene, output, chart, report.rom_sha256, entries);
+}
+
+export function plot(scene:typeof scenes[number], output:typeof outputs[number],
+                     chart:string, rom:string, entries:ReturnType<typeof trialData>[]) {
+  const [id,short,title,explanation]=scene;
+  const [mode,button,modeTitle,work]=output;
   const baseline=entries.find(e=>e.name===reference)?.data;
   if(!baseline) throw Error('Missing TetaNES result for '+id+' '+mode);
   const blocked=entries.filter(e=>!e.data);
@@ -107,16 +122,21 @@ function build(scene:typeof scenes[number],output:typeof outputs[number]) {
     low:e.data.min/baseline.fps, high:e.data.max/baseline.fps,
   }]:[]).sort((a,b)=>b.fps-a.fps);
   const description=work+(mode==='av' && id!=='audio'?' The cartridge leaves all sound channels off.':'');
-  return {id,mode,chart,short,title,explanation,button,modeTitle,description,blocked,rows};
+  return {id,mode,chart,rom,short,title,explanation,button,modeTitle,description,blocked,rows};
 }
 export const charts=outputs.flatMap(mode=>scenes.map(scene=>build(scene,mode)));
 export const measured=charts.reduce((n,p)=>n+p.rows.length,0);
 // Keep one scale for all scenes so a 2x speedup always occupies the same distance.
-const values=charts.flatMap(c=>c.rows);
-const left=Math.min(-2,...values.map(r=>2*Math.floor(Math.log2(r.low)/2)));
-const right=Math.max(2,...values.map(r=>2*Math.ceil(Math.log2(r.high)/2)));
-export const position=(ratio:number)=>100*(Math.log2(ratio)-left)/(right-left);
-export const ticks=Array.from({length:(right-left)/2+1},(_,i)=>{
-  const e=left+2*i;
-  return {text:(e<0?'1/'+2**(-e):2**e)+'×',position:position(2**e),base:e===0};
-});
+export function scale(charts:ReturnType<typeof plot>[]) {
+  const values=charts.flatMap(c=>c.rows);
+  const left=Math.min(-2,...values.map(r=>2*Math.floor(Math.log2(r.low)/2)));
+  const right=Math.max(2,...values.map(r=>2*Math.ceil(Math.log2(r.high)/2)));
+  const position=(ratio:number)=>100*(Math.log2(ratio)-left)/(right-left);
+  const ticks=Array.from({length:(right-left)/2+1},(_,i)=>{
+    const e=left+2*i;
+    return {text:(e<0?'1/'+2**(-e):2**e)+'×',position:position(2**e),base:e===0};
+  });
+  return {position,ticks};
+}
+
+export const stock = {charts,cpu,frames,rounds,measured};

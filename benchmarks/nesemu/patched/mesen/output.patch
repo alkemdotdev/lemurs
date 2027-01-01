@@ -1,0 +1,30 @@
+--- a/Core/PPU.cpp
++++ b/Core/PPU.cpp
+@@ -11,0 +12,4 @@
++
++// The benchmark host fixes these once, before loading the cartridge.
++bool lemursDraw = true;
++bool lemursDecode = true;
+@@ -869 +873,2 @@
+-		uint32_t color = GetPixelColor();
++		uint32_t color = GetPixelColor(); // Also sets sprite-zero hit.
++		if(!lemursDraw) return;
+@@ -872,0 +878 @@
++		if(!lemursDraw) return;
+@@ -890 +896 @@
+-	if(_scanline < 0 || _scanline > _nmiScanline) {
++	if(!lemursDraw || _scanline < 0 || _scanline > _nmiScanline) {
+@@ -1161 +1167 @@
+-	_console->GetVideoDecoder()->UpdateFrameSync(_currentOutputBuffer);
++	if(lemursDecode) _console->GetVideoDecoder()->UpdateFrameSync(_currentOutputBuffer);
+--- a/Core/SoundMixer.cpp
++++ b/Core/SoundMixer.cpp
+@@ -88,0 +89,3 @@
++bool lemursMix = true;
++uint64_t lemursMixCalls = 0;
++
+@@ -90,0 +94,2 @@
++	if(!lemursMix) return;
++	lemursMixCalls++;
+@@ -246,0 +252 @@
++	if(!lemursMix) return;

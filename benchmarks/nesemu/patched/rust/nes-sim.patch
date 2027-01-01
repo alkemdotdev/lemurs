@@ -1,0 +1,140 @@
+--- a/src/apu.rs
++++ b/src/apu.rs
+@@ -96,6 +96,9 @@
+     sample_accum_dmc: i64,
+     sample_accum_exp: i64,
+     sample_accum_count: u32,
++    pub(crate) skip_mixing: bool,
++    #[cfg(lemurs_audit)]
++    pub(crate) mixed_samples: u64,
+     audio_samples: Vec<f32>,
+     expansions: Vec<Box<dyn ExpansionAudioChip>>,
+     apu_subclock_even: bool,
+@@ -144,6 +147,9 @@
+             sample_accum_dmc: 0,
+             sample_accum_exp: 0,
+             sample_accum_count: 0,
++            skip_mixing: false,
++            #[cfg(lemurs_audit)]
++            mixed_samples: 0,
+             audio_samples: Vec::new(),
+             expansions: Vec::new(),
+             apu_subclock_even: false,
+@@ -213,6 +219,11 @@
+             }
+         }
+
++        // All channels, the frame sequencer and pending DMA already advanced.
++        if self.skip_mixing {
++            return;
++        }
++
+         // Fast path: skip mute mask checks when no channels are muted (common case)
+         let mask = self.debug_mute_mask;
+         let (p1, p2, tri, noise, dmc) = if mask == 0 {
+@@ -305,6 +316,10 @@
+             self.sample_accum_exp = 0;
+             self.sample_accum_count = 0;
+
++            #[cfg(lemurs_audit)]
++            {
++                self.mixed_samples += 1;
++            }
+             self.audio_samples.push(sample);
+         }
+     }
+--- a/src/bus.rs
++++ b/src/bus.rs
+@@ -38,9 +38,9 @@
+
+ pub struct NESBus {
+     pub ram: [u8; 0x800],
+-    ppu: PPU,
++    pub(crate) ppu: PPU,
+     ppu_memory: PpuMemory,
+-    apu: APU,
++    pub(crate) apu: APU,
+     dma: DmaController,
+     controllers: [Joypad; 2],
+     cpu_open_bus: u8,
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -644,6 +644,17 @@
+         self.bus.clear_apu_audio_samples();
+     }
+
++    /// Select a silent benchmark profile before the first frame.
++    pub fn configure_benchmark(&mut self, video: bool) {
++        self.bus.ppu.skip_video = !video;
++        self.bus.apu.skip_mixing = true;
++    }
++
++    #[cfg(lemurs_audit)]
++    pub fn benchmark_counts(&self) -> (u64, u64) {
++        (self.bus.ppu.pixel_writes, self.bus.apu.mixed_samples)
++    }
++
+     pub fn set_apu_sample_rate(&mut self, sample_rate: u32) {
+         self.bus.set_apu_sample_rate(sample_rate);
+     }
+--- a/src/ppu.rs
++++ b/src/ppu.rs
+@@ -160,6 +160,9 @@
+
+     loopy_v: u16,
+     loopy_t: u16,
++    pub(crate) skip_video: bool,
++    #[cfg(lemurs_audit)]
++    pub(crate) pixel_writes: u64,
+     bit_map: [u8; 0xF000],
+     bg_colors: [u8; 0x100],
+     bg_pixels: [u8; 0x100],
+@@ -219,6 +222,9 @@
+
+             loopy_v: 0,
+             loopy_t: 0,
++            skip_video: false,
++            #[cfg(lemurs_audit)]
++            pixel_writes: 0,
+             bit_map: [0; 0xF000],
+             bg_colors: [0; 0x100],
+             bg_pixels: [0; 0x100],
+@@ -1291,6 +1297,11 @@
+             self.palette_cache[cache_idx]
+         };
+
++        // Preserve palette reads and sprite priority on the state-only path.
++        if self.skip_video {
++            self.bg_pixels[x] = bg_pixel;
++            return;
++        }
+         let color = self.mask_palette_color(palette_data);
+         let pixel_index = y * 256 + x;
+
+@@ -1298,6 +1309,10 @@
+         let sprite_visible_behind_bg =
+             self.sprite_present[x] && self.sprite_behind_bg[x] && bg_pixel == 0;
+         if !sprite_in_front && !sprite_visible_behind_bg {
++            #[cfg(lemurs_audit)]
++            {
++                self.pixel_writes += 1;
++            }
+             self.bit_map[pixel_index] = color;
+         }
+         self.bg_colors[x] = color;
+@@ -1394,8 +1409,13 @@
+                 self.palette_cache[actual_idx]
+             };
+
+-            let color = self.mask_palette_color(palette_data);
+-            self.bit_map[y * 256 + x] = color;
++            if !self.skip_video {
++                #[cfg(lemurs_audit)]
++                {
++                    self.pixel_writes += 1;
++                }
++                self.bit_map[y * 256 + x] = self.mask_palette_color(palette_data);
++            }
+             self.sprite_present[x] = true;
+             self.sprite_behind_bg[x] = behind_background;
+             break;

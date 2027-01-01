@@ -1,0 +1,92 @@
+namespace bloodnes
+
+fn reject(message: str) needs { std.sys.Stdio, std.sys.Process } {
+    std.sys.Stdio.eprintln(message)
+    std.sys.Process.exit(1)
+}
+
+fn matches(ram: [u8], n: u64) -> bool {
+    let check = (n * (n + 1) / 2 + 17 * n) & 255
+    ram[0] == (n & 255).to_u8() && ram[1] == (n >> 8).to_u8()
+        && ram[2] == 0x4c && ram[3] == 0x4d && ram[4] == 1
+        && ram[5] == check.to_u8()
+}
+
+// The untimed check compares the core's own serialized CPU, RAM, PPU,
+// mapper and APU state after removing just the two host display planes.
+fn observe(c: Console) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let copy = c.clone()
+    copy.bus.video.frame = []
+    copy.bus.video.tint = []
+    let data = freeze(copy)
+    std.sys.Stdio.write_out(data.view_of())?
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 1 && args[0] == "--describe" {
+            std.sys.Stdio.write_out("{\"name\":\"BloodNES 3493200 patched\",\"modes\":[\"state\"]}\n")?
+            return
+        }
+        if args.len() != 3 { return reject("expected ROM FRAMES --state") }
+        let verify = args[2] == "--verify-state" || args[2] == "--verify-video"
+        let stock = args[2] == "--verify-video"
+        if !verify && args[2] != "--state" { return reject("only state timing is supported") }
+        let count = std.num.parse_u64(args[1]) ?? 0
+        if count == 0 || count > 65511 { return reject("expected 1–65511 frames") }
+        let image = std.sys.Fs.read_regular_bounded(args[0], 40976)?
+        let board = cartridge(image) ?? return reject("invalid NES cartridge")
+        if board.id != 0 || board.pal || board.prg.len() != 32768 {
+            return reject("expected NTSC NROM-256")
+        }
+        let nes = power(move board)
+        nes.bus.synth.audible = false
+        let warm: u64 = 0
+        while warm < 64 {
+            nes.bus.pads = [1, 0]
+            frame(mut nes)
+            warm += 1
+            if nes.cpu.halt { return reject("CPU halted during warmup") }
+            if matches(nes.bus.memory, 24) { break }
+        }
+        if warm < 24 || !matches(nes.bus.memory, 24) { return reject("warmup mismatch") }
+        if stock {
+            if nes.bus.video.frame.len() != 61440 { return reject("missing stock video") }
+        } else if nes.bus.video.frame.len() != 0 || nes.bus.video.tint.len() != 0 {
+            return reject("state run produced video")
+        }
+        if verify {
+            observe(nes)?
+            for i in 0u64..count {
+                nes.bus.pads = [1, 0]
+                frame(mut nes)
+                if nes.cpu.halt || !matches(nes.bus.memory, i + 25) {
+                    return reject("verification failed at interrupt ${i + 25}")
+                }
+                if nes.bus.synth.pcm.len() != 0 { return reject("unexpected audio") }
+                if !stock && (nes.bus.video.frame.len() != 0 || nes.bus.video.tint.len() != 0) {
+                    return reject("state run produced video")
+                }
+                observe(nes)?
+            }
+            return
+        }
+
+        let start = std.sys.Clock.now()
+        for i in 0u64..count {
+            nes.bus.pads = [1, 0]
+            frame(mut nes)
+            if nes.cpu.halt { return reject("CPU halted on frame ${i + 1}") }
+            if !matches(nes.bus.memory, i + 25) {
+                return reject("unexpected RAM at interrupt ${i + 25}")
+            }
+        }
+        let elapsed = std.sys.Clock.now() - start
+        if nes.bus.video.frame.len() != 0 || nes.bus.video.tint.len() != 0 {
+            return reject("state run produced video")
+        }
+        if nes.bus.synth.pcm.len() != 0 { return reject("unexpected audio") }
+        std.sys.Stdio.write_out("{\"name\":\"BloodNES 3493200 patched\",\"elapsed_ns\":$elapsed,\"warmup\":$warm,\"width\":0,\"height\":0,\"audio_frames\":0,\"audio_rate_hz\":0,\"audio_peak\":0,\"video_format\":\"State\"}\n")?
+    }
+}

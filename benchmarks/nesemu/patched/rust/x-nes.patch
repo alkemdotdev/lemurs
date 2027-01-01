@@ -1,0 +1,57 @@
+--- a/src/ppu/mod.rs
++++ b/src/ppu/mod.rs
+@@ -53,4 +53,7 @@
+     pub frame_complete: bool,
+     pub frame: [u8; 61440],
++    pub video_output: bool,
++    #[cfg(lemurs_audit)]
++    pub pixel_writes: u64,
+     odd_frame: bool,
+
+@@ -103,4 +106,7 @@
+             frame_complete: false,
+             frame: [0; 61440],
++            video_output: true,
++            #[cfg(lemurs_audit)]
++            pixel_writes: 0,
+             odd_frame: true,
+             sprite_count: 0,
+--- a/src/ppu/render.rs
++++ b/src/ppu/render.rs
+@@ -153,5 +153,10 @@
+             bg_colour
+         };
+-        self.frame[(y as usize) * 256 + (x as usize)] = colour;
++        // Preserve mapper reads and sprite-zero detection before the output gate.
++        if self.video_output {
++            #[cfg(lemurs_audit)]
++            { self.pixel_writes += 1; }
++            self.frame[(y as usize) * 256 + (x as usize)] = colour;
++        }
+     }
+
+--- a/src/apu/mod.rs
++++ b/src/apu/mod.rs
+@@ -160,4 +160,6 @@
+     pub audio_samples: [f32; 4096],
+     pub sample_count: usize,
++    #[cfg(lemurs_audit)]
++    pub mixes: u64,
+     sample_timer: f64,
+     sample_period: f64,
+@@ -203,4 +205,6 @@
+             audio_samples: [0.0; 4096],
+             sample_count: 0,
++            #[cfg(lemurs_audit)]
++            mixes: 0,
+             sample_timer: 0.0,
+             sample_period: 40.584,
+@@ -438,5 +442,7 @@
+     }
+
+-    fn mixer_output(&self) -> f32 {
++    fn mixer_output(&mut self) -> f32 {
++        #[cfg(lemurs_audit)]
++        { self.mixes += 1; }
+         let pulse1 = self.p1.volume_output() as f32;
+         let pulse2 = self.p2.volume_output() as f32;

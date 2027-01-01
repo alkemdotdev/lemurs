@@ -1,0 +1,157 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -33,7 +33,9 @@
+     }
+ }
+
+-// Every pinned core writes its own color plane even without RGB conversion.
++#[cfg(lemurs_audit)]
++mod audit;
++
+ pub const DRAWS_FRAME: (&str, &str) = ("state", "This build always draws a frame.");
+
+ pub trait Engine: Sized {
+@@ -44,6 +46,19 @@
+     const MAPPERS: &'static [u8];
+     fn boot(image: &mut [u8], sound: bool) -> Result<Self>;
+     fn advance(&mut self, pad: u8, output: &mut Audio) -> Result<()>;
++    fn silent(image: &mut [u8], _video: bool) -> Result<Self> {
++        Self::boot(image, false)
++    }
++    #[cfg(lemurs_audit)]
++    fn audit(&self) -> (u64, u64) {
++        (0, 0)
++    }
++    #[cfg(lemurs_audit)]
++    fn read_ram(&mut self, dst: &mut [u8]) {
++        for (i, byte) in dst.iter_mut().enumerate() {
++            *byte = self.byte(i as u16);
++        }
++    }
+     fn pixels(&self) -> &[Self::Color];
+     fn byte(&mut self, address: u16) -> u8;
+     fn prepare_peek(&mut self) -> Result<()> {
+@@ -64,8 +79,8 @@
+     ]
+ }
+
+-fn measure<E: Engine>(mut core: E, count: u32, rgb: bool, sound: bool) -> Result<()> {
+-    let mut image = vec![0u32; AREA];
++fn measure<E: Engine>(mut core: E, count: u32, rgb: bool, state: bool) -> Result<()> {
++    let mut image = vec![0u32; if rgb { AREA } else { 0 }];
+     // The cores provide 2C02 color indices. Apply the same 2C02G
+     // display palette in the host for each RGB mode, inside the timer.
+     let colors = RgbPalette::default()
+@@ -75,6 +90,9 @@
+     let mut audio = Audio::default();
+     let mut frame = |audio: &mut Audio| -> Result<[u8; 6]> {
+         core.advance(A, audio)?;
++        if state {
++            return Ok(std::array::from_fn(|i| core.byte(i as u16)));
++        }
+         let pixels = core.pixels();
+         ensure!(pixels.len() == AREA, "wrong number of pixels");
+         if rgb {
+@@ -114,24 +132,23 @@
+         );
+     }
+     let elapsed = start.elapsed().as_nanos() as u64;
+-    let pixels = core.pixels();
+-    ensure!(pixels.iter().any(|p| *p != pixels[0]), "blank final image");
++    if !state {
++        let pixels = core.pixels();
++        ensure!(pixels.iter().any(|p| *p != pixels[0]), "blank final image");
++    }
+     ensure!(
+         !rgb || image.iter().any(|p| *p != image[0]),
+         "blank RGB output"
+     );
+-    ensure!(
+-        (audio.frames > 0) == sound,
+-        "unexpected audio count {}",
+-        audio.frames
+-    );
++    ensure!(audio.frames == 0, "unexpected audio count {}", audio.frames);
+     println!(
+         "{}",
+         json!({
+             "name":E::NAME, "elapsed_ns":elapsed, "warmup":warmup,
+-            "width":256, "height":240, "video_format":if rgb {"XRGB8888"} else {"PPU"},
++            "width":if state {0} else {256}, "height":if state {0} else {240},
++            "video_format":if state {"State"} else if rgb {"XRGB8888"} else {"PPU"},
+             "audio_frames":audio.frames, "audio_peak":audio.peak,
+-            "audio_rate_hz":if sound {RATE} else {0}
++            "audio_rate_hz":0
+         })
+     );
+     Ok(())
+@@ -203,7 +220,9 @@
+
+ pub fn run<E: Engine>() -> Result<()> {
+     let mut args = env::args_os().skip(1);
+-    let path = args.next().context("expected IMAGE COUNT [--rgb|--av]")?;
++    let path = args
++        .next()
++        .context("expected IMAGE COUNT [--rgb|--state]")?;
+     if path == "--describe" {
+         ensure!(args.next().is_none(), "--describe takes no arguments");
+         let mut description = json!({"name":E::NAME,"modes":E::MODES});
+@@ -226,7 +245,10 @@
+         None => "raw",
+         Some(Some("--state")) => "state",
+         Some(Some("--rgb")) => "rgb",
+-        Some(Some("--av")) => "av",
++        #[cfg(lemurs_audit)]
++        Some(Some("--capture")) => "capture",
++        #[cfg(lemurs_audit)]
++        Some(Some("--verify")) => "verify",
+         Some(Some("--coin")) => "coin",
+         Some(Some("--diagnostic")) => "diagnostic",
+         Some(Some("--sprites")) => "sprites",
+@@ -267,6 +289,10 @@
+         rom.len() == 40976 && rom[4] == 2 && rom[5] == 1 && mapper == 0 && rom[9] & 1 == 0,
+         "expected NTSC NROM-256"
+     );
++    #[cfg(lemurs_audit)]
++    if matches!(mode, "capture" | "verify") {
++        return audit::check::<E>(&mut rom, frames, mode == "capture");
++    }
+     if mode == "coin" {
+         return coin(E::boot(&mut rom, false)?, frames);
+     }
+@@ -275,6 +301,6 @@
+         "{} does not support {mode}",
+         E::NAME
+     );
+-    let sound = mode == "av";
+-    measure(E::boot(&mut rom, sound)?, frames, mode != "raw", sound)
+-}
++    let state = mode == "state";
++    measure(E::silent(&mut rom, !state)?, frames, mode == "rgb", state)
++}
+--- a/src/bin/bench-monsoon.rs
++++ b/src/bin/bench-monsoon.rs
+@@ -41,6 +41,10 @@
+     fn byte(&mut self, address: u16) -> u8 {
+         self.0.get_memory_debug(Some(address..=address))[0][0]
+     }
++    #[cfg(lemurs_audit)]
++    fn read_ram(&mut self, dst: &mut [u8]) {
++        dst.copy_from_slice(&self.0.get_memory_debug(Some(0..=0x7ff))[0]);
++    }
+     fn cartridge_ram(&mut self, address: u16) -> Option<u8> {
+         Some(self.byte(address))
+     }
+--- a/src/bin/bench-nes-sim.rs
++++ b/src/bin/bench-nes-sim.rs
+@@ -51,6 +51,10 @@
+         self.probe.load_state(&self.nes.save_state()?)?;
+         Ok(())
+     }
++    #[cfg(lemurs_audit)]
++    fn read_ram(&mut self, dst: &mut [u8]) {
++        dst.copy_from_slice(self.nes.debug_memory_snapshot().ram);
++    }
+     fn cartridge_ram(&mut self, address: u16) -> Option<u8> {
+         Some(self.probe.debug_cpu_read(address))
+     }

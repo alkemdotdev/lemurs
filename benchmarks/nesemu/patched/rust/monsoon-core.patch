@@ -1,0 +1,71 @@
+--- a/src/emulation/nes.rs
++++ b/src/emulation/nes.rs
+@@ -86,4 +86,9 @@
+
+ impl Nes {
++    pub fn set_video_output(&mut self, enabled: bool) { self.board.ppu.video_output = enabled; }
++
++    #[cfg(lemurs_audit)]
++    pub fn pixel_writes(&self) -> u64 { self.board.ppu.pixel_writes }
++
+     /// Returns a reference to the current pixel buffer as a slice of 16-bit
+     /// palette indices.
+--- a/src/emulation/ppu.rs
++++ b/src/emulation/ppu.rs
+@@ -56,4 +56,7 @@
+     pub reset_signal: bool,
+     pub pixel_buffer: Vec<u16>,
++    pub video_output: bool,
++    #[cfg(lemurs_audit)]
++    pub pixel_writes: u64,
+     pub vbl_reset_counter: u8,
+     pub vbl_clear_scheduled: Option<u8>,
+@@ -110,4 +113,7 @@
+             reset_signal: false,
+             pixel_buffer: vec![0; TOTAL_OUTPUT_HEIGHT * TOTAL_OUTPUT_WIDTH],
++            video_output: true,
++            #[cfg(lemurs_audit)]
++            pixel_writes: 0,
+             vbl_reset_counter: 0,
+             vbl_clear_scheduled: None,
+@@ -275,7 +281,5 @@
+                     }
+
+-                    self.pixel_buffer
+-                        [self.scanline as usize * SCREEN_RENDER_WIDTH + (self.dot - 1) as usize] =
+-                        (pixel_color as u16) | ((self.get_emph_bits() as u16) << 6);
++                    self.output_pixel((pixel_color as u16) | ((self.get_emph_bits() as u16) << 6));
+                 }
+
+@@ -318,7 +322,5 @@
+             && (self.scanline < VISIBLE_SCANLINES + 1 && self.dot >= 0x01 && self.dot <= 256)
+         {
+-            self.pixel_buffer
+-                [self.scanline as usize * SCREEN_RENDER_WIDTH + (self.dot - 1) as usize] =
+-                bus.read(PALETTE_RAM_START_ADDRESS) as u16;
++            self.output_pixel(bus.read(PALETTE_RAM_START_ADDRESS) as u16);
+         }
+
+@@ -959,4 +961,14 @@
+
+     pub fn reset(&mut self) { self.reset_signal = false; }
++
++    // Keep palette reads and sprite-zero timing on both rendering paths.
++    #[inline]
++    fn output_pixel(&mut self, color: u16) {
++        if self.video_output {
++            #[cfg(lemurs_audit)]
++            { self.pixel_writes += 1; }
++            self.pixel_buffer[self.scanline as usize * SCREEN_RENDER_WIDTH + (self.dot - 1) as usize] = color;
++        }
++    }
+
+     #[inline]
+@@ -1041,4 +1053,7 @@
+             // Initialize pixel buffer fresh - it's not saved in savestate
+             pixel_buffer: vec![0; TOTAL_OUTPUT_WIDTH * TOTAL_OUTPUT_HEIGHT],
++            video_output: true,
++            #[cfg(lemurs_audit)]
++            pixel_writes: 0,
+             vbl_reset_counter: state.vbl_reset_counter,
+             vbl_clear_scheduled: state.vbl_clear_scheduled,

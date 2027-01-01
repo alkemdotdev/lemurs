@@ -162,3 +162,86 @@ fn every_published_chart_matches_the_recorded_trials() {
     }
     summary(&reports).unwrap();
 }
+
+#[test]
+fn patched_plots_keep_the_baseline_and_only_the_requested_outputs() {
+    let mut report = fixture();
+    for entry in &mut report.engines {
+        if entry.name == "Candidate" {
+            entry.name = "Mesen 0.9.9 patched".into();
+            entry.kind = "patched".into();
+        }
+    }
+    let mut other = entry("Monsoon 0.2.5 patched", OutputMode::Raw, &[]);
+    other.kind = "patched".into();
+    other.invalidate(Status::Unavailable, "Outside this patch’s scope.");
+    report.engines.push(other);
+    let (md, chart) = render(Case::Scroll, OutputMode::Raw, &report).unwrap();
+    assert!(md.contains("Mesen 0.9.9 patched"));
+    assert!(chart.contains("Patched NES emulator speed"));
+    assert!(chart.contains("TetaNES 1.0.0 = 1.00×"));
+    assert!(!chart.contains("Monsoon"));
+    report
+        .engines
+        .last_mut()
+        .unwrap()
+        .invalidate(Status::Failed, "Wrong RAM");
+    let (_, chart) = render(Case::Scroll, OutputMode::Raw, &report).unwrap();
+    assert!(chart.contains("Monsoon") && chart.contains("Wrong RAM"));
+}
+
+#[test]
+fn published_patches_match_only_the_missing_stock_outputs() {
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../benchmarks/nesemu");
+    let mut covered = 0;
+    for &case in Case::value_variants() {
+        let folder = root.join("patched/example").join(case.id());
+        let read = |path: &std::path::Path| -> Report {
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+        };
+        let stock = read(&root.join("example").join(case.id()).join("raw.json"));
+        let patch = read(&folder.join("raw.json"));
+        assert_eq!(patch.rom_sha256, stock.rom_sha256);
+        assert_eq!((patch.frames, patch.rounds, patch.dirty), (240, 10, false));
+        for &mode in OutputMode::value_variants() {
+            let mut gaps: std::collections::HashSet<_> = stock
+                .engines
+                .iter()
+                .filter(|e| e.mode == mode && e.status == Status::Unsupported)
+                .map(|e| e.name.as_str())
+                .collect();
+            let (md, svg) = render(case, mode, &patch).unwrap();
+            assert!(md.contains("Patched NES emulator speed"));
+            assert_eq!(
+                svg,
+                std::fs::read_to_string(folder.join(format!("{}.svg", mode.id()))).unwrap()
+            );
+            let mut references = 0;
+            for e in patch.engines.iter().filter(|e| e.mode == mode) {
+                if e.name == BASELINE {
+                    assert_eq!(e.kind, "native");
+                    references += 1;
+                } else {
+                    assert_eq!(e.kind, "patched");
+                    assert!(e.libretro_sha256.is_none());
+                    if e.status == Status::Unavailable {
+                        assert!(e.samples.is_empty());
+                        continue;
+                    }
+                    let name = match (e.name.as_str(), mode) {
+                        ("Monsoon 0.2.5 audio patched", OutputMode::Av) => "Monsoon 0.2.5",
+                        (name, _) => name.strip_suffix(" patched").unwrap(),
+                    };
+                    assert!(gaps.remove(name), "unexpected {} {}", e.name, mode.id());
+                    covered += 1;
+                }
+                assert_eq!(e.status, Status::Measured);
+                assert_eq!(e.samples.len(), patch.rounds as usize);
+            }
+            assert_eq!(references, 1);
+            assert!(gaps.is_empty(), "missing {gaps:?}");
+        }
+    }
+    assert_eq!(covered, 105);
+}

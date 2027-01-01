@@ -1,0 +1,86 @@
+--- a/src/core/apu/mod.rs
++++ b/src/core/apu/mod.rs
+@@ -49,6 +49,11 @@
+     cycles: i32,
+     // Queue of audio samples
+     queue: Vec<f32>,
++    #[serde(skip)]
++    pub skip_samples: bool,
++    #[cfg(lemurs_audit)]
++    #[serde(skip)]
++    pub samples_mixed: u64,
+ }
+
+ impl Default for Apu {
+@@ -70,6 +75,9 @@
+             mode: 0,
+             cycles: 0,
+             queue: Vec::new(),
++            skip_samples: false,
++            #[cfg(lemurs_audit)]
++            samples_mixed: 0,
+         }
+     }
+     /// Write a single byte of data to the APU given its address in CPU memory space.
+@@ -223,10 +231,16 @@
+     pub fn advance_cpu_cycles(&mut self, cpu_cycles: u32, cartridge: &mut Cartridge) {
+         const MAX_QUEUE_LEN: usize = 2usize.pow(16);
+         (0..cpu_cycles).for_each(|_| {
+-            if self.queue.len() < MAX_QUEUE_LEN {
+-                self.queue.push(self.mixer_output());
+-            } else {
+-                warn!("Max queue size hit");
++            if !self.skip_samples {
++                if self.queue.len() < MAX_QUEUE_LEN {
++                    self.queue.push(self.mixer_output());
++                    #[cfg(lemurs_audit)]
++                    {
++                        self.samples_mixed += 1;
++                    }
++                } else {
++                    warn!("Max queue size hit");
++                }
+             }
+             self.cycles += 1;
+             if self.mode == 0 {
+--- a/src/core/ppu.rs
++++ b/src/core/ppu.rs
+@@ -74,6 +74,11 @@
+     // Screen buffer, storing 1 byte HV values per pixel
+     #[serde(skip, default = "zeros")]
+     output: Box<[[usize; 256]; 240]>,
++    #[serde(skip)]
++    pub skip_pixels: bool,
++    #[cfg(lemurs_audit)]
++    #[serde(skip)]
++    pub pixels_written: u64,
+     // Open bus output
+     open_bus: u8,
+     // Cycles since open bus was written
+@@ -116,6 +121,9 @@
+             x: 0,
+             scanline_sprites: [None; 256],
+             output: Box::new([[0; 256]; 240]),
++            skip_pixels: false,
++            #[cfg(lemurs_audit)]
++            pixels_written: 0,
+             open_bus: 0,
+             open_bus_dots: 0,
+             status_dots: 0,
+@@ -530,8 +538,14 @@
+                 }
+             }
+             // Set output to background/sprite or palette 0
+-            self.output[self.dot.1 as usize][self.dot.0 as usize] =
+-                output.unwrap_or(self.palette_ram[0] as usize);
++            if !self.skip_pixels {
++                self.output[self.dot.1 as usize][self.dot.0 as usize] =
++                    output.unwrap_or(self.palette_ram[0] as usize);
++                #[cfg(lemurs_audit)]
++                {
++                    self.pixels_written += 1;
++                }
++            }
+         }
+         // Shift tile and attribute registers
+         if self.dot.0 < 337 {
