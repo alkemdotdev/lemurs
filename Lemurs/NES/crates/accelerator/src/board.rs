@@ -245,13 +245,13 @@ impl Board {
         )
     }
 
-    /// Cartridge RAM, unless the chip is missing, disabled or not at this address.
-    pub(crate) fn read_ram(&self, addr: u16) -> Option<u8> {
+    /// Cartridge RAM from this address to the end of the chip, unless the chip is
+    /// missing, disabled or somewhere else.
+    pub(crate) fn ram_at(&self, addr: u16) -> Option<&[u8]> {
         let mapped = addr >> 13 == 3 && self.ram_control & 0x80 != 0;
         let mirror = self.wram.len().wrapping_sub(1);
         self.wram
-            .get(usize::from(addr) & mirror)
-            .copied()
+            .get(usize::from(addr) & mirror..)
             .filter(|_| mapped)
     }
 
