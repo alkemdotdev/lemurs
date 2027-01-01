@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="610" viewBox="0 0 880 610" role="img" aria-label="Planted faults that the NES engine’s tests notice" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>Planted faults that the NES engine’s tests notice</title><desc>138 faults in the batched engine, one at a time · Bars show the share that cargo test notices</desc><rect x=".5" y=".5" width="879" height="609" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">Planted faults that the NES engine’s tests notice</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">138 faults in the batched engine, one at a time · Bars show the share that cargo test notices</text>
+<rect x="28.0" y="98.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="110.0" font-size="17" fill="#191919" xml:space="preserve">main</text>
+<rect x="119.1" y="98.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="141.1" y="110.0" font-size="17" fill="#191919" xml:space="preserve">This branch</text>
+<text x="214.3" y="166.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Interrupts</text>
+<path d="M232.29500000000002 138h113.9q4 0 4 4v14q0 4 -4 4h-113.9z" fill="#f47230"/>
+<text x="359.2" y="155.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">2 of 9</text>
+<path d="M232.29500000000002 162h467.7q4 0 4 4v14q0 4 -4 4h-467.7z" fill="#257de0"/>
+<text x="712.9" y="179.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">8 of 9</text>
+<text x="214.3" y="232.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">DMA and bus</text>
+<path d="M232.29500000000002 204h140.7q4 0 4 4v14q0 4 -4 4h-140.7z" fill="#f47230"/>
+<text x="386.0" y="221.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">3 of 11</text>
+<path d="M232.29500000000002 228h478.4q4 0 4 4v14q0 4 -4 4h-478.4z" fill="#257de0"/>
+<text x="723.7" y="245.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">10 of 11</text>
+<text x="214.3" y="298.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Reset</text>
+<path d="M232.29500000000002 270h208.2q4 0 4 4v14q0 4 -4 4h-208.2z" fill="#f47230"/>
+<text x="453.5" y="287.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">2 of 5</text>
+<path d="M232.29500000000002 294h420.5q4 0 4 4v14q0 4 -4 4h-420.5z" fill="#257de0"/>
+<text x="665.8" y="311.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">4 of 5</text>
+<text x="214.3" y="364.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">CPU and skipped waits</text>
+<path d="M232.29500000000002 336h387.0q4 0 4 4v14q0 4 -4 4h-387.0z" fill="#f47230"/>
+<text x="632.3" y="353.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">14 of 19</text>
+<path d="M232.29500000000002 360h498.7q4 0 4 4v14q0 4 -4 4h-498.7z" fill="#257de0"/>
+<text x="744.0" y="377.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">18 of 19</text>
+<text x="214.3" y="430.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound</text>
+<path d="M232.29500000000002 402h408.7q4 0 4 4v14q0 4 -4 4h-408.7z" fill="#f47230"/>
+<text x="654.0" y="419.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">21 of 27</text>
+<path d="M232.29500000000002 426h487.3q4 0 4 4v14q0 4 -4 4h-487.3z" fill="#257de0"/>
+<text x="732.6" y="443.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">25 of 27</text>
+<text x="214.3" y="496.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Picture and sprites</text>
+<path d="M232.29500000000002 468h466.3q4 0 4 4v14q0 4 -4 4h-466.3z" fill="#f47230"/>
+<text x="711.6" y="485.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">39 of 44</text>
+<path d="M232.29500000000002 492h502.5q4 0 4 4v14q0 4 -4 4h-502.5z" fill="#257de0"/>
+<text x="747.8" y="509.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">42 of 44</text>
+<text x="214.3" y="562.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Cartridge boards</text>
+<path d="M232.29500000000002 534h480.5q4 0 4 4v14q0 4 -4 4h-480.5z" fill="#f47230"/>
+<text x="725.8" y="551.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">21 of 23</text>
+<path d="M232.29500000000002 558h480.5q4 0 4 4v14q0 4 -4 4h-480.5z" fill="#257de0"/>
+<text x="725.8" y="575.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">21 of 23</text>
+<path d="M232.3 133.0L232.3 584.0" stroke="#5c5c5c" stroke-width="1" fill="none"/></svg>

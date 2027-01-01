@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="444" viewBox="0 0 880 444" role="img" aria-label="An NMI that arrives during a taken branch" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>An NMI that arrives during a taken branch</title><desc>NTSC · One column per CPU cycle · Each cartridge runs the same branches one cycle earlier or later</desc><rect x=".5" y=".5" width="879" height="443" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">An NMI that arrives during a taken branch</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">NTSC · One column per CPU cycle · Each cartridge runs the same branches one cycle earlier or later</text>
+<text x="304.3" y="112.0" font-size="17" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">Vertical blank asserts the NMI line</text>
+<text x="169.2" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">CPU cycle</text>
+<text x="209.0" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">-2</text>
+<text x="256.6" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">-1</text>
+<text x="304.3" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">0</text>
+<text x="351.9" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+1</text>
+<text x="399.5" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+2</text>
+<text x="447.2" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+3</text>
+<text x="494.8" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+4</text>
+<text x="542.4" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+5</text>
+<text x="590.0" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+6</text>
+<text x="637.7" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+7</text>
+<text x="685.3" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+8</text>
+<text x="732.9" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+9</text>
+<text x="780.6" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+10</text>
+<text x="828.2" y="150.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">+11</text>
+<rect x="280.5" y="158" width="47.6" height="224" fill="#fff3c4"/>
+<text x="169.2" y="188.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">NMI line</text>
+<path d="M185.2 193H232.8H280.5V171H328.1H375.7H423.3H471.0H518.6H566.2H613.9H661.5H709.1H756.7H804.4H852.0" fill="none" stroke="#5c5c5c" stroke-width="3" stroke-linejoin="round"/>
+<text x="169.2" y="232.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">nmi-bne-taken-01</text>
+<rect x="187.2" y="210.0" width="91.3" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="232.8" y="231.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE</text>
+<rect x="282.5" y="210.0" width="138.9" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="351.9" y="231.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE $807F</text>
+<rect x="425.3" y="210.0" width="329.4" height="32.0" fill="#dcefdd" rx="4" stroke="#006b12" stroke-width="1.5"/>
+<text x="590.0" y="231.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">NMI, returns to $8081</text>
+<rect x="758.7" y="210.0" width="91.3" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="804.4" y="231.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">handler</text>
+<text x="169.2" y="276.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">nmi-bne-taken-02</text>
+<rect x="187.2" y="254.0" width="43.6" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="209.0" y="275.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE</text>
+<rect x="234.8" y="254.0" width="138.9" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="304.3" y="275.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE $8081</text>
+<rect x="377.7" y="254.0" width="138.9" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="447.2" y="275.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE $8083</text>
+<rect x="520.6" y="254.0" width="329.4" height="32.0" fill="#dcefdd" rx="4" stroke="#006b12" stroke-width="1.5"/>
+<text x="685.3" y="275.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">NMI, returns to $8085</text>
+<text x="169.2" y="320.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">nmi-bne-taken-03</text>
+<rect x="187.2" y="298.0" width="138.9" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="256.6" y="319.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE $807F</text>
+<rect x="330.1" y="298.0" width="138.9" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="399.5" y="319.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE $8081</text>
+<rect x="473.0" y="298.0" width="329.4" height="32.0" fill="#dcefdd" rx="4" stroke="#006b12" stroke-width="1.5"/>
+<text x="637.7" y="319.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">NMI, returns to $8083</text>
+<rect x="806.4" y="298.0" width="43.6" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="828.2" y="319.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">…</text>
+<text x="169.2" y="364.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">02, planted fault</text>
+<rect x="187.2" y="342.0" width="43.6" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="209.0" y="363.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE</text>
+<rect x="234.8" y="342.0" width="138.9" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="304.3" y="363.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">BNE $8081</text>
+<rect x="377.7" y="342.0" width="329.4" height="32.0" fill="#fbe0de" rx="4" stroke="#b3261e" stroke-width="1.5"/>
+<text x="542.4" y="363.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">NMI, returns to $8083</text>
+<rect x="711.1" y="342.0" width="138.9" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="780.6" y="363.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">handler</text>
+<path d="M304.3 122.0L304.3 131.0" stroke="#191919" stroke-width="2" fill="none"/>
+<text x="28.0" y="400.0" font-size="16" fill="#5c5c5c" xml:space="preserve">Most instructions notice an NMI up to their second-to-last cycle. A taken branch only notices one from its first</text>
+<text x="28.0" y="421.0" font-size="16" fill="#5c5c5c" xml:space="preserve">cycle, so cartridge 02 runs one more branch. The planted fault treats the branch like any other instruction.</text></svg>
