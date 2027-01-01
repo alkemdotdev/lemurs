@@ -32,7 +32,7 @@ pub(crate) struct Devices {
     pub(crate) ram: [u8; 2048],
     pub(crate) pads: [u8; 2],
     pub(crate) fault: bool,
-    apu: Apu,
+    pub(crate) apu: Apu,
     prg: Box<[u8]>,
     pub(crate) wram: Box<[u8]>,
     poll: Poll,
@@ -113,6 +113,19 @@ impl Devices {
             oam: None,
             fault: false,
         })
+    }
+
+    pub(crate) fn soft_reset(&mut self) {
+        // Public instruction boundaries have no outstanding video work.
+        debug_assert_eq!(self.delayed, 0);
+        self.until_blank = 0;
+        self.ppu.soft_reset();
+        self.apu.soft_reset();
+        self.oam = None;
+        self.poll = Poll {
+            line: self.poll.line,
+            ..Poll::default()
+        };
     }
 
     #[inline]

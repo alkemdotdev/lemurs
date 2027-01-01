@@ -40,8 +40,8 @@ impl diagnostics::Console for Native {
     }
 
     fn reset(&mut self) -> bool {
-        // A fresh boot cannot stand in for a hardware reset.
-        false
+        self.0.soft_reset();
+        true
     }
 }
 
