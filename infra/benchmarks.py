@@ -328,6 +328,17 @@ def nesemu_history(report, revision):
             or len(rows) != rounds
         ):
             raise ValueError("invalid NES engine or missing trial")
+        compared = engine.get("compared_frames")
+        if name == "BloodNES 3493200":
+            if (
+                headless
+                or engine["kind"] != "native"
+                or type(compared) is not int
+                or compared != min(600, frames)
+            ):
+                raise ValueError("missing or invalid BloodNES pixel check")
+        elif compared is not None:
+            raise ValueError("unexpected NES comparison evidence")
         formats = ("State",) if headless else ("PPU",)
         if engine["kind"] == "libretro":
             formats = ("RGB565", "XRGB8888", "0RGB1555")
@@ -363,6 +374,8 @@ def nesemu_history(report, revision):
             "sha256": engine["sha256"],
             "frames_per_second": frames * 2_000_000_000 / medians[name],
         }
+        if compared is not None:
+            speeds[name]["compared_frames"] = compared
     result = {
         "workload": report["workload"],
         "rom_sha256": report["rom_sha256"],

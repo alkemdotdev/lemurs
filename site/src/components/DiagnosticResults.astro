@@ -1,0 +1,82 @@
+---
+import lean from '../../../benchmarks/nesemu/diagnostics/lean.json';
+import tetanes from '../../../benchmarks/nesemu/diagnostics/tetanes.json';
+import bloodnes from '../../../benchmarks/nesemu/diagnostics/bloodnes.json';
+import {repo} from '../lib/library';
+
+const reports = [lean, tetanes, bloodnes];
+const engines = ['Lean', 'TetaNES', 'BloodNES'];
+for (const report of reports) {
+  if (report.dirty || report.revision !== lean.revision || report.group !== 'suite' ||
+      report.manifest_sha256 !== lean.manifest_sha256 || report.max_frames !== lean.max_frames ||
+      report.cases.length !== 68 || report.cases.filter(r => r.status === 'pass').length !== report.passed)
+    throw Error('Inconsistent NES diagnostic report for ' + report.engine);
+}
+const rows = lean.cases.map((record, i) => {
+  const results = reports.map(report => {
+    const row = report.cases[i];
+    if (row.rom !== record.rom || row.rom_sha256 !== record.rom_sha256)
+      throw Error('Cartridge mismatch for ' + record.rom);
+    if (row.status === 'pass') return {verdict:'Pass', frame:row.frames};
+    if (row.status === 'diagnostic-failed') return {verdict:'Fail', frame:row.frames};
+    if (row.status === 'frame-timeout') return {verdict:'No verdict', frame:row.frames};
+    throw Error('Unknown diagnostic result for '+row.rom);
+  });
+  const name = record.rom.replace('/rom_singles/','/').replace(/\.nes$/,'');
+  return {name,results,exception:results.some(r=>r.verdict!=='Pass')};
+}).sort((a,b)=>Number(b.exception)-Number(a.exception));
+---
+<details class="diagnostics">
+  <summary>Compare all 68 RAM diagnostics</summary>
+  <p>Each result shows the frame when the cartridge reported its verdict. A dash marks the 3,600-frame limit without a result. Startup timing varies by emulator.</p>
+  <div class="filter" hidden>
+    <label>Filter tests <input type="search" placeholder="MMC3, reset, vblank…" autocomplete="off" /></label>
+    <span role="status">68 tests</span>
+  </div>
+  <table>
+    <thead><tr><th scope="col">Test</th>{engines.map(name=><th scope="col">{name}</th>)}</tr></thead>
+    <tbody>
+      {rows.map(row => <tr data-test={row.name}>
+        <th scope="row">{row.name}</th>
+        {row.results.map(r => <td class:list={{exception:r.verdict!=='Pass'}}>
+          <strong>{r.verdict}</strong>
+          <span>{r.verdict==='No verdict'?'—':'Frame '+r.frame.toLocaleString('en-US')}</span>
+        </td>)}
+      </tr>)}
+    </tbody>
+  </table>
+  <p><a href={repo+'/tree/main/benchmarks/nesemu/diagnostics'}>Download the test reports</a></p>
+</details>
+<script>
+  const filter=document.querySelector<HTMLElement>('.diagnostics .filter')!;
+  const search=filter.querySelector('input')!;
+  const count=filter.querySelector('span')!;
+  const rows=[...document.querySelectorAll<HTMLElement>('.diagnostics tr[data-test]')];
+  filter.hidden=false;
+  search.addEventListener('input',()=>{
+    const terms=search.value.toLowerCase().trim().split(/\s+/);
+    let visible=0;
+    for(const row of rows){
+      const text=row.textContent!.toLowerCase().replaceAll('_',' ');
+      row.hidden=!terms.every(term=>text.includes(term.replaceAll('_',' ')));
+      if(!row.hidden)visible++;
+    }
+    count.textContent=visible===1?'1 test':visible+' tests';
+  })
+</script>
+<style>
+  .diagnostics {margin-bottom:10px}
+  .filter {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
+  .filter label {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+  .filter input {background:var(--cream);border:1px solid var(--ink);padding:8px 12px;border-radius:4px;max-width:100%;min-width:0}
+  table {margin:18px 0;table-layout:fixed}
+  th,td:not(:first-child) {font:inherit;font-size:16px;overflow-wrap:anywhere}
+  th:first-child {width:47%}
+  td span {display:block;font-size:14px}
+  .exception {background:var(--cream);color:var(--red)}
+  @media(max-width:660px){
+    th:first-child {width:34%}
+    th,td:not(:first-child) {font-size:13px;padding:9px 2px}
+    td span {font-size:12px}
+  }
+</style>

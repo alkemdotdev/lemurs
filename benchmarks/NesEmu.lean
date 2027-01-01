@@ -31,6 +31,21 @@ private def warmup (scene : BenchScene.Workload) : IO (Nat × Console.State) := 
     if s.bus.ram.extract 0 6 == expected 24 then return (i,s)
   throw <| IO.userError "Lean did not reach interrupt 24 in 64 pictures"
 
+/-- Compare the visible cartridge before timing. Only these original test
+    programs are accepted. The caller removes this temporary color plane. -/
+private def pixels (scene : BenchScene.Workload) (frames : Nat) (file : String) : IO Unit := do
+  unless scene != .headless && 1 ≤ frames && frames ≤ 600 do
+    throw <| IO.userError "expected 1–600 frames from a video case"
+  let (_, initial) ← warmup scene
+  IO.FS.withFile file .writeNew fun h => do
+    let mut state := initial
+    for n in [25:25+frames] do
+      state ← advance state
+      let image := state.bus.ppu.pixels.framebuffer
+      unless state.bus.ram.extract 0 6 == expected n && image.size == 61440 do
+        throw <| IO.userError s!"Lean interrupt {n}: invalid marker or video"
+      h.write image
+
 private def measure (scene : BenchScene.Workload) (frames : Nat) : IO Lean.Json := do
   let (warm, initial) ← warmup scene
   let mut state := initial
@@ -62,12 +77,15 @@ def cli (args : List String) : IO Unit := do
   | ["image", name, file] =>
     let scene ← workload name
     IO.FS.withFile file .writeNew fun h => h.write (BenchScene.imageFor scene)
+  | ["pixels", name, count, file] =>
+    let some n := count.toNat? | throw <| IO.userError "expected a frame count"
+    pixels (← workload name) n file
   | ["measure", name, count, file] =>
     let some n := count.toNat? | throw <| IO.userError "expected a frame count"
     unless 1 ≤ n && n ≤ 65511 do throw <| IO.userError "expected 1–65511 frames"
     let sample ← measure (← workload name) n
     IO.FS.withFile file .writeNew fun h => h.putStrLn sample.compress
-  | _ => throw <| IO.userError "expected image CASE FILE or measure CASE FRAMES FILE"
+  | _ => throw <| IO.userError "expected image CASE FILE or (measure|pixels) CASE FRAMES FILE"
 
 end Bench.NesEmu
 

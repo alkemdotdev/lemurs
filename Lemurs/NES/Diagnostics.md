@@ -19,6 +19,13 @@ The [console profile](Console.md) fixes the unstable LXA mask, cartridge
 RAM policy and clock alignment for every case. A different mask or RAM
 policy can change a verdict.
 
+## Compare other emulators
+
+Run the [BloodNES worker](../../benchmarks/nesemu/README.md#run-the-shared-ram-diagnostics)
+or the [TetaNES adapter](crates/lemurs-tetanes/suites.md) on the same
+68 RAM tests. A timeout means the test gave no readable verdict.
+The 16 sprite diagnostics currently run only on Lean.
+
 ## Check one case
 
 Start in the repository root with Lean and `shasum` on your path.

@@ -2,6 +2,8 @@
 
 **TL;DR** Run `python3 infra/benchmarks.py` to check seven workloads and see how long each takes on your machine.
 
+See the [NES emulator benchmarks](https://lemurs.alkem.dev/docs/nes-benchmarks/) for measured speed and correctness results.
+
 For cross-emulator speed, run `cargo lemurs bench-nesemu` on the
 [four NTSC workloads](nesemu/). The history reader includes an
 optional `nesemu_cases` field for these measurements.

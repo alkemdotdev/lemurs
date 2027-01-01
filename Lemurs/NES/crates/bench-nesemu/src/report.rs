@@ -1,6 +1,6 @@
 //! Both views use the throughput of the median elapsed time. Taking a
 //! median after converting to rates would disagree for an even sample count.
-use crate::{BASELINE, Case, Entry, NATIVE, Report};
+use crate::{BASELINE, BATCHED, Case, Entry, NATIVE, Report};
 use anyhow::{Context, Result, ensure};
 use std::fmt::Write;
 
@@ -114,67 +114,94 @@ fn rate(report: &Report, time: f64) -> String {
     frames_per_second(f64::from(report.frames) * 1e9 / time)
 }
 
+fn describe_pixels<'a>(md: &mut String, reports: impl Iterator<Item = &'a Report>) {
+    let total: u64 = reports
+        .flat_map(|r| &r.engines)
+        .filter(|e| e.name == crate::BLOODNES)
+        .filter_map(|e| e.compared_frames.map(u64::from))
+        .sum();
+    if total > 0 {
+        writeln!(md,"\nBloodNES matched Lean’s pixel color indices on {} before timing (up to 600 frames per video case).",count(total,"frame")).unwrap();
+    }
+}
+
 pub fn summary(results: &[(Case, Report)]) -> Result<String> {
     if let [(case, r)] = results {
         return Ok(render(*case, r)?.0);
     }
     let mut md = format!(
-        "# NES emulator speed\n\n**TL;DR** Each case compares Lemurs native with {BASELINE} at **1.00×** on the same NTSC workload.\n\n| Case | vs TetaNES | Lemurs native | TetaNES |\n| --- | ---: | ---: | ---: |\n"
+        "# NES emulator speed\n\n**TL;DR** {BASELINE} sets the 1.00× baseline separately for each NTSC case.\n"
     );
-    for (case, report) in results {
-        let c = Comparison::new(report)?;
-        writeln!(
-            md,
-            "| {} | **{}** | {} | {} |",
-            case.title(),
-            relative(c.speed()),
-            rate(report, c.native),
-            rate(report, c.reference)
-        )
-        .unwrap();
-    }
-    if let Some((_, report)) = results.first() {
-        writeln!(
-            md,
-            "\n{} · {} · {} per trial",
-            cell(&report.cpu),
-            count(report.rounds, "round"),
-            count(report.frames, "frame")
-        )
-        .unwrap();
-    }
-    // Include the other requested engines even without an output directory.
-    if let Some((_, first)) = results.first() {
-        let mut extra = first
-            .engines
-            .iter()
-            .filter(|e| e.kind == "libretro")
-            .peekable();
-        if extra.peek().is_some() {
-            md.push_str("\nRGB video with audio · Speed relative to TetaNES with raw pixels and no audio\n\n| Engine | Scroll | Background | Sprites |\n| --- | ---: | ---: | ---: |\n");
-            for entry in extra {
-                write!(md, "| {} |", cell(&entry.name)).unwrap();
-                for (_, r) in results.iter().filter(|(case, _)| *case != Case::Headless) {
-                    let measured = r
-                        .engines
-                        .iter()
-                        .find(|e| e.sha256 == entry.sha256)
-                        .context("missing external engine")?;
-                    write!(
-                        md,
-                        " {} |",
-                        relative(Comparison::new(r)?.reference / median(measured))
-                    )
-                    .unwrap();
+    let (_, first) = results.first().context("missing cases")?;
+    let columns = results
+        .iter()
+        .map(|(case, r)| {
+            let label = match case {
+                Case::Scroll => "Combined",
+                Case::Background => "Background",
+                Case::Sprites => "Sprites",
+                Case::Headless => "Headless",
+            };
+            Ok((label, r, Comparison::new(r)?.reference))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    for (kind, title) in [
+        ("native", "Raw NES pixels or state only"),
+        ("libretro", "RGB + audio samples"),
+    ] {
+        let entries = first.engines.iter().filter(|e| e.kind == kind);
+        if entries.clone().next().is_none() {
+            continue;
+        }
+        write!(md, "\n## {title}\n\n| Engine |").unwrap();
+        for (label, _, _) in &columns {
+            write!(md, " {label} |").unwrap();
+        }
+        writeln!(md, "\n| --- |{}", " ---: |".repeat(columns.len())).unwrap();
+        for entry in entries {
+            write!(md, "| {} |", cell(short_name(entry))).unwrap();
+            for (_, report, baseline) in &columns {
+                if let Some(e) = report.engines.iter().find(|other| other.name == entry.name) {
+                    ensure!(
+                        e.sha256 == entry.sha256 && e.kind == kind,
+                        "engine changed between cases: {}",
+                        entry.name
+                    );
+                    let speed = relative(baseline / median(e));
+                    if e.name == BATCHED {
+                        write!(md, " **{speed}** |").unwrap();
+                    } else {
+                        write!(md, " {speed} |").unwrap();
+                    }
+                } else {
+                    ensure!(
+                        report.workload == "ntsc-headless-v1"
+                            && (entry.kind == "libretro" || entry.name == crate::BLOODNES),
+                        "missing measurement for {}",
+                        entry.name
+                    );
+                    md.push_str(" — |");
                 }
-                md.push('\n');
             }
+            md.push('\n');
         }
     }
+    writeln!(
+        md,
+        "\n{} · {} · {} per trial. A dash means the engine requires video.",
+        cell(&first.cpu),
+        count(first.rounds, "round"),
+        count(first.frames, "frame")
+    )
+    .unwrap();
+    describe_pixels(&mut md, results.iter().map(|(_, r)| r));
     Ok(md)
 }
 
 fn short_name(entry: &Entry) -> &str {
+    if entry.name == crate::BLOODNES {
+        return "BloodNES";
+    }
     if entry.kind == "libretro"
         && let Some((name, version)) = entry.name.rsplit_once(' ')
         && (version.starts_with("(SVN)") || version.starts_with(|c: char| c.is_ascii_digit()))
@@ -191,10 +218,19 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
         case.id()
     );
     let compare = Comparison::new(report)?;
-    let speed = relative(compare.speed());
-    let gap = difference(compare.speed());
+    let (candidate, multiple) = if let Some(e) = report
+        .engines
+        .iter()
+        .find(|e| e.name == BATCHED && e.kind == "native")
+    {
+        (BATCHED, compare.reference / median(e))
+    } else {
+        (NATIVE, compare.speed())
+    };
+    let speed = relative(multiple);
+    let gap = difference(multiple);
     let title = format!("NES emulator speed · {}", case.title());
-    let subtitle = format!("NTSC · Baseline · {BASELINE} = 1.00×");
+    let subtitle = format!("NTSC · Sound channels off · Baseline · {BASELINE} = 1.00×");
     let host = format!(
         "{} · {} · {} per trial",
         report.cpu,
@@ -202,7 +238,7 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
         count(report.frames, "frame")
     );
     let mut md = format!(
-        "# {title}\n\n**TL;DR** Lemurs native ran at **{speed}** the speed of {BASELINE} ({gap}).\n\n{subtitle} · {}\n",
+        "# {title}\n\n**TL;DR** {candidate} ran at **{speed}** the speed of {BASELINE} ({gap}).\n\n{subtitle} · {}\n",
         cell(&host)
     );
     let mut details = String::from(
@@ -222,7 +258,7 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
     } else {
         "Raw pixels, no audio"
     };
-    for (kind, group) in [("native", raw), ("libretro", "RGB video with audio")] {
+    for (kind, group) in [("native", raw), ("libretro", "RGB + audio samples")] {
         let mut entries = report
             .engines
             .iter()
@@ -234,8 +270,9 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
         // Put the reference first, then keep the candidate adjacent to it.
         entries.sort_by_key(|e| match e.name.as_str() {
             BASELINE => 0,
-            NATIVE => 1,
-            _ => 2,
+            BATCHED => 1,
+            NATIVE => 2,
+            _ => 3,
         });
         writeln!(
             md,
@@ -294,7 +331,7 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
             y += 58;
             let mid = y - 17;
             let text_y = if b.is_empty() { mid + 7 } else { mid - 3 };
-            if entry.name == NATIVE {
+            if entry.name == candidate {
                 writeln!(
                     body,
                     r##"<rect x="24" y="{top}" width="1032" height="58" fill="#edd6b4"/>"##
@@ -319,6 +356,7 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
         .unwrap();
         y += 63;
     }
+    describe_pixels(&mut md, std::iter::once(report));
     writeln!(
         md,
         "{details}\nCartridge SHA-256 `{}`\n\n</details>",
@@ -329,12 +367,12 @@ pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
     let title_size = if title.len() > 47 { 28 } else { 32 };
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{h}" viewBox="0 0 1080 {h}" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="18" fill="#30221f">
-<title id="title">{title}</title><desc id="desc">{subtitle}. Lemurs native reached {} of the baseline speed, {gap}. Equal distances represent equal speed ratios.</desc>
+<title id="title">{title}</title><desc id="desc">{subtitle}. {candidate} reached {} of the baseline speed, {gap}. Equal distances represent equal speed ratios.</desc>
 <rect width="1080" height="{h}" fill="#d7bf9e"/><rect width="1080" height="124" fill="#211b19"/>
 <g fill="#f0d6ad">
 <text x="36" y="52" font-size="{title_size}" font-family="Fraunces,Georgia,serif" font-weight="700">{title}</text>
 <text x="36" y="93" font-size="23">{subtitle}</text>
-<text x="1044" y="46" text-anchor="end" font-size="21">Lemurs native</text>
+<text x="1044" y="46" text-anchor="end" font-size="21">{candidate}</text>
 <text x="1044" y="93" text-anchor="end" font-weight="700" font-size="26">{} · {gap}</text></g>
 <path d="M0 127H216" stroke-width="6" stroke="#c18f45"/><path d="M216 127H432" stroke-width="6" stroke="#b46233"/><path d="M432 127H648" stroke-width="6" stroke="#a54636"/><path d="M648 127H864" stroke-width="6" stroke="#793f49"/><path d="M864 127H1080" stroke-width="6" stroke="#425f65"/>
 {body}
@@ -416,8 +454,8 @@ mod tests {
         assert!(svg.contains("State only"));
         assert!(svg.contains("1.00× · Within 0.1%"));
         let all = summary(&[(Case::Scroll, fixture()), (Case::Headless, data)]).unwrap();
-        assert!(all.contains("Scrolling with 64 sprites | **2.00×**"));
-        assert!(all.contains("no video | **1.00×**"));
+        assert!(all.contains("Combined | Headless"));
+        assert!(all.contains("Lemurs native | 2.00× | 1.00×"));
     }
 
     #[test]
@@ -450,7 +488,14 @@ mod tests {
                 serde_json::from_slice(&std::fs::read(folder.join("raw.json")).unwrap()).unwrap();
             assert_eq!(r.workload, format!("ntsc-{}-v1", case.id()));
             assert!(!r.dirty);
-            assert_eq!(r.engines.len(), if case == Case::Headless { 3 } else { 7 });
+            assert_eq!(r.engines.len(), if case == Case::Headless { 4 } else { 9 });
+            let blood = r.engines.iter().find(|e| e.name == crate::BLOODNES);
+            assert!(r.engines.iter().any(|e| e.name == BATCHED));
+            if case == Case::Headless {
+                assert!(blood.is_none());
+            } else {
+                assert_eq!(blood.unwrap().compared_frames, Some(r.frames.min(600)));
+            }
             for entry in &r.engines {
                 assert_eq!(entry.samples.len(), r.rounds as usize);
                 assert!(
@@ -459,9 +504,12 @@ mod tests {
                 );
             }
             let (md, svg) = render(case, &r).unwrap();
+            assert_eq!(md.contains("BloodNES matched Lean"), case != Case::Headless);
             assert!(md.contains("vs TetaNES"));
             assert!(svg.contains(&format!(">NES emulator speed · {}</text>", case.title())));
-            assert!(svg.contains(&format!(">NTSC · Baseline · {BASELINE} = 1.00×</text>")));
+            assert!(svg.contains(&format!(
+                ">NTSC · Sound channels off · Baseline · {BASELINE} = 1.00×</text>"
+            )));
             assert_eq!(
                 svg,
                 std::fs::read_to_string(folder.join("speed.svg")).unwrap()

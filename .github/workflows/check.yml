@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       compare_libretro:
-        description: Build and measure the four pinned external NES cores
+        description: Build and measure BloodNES and four pinned libretro cores
         type: boolean
         default: false
 
@@ -18,7 +18,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       batch: ${{ steps.measurements.outputs.batch }}
       attempt: ${{ github.run_attempt }}
@@ -147,18 +147,29 @@ jobs:
           curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$folder/AccuracyCoin.nes"
           set -o pipefail
           lake exe nes-accuracy "$folder/AccuracyCoin.nes" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Benchmark the same scrolling NES scene across engines
+      - name: Compare NES emulators across all four workloads
         env:
           EXTERNAL_CORES: ${{ inputs.compare_libretro }}
         run: |
           args=(--frames 240 --rounds 3)
           if [[ "$EXTERNAL_CORES" == true ]]; then
             python3 benchmarks/nesemu/build_cores.py --out-dir "$RUNNER_TEMP/cores"
-            args=(--frames 600 --rounds 7 --core "$RUNNER_TEMP"/cores/*_libretro.so)
+            python3 benchmarks/nesemu/build_bloodnes.py --fetch-compiler --out-dir "$RUNNER_TEMP/cores"
+            python3 infra/nes_diagnostics.py --fetch --engine bloodnes \
+              --bloodnes "$RUNNER_TEMP/cores/test-bloodnes" --report "$RUNNER_TEMP/bloodnes.json"
+            args=(--frames 600 --rounds 9 --bloodnes "$RUNNER_TEMP/cores/bench-bloodnes"
+              --core "$RUNNER_TEMP"/cores/*_libretro.so)
           fi
           cargo lemurs bench-nesemu \
             --out "$RUNNER_TEMP/nesemu" "${args[@]}"
           cat "$RUNNER_TEMP/nesemu/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && inputs.compare_libretro }}
+        with:
+          name: bloodnes-diagnostics-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bloodnes.json
+          if-no-files-found: warn
+          retention-days: 90
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nesemu-${{ github.sha }}-${{ github.run_attempt }}

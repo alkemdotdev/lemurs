@@ -3,12 +3,12 @@ import Site from '../../layouts/Site.astro';
 import Intro from '../../components/Intro.astro';
 import Directory from '../../components/Directory.astro';
 const title = 'Lemurs reference';
-const summary = 'Inspect a replay, follow a Lean proof or see how Rust checks a model against known inputs.';
+const summary = 'Compare NES emulator speeds, inspect a replay or follow a Lean proof.';
 ---
 <Site {title} description={summary}>
   <article class="wrap page article">
     <Intro {title} {summary}/>
-    <Directory links={['/docs/nes/', '/docs/replay/', '/docs/lean/', '/docs/rust/']}/>
+    <Directory links={['/docs/nes-benchmarks/', '/docs/nes/', '/docs/replay/', '/docs/lean/', '/docs/rust/']}/>
     <section class="chapter">
       <h2>Reading a time</h2>
       <table>

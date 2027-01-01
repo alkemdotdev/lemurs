@@ -20,6 +20,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
 PROFILES = {
+    "bloodnes": "BloodNES 3493200, NTSC, cold start, neutral pads, audio mixing off",
     "lean": "NTSC, LXA $FF, ANE $EE, iNES compatibility RAM, cold start, neutral pads",
     "tetanes": "TetaNES 1.0.0, NTSC, zero RAM, cartridge-specific WRAM, cold start, neutral pads",
 }
@@ -120,24 +121,85 @@ def classify(name, limit, result, group="suite"):
     counts = {"frames": int(frames), "resets": int(resets), "code": int(code, 16)}
     if result.returncode:
         return {"status": "diagnostic-failed", **counts}
+    if note:
+        return {"status": "invalid-result"}
+    return validate_pass(name, limit, **counts)
+
+
+def validate_pass(name, limit, frames, resets, code):
     expected = 1 if name.startswith(("cpu_reset/", "apu_reset/")) else 0
     if name == "apu_reset/4017_written.nes":
         expected = 2
     # Start and finish need distinct samples. A reset adds a request, 7 frames and a restart.
-    if (
-        note
-        or not 2 + 9 * expected <= int(frames) <= limit
-        or int(resets) != expected
-        or int(code, 16)
-    ):
+    if not 2 + 9 * expected <= frames <= limit or resets != expected or code != 0:
         return {"status": "invalid-result"}
-    return {"status": "pass", **counts}
+    return {"status": "pass", "frames": frames, "resets": resets, "code": code}
+
+
+def bloodnes_result(name, limit, result):
+    if result.returncode != 0:
+        return {"status": "run-error"}
+    if result.stderr:
+        return {"status": "invalid-result"}
+    if result.stdout == b"timeout\n":
+        return {"status": "frame-timeout", "frames": limit}
+    line, sep, message = result.stdout.partition(b"\n")
+    match = re.fullmatch(rb"([1-9][0-9]{0,9}) ([0-9]) ([0-9]{1,3})", line)
+    if not sep or not match:
+        return {"status": "invalid-result"}
+    frames, resets, code = map(int, match.groups())
+    if not 2 <= frames <= limit or code > 127:
+        return {"status": "invalid-result"}
+    if code:
+        return {
+            "status": "diagnostic-failed",
+            "frames": frames,
+            "resets": resets,
+            "code": code,
+        }
+    try:
+        message.decode("utf-8")
+    except UnicodeDecodeError:
+        return {"status": "invalid-result"}
+    if message.strip().rsplit(b"\n", 1)[-1] != b"Passed":
+        return {"status": "invalid-result"}
+    return validate_pass(name, limit, frames, resets, code)
+
+
+def run_bloodnes(exe, args, name, sha):
+    # Run only a private copy of the exact bytes just checked against the manifest.
+    source = args.root / name
+    if not source.is_file():
+        return {"status": "input-error"}
+    try:
+        with source.open("rb") as stream:
+            data = stream.read(49169)
+    except OSError:
+        return {"status": "input-error"}
+    if len(data) > 49168 or hashlib.sha256(data).hexdigest() != sha:
+        return {"status": "hash-mismatch"}
+    with tempfile.TemporaryDirectory() as folder:
+        image = Path(folder) / "diagnostic.nes"
+        image.write_bytes(data)
+        result = subprocess.run(
+            [exe, image, str(args.max_frames)],
+            check=False,
+            capture_output=True,
+            timeout=args.timeout,
+        )
+    return {
+        "exit_code": result.returncode,
+        "stdout_sha256": hashlib.sha256(result.stdout).hexdigest(),
+        **bloodnes_result(name, args.max_frames, result),
+    }
 
 
 def run_one(exe, args, case):
     sha, name = case
     row = {"rom": name, "rom_sha256": sha}
     try:
+        if getattr(args, "engine", None) == "bloodnes":
+            return {**row, **run_bloodnes(exe, args, name, sha)}
         result = subprocess.run(
             [exe, args.root, name, str(args.max_frames)],
             check=False,
@@ -222,9 +284,15 @@ def run(args, report):
     report["dirty"] = bool(
         subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)
     )
-    binary = build(args.group, args.engine)
+    binary = (
+        args.bloodnes.resolve()
+        if args.engine == "bloodnes"
+        else build(args.group, args.engine)
+    )
     # A concurrent rebuild must not change the executable partway through the run.
-    with tempfile.TemporaryDirectory(dir=binary.parent) as folder:
+    with tempfile.TemporaryDirectory(
+        dir=None if args.engine == "bloodnes" else binary.parent
+    ) as folder:
         exe = Path(folder) / binary.name
         shutil.copyfile(binary, exe)
         exe.chmod(0o700)
@@ -255,7 +323,7 @@ def run(args, report):
         status="failed" if failed or blocked else "pass",
     )
     note = f"{blocked} blocked, " if blocked else ""
-    if args.engine == "tetanes":
+    if args.engine in ("tetanes", "bloodnes"):
         counts = Counter(row["status"] for row in report["cases"])
         report["status_counts"] = dict(sorted(counts.items()))
         note = "".join(
@@ -276,6 +344,12 @@ def main():
         "--fetch", action="store_true", help="use temporary, hash-checked public tests"
     )
     parser.add_argument("--engine", choices=PROFILES, default="lean")
+    parser.add_argument(
+        "--bloodnes",
+        type=Path,
+        metavar="WORKER",
+        help="Trusted test-bloodnes executable from build_bloodnes.py",
+    )
     parser.add_argument("--group", choices=GROUPS, default="suite")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--jobs", type=int, default=4)
@@ -286,7 +360,11 @@ def main():
         parser.error("jobs, max-frames and timeout must be positive")
     if args.engine == "tetanes" and args.group != "suite":
         parser.error("TetaNES supports the suite group only")
-    stem = "nes" if args.engine == "lean" else "nes-tetanes"
+    if (args.engine == "bloodnes") != bool(args.bloodnes):
+        parser.error("use --engine bloodnes and --bloodnes PATH together")
+    if args.engine == "bloodnes" and args.group != "suite":
+        parser.error("BloodNES supports the suite group only")
+    stem = "nes" if args.engine == "lean" else f"nes-{args.engine}"
     args.report = args.report or Path(f".local/{stem}-{args.group}.json")
     report = {
         "group": args.group,
