@@ -1,0 +1,100 @@
+namespace bloodnes
+
+// Link this adapter to the unmodified core in a temporary package.
+fn reject(message: str) needs { std.sys.Stdio, std.sys.Process } {
+    std.sys.Stdio.eprintln(message)
+    std.sys.Process.exit(1)
+}
+
+// Match the six bytes checked by the other Lemurs workers.
+fn aligned(ram: [u8], n: u64) -> bool {
+    let check = (n * (n + 1) / 2 + 17 * n) & 255
+    ram[0] == (n & 255).to_u8() && ram[1] == (n >> 8).to_u8()
+        && ram[2] == 0x4c && ram[3] == 0x4d && ram[4] == 1
+        && ram[5] == check.to_u8()
+}
+
+fn has_picture(pixels: [u8]) -> bool {
+    if pixels.len() != 256 * 240 { return false }
+    for pixel in pixels {
+        if pixel != pixels[0] { return true }
+    }
+    false
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 2 && args.len() != 3 {
+            return reject("expected ROM_PATH FRAMES [EXPECTED_RAW_PATH]")
+        }
+        let count = std.num.parse_u64(args[1]) ?? 0
+        if args.len() == 3 && (count == 0 || count > 600) {
+            return reject("expected 1–600 comparison frames")
+        }
+        if count == 0 || count > 65511 { return reject("expected 1–65511 timed frames") }
+        let image = std.sys.Fs.read_regular_bounded(args[0], 40976)?
+        let cart = cartridge(image) ?? return reject("invalid NES cartridge")
+        if cart.id != 0 || cart.pal || cart.prg.len() != 32768 {
+            return reject("expected NTSC NROM-256")
+        }
+        let nes = power(move cart)
+        nes.bus.synth.audible = false
+        let warm: u64 = 0
+        while warm < 64 {
+            nes.bus.pads = [1, 0]
+            frame(mut nes)
+            warm += 1
+            if nes.cpu.halt { return reject("CPU halted during warmup") }
+            if aligned(nes.bus.memory, 24) { break }
+        }
+        if warm < 24 || !aligned(nes.bus.memory, 24) {
+            return reject("did not reach interrupt 24 in 64 frames")
+        }
+
+        // Compare raw palette indices on a separate boot, outside the timer.
+        if args.len() == 3 {
+            let area: u64 = 256 * 240
+            let size = count * area
+            let data = std.sys.Fs.read_regular_bounded(args[2], size + 1)
+                ?? return reject("could not read Lean video, expected $size bytes")
+            let expected = data.view_of()
+            if expected.len() != size {
+                return reject("expected $size Lean video bytes, got ${expected.len()}")
+            }
+            for i in 0u64..count {
+                nes.bus.pads = [1, 0]
+                frame(mut nes)
+                if nes.cpu.halt { return reject("CPU halted on comparison frame ${i + 1}") }
+                if !aligned(nes.bus.memory, i + 25) {
+                    return reject("unexpected RAM signature at interrupt ${i + 25}")
+                }
+                let pixels = nes.bus.video.frame.view_of()
+                if pixels.len() != area { return reject("missing comparison frame ${i + 1}") }
+                for j in 0u64..area {
+                    let want = expected[i * area + j]
+                    if pixels[j] != want {
+                        return reject("frame ${i + 1}, interrupt ${i + 25}, pixel (${j % 256}, ${j / 256}): Lean $want, BloodNES ${pixels[j]}")
+                    }
+                }
+            }
+            std.sys.Stdio.write_out("matched $count frames\n")?
+            return
+        }
+
+        let start = std.sys.Clock.now()
+        for i in 0u64..count {
+            nes.bus.pads = [1, 0]
+            frame(mut nes)
+            if nes.cpu.halt { return reject("CPU halted on timed frame ${i + 1}") }
+            if !aligned(nes.bus.memory, i + 25) {
+                return reject("unexpected RAM signature at interrupt ${i + 25}")
+            }
+        }
+        let elapsed = std.sys.Clock.now() - start
+
+        if !has_picture(nes.bus.video.frame) { return reject("blank or missing video") }
+        if nes.bus.synth.pcm.len() != 0 { return reject("unexpected audio output") }
+        std.sys.Stdio.write_out("{\"name\":\"BloodNES 3493200\",\"elapsed_ns\":$elapsed,\"warmup\":$warm,\"width\":256,\"height\":240,\"audio_frames\":0,\"audio_rate_hz\":0,\"video_format\":\"PPU\"}\n")?
+    }
+}

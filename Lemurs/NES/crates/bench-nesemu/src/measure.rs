@@ -1,6 +1,6 @@
 //! Keep the timers inside each worker. A cold boot can take a different
 //! number of pictures, so synchronize on the cartridge's own interrupt.
-use crate::{BASELINE, NATIVE, Sample, libretro::Retro};
+use crate::{BASELINE, BATCHED, NATIVE, Sample, libretro::Retro};
 use anyhow::{Context, Result, bail, ensure};
 use lemurs_nes_accelerator::{Machine, Output};
 use lemurs_nes_tetanes::{Headless, Nes};
@@ -166,12 +166,17 @@ pub fn worker(
     headless: bool,
 ) -> Result<Sample> {
     match (engine, path) {
-        ("native", None) => {
-            let machine = Machine::load(rom).map_err(anyhow::Error::msg)?;
-            if headless {
-                run(NativeState(machine), NATIVE.into(), frames)
+        ("native" | "batched", None) => {
+            let (machine, name) = if engine == "batched" {
+                (Machine::load_batched(rom), BATCHED)
             } else {
-                run(machine, NATIVE.into(), frames)
+                (Machine::load(rom), NATIVE)
+            };
+            let machine = machine.map_err(anyhow::Error::msg)?;
+            if headless {
+                run(NativeState(machine), name.into(), frames)
+            } else {
+                run(machine, name.into(), frames)
             }
         }
         ("tetanes", None) if headless => run(Headless::new(rom)?, BASELINE.into(), frames),

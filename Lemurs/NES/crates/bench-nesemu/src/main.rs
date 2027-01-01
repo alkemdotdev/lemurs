@@ -17,6 +17,8 @@ use std::{
 
 const BASELINE: &str = "TetaNES 1.0.0";
 const NATIVE: &str = "Lemurs native";
+const BATCHED: &str = "Lemurs batched";
+const BLOODNES: &str = "BloodNES 3493200";
 
 #[derive(Clone, Copy, ValueEnum, PartialEq, Eq, Debug)]
 enum Case {
@@ -64,6 +66,9 @@ struct Args {
     /// Trusted libretro NES libraries to run as native code, in addition to the built-ins.
     #[arg(long="core", value_name="LIBRARY", num_args=1.., action=clap::ArgAction::Append)]
     cores: Vec<PathBuf>,
+    /// Trusted executable built by benchmarks/nesemu/build_bloodnes.py. Video cases only.
+    #[arg(long, value_name = "WORKER")]
+    bloodnes: Option<PathBuf>,
     /// Save a summary and one folder per case with raw.json, summary.md and speed.svg.
     #[arg(long, value_name = "DIR")]
     out: Option<PathBuf>,
@@ -101,6 +106,9 @@ struct Entry {
     name: String,
     kind: String,
     sha256: String,
+    // An untimed, separate boot. Legacy reports have no pixel comparison.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    compared_frames: Option<u32>,
     samples: Vec<Sample>,
 }
 
@@ -158,7 +166,7 @@ fn cpu_name() -> String {
 // Some cores write to stdout themselves. The private result file is the only
 // protocol between a worker and its parent. A crashed or stuck core earns no time.
 fn checked(command: &mut Command, seconds: u64) -> Result<()> {
-    let mut worker = command.stdin(Stdio::null()).stdout(Stdio::null()).spawn()?;
+    let mut worker = command.stdin(Stdio::null()).spawn()?;
     let start = Instant::now();
     loop {
         if let Some(exit) = worker.try_wait()? {
@@ -189,7 +197,13 @@ struct Target {
 impl Target {
     fn sample(&self, case: Case, frames: u32, rom: &Path, result: &Path) -> Result<Sample> {
         let mut cmd = Command::new(&self.binary);
-        if self.engine == "lean" {
+        cmd.stdout(Stdio::null());
+        if self.engine == "bloodnes" {
+            ensure!(case != Case::Headless, "BloodNES needs video");
+            cmd.arg(rom)
+                .arg(frames.to_string())
+                .stdout(fs::File::create_new(result)?);
+        } else if self.engine == "lean" {
             cmd.arg("measure")
                 .arg(case.id())
                 .arg(frames.to_string())
@@ -208,7 +222,14 @@ impl Target {
             }
         }
         checked(&mut cmd, 60 + u64::from(frames) / 2)?;
+        ensure!(
+            result.metadata()?.len() <= 4096,
+            "unexpected worker result size"
+        );
         let mut s: Sample = serde_json::from_slice(&fs::read(result)?)?;
+        if self.engine == "bloodnes" {
+            validate_bloodnes(&s)?;
+        }
         s.name = label(&s.name);
         ensure!(
             !s.name.is_empty()
@@ -225,6 +246,58 @@ impl Target {
         );
         Ok(s)
     }
+}
+
+/// The Lean worker generates pixels only for the public benchmark scenes.
+/// Discard the file after verification. A mismatch prevents any timing report.
+fn check_pixels(
+    lean: &Path,
+    worker: &Path,
+    case: Case,
+    frames: u32,
+    rom: &Path,
+    dir: &Path,
+) -> Result<u32> {
+    let count = frames.min(600);
+    let expected = dir.join("lean.pixels");
+    let receipt = dir.join("comparison.txt");
+    checked(
+        Command::new(lean)
+            .arg("pixels")
+            .arg(case.id())
+            .arg(count.to_string())
+            .arg(&expected),
+        60 + u64::from(count) / 2,
+    )?;
+    ensure!(
+        expected.metadata()?.len() == u64::from(count) * 256 * 240,
+        "incomplete Lean video"
+    );
+    checked(
+        Command::new(worker)
+            .arg(rom)
+            .arg(count.to_string())
+            .arg(&expected)
+            .stdout(fs::File::create_new(&receipt)?),
+        90,
+    )?;
+    ensure!(
+        receipt.metadata()?.len() < 80
+            && fs::read_to_string(receipt)? == format!("matched {count} frames\n"),
+        "missing BloodNES pixel comparison result"
+    );
+    Ok(count)
+}
+
+fn validate_bloodnes(s: &Sample) -> Result<()> {
+    ensure!(
+        s.name == BLOODNES
+            && s.video_format == "PPU"
+            && s.audio_frames == 0
+            && s.audio_rate_hz == 0.0,
+        "expected {BLOODNES} with raw NES video and no audio"
+    );
+    Ok(())
 }
 
 fn order(count: usize, round: usize) -> impl Iterator<Item = usize> {
@@ -300,6 +373,21 @@ fn main() -> Result<()> {
         args.case != Some(Case::Headless) || libraries.is_empty(),
         "libretro benchmarks require video, omit --core for --case headless"
     );
+    let bloodnes = args
+        .bloodnes
+        .as_deref()
+        .map(|path| -> Result<PathBuf> {
+            ensure!(
+                args.case != Some(Case::Headless),
+                "BloodNES requires video, omit --bloodnes for --case headless"
+            );
+            let worker = path
+                .canonicalize()
+                .with_context(|| format!("cannot read BloodNES worker {}", path.display()))?;
+            ensure!(worker.is_file(), "expected a BloodNES executable");
+            Ok(worker)
+        })
+        .transpose()?;
     let lean = root
         .join(".lake/build/bin")
         .join(format!("bench-nesemu-lean{}", env::consts::EXE_SUFFIX));
@@ -318,10 +406,19 @@ fn main() -> Result<()> {
         binary: lean,
         library: None,
     }];
-    for engine in ["native", "tetanes"] {
+    for engine in ["native", "batched", "tetanes"] {
         targets.push(Target {
             engine,
             binary: binary.clone(),
+            library: None,
+        });
+    }
+    // Only the built-in workers can disable pixel output.
+    let state_engines = targets.len();
+    if let Some(binary) = bloodnes {
+        targets.push(Target {
+            engine: "bloodnes",
+            binary,
             library: None,
         });
     }
@@ -339,7 +436,7 @@ fn main() -> Result<()> {
     let mut results = Vec::new();
     for &case in cases {
         let selected = if case == Case::Headless {
-            &targets[..3]
+            &targets[..state_engines]
         } else {
             &targets[..]
         };
@@ -421,9 +518,22 @@ fn benchmark(
                 .any(|e| e.kind == "libretro" && e.sha256 == sha256),
             "duplicate core binary"
         );
+        let compared_frames = if t.engine == "bloodnes" {
+            Some(check_pixels(
+                &targets[0].binary,
+                &t.binary,
+                case,
+                frames,
+                &rom,
+                dir.path(),
+            )?)
+        } else {
+            None
+        };
         report.engines.push(Entry {
             kind,
             sha256,
+            compared_frames,
             ..Default::default()
         });
     }
@@ -467,6 +577,23 @@ fn benchmark(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn bloodnes_requires_the_pinned_worker_and_raw_video() {
+        let mut s = Sample {
+            name: BLOODNES.into(),
+            video_format: "PPU".into(),
+            ..Default::default()
+        };
+        validate_bloodnes(&s).unwrap();
+        s.name = "TetaNES".into();
+        assert!(validate_bloodnes(&s).is_err());
+        s.name = BLOODNES.into();
+        s.audio_frames = 1;
+        assert!(validate_bloodnes(&s).is_err());
+        s.audio_frames = 0;
+        s.video_format = "State".into();
+        assert!(validate_bloodnes(&s).is_err());
+    }
     #[test]
     fn rotation_places_each_engine_first() {
         assert_eq!(order(4, 0).collect::<Vec<_>>(), [0, 1, 2, 3]);

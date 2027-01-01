@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       compare_libretro:
-        description: Build and measure the four pinned external NES cores
+        description: Build and measure BloodNES and four pinned libretro cores
         type: boolean
         default: false
 
@@ -18,7 +18,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       batch: ${{ steps.measurements.outputs.batch }}
       attempt: ${{ github.run_attempt }}
@@ -147,14 +147,16 @@ jobs:
           curl --retry 3 -fsSL "$base/AccuracyCoin.nes" -o "$folder/AccuracyCoin.nes"
           set -o pipefail
           lake exe nes-accuracy "$folder/AccuracyCoin.nes" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Benchmark the same scrolling NES scene across engines
+      - name: Compare NES emulators across all four workloads
         env:
           EXTERNAL_CORES: ${{ inputs.compare_libretro }}
         run: |
           args=(--frames 240 --rounds 3)
           if [[ "$EXTERNAL_CORES" == true ]]; then
             python3 benchmarks/nesemu/build_cores.py --out-dir "$RUNNER_TEMP/cores"
-            args=(--frames 600 --rounds 7 --core "$RUNNER_TEMP"/cores/*_libretro.so)
+            python3 benchmarks/nesemu/build_bloodnes.py --fetch-compiler --out-dir "$RUNNER_TEMP/cores"
+            args=(--frames 600 --rounds 9 --bloodnes "$RUNNER_TEMP/cores/bench-bloodnes"
+              --core "$RUNNER_TEMP"/cores/*_libretro.so)
           fi
           cargo lemurs bench-nesemu \
             --out "$RUNNER_TEMP/nesemu" "${args[@]}"

@@ -170,6 +170,20 @@ class BenchmarkTest(unittest.TestCase):
         ]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 bench.nesemu_history({**extra, key: value}, revision)
+        blood = "BloodNES 3493200"
+        other = {**core, "name": blood, "samples": [{**s, "name": blood} for s in rows]}
+        for bad in [None, False, 1, 3]:
+            with (
+                self.subTest(compared_frames=bad),
+                self.assertRaisesRegex(ValueError, "BloodNES pixel"),
+            ):
+                bench.nesemu_history(
+                    {**extra, "engines": [{**other, "compared_frames": bad}]}, revision
+                )
+        checked = bench.nesemu_history(
+            {**extra, "engines": [{**other, "compared_frames": 2}]}, revision
+        )
+        self.assertEqual(checked["engines"][blood]["compared_frames"], 2)
         rows[-1]["elapsed_ns"] = 0
         with self.assertRaisesRegex(ValueError, "invalid NES trial"):
             bench.history_record(record, filename)
