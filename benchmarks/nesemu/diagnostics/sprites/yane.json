@@ -1,0 +1,146 @@
+{
+  "group": "sprites",
+  "engine": "yane",
+  "profile": "YANE 1.1.11, NTSC, cold start, neutral pads",
+  "rom_revision": "95d8f621ae55cee0d09b91519a8989ae0e64753b",
+  "manifest_sha256": "4ee1dc3b381d575068b8d58421c9e1895a91d41a8262e7624afaee7d0c6ce207",
+  "max_frames": 3600,
+  "timeout_seconds": 300,
+  "cases": [
+    {
+      "rom": "sprite_hit_tests_2005.10.05/01.basics.nes",
+      "rom_sha256": "51819e8e502bd88fe3b7244198a074dbeef2e848f66c587be04b04f1f0d4bb52",
+      "status": "pass",
+      "frames": 33,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/02.alignment.nes",
+      "rom_sha256": "125bbb3ce1e67370f1f4559c2ad3221e52a3e98880b9789400292b5f3a8b39e6",
+      "status": "pass",
+      "frames": 31,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/03.corners.nes",
+      "rom_sha256": "9dd57776bc6267fe6183c5521d67cbe3fccc6662ae545eb2c419949bf39644d3",
+      "status": "pass",
+      "frames": 21,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/04.flip.nes",
+      "rom_sha256": "5f7142bddb51b7577f93fa22f9f668efebbeea00346d7255089e1863acb9d46a",
+      "status": "pass",
+      "frames": 19,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/05.left_clip.nes",
+      "rom_sha256": "69b329658c17b953f149c2f0de77eb272089df22c815bd2fd3d6f43206791c13",
+      "status": "pass",
+      "frames": 29,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/06.right_edge.nes",
+      "rom_sha256": "8e6653fcb869e06873e29e5e4423122ea72ba0bf38f3ba9e39f471420db759a4",
+      "status": "pass",
+      "frames": 23,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/07.screen_bottom.nes",
+      "rom_sha256": "05849956f80267838c5b6556310266b794078a4300841cbb36339fd141905a0b",
+      "status": "pass",
+      "frames": 25,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/08.double_height.nes",
+      "rom_sha256": "127fd966b6b32d6d88a53c5f59d7e938827783c9ad056091f119be1c4ab21c71",
+      "status": "pass",
+      "frames": 21,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
+      "rom_sha256": "311698c717e50150edd0b5fd0016c41de686463205c20efb5630d6adb90859fd",
+      "status": "pass",
+      "frames": 66,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/10.timing_order.nes",
+      "rom_sha256": "0f36bc07bfe51c416e3cc1a5231053572aa6b15aa60e6d2fd0568be49b6dc2e9",
+      "status": "pass",
+      "frames": 62,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_hit_tests_2005.10.05/11.edge_timing.nes",
+      "rom_sha256": "5a7c121f6e76617be88a0a7035c0e402293be5c685c95b97190a8d70835736ab",
+      "status": "pass",
+      "frames": 59,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_overflow_tests/1.Basics.nes",
+      "rom_sha256": "1a6782f63ccb3a3dd1aa6a24272036c9c3aa232c2d1ff0b21e872741a3ee4fe2",
+      "status": "pass",
+      "frames": 16,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_overflow_tests/2.Details.nes",
+      "rom_sha256": "6405a7ff1042fe7a50d9bfe521e43460a3251799425bd3e1863b29b67e7cd587",
+      "status": "pass",
+      "frames": 24,
+      "code": 1,
+      "pixels": 384
+    },
+    {
+      "rom": "sprite_overflow_tests/3.Timing.nes",
+      "rom_sha256": "2252ec8fc35932b408f409ef9b6863edf084aa871fc10ad180b0ac4c2468ef8c",
+      "status": "diagnostic-failed",
+      "frames": 35,
+      "code": 5
+    },
+    {
+      "rom": "sprite_overflow_tests/4.Obscure.nes",
+      "rom_sha256": "aebf2199344321465ae0d8dcd81f6c528c7f661f31f1814711365b4e573a8263",
+      "status": "blocked"
+    },
+    {
+      "rom": "sprite_overflow_tests/5.Emulator.nes",
+      "rom_sha256": "cf994454219696de82794f0b84f2bd63458444d12a1171c85bba8697ab94acb4",
+      "status": "blocked"
+    }
+  ],
+  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
+  "dirty": false,
+  "executable_sha256": "72717a9b88193af68381014a4ce7c7f99c2b6fd1c889c426b353c6212eefbaa9",
+  "worker_sha256": "4afc8249f4a33e01b9f2ac1ae7f30519fc021b639778209a19750fb92733094d",
+  "passed": 13,
+  "failed": 1,
+  "blocked": 2,
+  "total": 16,
+  "status": "failed",
+  "status_counts": {
+    "blocked": 2,
+    "diagnostic-failed": 1,
+    "pass": 13
+  }
+}

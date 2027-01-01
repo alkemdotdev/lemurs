@@ -1,4 +1,5 @@
-//! Whole visible scanlines on an NROM board with immutable CHR.
+//! Whole visible scanlines on NROM. The bus flushes pending dots before
+//! any CPU write through $2007, so CHR stays stable throughout a batch.
 //! Reads of pattern memory have no mapper side effects. Stop before
 //! CPU access and use the per-dot path for partial lines and pending events.
 use crate::ppu::{MIX, Ppu, inc_x, inc_y};

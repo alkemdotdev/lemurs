@@ -1,4 +1,5 @@
 //! A fresh, deterministic TetaNES instance for frame-by-frame NES replay.
+pub mod diagnostics;
 mod frame_end;
 mod instruction;
 pub use frame_end::FrameEnd;
@@ -32,12 +33,32 @@ impl std::error::Error for StepError {}
 pub struct Frame(tetanes_core::video::Frame);
 
 impl Frame {
+    /// TetaNES Pixellate RGB triples indexed by the 6-bit color and 3 emphasis bits.
+    pub const NTSC_PALETTE: &'static [u8] = tetanes_core::ppu::Ppu::NTSC_PALETTE;
+
+    /// Convert separate color and emphasis planes using the same palette as the deck.
+    pub fn render_planes(&mut self, colors: &[u8], emphasis: &[u8]) -> Result<(), &'static str> {
+        let pixels = self.0.as_array_mut().as_chunks_mut::<4>().0;
+        if colors.len() != pixels.len() || emphasis.len() != pixels.len() {
+            return Err("expected one color and emphasis byte per 256 × 240 pixel");
+        }
+        let palette = Self::NTSC_PALETTE.as_chunks::<3>().0;
+        for ((&color, &bank), pixel) in colors.iter().zip(emphasis).zip(pixels) {
+            if color >= 64 || bank >= 8 {
+                return Err("expected a 6-bit NES color and 3-bit emphasis");
+            }
+            let index = usize::from(color) + (usize::from(bank) << 6);
+            pixel[..3].copy_from_slice(&palette[index]);
+        }
+        Ok(())
+    }
+
     pub fn rgba(&self) -> &[u8] {
         self.0.as_slice()
     }
 }
 
-/// A cold-loaded NES with zero RAM, NTSC timing, no audio and Pixellate video.
+/// A cold-loaded NES with zero RAM, NTSC timing and Pixellate video. Audio is opt-in.
 #[derive(Clone)]
 pub struct Nes(ControlDeck);
 
@@ -45,6 +66,21 @@ impl Nes {
     /// Load a cartridge into a fresh machine without persistent SRAM.
     pub fn new(rom: &[u8]) -> Result<Self, tetanes_core::control_deck::Error> {
         Self::load(rom, HeadlessMode::NO_AUDIO)
+    }
+
+    /// Sample rate of the optional mono output.
+    pub const AUDIO_RATE_HZ: u32 = 48_000;
+
+    /// Use the same power-on state as new() with the audio mixer enabled.
+    pub fn with_audio(rom: &[u8]) -> Result<Self, tetanes_core::control_deck::Error> {
+        let mut nes = Self::load(rom, HeadlessMode::empty())?;
+        nes.0.set_sample_rate(Self::AUDIO_RATE_HZ as f32);
+        Ok(nes)
+    }
+
+    /// Samples of the most recent frame. Empty when audio mixing is disabled.
+    pub fn audio_samples(&self) -> &[f32] {
+        self.0.audio_samples()
     }
 
     fn load(rom: &[u8], mode: HeadlessMode) -> Result<Self, tetanes_core::control_deck::Error> {
@@ -107,6 +143,21 @@ impl Nes {
     }
 }
 
+impl diagnostics::Console for Nes {
+    fn step(&mut self) -> Result<(), String> {
+        self.step(0).map_err(|e| e.to_string())
+    }
+
+    fn peek(&mut self, address: u16) -> Option<u8> {
+        Some(Nes::peek(self, address))
+    }
+
+    fn reset(&mut self) -> bool {
+        self.soft_reset();
+        true
+    }
+}
+
 /// State-only playback. TetaNES keeps a backing buffer even when it skips
 /// drawing. Never expose those stale pixels as a completed frame.
 pub struct Headless {
@@ -150,6 +201,50 @@ mod tests {
         }
         rom
     }
+    #[test]
+    fn split_planes_match_pixellate_for_all_512_colors() {
+        let raw = std::array::from_fn(|i| (i % 512) as u16);
+        let mut reference = Frame::default();
+        tetanes_core::video::Video::decode_buffer(&raw, reference.0.as_array_mut());
+        let mut colors = raw.iter().map(|p| (p & 63) as u8).collect::<Vec<_>>();
+        let mut banks = raw.iter().map(|p| (p >> 6) as u8).collect::<Vec<_>>();
+        let mut out = Frame::default();
+        out.render_planes(&colors, &banks).unwrap();
+        assert!(out.rgba() == reference.rgba());
+        assert!(out.render_planes(&colors[1..], &banks).is_err());
+        assert!(out.render_planes(&colors, &banks[1..]).is_err());
+        colors[0] = 64;
+        assert!(out.render_planes(&colors, &banks).is_err());
+        colors[0] = 0;
+        banks[0] = 8;
+        assert!(out.render_planes(&colors, &banks).is_err());
+    }
+
+    #[test]
+    fn audio_is_opt_in_and_reports_one_frame_at_a_time() {
+        let rom = cartridge();
+        let mut muted = Nes::new(&rom).unwrap();
+        let mut audible = Nes::with_audio(&rom).unwrap();
+        let mut samples = 0;
+        for pad in [0, 1, 128, 0] {
+            muted.step(pad).unwrap();
+            audible.step(pad).unwrap();
+            assert!(muted.audio_samples().is_empty());
+            // The first picture starts partway through a frame. Use the
+            // CPU clock to account for that and fractional samples.
+            samples += audible.audio_samples().len();
+            let ideal = audible.frame_end().cycles as f64 * f64::from(Nes::AUDIO_RATE_HZ)
+                / f64::from(audible.0.clock_rate());
+            assert!(
+                (samples as f64 - ideal).abs() < 2.,
+                "{samples} samples, expected {ideal}"
+            );
+            assert_eq!(muted.wram(), audible.wram());
+            assert!(muted.frame_buffer_raw() == audible.frame_buffer_raw());
+            assert_eq!(muted.frame_end(), audible.frame_end());
+        }
+    }
+
     #[test]
     fn headless_keeps_the_same_controller_clock_and_ram() {
         let rom = cartridge();

@@ -189,15 +189,20 @@ class DiagnosticsTest(unittest.TestCase):
             self.assertEqual(data["cases"][2]["frames"], 8)
             self.assertNotIn(directory, report.read_text())
 
-    def test_bloodnes_uses_the_same_pass_and_reset_rules(self):
+    def test_workers_use_the_same_pass_and_reset_rules(self):
         def status(raw):
             result = subprocess.CompletedProcess([], 0, raw, b"")
-            return suite.bloodnes_result(NAME, 63, result)["status"]
+            return suite.worker_result(NAME, 63, result)["status"]
 
         self.assertEqual(status(b"63 2 0\ntest\nPassed\n"), "pass")
         self.assertEqual(status(b"63 2 2\nFailed\n"), "diagnostic-failed")
         self.assertEqual(status(b"timeout\n"), "frame-timeout")
+        for marker in ("unsupported-mapper", "no-ram", "no-reset"):
+            self.assertEqual(status(f"{marker}\n".encode()), marker)
+            self.assertEqual(status(f"{marker}\nPassed".encode()), "invalid-result")
         for raw in (
+            b"63 2 0\nwrong\x00\nPassed",
+            b"63 2 0\n" + b" " * 8188 + b"Passed",
             b"63 1 0\nPassed",
             b"64 2 0\nPassed",
             b"63 2 0\nNot Passed",
@@ -216,7 +221,7 @@ class DiagnosticsTest(unittest.TestCase):
             root = Path(directory)
             (root / "a.nes").write_bytes(b"changed")
             args = SimpleNamespace(
-                engine="bloodnes", root=root, max_frames=10, timeout=1
+                engine="bloodnes", group="suite", root=root, max_frames=10, timeout=1
             )
             with patch.object(suite.subprocess, "run") as run:
                 row = suite.run_one("unused", args, ("0" * 64, "a.nes"))
@@ -225,12 +230,12 @@ class DiagnosticsTest(unittest.TestCase):
                 self.assertEqual(missing["status"], "input-error")
                 run.assert_not_called()
 
-    def test_no_fallback_to_lean_for_unsupported_group(self):
+    def test_no_fallback_to_lean_for_missing_core(self):
         with (
             patch.object(
                 suite.sys,
                 "argv",
-                ["batch", "--fetch", "--group", "sprites", "--engine", "tetanes"],
+                ["batch", "--fetch", "--group", "sprites", "--engine", "mesen"],
             ),
             patch.object(suite, "build") as build,
             redirect_stderr(io.StringIO()),
@@ -268,3 +273,93 @@ class DiagnosticsTest(unittest.TestCase):
         self.assertEqual(
             suite.classify(name, 34, bad, "sprites")["status"], "invalid-result"
         )
+
+    def test_libretro_uses_the_private_report_even_if_the_core_prints_a_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            image = root / NAME
+            image.parent.mkdir()
+            image.write_bytes(b"synthetic")
+            sha = hashlib.sha256(image.read_bytes()).hexdigest()
+            args = SimpleNamespace(
+                engine="mesen",
+                core="library",
+                group="suite",
+                root=root,
+                max_frames=63,
+                timeout=1,
+            )
+
+            def fake(cmd, **kw):
+                self.assertEqual(
+                    cmd[:5], ["tool", "--engine", "mesen", "--core", "library"]
+                )
+                self.assertNotEqual(cmd[5], image)
+                self.assertEqual(cmd[5].read_bytes(), image.read_bytes())
+                if report:
+                    cmd[-1].write_bytes(report)
+                return subprocess.CompletedProcess(cmd, 0, b"63 2 0\nPassed", b"log")
+
+            for report, expected in [
+                (b"", "invalid-result"),
+                (b"63 2 0\nPassed", "pass"),
+                (b"63 2 2\nFailed", "diagnostic-failed"),
+                (b"no-ram\n", "no-ram"),
+            ]:
+                with patch.object(suite.subprocess, "run", side_effect=fake):
+                    row = suite.run_one("tool", args, (sha, NAME))
+                self.assertEqual(row["status"], expected)
+
+    def test_standalone_worker_identity_precedes_any_trial(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            worker = root / "worker"
+            worker.write_text('#!/bin/sh\necho \'{"name":"another engine"}\'\n')
+            report = root / "result"
+            argv = [
+                "batch",
+                directory,
+                "--engine",
+                "yane",
+                "--worker",
+                str(worker),
+                "--report",
+                str(report),
+            ]
+            with (
+                patch.object(suite, "run_one") as run,
+                patch.object(suite.sys, "argv", argv),
+                redirect_stderr(io.StringIO()),
+            ):
+                self.assertEqual(suite.main(), 1)
+                run.assert_not_called()
+                self.assertEqual(
+                    json.loads(report.read_text())["status"], "setup-failed"
+                )
+
+    def test_sprite_worker_receives_an_explicit_engine_and_clean_report_path(self):
+        args = SimpleNamespace(
+            engine="quicknes",
+            core="core",
+            worker=None,
+            group="sprites",
+            root="ROOT",
+            max_frames=90,
+            timeout=1,
+        )
+        name = "sprite_hit_tests_2005.10.05/01.basics.nes"
+
+        def fake(cmd, **kw):
+            self.assertEqual(
+                cmd[:6], ["tool", "--engine", "quicknes", "--core", "core", "--out"]
+            )
+            self.assertEqual(cmd[-3:], ["ROOT", name, "90"])
+            cmd[6].write_bytes(
+                f"PASS {name} 19f code=$01 PASSED 384 pixels checked\n".encode()
+            )
+            return subprocess.CompletedProcess(cmd, 0, b"debug", b"extra")
+
+        with patch.object(suite.subprocess, "run", side_effect=fake):
+            row = suite.run_one("tool", args, ("digest", name))
+            self.assertEqual(row["status"], "pass")
+            self.assertEqual(row["pixels"], 384)

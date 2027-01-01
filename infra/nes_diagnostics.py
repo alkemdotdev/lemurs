@@ -19,7 +19,25 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
+NATIVE = ("native", "batched")
+LIBRETRO = ("quicknes", "mesen", "nestopia", "fceumm")
+WORKERS = {
+    "nes-sim": "nes-sim 0.4.0",
+    "x-nes": "x-nes 0.1.2",
+    "monsoon": "Monsoon 0.2.5",
+    "yane": "YANE 1.1.11",
+}
 PROFILES = {
+    "native": "Lemurs native, NTSC, FCEUX boot, put-first DMA, neutral pads",
+    "batched": "Lemurs batched, NTSC, FCEUX boot, put-first DMA, neutral pads",
+    **{
+        name: f"{name}, libretro v1, NTSC, cold start, neutral pads"
+        for name in LIBRETRO
+    },
+    **{
+        name: f"{identity}, NTSC, cold start, neutral pads"
+        for name, identity in WORKERS.items()
+    },
     "bloodnes": "BloodNES 3493200, NTSC, cold start, neutral pads, audio mixing off",
     "lean": "NTSC, LXA $FF, ANE $EE, iNES compatibility RAM, cold start, neutral pads",
     "tetanes": "TetaNES 1.0.0, NTSC, zero RAM, cartridge-specific WRAM, cold start, neutral pads",
@@ -136,16 +154,19 @@ def validate_pass(name, limit, frames, resets, code):
     return {"status": "pass", "frames": frames, "resets": resets, "code": code}
 
 
-def bloodnes_result(name, limit, result):
+def worker_result(name, limit, result):
     if result.returncode != 0:
         return {"status": "run-error"}
     if result.stderr:
         return {"status": "invalid-result"}
+    for marker in ("no-ram", "no-reset", "unsupported-mapper"):
+        if result.stdout == f"{marker}\n".encode():
+            return {"status": marker}
     if result.stdout == b"timeout\n":
         return {"status": "frame-timeout", "frames": limit}
     line, sep, message = result.stdout.partition(b"\n")
     match = re.fullmatch(rb"([1-9][0-9]{0,9}) ([0-9]) ([0-9]{1,3})", line)
-    if not sep or not match:
+    if not sep or not match or len(message) > 8187 or b"\x00" in message:
         return {"status": "invalid-result"}
     frames, resets, code = map(int, match.groups())
     if not 2 <= frames <= limit or code > 127:
@@ -166,7 +187,21 @@ def bloodnes_result(name, limit, result):
     return validate_pass(name, limit, frames, resets, code)
 
 
-def run_bloodnes(exe, args, name, sha):
+def invoke(command, timeout, output=None):
+    """Keep the verdict independent of any text a loaded core may print."""
+    result = subprocess.run(command, check=False, capture_output=True, timeout=timeout)
+    if output is not None:
+        result.stdout = b""
+        if output.is_file():
+            with output.open("rb") as stream:
+                data = stream.read(8192 + 64)
+            if len(data) < 8192 + 64:
+                result.stdout = data
+        result.stderr = b""
+    return result
+
+
+def run_worker(exe, args, name, sha):
     # Run only a private copy of the exact bytes just checked against the manifest.
     source = args.root / name
     if not source.is_file():
@@ -181,31 +216,53 @@ def run_bloodnes(exe, args, name, sha):
     with tempfile.TemporaryDirectory() as folder:
         image = Path(folder) / "diagnostic.nes"
         image.write_bytes(data)
-        result = subprocess.run(
-            [exe, image, str(args.max_frames)],
-            check=False,
-            capture_output=True,
-            timeout=args.timeout,
-        )
+        output = None
+        command = [exe, image, str(args.max_frames)]
+        if args.engine in WORKERS:
+            command.append("--diagnostic")
+        if args.engine in LIBRETRO + NATIVE:
+            # Some libretro cores log to stdout. Use a private result file.
+            output = Path(folder) / "result"
+            command = [exe, "--engine", args.engine]
+            if args.core:
+                command.extend(["--core", args.core])
+            command.extend([image, str(args.max_frames), output])
+        result = invoke(command, args.timeout, output)
     return {
         "exit_code": result.returncode,
         "stdout_sha256": hashlib.sha256(result.stdout).hexdigest(),
-        **bloodnes_result(name, args.max_frames, result),
+        **worker_result(name, args.max_frames, result),
     }
+
+
+def run_sprites(exe, args, name):
+    with tempfile.TemporaryDirectory() as folder:
+        output = Path(folder) / "result"
+        cmd = [exe, "--engine", args.engine]
+        if args.core:
+            cmd.extend(["--core", args.core])
+        if args.worker:
+            cmd.extend(["--worker", args.worker])
+        cmd.extend(["--out", output, args.root, name, str(args.max_frames)])
+        return invoke(cmd, args.timeout, output)
 
 
 def run_one(exe, args, case):
     sha, name = case
     row = {"rom": name, "rom_sha256": sha}
     try:
-        if getattr(args, "engine", None) == "bloodnes":
-            return {**row, **run_bloodnes(exe, args, name, sha)}
-        result = subprocess.run(
-            [exe, args.root, name, str(args.max_frames)],
-            check=False,
-            capture_output=True,
-            timeout=args.timeout,
-        )
+        engine = getattr(args, "engine", "lean")
+        if engine != "lean" and args.group == "sprites":
+            result = run_sprites(exe, args, name)
+        elif engine not in ("lean", "tetanes"):
+            return {**row, **run_worker(exe, args, name, sha)}
+        else:
+            result = subprocess.run(
+                [exe, args.root, name, str(args.max_frames)],
+                check=False,
+                capture_output=True,
+                timeout=args.timeout,
+            )
         row.update(
             exit_code=result.returncode,
             **classify(name, args.max_frames, result, args.group),
@@ -248,6 +305,12 @@ def build(group, engine):
         subprocess.run(["lake", "build", target], cwd=ROOT, check=True)
         return ROOT / ".lake/build/bin" / target
 
+    if group == "sprites":
+        package, kind, target = "bench-nesemu", "bin", "nes-sprites"
+    elif engine in LIBRETRO + NATIVE:
+        package, kind, target = "bench-nesemu", "bin", "nes-ram"
+    else:
+        package, kind, target = "lemurs-nes-tetanes", "example", "nes-suites"
     # Use the selected executable, including when Cargo has a custom target directory.
     artifacts = subprocess.check_output(
         [
@@ -256,9 +319,9 @@ def build(group, engine):
             "--locked",
             "--release",
             "-p",
-            "lemurs-nes-tetanes",
-            "--example",
-            "nes-suites",
+            package,
+            f"--{kind}",
+            target,
             "--message-format=json-render-diagnostics",
         ],
         cwd=ROOT,
@@ -267,8 +330,8 @@ def build(group, engine):
         Path(record["executable"])
         for record in map(json.loads, artifacts.splitlines())
         if record.get("reason") == "compiler-artifact"
-        and record["target"]["name"] == "nes-suites"
-        and "example" in record["target"]["kind"]
+        and record["target"]["name"] == target
+        and kind in record["target"]["kind"]
         and record.get("executable")
     )
     return binary
@@ -284,19 +347,32 @@ def run(args, report):
     report["dirty"] = bool(
         subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)
     )
-    binary = (
-        args.bloodnes.resolve()
-        if args.engine == "bloodnes"
-        else build(args.group, args.engine)
-    )
-    # A concurrent rebuild must not change the executable partway through the run.
-    with tempfile.TemporaryDirectory(
-        dir=None if args.engine == "bloodnes" else binary.parent
-    ) as folder:
-        exe = Path(folder) / binary.name
-        shutil.copyfile(binary, exe)
-        exe.chmod(0o700)
-        report["executable_sha256"] = hashlib.sha256(exe.read_bytes()).hexdigest()
+    external = bool(args.worker) and args.group == "suite"
+    binary = args.worker if external else build(args.group, args.engine)
+    # Keep a private stable copy of every binary across separate boots.
+    with tempfile.TemporaryDirectory(dir=None if external else binary.parent) as folder:
+
+        def snapshot(source, key):
+            path = Path(folder) / key / source.name
+            path.parent.mkdir()
+            shutil.copyfile(source, path)
+            path.chmod(0o700)
+            report[key + "_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+            return path
+
+        exe = snapshot(binary, "executable")
+        if args.core:
+            args.core = snapshot(args.core, "core")
+        if args.worker:
+            args.worker = exe if external else snapshot(args.worker, "worker")
+            info = json.loads(
+                subprocess.check_output(
+                    [args.worker, "--describe"], timeout=args.timeout
+                )
+            )
+            expected = WORKERS.get(args.engine, "BloodNES 3493200")
+            if not isinstance(info, dict) or info.get("name") != expected:
+                raise ValueError("incorrect worker identity")
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             if args.fetch:
                 args.root = Path(folder) / "inputs"
@@ -305,6 +381,9 @@ def run(args, report):
                 lambda items: run_series(exe, args, items), series(entries, args.group)
             )
             for row in chain.from_iterable(batches):
+                if args.portable:
+                    for field in ("stdout", "stdout_sha256", "exit_code"):
+                        row.pop(field, None)
                 report["cases"].append(row)
                 counts = " ".join(
                     f"{k}={row[k]}"
@@ -323,7 +402,7 @@ def run(args, report):
         status="failed" if failed or blocked else "pass",
     )
     note = f"{blocked} blocked, " if blocked else ""
-    if args.engine in ("tetanes", "bloodnes"):
+    if args.engine != "lean":
         counts = Counter(row["status"] for row in report["cases"])
         report["status_counts"] = dict(sorted(counts.items()))
         note = "".join(
@@ -350,6 +429,23 @@ def main():
         metavar="WORKER",
         help="Trusted test-bloodnes executable from build_bloodnes.py",
     )
+    parser.add_argument(
+        "--core",
+        type=Path,
+        metavar="LIBRARY",
+        help="Trusted libretro NES dynamic library",
+    )
+    parser.add_argument(
+        "--worker",
+        type=Path,
+        metavar="EXE",
+        help="Trusted standalone Rust emulator worker",
+    )
+    parser.add_argument(
+        "--portable",
+        action="store_true",
+        help="Omit process details from per-case results",
+    )
     parser.add_argument("--group", choices=GROUPS, default="suite")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--jobs", type=int, default=4)
@@ -358,12 +454,13 @@ def main():
     args = parser.parse_args()
     if min(args.jobs, args.max_frames, args.timeout) < 1:
         parser.error("jobs, max-frames and timeout must be positive")
-    if args.engine == "tetanes" and args.group != "suite":
-        parser.error("TetaNES supports the suite group only")
+    if (args.engine in LIBRETRO) != bool(args.core):
+        parser.error("use --core with a libretro engine only")
+    if (args.engine in WORKERS) != bool(args.worker):
+        parser.error("use --worker with a standalone Rust engine only")
     if (args.engine == "bloodnes") != bool(args.bloodnes):
         parser.error("use --engine bloodnes and --bloodnes PATH together")
-    if args.engine == "bloodnes" and args.group != "suite":
-        parser.error("BloodNES supports the suite group only")
+    args.worker = args.worker or args.bloodnes
     stem = "nes" if args.engine == "lean" else f"nes-{args.engine}"
     args.report = args.report or Path(f".local/{stem}-{args.group}.json")
     report = {
@@ -378,7 +475,7 @@ def main():
     }
     try:
         run(args, report)
-    except (OSError, ValueError, subprocess.CalledProcessError):
+    except (OSError, ValueError, subprocess.SubprocessError):
         report["status"] = "setup-failed"
         print(
             "Failed to prepare the pinned diagnostics, revision or runner",

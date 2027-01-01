@@ -1,4 +1,4 @@
-//! Dot-for-dot NTSC renderer for NROM with CHR ROM, following PPU.lean,
+//! Dot-for-dot NTSC renderer for NROM, following PPU.lean,
 //! PPURegisters.lean and PPURender.lean. NROM observes no address edges
 //! and reads have no mapper side effects, so a fetch is a memory read.
 mod sprites;
@@ -29,6 +29,8 @@ pub(crate) struct Ppu {
     pub(crate) latch: u8,
     video: Video,
 
+    // Reset restarts the odd-dot phase without rewinding the frame count.
+    odd: bool,
     ctrl: u8,
     mask: u8,
     warming: bool,
@@ -65,6 +67,7 @@ pub(crate) struct Ppu {
     vertical: bool,
     ciram: [u8; 2048],
     chr: Box<[u8; 8192]>,
+    chr_ram: bool,
 }
 
 #[inline]
@@ -84,6 +87,13 @@ fn palette_index(addr: u16) -> usize {
 }
 
 impl Ppu {
+    pub(crate) fn with_chr_ram(vertical: bool) -> Self {
+        Self {
+            chr_ram: true,
+            ..Self::new(&[0; 8192], vertical)
+        }
+    }
+
     pub(crate) fn new(chr: &[u8], vertical: bool) -> Self {
         Self {
             scanline: 0,
@@ -93,6 +103,7 @@ impl Ppu {
             status: 0,
             latch: 0,
             video: Video::default(),
+            odd: false,
             ctrl: 0,
             mask: 0,
             warming: true,
@@ -127,8 +138,39 @@ impl Ppu {
             palette: [0; 32],
             vertical,
             ciram: [0; 2048],
+            chr_ram: false,
             chr: Box::new(chr.try_into().expect("NROM needs 8192 CHR ROM bytes")),
         }
+    }
+
+    /// PPU.softReset preserves v, OAM, palette, bus charge and elapsed time.
+    pub(crate) fn soft_reset(&mut self) {
+        self.scanline = 0;
+        self.dot = 0;
+        self.odd = false;
+        self.warming = true;
+        self.ctrl = 0;
+        self.mask = 0;
+        self.status &= 0x80;
+        self.suppress = false;
+        self.frozen_oam_row = 0;
+        self.t = 0;
+        self.fine_x = 0;
+        self.second_write = false;
+        self.buffer = 0;
+        self.refill_at = 0;
+        self.addr_at = 0;
+        self.mask_at = 0;
+        self.sprites = sprites::Units::new();
+        self.hit_pending = false;
+        self.fetch_addr = 0;
+        self.tile = 0;
+        self.tile_attr = 0;
+        self.pattern = 0;
+        self.bg_lo = 0;
+        self.bg_hi = 0;
+        self.attr_lo = 0;
+        self.attr_hi = 0;
     }
 
     /// Select output before advancing to the next picture. Every emitted
@@ -313,6 +355,7 @@ impl Ppu {
             }
             7 => {
                 match self.v & 0x3fff {
+                    a @ 0..=0x1fff if self.chr_ram => self.chr[usize::from(a)] = value,
                     a @ 0x2000..=0x3eff => self.ciram[self.nt_offset(a)] = value,
                     a @ 0x3f00..=0x3fff => self.palette[palette_index(a)] = value & 63,
                     _ => {} // CHR ROM is immutable.
@@ -397,7 +440,7 @@ impl Ppu {
         } else {
             0
         };
-        let early = self.dot == 1 && self.scanline == 0 && self.frame & 1 == 0;
+        let early = self.dot == 1 && self.scanline == 0 && !self.odd;
         let enabled = self.mask & 16 != 0 && (!left || self.mask & 4 != 0);
         let sp = self.sprites.pixel_and_shift(early, enabled);
         let mixed = MIX[(usize::from(sp) << 4) | usize::from(bg)];
@@ -518,13 +561,14 @@ impl Ppu {
         self.cycles += 1;
         self.dot += 1;
         if self.dot == 341
-            || (self.dot == 340 && self.scanline == 261 && self.frame & 1 != 0 && self.rendering())
+            || (self.dot == 340 && self.scanline == 261 && self.odd && self.rendering())
         {
             self.dot = 0;
             self.scanline += 1;
             if self.scanline == 262 {
                 self.scanline = 0;
                 self.frame += 1;
+                self.odd = !self.odd;
             }
         } else if self.dot == 1 {
             if self.scanline == 241 {

@@ -1,0 +1,665 @@
+{
+  "dirty": false,
+  "engine": "x-nes",
+  "executable_sha256": "356a78dc831f4a4f76132a857358e7e28ce9e6d3d8db892fbd27617db3997371",
+  "failed": 57,
+  "frames": 2787,
+  "max_frames": 8000,
+  "missing": 0,
+  "name": "x-nes 0.1.2",
+  "passed": 90,
+  "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
+  "reason": null,
+  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
+  "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
+  "skipped": 0,
+  "status": "fail",
+  "tests": [
+    {
+      "address": "$0403",
+      "status": "pass"
+    },
+    {
+      "address": "$0404",
+      "status": "pass"
+    },
+    {
+      "address": "$0405",
+      "status": "pass"
+    },
+    {
+      "address": "$0406",
+      "status": "pass"
+    },
+    {
+      "address": "$0407",
+      "status": "pass"
+    },
+    {
+      "address": "$0408",
+      "status": "pass"
+    },
+    {
+      "address": "$0409",
+      "status": "pass"
+    },
+    {
+      "address": "$040A",
+      "status": "pass"
+    },
+    {
+      "address": "$040B",
+      "status": "pass"
+    },
+    {
+      "address": "$040C",
+      "status": "pass"
+    },
+    {
+      "address": "$040D",
+      "status": "pass"
+    },
+    {
+      "address": "$040E",
+      "status": "pass"
+    },
+    {
+      "address": "$040F",
+      "status": "pass"
+    },
+    {
+      "address": "$0410",
+      "status": "pass"
+    },
+    {
+      "address": "$0411",
+      "status": "pass"
+    },
+    {
+      "address": "$0412",
+      "status": "pass"
+    },
+    {
+      "address": "$0413",
+      "status": "pass"
+    },
+    {
+      "address": "$0414",
+      "status": "pass"
+    },
+    {
+      "address": "$0415",
+      "status": "pass"
+    },
+    {
+      "address": "$0416",
+      "status": "pass"
+    },
+    {
+      "address": "$0417",
+      "status": "pass"
+    },
+    {
+      "address": "$0419",
+      "status": "pass"
+    },
+    {
+      "address": "$041A",
+      "status": "pass"
+    },
+    {
+      "address": "$041B",
+      "status": "pass"
+    },
+    {
+      "address": "$041C",
+      "status": "pass"
+    },
+    {
+      "address": "$041D",
+      "status": "pass"
+    },
+    {
+      "address": "$041E",
+      "status": "pass"
+    },
+    {
+      "address": "$041F",
+      "status": "pass"
+    },
+    {
+      "address": "$0420",
+      "status": "pass"
+    },
+    {
+      "address": "$0422",
+      "status": "pass"
+    },
+    {
+      "address": "$0423",
+      "status": "pass"
+    },
+    {
+      "address": "$0424",
+      "status": "pass"
+    },
+    {
+      "address": "$0425",
+      "status": "pass"
+    },
+    {
+      "address": "$0426",
+      "status": "pass"
+    },
+    {
+      "address": "$0427",
+      "status": "pass"
+    },
+    {
+      "address": "$0428",
+      "status": "pass"
+    },
+    {
+      "address": "$0429",
+      "status": "pass"
+    },
+    {
+      "address": "$042A",
+      "status": "pass"
+    },
+    {
+      "address": "$042B",
+      "status": "pass"
+    },
+    {
+      "address": "$042C",
+      "status": "pass"
+    },
+    {
+      "address": "$042D",
+      "status": "pass"
+    },
+    {
+      "address": "$042E",
+      "status": "pass"
+    },
+    {
+      "address": "$042F",
+      "status": "pass"
+    },
+    {
+      "address": "$0430",
+      "status": "pass"
+    },
+    {
+      "address": "$0431",
+      "status": "pass"
+    },
+    {
+      "address": "$0432",
+      "status": "pass"
+    },
+    {
+      "address": "$0433",
+      "status": "pass"
+    },
+    {
+      "address": "$0434",
+      "status": "pass"
+    },
+    {
+      "address": "$0435",
+      "status": "pass"
+    },
+    {
+      "address": "$0436",
+      "status": "pass"
+    },
+    {
+      "address": "$0437",
+      "status": "pass"
+    },
+    {
+      "address": "$0438",
+      "status": "pass"
+    },
+    {
+      "address": "$0439",
+      "status": "pass"
+    },
+    {
+      "address": "$043A",
+      "status": "pass"
+    },
+    {
+      "address": "$043B",
+      "status": "pass"
+    },
+    {
+      "address": "$043C",
+      "status": "pass"
+    },
+    {
+      "address": "$043D",
+      "status": "pass"
+    },
+    {
+      "address": "$043E",
+      "status": "pass"
+    },
+    {
+      "address": "$043F",
+      "status": "pass"
+    },
+    {
+      "address": "$0440",
+      "status": "pass"
+    },
+    {
+      "address": "$0441",
+      "status": "pass"
+    },
+    {
+      "address": "$0442",
+      "status": "pass"
+    },
+    {
+      "address": "$0443",
+      "status": "pass"
+    },
+    {
+      "address": "$0444",
+      "status": "pass"
+    },
+    {
+      "address": "$0445",
+      "status": "pass"
+    },
+    {
+      "address": "$0446",
+      "status": "pass"
+    },
+    {
+      "address": "$0447",
+      "status": "pass"
+    },
+    {
+      "address": "$0448",
+      "status": "pass"
+    },
+    {
+      "address": "$0449",
+      "status": "pass"
+    },
+    {
+      "address": "$044A",
+      "status": "pass"
+    },
+    {
+      "address": "$044B",
+      "status": "pass"
+    },
+    {
+      "address": "$044C",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$044D",
+      "status": "pass"
+    },
+    {
+      "address": "$044E",
+      "status": "pass"
+    },
+    {
+      "address": "$044F",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0450",
+      "status": "pass"
+    },
+    {
+      "address": "$0451",
+      "status": "pass"
+    },
+    {
+      "address": "$0452",
+      "error": 3,
+      "status": "fail"
+    },
+    {
+      "address": "$0453",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0454",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0455",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0456",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0457",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0458",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0459",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$045A",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$045B",
+      "error": 4,
+      "status": "fail"
+    },
+    {
+      "address": "$045C",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$045D",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$045E",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$045F",
+      "error": 4,
+      "status": "fail"
+    },
+    {
+      "address": "$0460",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0461",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0462",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$0463",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0465",
+      "status": "pass"
+    },
+    {
+      "address": "$0466",
+      "status": "pass"
+    },
+    {
+      "address": "$0467",
+      "error": 6,
+      "status": "fail"
+    },
+    {
+      "address": "$0468",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0469",
+      "error": 3,
+      "status": "fail"
+    },
+    {
+      "address": "$046A",
+      "error": 3,
+      "status": "fail"
+    },
+    {
+      "address": "$046B",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$046C",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$046D",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$046E",
+      "status": "pass"
+    },
+    {
+      "address": "$046F",
+      "status": "pass"
+    },
+    {
+      "address": "$0470",
+      "status": "pass"
+    },
+    {
+      "address": "$0471",
+      "status": "pass"
+    },
+    {
+      "address": "$0472",
+      "status": "pass"
+    },
+    {
+      "address": "$0473",
+      "status": "pass"
+    },
+    {
+      "address": "$0474",
+      "status": "pass"
+    },
+    {
+      "address": "$0475",
+      "status": "pass"
+    },
+    {
+      "address": "$0476",
+      "status": "pass"
+    },
+    {
+      "address": "$0477",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0478",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0479",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$047A",
+      "error": 6,
+      "status": "fail"
+    },
+    {
+      "address": "$047B",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$047C",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$047D",
+      "status": "pass"
+    },
+    {
+      "address": "$047E",
+      "error": 6,
+      "status": "fail"
+    },
+    {
+      "address": "$047F",
+      "status": "pass"
+    },
+    {
+      "address": "$0480",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0481",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0482",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0483",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0484",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$0485",
+      "status": "pass"
+    },
+    {
+      "address": "$0486",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$0487",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$0488",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$0489",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$048A",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$048B",
+      "status": "pass"
+    },
+    {
+      "address": "$048C",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$048D",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$048E",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$048F",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0490",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0491",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0492",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0493",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0494",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0495",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0496",
+      "error": 2,
+      "status": "fail"
+    },
+    {
+      "address": "$0497",
+      "error": 1,
+      "status": "fail"
+    },
+    {
+      "address": "$0498",
+      "error": 1,
+      "status": "fail"
+    }
+  ],
+  "total": 147
+}

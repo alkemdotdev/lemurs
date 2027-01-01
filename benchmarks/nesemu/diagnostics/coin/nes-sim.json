@@ -1,0 +1,19 @@
+{
+  "dirty": false,
+  "engine": "nes-sim",
+  "executable_sha256": "1df92943d28fc02d1e10b453fc4bb64be7ebfb4027950d1c91735f4c304df884",
+  "failed": 0,
+  "frames": 8000,
+  "max_frames": 8000,
+  "missing": 147,
+  "name": "nes-sim 0.4.0",
+  "passed": 0,
+  "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
+  "reason": "no-start",
+  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
+  "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
+  "skipped": 0,
+  "status": "timeout",
+  "tests": [],
+  "total": 147
+}

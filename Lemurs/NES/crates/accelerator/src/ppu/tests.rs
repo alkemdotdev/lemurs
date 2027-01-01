@@ -27,11 +27,36 @@ fn cold_writes_and_vblank_have_dot_boundaries() {
 }
 
 #[test]
+fn soft_reset_rephases_the_beam_without_rewinding_or_erasing_memory() {
+    let mut p = blank();
+    p.frame = 5;
+    p.odd = true;
+    p.cycles = 500000;
+    p.scanline = 240;
+    p.dot = 2;
+    p.warming = false;
+    p.status = 0xe0;
+    p.ctrl = 0x80;
+    p.mask = 0x18;
+    p.v = 0x2100;
+    p.oam_addr = 0x83;
+    p.oam[0x83] = 0x47;
+    p.ciram[0x100] = 0x21;
+    p.soft_reset();
+    assert_eq!((p.frame, p.cycles, p.scanline, p.dot), (5, 500000, 0, 0));
+    assert!(p.warming && !p.odd && !p.nmi());
+    assert_eq!((p.status, p.ctrl, p.mask), (0x80, 0, 0));
+    assert_eq!((p.v, p.read(p.v)), (0x2100, 0x21));
+    assert_eq!((p.oam_addr, p.oam[0x83]), (0x83, 0x47));
+}
+
+#[test]
 fn odd_skip_needs_a_rendering_mask_at_dot_339() {
     let mut early = blank();
     early.warming = false;
     early.scanline = 261;
     early.frame = 1;
+    early.odd = true;
     early.dot = 337;
     let mut late = early.clone();
     early.cpu_write(0x2001, 8);

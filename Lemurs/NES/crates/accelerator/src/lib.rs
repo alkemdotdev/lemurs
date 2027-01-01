@@ -1,7 +1,7 @@
 //! Opt-in Lean-derived NTSC NROM accelerator. Every step produces one
 //! picture and returns at the same instruction boundary as Console.runFrame.
-//! CPU-visible bus behavior, rendering and timing are in scope. Audio output,
-//! arbitrary mappers and interactive mid-cycle inspection require the reference.
+//! CPU-visible bus behavior, rendering and timing are in scope. Audio is opt-in.
+//! Arbitrary mappers and interactive mid-cycle inspection require the reference.
 #![forbid(unsafe_code)]
 mod apu;
 mod bus;
@@ -22,6 +22,8 @@ pub struct Frame<'a> {
     pub registers: [u8; 5],
     pub ram: &'a [u8; 2048],
     pub colors: &'a [u8],
+    /// Mono 48kHz PCM for this frame. Empty unless enabled at boot.
+    pub audio: &'a [i16],
     pub emphasis: &'a [u8],
 }
 
@@ -45,7 +47,22 @@ pub struct Machine {
 impl Machine {
     /// A cold NTSC boot with FCEUX startup alignment and a fixed board.
     pub fn load(rom: &[u8]) -> Result<Self, String> {
+        Self::boot(rom, false)
+    }
+
+    /// Enable the same 48kHz unfiltered DAC output as Lean's BenchAudio.
+    /// The audio clock follows every CPU cycle including DMA and skipped waits.
+    pub fn load_with_audio(rom: &[u8], batched: bool) -> Result<Self, String> {
+        let mut machine = Self::boot(rom, true)?;
+        machine.bus.batched = batched;
+        Ok(machine)
+    }
+
+    fn boot(rom: &[u8], audio: bool) -> Result<Self, String> {
         let mut bus = Devices::new(rom)?;
+        if audio {
+            bus.apu.enable_audio();
+        }
         let mut cpu = Cpu {
             pc: 0,
             a: 0,
@@ -68,6 +85,23 @@ impl Machine {
         Ok(machine)
     }
 
+    /// Press reset between frames. Preserve memory, CPU registers and the
+    /// clocks, then perform the seven real reset reads using the current PC
+    /// and stack pointer. A reset never selects a new boot profile.
+    pub fn soft_reset(&mut self) {
+        self.bus.soft_reset();
+        self.bus.begin(true);
+        self.cpu.reset(&mut Cycles::<false>(&mut self.bus));
+        self.bus.end(self.cpu.p, self.cpu.p);
+        self.bus.flush::<false>();
+    }
+
+    /// The cartridge RAM mapped at $6000, distinct from the CPU's 2 KiB
+    /// of internal RAM. An empty slice means the board has no such chip.
+    pub fn cartridge_ram(&self) -> &[u8] {
+        &self.bus.wram
+    }
+
     /// Advance until a new picture has completed. Always include DMA and lag.
     pub fn run_frame(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
         self.advance(pads, Output::Full)
@@ -87,6 +121,7 @@ impl Machine {
 
     fn execute<const VIDEO: bool>(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
         let bus = &mut self.bus;
+        bus.apu.begin_frame();
         bus.pads = pads;
         let target = bus.completed() + 1;
         let cpu = &mut self.cpu;
@@ -135,6 +170,7 @@ impl Machine {
                     pc: cpu.pc,
                     registers: [cpu.a, cpu.x, cpu.y, cpu.sp, cpu.p],
                     ram: &bus.ram,
+                    audio: bus.apu.samples(),
                     colors,
                     emphasis,
                 });
@@ -142,5 +178,36 @@ impl Machine {
         }
         bus.flush::<VIDEO>();
         Err("no frame boundary within 16000 instructions".into())
+    }
+}
+
+#[cfg(test)]
+mod reset_tests {
+    use super::*;
+
+    #[test]
+    fn soft_reset_performs_seven_reads_and_preserves_ram() {
+        let mut rom = vec![0; 40976];
+        rom[..6].copy_from_slice(b"NES\x1a\x02\x01");
+        rom[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&0x8123u16.to_le_bytes());
+        for batched in [false, true] {
+            let mut m = Machine::load(&rom).unwrap();
+            m.bus.batched = batched;
+            m.cpu.pc = 0xabcd;
+            m.cpu.a = 7;
+            m.cpu.sp = 1;
+            m.cpu.p = 0x21;
+            m.bus.ram[0x100] = 0x3c;
+            m.bus.wram[0] = 0x81;
+            let cycles = m.bus.cycles;
+            m.soft_reset();
+            assert_eq!(
+                (m.cpu.pc, m.cpu.a, m.cpu.sp, m.cpu.p),
+                (0x8123, 7, 254, 0x25)
+            );
+            assert_eq!(m.bus.cycles, cycles + 7);
+            assert_eq!((m.bus.ppu.scanline, m.bus.ppu.dot), (0, 21));
+            assert_eq!((m.bus.ram[0x100], m.bus.wram[0]), (0x3c, 0x81));
+        }
     }
 }

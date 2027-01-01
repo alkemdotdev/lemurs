@@ -1,5 +1,7 @@
 //! Minimal libretro v1 frontend for a trusted NES core. Each process owns one
 //! instance. The callbacks have no context pointer, so never reuse a worker.
+mod diagnostic;
+
 use anyhow::{Context, Result, ensure};
 use libloading::Library;
 use std::{
@@ -57,6 +59,9 @@ static DIRECTORY: OnceLock<CString> = OnceLock::new();
 static DEFAULTS: OnceLock<HashMap<Vec<u8>, CString>> = OnceLock::new();
 static SHUTDOWN: AtomicBool = AtomicBool::new(false);
 static PAD: AtomicU16 = AtomicU16::new(0);
+// libretro requests use video=1, audio=2 and hard-disable audio=8.
+static OUTPUT: AtomicU8 = AtomicU8::new(3);
+static PEAK: AtomicU16 = AtomicU16::new(0);
 static AUDIO: AtomicU64 = AtomicU64::new(0);
 static PIXEL_FORMAT: AtomicU8 = AtomicU8::new(0);
 
@@ -130,7 +135,8 @@ unsafe extern "C" fn environment(cmd: u32, data: *mut c_void) -> bool {
                 // SET_VARIABLES
                 DEFAULTS.get_or_init(|| defaults(data.cast()));
             }
-            0x1002f => *data.cast::<i32>() = 3, // GET_AUDIO_VIDEO_ENABLE
+            0x10024 => return diagnostic::memory_map(data), // SET_MEMORY_MAPS
+            0x1002f => *data.cast::<i32>() = i32::from(OUTPUT.load(Relaxed)), // GET_AUDIO_VIDEO_ENABLE
             _ => return false,
         }
     }
@@ -159,17 +165,29 @@ fn joypad(bits: u16, port: u32, device: u32, index: u32, id: u32) -> i16 {
 
 extern "C" fn poll() {}
 
-extern "C" fn sample(_: i16, _: i16) {
+extern "C" fn sample(left: i16, right: i16) {
+    PEAK.fetch_max(left.unsigned_abs().max(right.unsigned_abs()), Relaxed);
     AUDIO.fetch_add(1, Relaxed);
 }
 
-extern "C" fn batch(_: *const i16, frames: usize) -> usize {
+unsafe extern "C" fn batch(data: *const i16, frames: usize) -> usize {
+    if frames == 0 || data.is_null() || frames > isize::MAX as usize / 4 {
+        return 0;
+    }
+    // SAFETY: a trusted libretro callback provides two i16 samples per frame,
+    // readable for the duration of the call. Never retain a core's buffer.
+    let samples = unsafe { std::slice::from_raw_parts(data, frames * 2) };
+    let peak = samples.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0);
+    PEAK.fetch_max(peak, Relaxed);
     AUDIO.fetch_add(frames as u64, Relaxed);
     frames
 }
 
+mod crop;
+
 #[derive(Default)]
 struct Video {
+    crop: Option<Box<crop::Crop>>,
     calls: usize,
     software: bool,
     format: u8,
@@ -189,7 +207,7 @@ impl Video {
         self.width = width;
         self.height = height;
         self.pitch = pitch;
-        if self.probe && self.check().is_ok() {
+        if (self.probe || self.crop.is_some()) && self.check().is_ok() {
             let color = |x: usize, y: usize| unsafe {
                 let row = data.cast::<u8>().add(y * pitch);
                 match self.format {
@@ -198,6 +216,10 @@ impl Video {
                     _ => u32::from(row.cast::<u16>().add(x).read_unaligned() & 0x7fff),
                 }
             };
+            if let Some(crop) = &mut self.crop {
+                crop.capture(color);
+                return;
+            }
             let first = color(0, 0);
             self.blank = (0..240).all(|y| (0..256).all(|x| color(x, y) == first));
         }
@@ -241,6 +263,16 @@ unsafe extern "C" fn video(data: *const c_void, width: u32, height: u32, pitch: 
 }
 
 type Call = unsafe extern "C" fn();
+
+/// The core ignored the host request to disable part of its output.
+#[derive(Debug)]
+pub struct OutputIgnored(&'static str);
+impl std::fmt::Display for OutputIgnored {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "core still delivers {} after it was disabled", self.0)
+    }
+}
+impl std::error::Error for OutputIgnored {}
 
 pub struct Retro {
     name: String,
@@ -334,7 +366,7 @@ impl Retro {
             );
             let set_batch = api!(
                 "set_audio_sample_batch",
-                unsafe extern "C" fn(extern "C" fn(*const i16, usize) -> usize)
+                unsafe extern "C" fn(unsafe extern "C" fn(*const i16, usize) -> usize)
             );
             let set_poll = api!("set_input_poll", unsafe extern "C" fn(extern "C" fn()));
             let set_input = api!(
@@ -397,18 +429,52 @@ impl Retro {
         }
     }
 
+    /// Select a single output contract for this fresh instance. Some cores
+    /// ignore the request. Check what they actually deliver on every frame.
+    pub fn set_output(&mut self, video: bool, audio: bool) -> Result<()> {
+        ensure!(
+            self.frame_number == 0,
+            "select output before starting playback"
+        );
+        ensure!(video || !audio, "audio-only output is not a benchmark mode");
+        OUTPUT.store(u8::from(video) | if audio { 2 } else { 8 }, Relaxed);
+        Ok(())
+    }
+
+    pub fn audio_peak(&self) -> u32 {
+        PEAK.load(Relaxed).into()
+    }
+
+    pub fn reset_peak(&mut self) {
+        PEAK.store(0, Relaxed);
+    }
+
     pub fn run(&mut self, pad: u8) -> Result<()> {
-        PAD.store(buttons(pad), Relaxed);
         // Inspect a single warm-up picture. Timed calls only check the
         // callback count and shape, without reading or copying the pixels.
         self.frame_number = self.frame_number.saturating_add(1);
+        self.advance(pad, self.frame_number == 20, None)
+    }
+
+    /// A diagnostic cartridge can legitimately leave the screen blank.
+    pub fn run_diagnostic(&mut self, pad: u8) -> Result<()> {
+        self.advance(pad, false, None)
+    }
+
+    fn advance(&mut self, pad: u8, probe: bool, crop: Option<Box<crop::Crop>>) -> Result<()> {
+        PAD.store(buttons(pad), Relaxed);
         *picture() = Video {
-            probe: self.frame_number == 20,
+            crop,
+            probe,
             ..Video::default()
         };
         // SAFETY: The core was loaded and no borrow of its RAM survives &mut self.
         unsafe { (self.run_frame)() }
         ensure!(!SHUTDOWN.load(Relaxed), "core requested shutdown");
+        ensure!(
+            OUTPUT.load(Relaxed) & 2 != 0 || self.audio_frames() == 0,
+            OutputIgnored("audio")
+        );
         self.video().map(|_| ())
     }
 
@@ -428,6 +494,10 @@ impl Retro {
     }
 
     pub fn video(&self) -> Result<(u32, u32)> {
+        if OUTPUT.load(Relaxed) & 1 == 0 {
+            ensure!(picture().calls == 0, OutputIgnored("video"));
+            return Ok((0, 0));
+        }
         picture().check()
     }
 
@@ -440,9 +510,16 @@ impl Retro {
     }
 
     pub fn audio_rate(&self) -> f64 {
-        self.audio_rate
+        if OUTPUT.load(Relaxed) & 2 == 0 {
+            0.
+        } else {
+            self.audio_rate
+        }
     }
     pub fn video_format(&self) -> &'static str {
+        if OUTPUT.load(Relaxed) & 1 == 0 {
+            return "State";
+        }
         match PIXEL_FORMAT.load(Relaxed) {
             1 => "XRGB8888",
             2 => "RGB565",

@@ -1,82 +1,256 @@
 ---
-import lean from '../../../benchmarks/nesemu/diagnostics/lean.json';
-import tetanes from '../../../benchmarks/nesemu/diagnostics/tetanes.json';
-import bloodnes from '../../../benchmarks/nesemu/diagnostics/bloodnes.json';
+import {diagnostics, engines, suites} from '../lib/nes-diagnostics';
 import {repo} from '../lib/library';
 
-const reports = [lean, tetanes, bloodnes];
-const engines = ['Lean', 'TetaNES', 'BloodNES'];
-for (const report of reports) {
-  if (report.dirty || report.revision !== lean.revision || report.group !== 'suite' ||
-      report.manifest_sha256 !== lean.manifest_sha256 || report.max_frames !== lean.max_frames ||
-      report.cases.length !== 68 || report.cases.filter(r => r.status === 'pass').length !== report.passed)
-    throw Error('Inconsistent NES diagnostic report for ' + report.engine);
-}
-const rows = lean.cases.map((record, i) => {
-  const results = reports.map(report => {
-    const row = report.cases[i];
-    if (row.rom !== record.rom || row.rom_sha256 !== record.rom_sha256)
-      throw Error('Cartridge mismatch for ' + record.rom);
-    if (row.status === 'pass') return {verdict:'Pass', frame:row.frames};
-    if (row.status === 'diagnostic-failed') return {verdict:'Fail', frame:row.frames};
-    if (row.status === 'frame-timeout') return {verdict:'No verdict', frame:row.frames};
-    throw Error('Unknown diagnostic result for '+row.rom);
-  });
-  const name = record.rom.replace('/rom_singles/','/').replace(/\.nes$/,'');
-  return {name,results,exception:results.some(r=>r.verdict!=='Pass')};
-}).sort((a,b)=>Number(b.exception)-Number(a.exception));
+const source = repo+'/tree/main/benchmarks/nesemu/diagnostics/';
+const guide = 'https://github.com/100thCoin/AccuracyCoin/blob/725a87f04f9162a46c665d032056f3b1858281cb/';
+const rows = Object.entries(engines).map(([id,name])=>({
+  id,name,
+  cells:Object.entries(suites).map(([suite,{title,count}])=>{
+    const {readings} = diagnostics[suite].results[id];
+    const pass = readings.filter(r=>r.result==='pass').length;
+    const fail = readings.filter(r=>r.result==='fail').length;
+    const unknown = count-pass-fail;
+    return {suite,pass,fail,unknown,count,
+      label:name+' · '+title+' · '+pass+' passed, '+fail+' failed, '+unknown+' without a verdict'};
+  }),
+}));
 ---
-<details class="diagnostics">
-  <summary>Compare all 68 RAM diagnostics</summary>
-  <p>Each result shows the frame when the cartridge reported its verdict. A dash marks the 3,600-frame limit without a result. Startup timing varies by emulator.</p>
-  <div class="filter" hidden>
-    <label>Filter tests <input type="search" placeholder="MMC3, reset, vblank…" autocomplete="off" /></label>
-    <span role="status">68 tests</span>
+<div class="nes-checks">
+  <p>The NTSC suite covers 68 RAM tests, 16 sprite tests and 147 AccuracyCoin checks. Select a result to see individual tests.</p>
+  <div class="key">
+    <div><span class="passed">Pass</span><span class="failed">Fail</span><span class="unknown">No verdict</span></div>
+    <a href={source}>All reports</a>
   </div>
-  <table>
-    <thead><tr><th scope="col">Test</th>{engines.map(name=><th scope="col">{name}</th>)}</tr></thead>
+  <table class="totals" aria-label="NES test results by engine and suite">
+    <thead><tr>
+      <th scope="col">Engine</th>
+      <th scope="col">RAM</th><th scope="col">Sprites</th><th scope="col">Accuracy<wbr/>Coin</th>
+    </tr></thead>
     <tbody>
-      {rows.map(row => <tr data-test={row.name}>
+      {rows.map(row=><tr>
         <th scope="row">{row.name}</th>
-        {row.results.map(r => <td class:list={{exception:r.verdict!=='Pass'}}>
-          <strong>{r.verdict}</strong>
-          <span>{r.verdict==='No verdict'?'—':'Frame '+r.frame.toLocaleString('en-US')}</span>
+        {row.cells.map(c=><td>
+          <a href={source.replace('/tree/','/blob/')+c.suite+'/'+row.id+'.json'} data-engine={row.id} data-suite={c.suite}
+              aria-label={c.label} title={c.label}>
+            <span class="bar unknown" aria-hidden="true">
+              <span class="passed" style={{width:(100*c.pass/c.count)+'%'}}></span>
+              <span class="failed" style={{width:(100*c.fail/c.count)+'%'}}></span>
+            </span>
+            <span class="numbers"><strong>{c.pass}</strong><span class:list={{failure:c.fail>0}}>{c.fail}</span><span>{c.unknown}</span></span>
+          </a>
         </td>)}
       </tr>)}
     </tbody>
   </table>
-  <p><a href={repo+'/tree/main/benchmarks/nesemu/diagnostics'}>Download the test reports</a></p>
-</details>
+
+  <details class="diagnostics" id="nes-comparison" hidden>
+    <summary>Compare individual tests</summary>
+    <div class="pick">
+      <label>Suite
+        <select name="suite">
+          {Object.entries(suites).map(([id,s])=><option value={id}>{s.title}</option>)}
+        </select>
+      </label>
+      {['First engine','Second engine'].map((label,i)=><label>{label}
+        <select name={i?'second':'first'}>
+          {rows.map(row=><option value={row.id} selected={row.id===(i?'tetanes':'lean')}>{row.name}</option>)}
+        </select>
+      </label>)}
+      <label>Show
+        <select name="show">
+          <option value="all">All tests</option>
+          <option value="different">Differences</option>
+          <option value="fail">Failures</option>
+          <option value="unknown">No verdicts</option>
+        </select>
+      </label>
+      <label>Filter tests <input type="search" placeholder="MMC3, reset…" autocomplete="off" /></label>
+    </div>
+    <div class="description">
+      <p class="small" data-cartridges>Compare verdicts first. Startup timing can change the frame number.</p>
+      <p class="small" data-coin hidden>Chris Siebert’s <a href={guide+'AccuracyCoin.asm#L142-L322'}>address list</a> identifies each test. His <a href={guide+'README.md'}>test guide</a> explains the error codes.</p>
+      <strong role="status"></strong>
+    </div>
+    <div class="readings" role="region" tabindex="0" aria-label="Individual NES test results" hidden>
+      <table class="individual">
+      <thead><tr><th scope="col">Test</th><th scope="col"></th><th scope="col"></th></tr></thead>
+      <tbody></tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
 <script>
-  const filter=document.querySelector<HTMLElement>('.diagnostics .filter')!;
-  const search=filter.querySelector('input')!;
-  const count=filter.querySelector('span')!;
-  const rows=[...document.querySelectorAll<HTMLElement>('.diagnostics tr[data-test]')];
-  filter.hidden=false;
-  search.addEventListener('input',()=>{
-    const terms=search.value.toLowerCase().trim().split(/\s+/);
-    let visible=0;
-    for(const row of rows){
-      const text=row.textContent!.toLowerCase().replaceAll('_',' ');
-      row.hidden=!terms.every(term=>text.includes(term.replaceAll('_',' ')));
-      if(!row.hidden)visible++;
+  import type {Diagnostics,Reading} from '../lib/nes-diagnostics';
+  const scope = document.querySelector<HTMLElement>('.nes-checks')!;
+  const panel = scope.querySelector('details')!;
+  const table = panel.querySelector('table')!;
+  const count = panel.querySelector<HTMLElement>('[role=status]')!;
+  const suite = panel.querySelector<HTMLSelectElement>('[name=suite]')!;
+  const first = panel.querySelector<HTMLSelectElement>('[name=first]')!;
+  const second = panel.querySelector<HTMLSelectElement>('[name=second]')!;
+  const show = panel.querySelector<HTMLSelectElement>('[name=show]')!;
+  const readings = panel.querySelector<HTMLElement>('.readings')!;
+  const filter = panel.querySelector('input')!;
+  let data:Diagnostics | undefined;
+  const normalize = (s:string) => s.toLowerCase().replace(/[_/.-]+/g,' ');
+
+  function cell(td:HTMLElement, label:string, note?:string) {
+    td.textContent=label;
+    if(note) {
+      const sub=document.createElement('span');
+      sub.textContent=note;
+      td.append(sub);
     }
-    count.textContent=visible===1?'1 test':visible+' tests';
-  })
+  }
+
+  function matches(a:Reading,b:Reading) {
+    if(show.value==='different') return a.label!==b.label || (suite.value==='coin' && a.detail!==b.detail);
+    return show.value==='all' || a.result===show.value || b.result===show.value;
+  }
+
+  function render() {
+    if(!data) return;
+    const group=data[suite.value];
+    const coin=suite.value==='coin';
+    filter.placeholder=coin?'$0407':suite.value==='sprites'?'Overflow…':'MMC3, reset…';
+    scope.querySelector<HTMLElement>('[data-cartridges]')!.hidden=coin;
+    scope.querySelector<HTMLElement>('[data-coin]')!.hidden=!coin;
+    const head=table.tHead!.rows[0].cells;
+    head[0].textContent=coin?'Result address':'Test';
+    const selected=[first,second].map((select,i)=>{
+      const results=group.results[select.value];
+      cell(head[i+1],select.selectedOptions[0].text,results.note);
+      return results.readings;
+    });
+    const terms=normalize(filter.value.trim()).split(/\s+/);
+    const body=document.createElement('tbody');
+    group.tests.forEach((name,i)=>{
+      const a=selected[0][i], b=selected[1][i];
+      if(!matches(a,b) || !terms.every(t=>normalize(name).includes(t))) return;
+      const row=body.insertRow();
+      const th=document.createElement('th');
+      th.scope='row'; th.textContent=name.replaceAll('_',' ');
+      row.append(th);
+      for(const r of [a,b]){
+        const td=row.insertCell();
+        td.className=r.result;
+        cell(td,r.label,r.detail);
+      }
+    });
+    table.tBodies[0].replaceWith(body);
+    const n=body.rows.length;
+    count.textContent=n===1?'1 test':n+' tests';
+    readings.hidden=n===0;
+    readings.scrollTop=0;
+  }
+
+  panel.hidden=false;
+  panel.addEventListener('toggle',async ()=>{
+    if(!panel.open || data) return;
+    count.textContent='Loading results…';
+    try {
+      const response=await fetch('/docs/nes-benchmarks/diagnostics.json');
+      if(!response.ok) throw Error('Results unavailable');
+      data=await response.json();
+      render();
+    } catch {
+      data=undefined;
+      count.textContent='Could not load results. Reopen to retry or use All reports.';
+    }
+  });
+  scope.querySelectorAll<HTMLAnchorElement>('[data-engine]').forEach(link=>{
+    link.addEventListener('click',event=>{
+      if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      first.value=link.dataset.engine!;
+      second.value=first.value==='lean'?'tetanes':'lean';
+      suite.value=link.dataset.suite!;
+      show.value='all'; filter.value='';
+      panel.open=true;
+      render();
+      panel.querySelector('summary')!.focus({preventScroll:true});
+      panel.scrollIntoView({block:'start'});
+    });
+  });
+  suite.addEventListener('change',()=>{
+    filter.value='';
+    render();
+  });
+  for(const select of [first,second,show]) select.addEventListener('change',render);
+  filter.addEventListener('input',render);
 </script>
+
 <style>
-  .diagnostics {margin-bottom:10px}
-  .filter {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
-  .filter label {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-  .filter input {background:var(--cream);border:1px solid var(--ink);padding:8px 12px;border-radius:4px;max-width:100%;min-width:0}
-  table {margin:18px 0;table-layout:fixed}
-  th,td:not(:first-child) {font:inherit;font-size:16px;overflow-wrap:anywhere}
-  th:first-child {width:47%}
-  td span {display:block;font-size:14px}
-  .exception {background:var(--cream);color:var(--red)}
-  @media(max-width:660px){
-    th:first-child {width:34%}
-    th,td:not(:first-child) {font-size:13px;padding:9px 2px}
-    td span {font-size:12px}
+  .nes-checks {--hatch:repeating-linear-gradient(-45deg,transparent 0 2px,var(--muted) 2px 3px);margin-bottom:22px}
+  .nes-checks > p {max-width:71ch;text-wrap:pretty}
+  .key,.key div,.key span,.description {display:flex;align-items:center;flex-wrap:wrap}
+  .key,.description {justify-content:space-between;gap:8px;margin:18px 0 12px;font-size:16px}
+  .key div {gap:16px}
+  .key span {gap:6px}
+  .key span::before {content:'';width:14px;height:10px}
+  .key .passed::before,.bar .passed {background:var(--smoke)}
+  .key .failed::before,.bar .failed {background:var(--red)}
+  .key .unknown::before,.bar.unknown {background:var(--hatch)}
+  .nes-checks table {table-layout:fixed}
+  .nes-checks :is(th,td) {font-family:var(--lemurs-book);font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+  .totals thead {background:var(--night);color:var(--cream)}
+  .totals :is(th,td) {padding:0 12px}
+  .totals th:first-child {width:20%}
+  .totals thead th {padding-block:12px}
+  .totals a {display:flex;align-items:center;justify-content:flex-end;gap:14px;color:inherit;text-decoration:none;min-height:44px}
+  .totals a:is(:hover,:focus-visible) {text-decoration:underline;background:var(--cream);outline-offset:1px}
+  .bar {display:flex;flex:1;height:9px;overflow:hidden;border-radius:2px}
+  .bar span {height:100%}
+  .numbers {display:grid;grid-template-columns:repeat(3,3ch);gap:6px}
+  .numbers :is(span,strong) {text-align:right}
+  .failure {font-weight:680;color:var(--red)}
+  .diagnostics {border:0;padding:0;margin-top:10px}
+  .diagnostics summary {padding-block:14px}
+  .pick {display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.3fr);gap:12px;font-size:16px}
+  .pick :is(input,select) {display:block;width:100%;min-height:44px;margin-top:6px;border:1px solid var(--ink);border-radius:4px;padding:7px;background:var(--cream)}
+  .description {align-items:baseline}
+  .description p {max-width:70ch}
+  .readings {max-height:min(65vh,40rem);overflow:auto;scrollbar-gutter:stable}
+  .individual thead th {position:sticky;top:0;background:var(--cream);padding:10px}
+  .individual th:first-child {width:45%}
+  .individual :global(tbody :is(th,td)) {font:inherit;font-size:16px;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;padding:9px 10px}
+  .individual :global(tbody th) {font-weight:500}
+  .individual :global(:is(td,th) span) {display:block;font-size:14px;font-weight:410;margin-top:3px}
+  .individual :global(td.fail) {background:var(--cream);color:var(--red);font-weight:700}
+  .individual :global(td.unknown) {color:var(--muted)}
+  .individual :global(tbody tr:hover) {background:color-mix(in srgb,var(--cream) 65%,transparent)}
+  @media(max-width:850px){
+    .pick {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pick label:last-child {grid-column:1/-1}
+    .totals th:first-child {width:24%}
+    .totals :is(th,td) {padding-inline:6px}
+    .totals a {display:grid;gap:4px;align-content:center;justify-content:stretch;padding-block:7px}
+    .bar {height:6px;grid-row:2}
+    .numbers {grid-template-columns:repeat(3,1fr);gap:2px}
+    .numbers :is(span,strong),.totals thead th:not(:first-child) {text-align:center}
+  }
+  @media(max-width:540px){
+    .key {font-size:14px}
+    .key div {gap:10px}
+    .totals :is(th,td) {padding-inline:4px;font-size:14px}
+    .totals th:first-child {padding-left:5px;width:27%}
+    .totals th:last-child {width:29%}
+    .totals a {grid-template-columns:minmax(0,1fr)}
+    .numbers {grid-template-columns:auto auto auto;justify-content:space-between;font-size:13px}
+    .individual thead th,.individual :global(tbody :is(th,td)) {font-size:14px;padding:10px 4px}
+    .individual :global(:is(td,th) span) {font-size:13px}
+    .individual th:first-child {width:36%}
+    .readings {scrollbar-gutter:auto}
+  }
+  @media(max-width:365px){
+    .pick {gap:8px}
+    .pick select {padding-inline:3px}
+    .totals thead th {font-size:13px}
+    .numbers {font-size:12px}
+    .key div {gap:8px}
+    .key span {gap:4px}
+    .key span::before {width:11px}
   }
 </style>

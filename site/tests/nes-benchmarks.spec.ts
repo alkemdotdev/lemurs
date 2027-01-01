@@ -1,42 +1,88 @@
-import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
 
 const url = '/docs/nes-benchmarks/';
+const scenes = ['scroll','background','sprites','cpu','dma','palette','audio'];
+const modes = ['raw','state','rgb','av'];
+type Entry = {name:string; status:string; reason?:string; mode:string; samples:{elapsed_ns:number}[]};
+const fps = (rate:number)=>rate.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+function medianTime(e:Entry) {
+  const all=e.samples.map(s=>s.elapsed_ns).sort((a,b)=>a-b);
+  return (all[Math.floor((all.length-1)/2)] + all[Math.floor(all.length/2)])/2;
+}
 
-test('every workload reports its own measurements and remembers the selected case', async ({page}) => {
+test('every scene uses its own TetaNES result for the selected output',async ({page})=>{
   await page.goto(url);
-  for (const id of ['scroll','background','sprites','headless']) {
-    const raw = JSON.parse(await readFile('../benchmarks/nesemu/example/'+id+'/raw.json','utf8'));
-    const button=page.locator('button[aria-controls="'+id+'"]');
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed','true');
-    await expect(page.locator('.result:visible')).toHaveCount(1);
-    const section=page.locator('#'+id);
-    await expect(section).toBeVisible();
-    await expect(section.locator('header')).toContainText('TetaNES 1.0.0 = 1.00×');
-    await expect(section.locator('tbody tr')).toHaveCount(id==='headless'?4:9);
-    const median = (name:string) => {
-      const entry=raw.engines.find((e:{name:string})=>e.name===name);
-      const values = entry.samples.map((s:{elapsed_ns:number})=>s.elapsed_ns).sort((a:number,b:number)=>a-b);
-      return (values[Math.floor(values.length/2)]+values[Math.floor((values.length-1)/2)])/2;
-    };
-    for (const engine of raw.engines) {
-      const key=engine.name.startsWith('Lemurs ')?engine.name:engine.name.split(' ')[0];
-      const output = engine.samples[0].audio_frames > 0 ? 'RGB + audio samples'
-        : id === 'headless' ? 'State only' : 'Raw pixels, no audio';
-      const table=section.getByRole('table').filter({has:page.getByRole('columnheader',{name:output,exact:true})});
-      const row=table.getByRole('row').filter({has:page.getByRole('rowheader',{name:key,exact:true})});
-      const throughput=raw.frames*1e9/median(engine.name);
-      await expect(row).toContainText((median(raw.baseline)/median(engine.name)).toFixed(2)+'×');
-      await expect(row).toContainText(throughput.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}));
+  const visible=page.locator('.plot:visible');
+  await expect(visible).toHaveAttribute('data-plot','audio-av');
+  let measured=0;
+  for(const scene of scenes) {
+    const report=JSON.parse(await readFile('../benchmarks/nesemu/example/'+scene+'/raw.json','utf8'));
+    await page.locator('#scene').selectOption(scene);
+    for(const mode of modes) {
+      await page.locator('button[data-output="'+mode+'"]').click();
+      await expect(visible).toHaveAttribute('data-plot',scene+'-'+mode);
+      const entries=(report.engines as Entry[]).filter(e=>e.mode===mode);
+      expect(entries).toHaveLength(13);
+      const rows=entries.filter(e=>e.status==='measured').sort((a,b)=>medianTime(a)-medianTime(b));
+      const baseline=medianTime(rows.find(e=>e.name===report.baseline)!);
+      const label=(entry:Entry)=>entry.name.startsWith('Lemurs ')?entry.name:entry.name.split(' ')[0];
+      const ranked=visible.locator('tbody tr:visible');
+      await expect(ranked).toHaveCount(13);
+      const untimed=entries.filter(e=>e.status!=='measured');
+      const reasons=await visible.locator('tbody tr.untimed:visible').evaluateAll(lines=>lines.map(tr=>[
+        tr.querySelector('th')!.textContent,tr.querySelector('td strong')!.textContent?.toLowerCase(),tr.querySelector('td span')!.textContent,
+      ]));
+      expect(reasons).toEqual(untimed.map(e=>[label(e),e.status==='inconclusive'?'no verdict':e.status,e.reason]));
+      const shown=await visible.locator('tbody tr:not(.untimed)').evaluateAll(lines=>lines.map(tr=>[
+        tr.querySelector('button')!.textContent,tr.querySelector('.multiplier')!.textContent,
+        tr.querySelectorAll('td')[2].textContent,
+      ]));
+      expect(shown).toEqual(rows.map(e=>{
+        const ratio=baseline/medianTime(e);
+        return [label(e),
+          ratio.toFixed(Math.abs(ratio-1)<0.005 && Math.abs(ratio-1)>=0.0005?3:2)+'×',
+          fps(1e9*report.frames/medianTime(e))];
+      }));
+      if(mode==='av') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['Lemurs native','Lemurs batched']));
+      if(mode==='raw') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','QuickNES','Nestopia']));
+      if(mode==='rgb') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','Nestopia']));
+      measured+=shown.length;
+      await expect(visible.getByRole('link',{name:'Download chart'})).toHaveAttribute('download','nes-'+scene+'-'+mode+'.svg');
+      await expect(visible.getByRole('link',{name:'Trial data'})).toHaveAttribute('download','nes-'+scene+'.json');
+      expect(await visible.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
     }
-    await expect(section.getByText('BloodNES',{exact:true})).toHaveCount(id==='headless'?0:1);
-    expect(await section.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
+  expect(measured).toBe(259);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('read ten individual trials and open the same mode on a different cartridge',async({page})=>{
+  await page.goto(url+'#audio-av');
+  await page.getByRole('button',{name:'View BloodNES trials'}).click();
+  const dialog=page.getByRole('dialog',{name:'BloodNES · NES speed'});
+  await expect(dialog).toBeVisible();
+  const raw=JSON.parse(await readFile('../benchmarks/nesemu/example/audio/raw.json','utf8'));
+  const entry=raw.engines.find((e:Entry)=>e.name.startsWith('BloodNES ') && e.mode==='av');
+  await expect(dialog.locator('tbody tr')).toHaveCount(10);
+  await expect(dialog.locator('tbody tr td:nth-child(3)')).toHaveText(
+    entry.samples.map((s:{elapsed_ns:number})=>fps(raw.frames*1e9/s.elapsed_ns)));
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.locator('[data-comparison="av"] [data-scene="palette"]').click();
+  await expect(page).toHaveURL(/#palette-av$/);
   await page.reload();
-  await expect(page.locator('#headless')).toBeVisible();
-  await expect(page.locator('#checks')).toContainText('1,800 frames');
+  await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','palette-av');
+  await page.goto(url+'#headless');
+  await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','scroll-state');
+  const blood=page.locator('.plot:visible tr.untimed').filter({hasText:'BloodNES'});
+  await expect(blood).toBeVisible();
+  await expect(blood).toContainText('This BloodNES build always draws a frame.');
+  await page.locator('[data-comparison="rgb"] [data-scene="cpu"]').click();
+  await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','cpu-rgb');
+  await page.goto(url+'#sprites');
+  await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','sprites-raw');
 });
 
 test('readers can find the speed and correctness reports', async ({page}) => {
@@ -48,34 +94,22 @@ test('readers can find the speed and correctness reports', async ({page}) => {
   await expect(page.locator('dialog a[href="'+url+'"]')).toBeVisible();
 });
 
-test('the full benchmark remains readable without scripts', async ({browser,baseURL})=>{
+test('all 28 plots and the 13-engine table remain available without scripts', async ({browser,baseURL})=>{
   const page=await browser.newPage({baseURL,javaScriptEnabled:false});
   try {
-    await page.goto(url+'#sprites');
-    await expect(page.locator('.result:visible')).toHaveCount(4);
-    await expect(page.locator('#sprites')).toContainText('BloodNES');
+    await page.goto(url);
+    await expect(page.locator('.plot:visible')).toHaveCount(1);
+    await expect(page.locator('.plot:visible')).toContainText('BloodNES');
+    await expect(page.locator('noscript a')).toHaveCount(28);
+    await expect(page.locator('.plot:visible tbody tr:visible')).toHaveCount(13);
+    await expect(page.locator('[data-comparison]:visible')).toHaveCount(4);
+    for(const mode of modes) {
+      const table=page.locator('[data-comparison="'+mode+'"] .matrix');
+      await expect(table.locator('tbody tr:visible')).toHaveCount(13);
+      const columns=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
+        Array.from(row.querySelectorAll('td')).reduce((sum,td)=>sum+td.colSpan,0)));
+      expect(columns).toEqual(Array(13).fill(7));
+    }
     await expect(page.locator('#checks')).toContainText('147 AccuracyCoin');
   } finally {await page.close();}
-});
-
-test('each diagnostic keeps the frame, failure or missing verdict for each engine', async ({page})=>{
-  await page.goto(url+'#checks');
-  const details=page.locator('.diagnostics');
-  await details.locator('summary').click();
-  const rows=details.locator('tbody tr:visible');
-  await expect(rows).toHaveCount(68);
-  await expect(details.getByText('Pass',{exact:true})).toHaveCount(202);
-  const field=details.getByRole('searchbox');
-  await field.fill('MMC3 scanline');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first().locator('td')).toHaveText(['PassFrame 320','FailFrame 59','PassFrame 321']);
-  await field.fill('test_ppu_read_buffer');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText('No verdict');
-  await field.fill('no-such-diagnostic');
-  await expect(rows).toHaveCount(0);
-  await expect(details.getByRole('status')).toHaveText('0 tests');
-  await field.fill('');
-  await expect(rows).toHaveCount(68);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

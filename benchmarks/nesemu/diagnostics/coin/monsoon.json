@@ -1,0 +1,19 @@
+{
+  "dirty": false,
+  "engine": "monsoon",
+  "executable_sha256": "377a4e37506ee1152ed4b1c47db9c52c04e5289967c65f6d9d7ebbe59e9c68e9",
+  "failed": 0,
+  "frames": 3103,
+  "max_frames": 8000,
+  "missing": 147,
+  "name": "Monsoon 0.2.5",
+  "passed": 0,
+  "profile": "NTSC, cold boot, Start on frames 58 and 59, second pad neutral",
+  "reason": "worker-error",
+  "revision": "dbe90a315d93c740b70a321af00cf42ec2f45069",
+  "rom_sha256": "f85ef400ac80ef827934bdb700040edf3185fa2f2f0f3333e719293dcfc57c0f",
+  "skipped": 0,
+  "status": "worker-error",
+  "tests": [],
+  "total": 147
+}

@@ -51,6 +51,7 @@ fn batched_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
         p.scanline = (1 + next() % 239) as u16;
         p.prepare_rows(p.scanline, p.scanline + 1);
         p.frame = u64::from(next());
+        p.odd = p.frame & 1 != 0;
         p.mask = next() as u8;
         if p.mask & 0x18 == 0 {
             p.mask |= 8;

@@ -1,12 +1,12 @@
 //! One process per core per trial. Only the inner emulation loop contributes
 //! to the measurement, including controller injection and the six-byte check.
-mod libretro;
+use bench_nesemu::libretro;
 mod measure;
 mod report;
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Parser, Subcommand, ValueEnum};
-use serde::{Deserialize, Serialize};
+
 use sha2::{Digest, Sha256};
 use std::{
     env, fs,
@@ -20,33 +20,10 @@ const NATIVE: &str = "Lemurs native";
 const BATCHED: &str = "Lemurs batched";
 const BLOODNES: &str = "BloodNES 3493200";
 
-#[derive(Clone, Copy, ValueEnum, PartialEq, Eq, Debug)]
-enum Case {
-    Scroll,
-    Background,
-    Sprites,
-    Headless,
-}
-
-impl Case {
-    fn id(self) -> &'static str {
-        match self {
-            Self::Scroll => "scroll",
-            Self::Background => "background",
-            Self::Sprites => "sprites",
-            Self::Headless => "headless",
-        }
-    }
-
-    fn title(self) -> &'static str {
-        match self {
-            Self::Scroll => "Scrolling with 64 sprites",
-            Self::Background => "Scrolling background only",
-            Self::Sprites => "64 moving sprites only",
-            Self::Headless => "Scrolling with 64 sprites, no video",
-        }
-    }
-}
+mod contract;
+mod runner;
+use contract::{Case, Entry, OutputMode, Report, Sample, Status};
+use runner::Target;
 
 #[derive(Parser)]
 #[command(
@@ -54,11 +31,21 @@ impl Case {
     about = "Compare NTSC NES emulator speed against TetaNES"
 )]
 struct Args {
-    /// Limit the benchmark to one case. The default runs all four.
+    /// Select a cartridge (scroll, background, sprites, cpu, dma, palette, audio).
+    /// The legacy "headless" case is equivalent to --case scroll --mode state.
+    #[arg(long)]
+    case: Option<String>,
+    /// Compare only engines producing this output. Default: every mode.
     #[arg(long, value_enum)]
-    case: Option<Case>,
+    mode: Option<OutputMode>,
+    /// Additional trusted NES worker executables, each supporting --describe.
+    #[arg(long, num_args=1.., action=clap::ArgAction::Append)]
+    worker_bin: Vec<PathBuf>,
+    /// Preserve optional timed trial failures. Setup and correctness checks stay strict.
+    #[arg(long)]
+    keep_going: bool,
     /// Timed pictures per fresh boot, after 24 completed interrupts.
-    #[arg(long, default_value_t = 300, value_parser=clap::value_parser!(u32).range(1..=65511))]
+    #[arg(long, default_value_t = 120, value_parser=clap::value_parser!(u32).range(1..=65511))]
     frames: u32,
     /// Repeat each engine this many times, rotating the order each round.
     #[arg(long, default_value_t = 3, value_parser=clap::value_parser!(u32).range(1..=31))]
@@ -69,7 +56,7 @@ struct Args {
     /// Trusted executable built by benchmarks/nesemu/build_bloodnes.py. Video cases only.
     #[arg(long, value_name = "WORKER")]
     bloodnes: Option<PathBuf>,
-    /// Save a summary and one folder per case with raw.json, summary.md and speed.svg.
+    /// Save a summary and one folder per scene with raw.json, Markdown and one SVG per output.
     #[arg(long, value_name = "DIR")]
     out: Option<PathBuf>,
     #[command(subcommand)]
@@ -78,6 +65,13 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Worker {
+    /// Ask a core which output requests it honors in a fresh process.
+    #[command(hide = true)]
+    Probe {
+        library: PathBuf,
+        rom: PathBuf,
+        result: PathBuf,
+    },
     /// Internal child process. Never load libraries found by directory scan.
     #[command(hide = true)]
     Sample {
@@ -86,49 +80,6 @@ enum Worker {
         result: PathBuf,
         library: Option<PathBuf>,
     },
-}
-
-#[derive(Debug, Default, Serialize, Deserialize)]
-struct Sample {
-    name: String,
-    elapsed_ns: u64,
-    warmup: u32,
-    width: u32,
-    height: u32,
-    audio_frames: u64,
-    audio_rate_hz: f64,
-    video_format: String,
-}
-
-#[derive(Default, Serialize)]
-#[cfg_attr(test, derive(Deserialize))]
-struct Entry {
-    name: String,
-    kind: String,
-    sha256: String,
-    // An untimed, separate boot. Legacy reports have no pixel comparison.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    compared_frames: Option<u32>,
-    samples: Vec<Sample>,
-}
-
-#[derive(Default, Serialize)]
-#[cfg_attr(test, derive(Deserialize))]
-struct Report {
-    schema: u32,
-    workload: String,
-    baseline: String,
-    rom_sha256: String,
-    frames: u32,
-    rounds: u32,
-    platform: String,
-    cpu: String,
-    commit: String,
-    dirty: bool,
-    unix_seconds: u64,
-    rustc: String,
-    lean: String,
-    engines: Vec<Entry>,
 }
 
 fn digest(file: &Path) -> Result<String> {
@@ -188,71 +139,11 @@ fn metadata(root: &Path, tool: &str, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8(out.stdout)?.trim().to_owned())
 }
 
-struct Target {
-    engine: &'static str,
-    binary: PathBuf,
-    library: Option<PathBuf>,
-}
-
-impl Target {
-    fn sample(&self, case: Case, frames: u32, rom: &Path, result: &Path) -> Result<Sample> {
-        let mut cmd = Command::new(&self.binary);
-        cmd.stdout(Stdio::null());
-        if self.engine == "bloodnes" {
-            ensure!(case != Case::Headless, "BloodNES needs video");
-            cmd.arg(rom)
-                .arg(frames.to_string())
-                .stdout(fs::File::create_new(result)?);
-        } else if self.engine == "lean" {
-            cmd.arg("measure")
-                .arg(case.id())
-                .arg(frames.to_string())
-                .arg(result);
-        } else {
-            cmd.arg("--case")
-                .arg(case.id())
-                .arg("--frames")
-                .arg(frames.to_string())
-                .arg("sample")
-                .arg(self.engine)
-                .arg(rom)
-                .arg(result);
-            if let Some(lib) = &self.library {
-                cmd.arg(lib);
-            }
-        }
-        checked(&mut cmd, 60 + u64::from(frames) / 2)?;
-        ensure!(
-            result.metadata()?.len() <= 4096,
-            "unexpected worker result size"
-        );
-        let mut s: Sample = serde_json::from_slice(&fs::read(result)?)?;
-        if self.engine == "bloodnes" {
-            validate_bloodnes(&s)?;
-        }
-        s.name = label(&s.name);
-        ensure!(
-            !s.name.is_empty()
-                && s.elapsed_ns > 0
-                && (24..=64).contains(&s.warmup)
-                && if case == Case::Headless {
-                    (s.width, s.height) == (0, 0)
-                        && s.video_format == "State"
-                        && s.audio_frames == 0
-                } else {
-                    (s.width, s.height) == (256, 240) && s.video_format != "State"
-                },
-            "invalid measurement"
-        );
-        Ok(s)
-    }
-}
-
 /// The Lean worker generates pixels only for the public benchmark scenes.
 /// Discard the file after verification. A mismatch prevents any timing report.
 fn check_pixels(
     lean: &Path,
-    worker: &Path,
+    workers: &[&Target],
     case: Case,
     frames: u32,
     rom: &Path,
@@ -260,7 +151,7 @@ fn check_pixels(
 ) -> Result<u32> {
     let count = frames.min(600);
     let expected = dir.join("lean.pixels");
-    let receipt = dir.join("comparison.txt");
+
     checked(
         Command::new(lean)
             .arg("pixels")
@@ -273,81 +164,75 @@ fn check_pixels(
         expected.metadata()?.len() == u64::from(count) * 256 * 240,
         "incomplete Lean video"
     );
-    checked(
-        Command::new(worker)
-            .arg(rom)
-            .arg(count.to_string())
-            .arg(&expected)
-            .stdout(fs::File::create_new(&receipt)?),
-        90,
-    )?;
-    ensure!(
-        receipt.metadata()?.len() < 80
-            && fs::read_to_string(receipt)? == format!("matched {count} frames\n"),
-        "missing BloodNES pixel comparison result"
-    );
+    for (index, worker) in workers.iter().enumerate() {
+        let receipt = dir.join(format!("comparison-{index}.txt"));
+        checked(
+            Command::new(worker.path())
+                .arg(rom)
+                .arg(count.to_string())
+                .arg(&expected)
+                .stdout(fs::File::create_new(&receipt)?),
+            90,
+        )
+        .with_context(|| format!("{} color check", worker.name))?;
+        ensure!(
+            receipt.metadata()?.len() < 80
+                && fs::read_to_string(receipt)? == format!("matched {count} frames\n"),
+            "missing {} pixel comparison result",
+            worker.name
+        );
+    }
     Ok(count)
 }
 
-fn validate_bloodnes(s: &Sample) -> Result<()> {
-    ensure!(
-        s.name == BLOODNES
-            && s.video_format == "PPU"
-            && s.audio_frames == 0
-            && s.audio_rate_hz == 0.0,
-        "expected {BLOODNES} with raw NES video and no audio"
-    );
-    Ok(())
-}
-
-fn order(count: usize, round: usize) -> impl Iterator<Item = usize> {
-    (0..count).map(move |i| (round + i) % count)
-}
-
-fn insert(entry: &mut Entry, s: Sample) -> Result<()> {
-    if entry.kind == "libretro" {
+fn selection(args: &Args) -> Result<(Vec<Case>, Vec<OutputMode>)> {
+    if args.case.as_deref() == Some("headless") {
         ensure!(
-            s.audio_frames > 0 && s.audio_rate_hz > 0.,
-            "{} produced no audio for this trial",
-            s.name
+            args.mode.is_none_or(|m| m == OutputMode::State),
+            "--case headless only supports --mode state"
         );
+        return Ok((vec![Case::Scroll], vec![OutputMode::State]));
     }
-    if let Some(first) = entry.samples.first() {
-        ensure!(
-            s.name == first.name
-                && (s.width, s.height) == (first.width, first.height)
-                && s.warmup == first.warmup
-                && s.video_format == first.video_format
-                && s.audio_rate_hz == first.audio_rate_hz,
-            "{} changed core identity, output or boot alignment across trials",
-            first.name
-        );
-    }
-    entry.name = s.name.clone();
-    entry.samples.push(s);
-    Ok(())
+    let cases = match &args.case {
+        None => Case::value_variants().to_vec(),
+        Some(name) => vec![Case::from_str(name, false).map_err(anyhow::Error::msg)?],
+    };
+    let modes = match args.mode {
+        Some(mode) => vec![mode],
+        None => OutputMode::value_variants().to_vec(),
+    };
+    Ok((cases, modes))
 }
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    if let Some(Worker::Sample {
-        engine,
-        rom,
-        result,
-        library,
-    }) = args.worker
-    {
-        let sample = measure::worker(
-            &fs::read(rom)?,
-            args.frames,
-            &engine,
-            library.as_deref(),
-            args.case == Some(Case::Headless),
-        )?;
-        let file = fs::File::create_new(result)?;
-        serde_json::to_writer(file, &sample)?;
+    if let Some(work) = args.worker {
+        let mode = args.mode.context("missing worker output mode")?;
+        match work {
+            Worker::Sample {
+                engine,
+                rom,
+                result,
+                library,
+            } => {
+                let sample = measure::worker(
+                    &fs::read(rom)?,
+                    args.frames,
+                    &engine,
+                    library.as_deref(),
+                    mode,
+                )?;
+                serde_json::to_writer(fs::File::create_new(result)?, &sample)?;
+            }
+            Worker::Probe {
+                library,
+                rom,
+                result,
+            } => runner::probe(&library, &rom, mode, &result)?,
+        }
         return Ok(());
     }
+    let (cases, modes) = selection(&args)?;
     ensure!(
         !cfg!(debug_assertions),
         "use cargo lemurs bench-nesemu or a release build"
@@ -358,36 +243,6 @@ fn main() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../..")
         .canonicalize()?;
-    let mut libraries = Vec::new();
-    for path in &args.cores {
-        let file = path
-            .canonicalize()
-            .with_context(|| format!("cannot read {}", path.display()))?;
-        ensure!(
-            file.is_file() && !libraries.contains(&file),
-            "expected distinct core files"
-        );
-        libraries.push(file);
-    }
-    ensure!(
-        args.case != Some(Case::Headless) || libraries.is_empty(),
-        "libretro benchmarks require video, omit --core for --case headless"
-    );
-    let bloodnes = args
-        .bloodnes
-        .as_deref()
-        .map(|path| -> Result<PathBuf> {
-            ensure!(
-                args.case != Some(Case::Headless),
-                "BloodNES requires video, omit --bloodnes for --case headless"
-            );
-            let worker = path
-                .canonicalize()
-                .with_context(|| format!("cannot read BloodNES worker {}", path.display()))?;
-            ensure!(worker.is_file(), "expected a BloodNES executable");
-            Ok(worker)
-        })
-        .transpose()?;
     let lean = root
         .join(".lake/build/bin")
         .join(format!("bench-nesemu-lean{}", env::consts::EXE_SUFFIX));
@@ -399,173 +254,183 @@ fn main() -> Result<()> {
             .success(),
         "failed to build the Lean benchmark"
     );
-
-    let binary = env::current_exe()?;
-    let mut targets = vec![Target {
-        engine: "lean",
-        binary: lean,
-        library: None,
-    }];
-    for engine in ["native", "batched", "tetanes"] {
-        targets.push(Target {
-            engine,
-            binary: binary.clone(),
-            library: None,
-        });
-    }
-    // Only the built-in workers can disable pixel output.
-    let state_engines = targets.len();
-    if let Some(binary) = bloodnes {
-        targets.push(Target {
-            engine: "bloodnes",
-            binary,
-            library: None,
-        });
-    }
-    for lib in libraries {
-        targets.push(Target {
-            engine: "libretro",
-            binary: binary.clone(),
-            library: Some(lib),
-        });
-    }
-    let cases = args
-        .case
-        .as_ref()
-        .map_or(Case::value_variants(), std::slice::from_ref);
-    let mut results = Vec::new();
-    for &case in cases {
-        let selected = if case == Case::Headless {
-            &targets[..state_engines]
-        } else {
-            &targets[..]
-        };
-        let report = benchmark(&root, selected, case, args.frames, args.rounds)
-            .with_context(|| format!("{} case failed", case.id()))?;
-        results.push((case, report));
-    }
-    let summary = report::summary(&results)?;
-    if let Some(out) = args.out {
+    let targets = Target::discover(&args, &lean)?;
+    // Record the checkout that produced the workers once, before --out
+    // itself can add untracked files. Recheck binary hashes after every case.
+    let revision = Revision {
+        commit: metadata(&root, "git", &["rev-parse", "HEAD"])?,
+        dirty: !metadata(&root, "git", &["status", "--porcelain"])?.is_empty(),
+        rustc: metadata(&root, "rustc", &["--version"])?,
+        lean: fs::read_to_string(root.join("lean-toolchain"))?
+            .trim()
+            .into(),
+    };
+    if let Some(out) = &args.out {
         if let Some(parent) = out.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::create_dir(&out)?;
-        for (case, result) in &results {
-            let (md, svg) = report::render(*case, result)?;
-            let folder = out.join(case.id());
-            fs::create_dir(&folder)?;
+        fs::create_dir(out)?;
+    }
+    let mut results = Vec::new();
+    for case in cases {
+        eprintln!(
+            "NES · {} · {} engines · {} trials of {} frames",
+            case.title(),
+            targets.len(),
+            args.rounds,
+            args.frames
+        );
+        let report = benchmark(&revision, &targets, case, &modes, &args)
+            .with_context(|| format!("{} benchmark failed", case.id()))?;
+        if let Some(out) = &args.out {
+            let dir = out.join(case.id());
+            fs::create_dir(&dir)?;
             fs::write(
-                folder.join("raw.json"),
-                serde_json::to_string_pretty(result)? + "\n",
+                dir.join("raw.json"),
+                serde_json::to_string_pretty(&report)? + "\n",
             )?;
-            fs::write(folder.join("summary.md"), md)?;
-            fs::write(folder.join("speed.svg"), svg)?;
+            for &mode in &modes {
+                let (md, svg) = report::render(case, mode, &report)?;
+                fs::write(dir.join(format!("{}.md", mode.id())), md)?;
+                fs::write(dir.join(format!("{}.svg", mode.id())), svg)?;
+            }
         }
+        results.push((case, report));
+    }
+    let summary = report::summary(&results)?;
+    if let Some(out) = &args.out {
         fs::write(out.join("summary.md"), &summary)?;
     }
     print!("{summary}");
     Ok(())
 }
 
+fn order(count: usize, round: usize) -> impl Iterator<Item = usize> {
+    (0..count).map(move |i| (round + i) % count)
+}
+
+struct Revision {
+    commit: String,
+    dirty: bool,
+    lean: String,
+    rustc: String,
+}
+
 fn benchmark(
-    root: &Path,
+    revision: &Revision,
     targets: &[Target],
     case: Case,
-    frames: u32,
-    rounds: u32,
+    modes: &[OutputMode],
+    args: &Args,
 ) -> Result<Report> {
     let dir = tempfile::tempdir()?;
     let rom = dir.path().join("scene.nes");
     checked(
-        Command::new(&targets[0].binary)
+        Command::new(targets[0].path())
             .arg("image")
             .arg(case.id())
             .arg(&rom),
         30,
     )?;
+    fs::write(
+        rom.with_extension("rgb"),
+        lemurs_nes_tetanes::Frame::NTSC_PALETTE,
+    )?;
     let mut report = Report {
-        schema: 1,
+        schema: 2,
+        native_audio: true,
         workload: format!("ntsc-{}-v1", case.id()),
         baseline: BASELINE.into(),
-        frames,
-        rounds,
+        frames: args.frames,
+        rounds: args.rounds,
         rom_sha256: digest(&rom)?,
         platform: format!("{} {}", env::consts::OS, env::consts::ARCH),
         cpu: cpu_name(),
         unix_seconds: SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)?
             .as_secs(),
-        commit: metadata(root, "git", &["rev-parse", "HEAD"])?,
-        dirty: !metadata(root, "git", &["status", "--porcelain"])?.is_empty(),
-        rustc: metadata(root, "rustc", &["--version"])?,
-        lean: fs::read_to_string(root.join("lean-toolchain"))?
-            .trim()
-            .to_owned(),
+        commit: revision.commit.clone(),
+        dirty: revision.dirty,
+        rustc: revision.rustc.clone(),
+        lean: revision.lean.clone(),
         engines: Vec::new(),
     };
+    // A separate cold boot prevents pixel comparison from contaminating any
+    // timed interval. It also gates RGB and AV when raw timing was not requested.
+    let pixel_checks: Vec<_> = targets
+        .iter()
+        .filter(|t| {
+            modes
+                .iter()
+                .any(|&m| m != OutputMode::State && t.for_mode(m).check_pixels())
+        })
+        .map(|t| t.for_mode(OutputMode::Raw))
+        .collect();
+    let compared = if pixel_checks.is_empty() {
+        None
+    } else {
+        Some(check_pixels(
+            targets[0].path(),
+            &pixel_checks,
+            case,
+            args.frames,
+            &rom,
+            dir.path(),
+        )?)
+    };
+    for &mode in modes {
+        let selected: Vec<_> = targets.iter().map(|t| t.for_mode(mode)).collect();
+        let mut entries: Vec<_> = selected.iter().map(|t| t.entry(mode)).collect();
+        let enabled: Vec<_> = entries
+            .iter()
+            .enumerate()
+            .filter_map(|(i, e)| (e.status == Status::Measured).then_some(i))
+            .collect();
+        eprintln!("  {} · {} eligible", mode.title(), enabled.len());
+        for round in 0..args.rounds {
+            for index in order(enabled.len(), round as usize) {
+                let i = enabled[index];
+                let entry = &mut entries[i];
+                if entry.status != Status::Measured {
+                    continue;
+                }
+                let target = selected[i];
+                let file = dir.path().join(format!("{}-{round}-{i}.json", mode.id()));
+                let trial = target
+                    .sample(case, mode, args.frames, &rom, &file)
+                    .and_then(|sample| entry.record(sample, case, args.frames))
+                    .with_context(|| {
+                        format!("{} · {} · trial {}", target.name, mode.title(), round + 1)
+                    });
+                if let Err(error) = trial {
+                    if !args.keep_going || !target.optional() {
+                        return Err(error);
+                    }
+                    eprintln!("{error:#}");
+                    entry.invalidate(
+                        Status::Failed,
+                        &format!(
+                            "Trial {} failed the {} check. No time recorded.",
+                            round + 1,
+                            mode.title()
+                        ),
+                    );
+                }
+            }
+        }
+        if mode == OutputMode::Raw {
+            for entry in &mut entries {
+                if (entry.name == BLOODNES || entry.libretro_sha256.is_some())
+                    && entry.status == Status::Measured
+                {
+                    entry.compared_frames = compared;
+                }
+            }
+        }
+        report.engines.extend(entries);
+    }
     for t in targets {
-        let sha256 = digest(t.library.as_ref().unwrap_or(&t.binary))?;
-        let kind = if t.library.is_some() {
-            "libretro"
-        } else {
-            "native"
-        }
-        .into();
-        ensure!(
-            !report
-                .engines
-                .iter()
-                .any(|e| e.kind == "libretro" && e.sha256 == sha256),
-            "duplicate core binary"
-        );
-        let compared_frames = if t.engine == "bloodnes" {
-            Some(check_pixels(
-                &targets[0].binary,
-                &t.binary,
-                case,
-                frames,
-                &rom,
-                dir.path(),
-            )?)
-        } else {
-            None
-        };
-        report.engines.push(Entry {
-            kind,
-            sha256,
-            compared_frames,
-            ..Default::default()
-        });
-    }
-    for round in 0..rounds {
-        for i in order(targets.len(), round as usize) {
-            let t = &targets[i];
-            let file = dir.path().join(format!("{round}-{i}.json"));
-            let label = t
-                .library
-                .as_deref()
-                .and_then(|lib| lib.file_name())
-                .and_then(|f| f.to_str())
-                .unwrap_or(t.engine);
-            let sample = t
-                .sample(case, frames, &rom, &file)
-                .with_context(|| format!("{label} trial {} failed", round + 1))?;
-            insert(&mut report.engines[i], sample)?;
-        }
-    }
-    for (i, (target, entry)) in targets.iter().zip(&report.engines).enumerate() {
-        ensure!(
-            digest(target.library.as_ref().unwrap_or(&target.binary))? == entry.sha256,
-            "binary changed while measuring {}",
-            entry.name
-        );
-        ensure!(
-            !report.engines[..i]
-                .iter()
-                .any(|other| other.name == entry.name),
-            "ambiguous duplicate core name {}",
-            entry.name
-        );
+        t.verify_digest()?;
     }
     ensure!(
         digest(&rom)? == report.rom_sha256,
@@ -578,67 +443,25 @@ fn benchmark(
 mod tests {
     use super::*;
     #[test]
-    fn bloodnes_requires_the_pinned_worker_and_raw_video() {
-        let mut s = Sample {
-            name: BLOODNES.into(),
-            video_format: "PPU".into(),
-            ..Default::default()
-        };
-        validate_bloodnes(&s).unwrap();
-        s.name = "TetaNES".into();
-        assert!(validate_bloodnes(&s).is_err());
-        s.name = BLOODNES.into();
-        s.audio_frames = 1;
-        assert!(validate_bloodnes(&s).is_err());
-        s.audio_frames = 0;
-        s.video_format = "State".into();
-        assert!(validate_bloodnes(&s).is_err());
+    fn headless_still_selects_the_combined_cartridge_only() {
+        let args = Args::try_parse_from(["bench", "--case", "headless"]).unwrap();
+        assert_eq!(
+            selection(&args).unwrap(),
+            (vec![Case::Scroll], vec![OutputMode::State])
+        );
+        assert!(
+            selection(&Args {
+                mode: Some(OutputMode::Av),
+                ..args
+            })
+            .is_err()
+        );
     }
     #[test]
     fn rotation_places_each_engine_first() {
         assert_eq!(order(4, 0).collect::<Vec<_>>(), [0, 1, 2, 3]);
         assert_eq!(order(4, 3).collect::<Vec<_>>(), [3, 0, 1, 2]);
         assert_eq!(order(4, 4).collect::<Vec<_>>(), [0, 1, 2, 3]);
-    }
-    #[test]
-    fn reject_silent_libretro_trials() {
-        let mut e = Entry {
-            kind: "libretro".into(),
-            ..Default::default()
-        };
-        assert!(
-            insert(
-                &mut e,
-                Sample {
-                    audio_rate_hz: 48000.,
-                    ..Default::default()
-                }
-            )
-            .is_err()
-        );
-    }
-    #[test]
-    fn reject_inconsistent_repeats() {
-        let mut e = Entry::default();
-        insert(
-            &mut e,
-            Sample {
-                width: 256,
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        assert!(
-            insert(
-                &mut e,
-                Sample {
-                    width: 240,
-                    ..Default::default()
-                }
-            )
-            .is_err()
-        );
-        assert_eq!(e.samples.len(), 1);
     }
     #[test]
     fn reject_empty_and_overflowing_intervals() {

@@ -1,7 +1,11 @@
 //! Both views use the throughput of the median elapsed time. Taking a
 //! median after converting to rates would disagree for an even sample count.
-use crate::{BASELINE, BATCHED, Case, Entry, NATIVE, Report};
+mod plot;
+#[cfg(test)]
+mod tests;
+use crate::{BASELINE, Case, Entry, OutputMode, Report, Status};
 use anyhow::{Context, Result, ensure};
+use clap::ValueEnum;
 use std::fmt::Write;
 
 fn median_twice(mut times: Vec<u64>) -> u128 {
@@ -50,19 +54,6 @@ fn count(n: impl Into<u64>, unit: &str) -> String {
     format!("{} {unit}{suffix}", grouped(n.into()))
 }
 
-fn median(entry: &Entry) -> f64 {
-    median_twice(entry.samples.iter().map(|s| s.elapsed_ns).collect()) as f64 / 2.0
-}
-
-fn difference(speed: f64) -> String {
-    let percent = (speed - 1.0).abs() * 100.0;
-    if percent < 0.05 {
-        return "Within 0.1%".into();
-    }
-    let change = if speed > 1.0 { "faster" } else { "slower" };
-    format!("{percent:.1}% {change}")
-}
-
 fn relative(speed: f64) -> String {
     if speed < 0.005 {
         "<0.01×".into()
@@ -73,447 +64,313 @@ fn relative(speed: f64) -> String {
     }
 }
 
-// Never infer the reference from table position or fall back to real time.
-struct Comparison {
-    reference: f64,
-    native: f64,
+fn status_label(s: Status) -> &'static str {
+    match s {
+        Status::Measured => "Measured",
+        Status::Unsupported => "Unsupported",
+        Status::Unavailable => "Unavailable",
+        Status::Failed => "Failed",
+        Status::Inconclusive => "Inconclusive",
+    }
 }
 
-impl Comparison {
-    fn new(r: &Report) -> Result<Self> {
+fn name_and_version(name: &str) -> (&str, &str) {
+    if let Some((project, version)) = name.rsplit_once(' ')
+        && (version.starts_with("(SVN)") || version.starts_with(|c: char| c.is_ascii_digit()))
+    {
+        return (project, version);
+    }
+    (name, "")
+}
+
+struct Timing<'a> {
+    engine: &'a Entry,
+    ratio: f64,
+    fps: f64,
+    low: f64,
+    high: f64,
+}
+
+impl Timing<'_> {
+    fn range(&self) -> String {
+        if self.engine.samples.len() == 1 {
+            return String::new();
+        }
+        let slow = frames_per_second(self.low);
+        let fast = frames_per_second(self.high);
+        if slow == fast {
+            fast
+        } else {
+            format!("{}–{fast}", slow.trim_end_matches(" frames/s"))
+        }
+    }
+}
+
+struct Comparison<'a> {
+    measured: Vec<Timing<'a>>,
+    omitted: Vec<&'a Entry>,
+}
+
+impl<'a> Comparison<'a> {
+    fn new(case: Case, mode: OutputMode, report: &'a Report) -> Result<Self> {
         ensure!(
-            r.baseline == BASELINE,
-            "expected {BASELINE} as the benchmark baseline"
+            report.schema == 2 && report.workload == format!("ntsc-{}-v1", case.id()),
+            "wrong measurements for {}",
+            case.id()
         );
-        let find = |name: &str| -> Result<f64> {
-            let mut entries = r
-                .engines
-                .iter()
-                .filter(|e| e.kind == "native" && e.name == name);
-            let entry = entries.next().with_context(|| format!("missing {name}"))?;
+        ensure!(
+            report.baseline == BASELINE && report.frames > 0 && report.rounds > 0,
+            "expected positive counts and the {BASELINE} baseline"
+        );
+        let mut rows = report
+            .engines
+            .iter()
+            .filter(|e| e.mode == mode)
+            .collect::<Vec<_>>();
+        rows.sort_by_key(|e| &e.name);
+        ensure!(
+            rows.windows(2).all(|w| w[0].name != w[1].name),
+            "duplicate engine in {}",
+            mode.id()
+        );
+        let mut omitted = Vec::new();
+        let mut timings = Vec::new();
+        for e in rows {
+            if e.status != Status::Measured {
+                ensure!(
+                    e.samples.is_empty() && e.reason.as_ref().is_some_and(|s| !s.trim().is_empty()),
+                    "expected a reason and no timing for {}",
+                    e.name
+                );
+                omitted.push(e);
+                continue;
+            }
+            let times: Vec<_> = e.samples.iter().map(|s| s.elapsed_ns).collect();
             ensure!(
-                entries.next().is_none()
-                    && !entry.samples.is_empty()
-                    && entry.samples.len() == r.rounds as usize
-                    && entry.samples.iter().all(|s| s.elapsed_ns > 0),
-                "invalid or duplicate {name} measurements"
+                times.len() == report.rounds as usize && !times.contains(&0),
+                "invalid or missing trial for {}",
+                e.name
             );
-            Ok(median(entry))
-        };
-        Ok(Self {
-            reference: find(BASELINE)?,
-            native: find(NATIVE)?,
-        })
+            timings.push((e, median_twice(times)));
+        }
+        // Compare elapsed times within this mode only. A failed reference
+        // cannot set a scale, even when the same core passed another mode.
+        let reference = timings
+            .iter()
+            .find(|(e, _)| e.name == BASELINE && e.kind == "native")
+            .with_context(|| format!("missing {BASELINE} for {} / {}", case.id(), mode.id()))?
+            .1;
+        timings.sort_by_key(|(_, time)| *time);
+        let numerator = f64::from(report.frames) * 1e9;
+        let measured = timings
+            .into_iter()
+            .map(|(engine, time)| {
+                let fps = 2.0 * numerator / time as f64;
+                let (low, high) = engine
+                    .samples
+                    .iter()
+                    .map(|s| numerator / s.elapsed_ns as f64)
+                    .fold((fps, fps), |(lo, hi), f| (lo.min(f), hi.max(f)));
+                Timing {
+                    engine,
+                    ratio: reference as f64 / time as f64,
+                    fps,
+                    low,
+                    high,
+                }
+            })
+            .collect();
+        Ok(Self { measured, omitted })
     }
-    fn speed(&self) -> f64 {
-        self.reference / self.native
+
+    fn cells(&self) -> impl Iterator<Item = (&'a Entry, String)> + '_ {
+        self.measured
+            .iter()
+            .map(|t| (t.engine, relative(t.ratio)))
+            .chain(
+                self.omitted
+                    .iter()
+                    .map(|&e| (e, status_label(e.status).to_owned())),
+            )
     }
 }
 
-fn rate(report: &Report, time: f64) -> String {
-    frames_per_second(f64::from(report.frames) * 1e9 / time)
-}
-
-fn describe_pixels<'a>(md: &mut String, reports: impl Iterator<Item = &'a Report>) {
-    let total: u64 = reports
-        .flat_map(|r| &r.engines)
-        .filter(|e| e.name == crate::BLOODNES)
-        .filter_map(|e| e.compared_frames.map(u64::from))
-        .sum();
-    if total > 0 {
-        writeln!(md,"\nBloodNES matched Lean’s pixel color indices on {} before timing (up to 600 frames per video case).",count(total,"frame")).unwrap();
-    }
+fn setup(r: &Report) -> String {
+    format!(
+        "{} · {} · {} per trial",
+        r.cpu,
+        count(r.rounds, "trial"),
+        count(r.frames, "frame")
+    )
 }
 
 pub fn summary(results: &[(Case, Report)]) -> Result<String> {
-    if let [(case, r)] = results {
-        return Ok(render(*case, r)?.0);
+    let (_, first) = results.first().context("missing cases")?;
+    if let [(case, r)] = results
+        && let Some(first) = r.engines.first()
+        && r.engines.iter().all(|entry| entry.mode == first.mode)
+    {
+        return Ok(render(*case, first.mode, r)?.0);
     }
     let mut md = format!(
-        "# NES emulator speed\n\n**TL;DR** {BASELINE} sets the 1.00× baseline separately for each NTSC case.\n"
+        "# NES emulator speed\n\n**TL;DR** {BASELINE} sets the 1.00× baseline separately for each NTSC workload and output mode.\n\n{}\n",
+        cell(&setup(first))
     );
-    let (_, first) = results.first().context("missing cases")?;
-    let columns = results
-        .iter()
-        .map(|(case, r)| {
+    ensure!(!first.engines.is_empty(), "no engines to report");
+    for &mode in OutputMode::value_variants() {
+        if !first.engines.iter().any(|e| e.mode == mode) {
+            continue;
+        }
+        let columns = results
+            .iter()
+            .map(|(case, r)| {
+                ensure!(
+                    (r.rounds, r.frames, &r.cpu) == (first.rounds, first.frames, &first.cpu)
+                        && r.engines.len() == first.engines.len(),
+                    "inconsistent setup for {}",
+                    case.id()
+                );
+                Comparison::new(*case, mode, r)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        write!(md, "\n## {}\n\n| Engine |", mode.title()).unwrap();
+        for (case, _) in results {
             let label = match case {
                 Case::Scroll => "Combined",
                 Case::Background => "Background",
                 Case::Sprites => "Sprites",
-                Case::Headless => "Headless",
+                Case::Cpu => "CPU",
+                Case::Dma => "Sprite DMA",
+                Case::Palette => "Palette",
+                Case::Audio => "Audio",
             };
-            Ok((label, r, Comparison::new(r)?.reference))
-        })
-        .collect::<Result<Vec<_>>>()?;
-    for (kind, title) in [
-        ("native", "Raw NES pixels or state only"),
-        ("libretro", "RGB + audio samples"),
-    ] {
-        let entries = first.engines.iter().filter(|e| e.kind == kind);
-        if entries.clone().next().is_none() {
-            continue;
-        }
-        write!(md, "\n## {title}\n\n| Engine |").unwrap();
-        for (label, _, _) in &columns {
             write!(md, " {label} |").unwrap();
         }
         writeln!(md, "\n| --- |{}", " ---: |".repeat(columns.len())).unwrap();
-        for entry in entries {
-            write!(md, "| {} |", cell(short_name(entry))).unwrap();
-            for (_, report, baseline) in &columns {
-                if let Some(e) = report.engines.iter().find(|other| other.name == entry.name) {
-                    ensure!(
-                        e.sha256 == entry.sha256 && e.kind == kind,
-                        "engine changed between cases: {}",
-                        entry.name
-                    );
-                    let speed = relative(baseline / median(e));
-                    if e.name == BATCHED {
-                        write!(md, " **{speed}** |").unwrap();
-                    } else {
-                        write!(md, " {speed} |").unwrap();
-                    }
-                } else {
-                    ensure!(
-                        report.workload == "ntsc-headless-v1"
-                            && (entry.kind == "libretro" || entry.name == crate::BLOODNES),
-                        "missing measurement for {}",
-                        entry.name
-                    );
-                    md.push_str(" — |");
-                }
+        for (entry, _) in columns[0].cells() {
+            write!(md, "| {} |", cell(&entry.name)).unwrap();
+            for col in &columns {
+                let (_, value) = col
+                    .cells()
+                    .find(|(e, _)| {
+                        e.name == entry.name && e.kind == entry.kind && e.sha256 == entry.sha256
+                    })
+                    .with_context(|| {
+                        format!("missing or changed {} in {}", entry.name, mode.id())
+                    })?;
+                write!(md, " {value} |").unwrap();
             }
             md.push('\n');
         }
     }
-    writeln!(
-        md,
-        "\n{} · {} · {} per trial. A dash means the engine requires video.",
-        cell(&first.cpu),
-        count(first.rounds, "round"),
-        count(first.frames, "frame")
-    )
-    .unwrap();
-    describe_pixels(&mut md, results.iter().map(|(_, r)| r));
+    pixel_counts(&mut md, results.iter().flat_map(|(_, r)| &r.engines));
     Ok(md)
 }
 
-fn short_name(entry: &Entry) -> &str {
-    if entry.name == crate::BLOODNES {
-        return "BloodNES";
-    }
-    if entry.kind == "libretro"
-        && let Some((name, version)) = entry.name.rsplit_once(' ')
-        && (version.starts_with("(SVN)") || version.starts_with(|c: char| c.is_ascii_digit()))
-    {
-        return name;
-    }
-    &entry.name
-}
-
-pub fn render(case: Case, report: &Report) -> Result<(String, String)> {
-    ensure!(
-        report.workload == format!("ntsc-{}-v1", case.id()),
-        "wrong measurements for {}",
-        case.id()
-    );
-    let compare = Comparison::new(report)?;
-    let (candidate, multiple) = if let Some(e) = report
-        .engines
-        .iter()
-        .find(|e| e.name == BATCHED && e.kind == "native")
-    {
-        (BATCHED, compare.reference / median(e))
-    } else {
-        (NATIVE, compare.speed())
-    };
-    let speed = relative(multiple);
-    let gap = difference(multiple);
-    let title = format!("NES emulator speed · {}", case.title());
-    let subtitle = format!("NTSC · Sound channels off · Baseline · {BASELINE} = 1.00×");
-    let host = format!(
-        "{} · {} · {} per trial",
-        report.cpu,
-        count(report.rounds, "round"),
-        count(report.frames, "frame")
-    );
-    let mut md = format!(
-        "# {title}\n\n**TL;DR** {candidate} ran at **{speed}** the speed of {BASELINE} ({gap}).\n\n{subtitle} · {}\n",
-        cell(&host)
-    );
-    let mut details = String::from(
-        "\n<details>\n<summary>Trial times and output settings</summary>\n\n| Engine | Trial | Warmup | Wall time | Video | Audio |\n| --- | ---: | ---: | ---: | --- | --- |\n",
-    );
-
-    // Signed distances from the baseline are proportional to log speed.
-    let scale = report
-        .engines
-        .iter()
-        .map(|e| (compare.reference / median(e)).log2().abs())
-        .fold(1.0_f64, f64::max);
-    let mut body = String::new();
-    let mut y = 178;
-    let raw = if case == Case::Headless {
-        "State only"
-    } else {
-        "Raw pixels, no audio"
-    };
-    for (kind, group) in [("native", raw), ("libretro", "RGB + audio samples")] {
-        let mut entries = report
-            .engines
-            .iter()
-            .filter(|e| e.kind == kind)
-            .collect::<Vec<_>>();
-        if entries.is_empty() {
-            continue;
+fn pixel_counts<'a>(md: &mut String, entries: impl Iterator<Item = &'a Entry>) {
+    let mut counts = std::collections::BTreeMap::new();
+    for entry in entries {
+        if let Some(n) = entry.compared_frames {
+            *counts.entry(&entry.name).or_insert(0u64) += u64::from(n);
         }
-        // Put the reference first, then keep the candidate adjacent to it.
-        entries.sort_by_key(|e| match e.name.as_str() {
-            BASELINE => 0,
-            BATCHED => 1,
-            NATIVE => 2,
-            _ => 3,
-        });
+    }
+    for (name, total) in counts {
         writeln!(
             md,
-            "\n## {group}\n\n| Engine | vs TetaNES | Speed |\n| --- | ---: | ---: |"
+            "\n{} matched Lean’s pixel color indices on {} before timing.",
+            cell(name_and_version(name).0),
+            count(total, "frame")
         )
         .unwrap();
-        let axis_top = y + 12;
-        let bottom = y + 12 + entries.len() * 58;
-        writeln!(body,r##"<g font-size="19" font-weight="700"><text x="36" y="{y}">{group}</text>
-<text x="314" y="{y}">Slower</text><text x="670" y="{y}" text-anchor="end">Faster</text>
-<text x="494" y="{y}" text-anchor="middle">1×</text>
-<text x="832" y="{y}" text-anchor="end">vs TetaNES</text><text x="1044" y="{y}" text-anchor="end">Frames/s</text></g>
-<path d="M36 {}H1044" stroke="#785946"/>"##,y+11).unwrap();
-        for entry in entries {
-            let t = median(entry);
-            let ratio = compare.reference / t;
-            let factor = relative(ratio);
-            let name = cell(&entry.name);
-            writeln!(md, "| {name} | **{factor}** | {} |", rate(report, t)).unwrap();
-            for (i, s) in entry.samples.iter().enumerate() {
-                let audio = if s.audio_frames == 0 {
-                    "Off".into()
-                } else {
+    }
+}
+
+pub fn render(case: Case, mode: OutputMode, report: &Report) -> Result<(String, String)> {
+    let data = Comparison::new(case, mode, report)?;
+    let title = format!("NES emulator speed · {}", case.title());
+    let channels = if case == Case::Audio {
+        "2 pulse channels, triangle and noise"
+    } else {
+        "Sound channels off"
+    };
+    let subtitle = format!("NTSC · {} · {channels} · {BASELINE} = 1.00×", mode.title());
+    let fastest = &data.measured[0];
+    let finding = if fastest.engine.name == BASELINE {
+        format!(
+            "{BASELINE} set the baseline at {}",
+            frames_per_second(fastest.fps)
+        )
+    } else {
+        format!(
+            "{} reached {} at {} the speed of {BASELINE}",
+            cell(&fastest.engine.name),
+            frames_per_second(fastest.fps),
+            relative(fastest.ratio)
+        )
+    };
+    let mut md = format!(
+        "# {title} · {}\n\n**TL;DR** {finding}.\n\n{subtitle} · {}\n\n| Engine | vs. TetaNES | Median | Slowest to fastest |\n| --- | ---: | ---: | ---: |\n",
+        mode.title(),
+        cell(&setup(report))
+    );
+    let mut details = String::from(
+        "\n<details>\n<summary>Trial times and output settings</summary>\n\n| Engine | Trial | Warmup | Wall time | Video | Audio | Peak magnitude |\n| --- | ---: | ---: | ---: | --- | --- | ---: |\n",
+    );
+    for t in &data.measured {
+        let name = cell(&t.engine.name);
+        let range = t.range();
+        writeln!(
+            md,
+            "| {name} | **{}** | {} | {} |",
+            relative(t.ratio),
+            frames_per_second(t.fps),
+            if range.is_empty() { "—" } else { &range }
+        )
+        .unwrap();
+        for (i, s) in t.engine.samples.iter().enumerate() {
+            let (audio, peak) = if s.audio_frames == 0 {
+                ("Off".to_string(), "—".to_string())
+            } else {
+                (
                     format!(
                         "{} at {}Hz",
                         count(s.audio_frames, "audio frame"),
                         s.audio_rate_hz
-                    )
-                };
-                writeln!(
-                    details,
-                    "| {name} | {} | {} | {}ns | {} | {audio} |",
-                    i + 1,
-                    count(s.warmup, "frame"),
-                    grouped(s.elapsed_ns.into()),
-                    cell(&s.video_format)
+                    ),
+                    s.audio_peak.to_string(),
                 )
-                .unwrap();
-            }
-            let x = 494.0 + 174.0 * ratio.log2() / scale;
-            let color = if entry.name == BASELINE {
-                "#30221f"
-            } else if ratio < 1.0 {
-                "#832f20"
-            } else {
-                "#294f50"
             };
-            let label = short_name(entry);
-            let (a, b) = if label.len() > 22 {
-                label.split_at(label.floor_char_boundary(20))
-            } else {
-                (label, "")
-            };
-            let size = if label.len() > 17 { 17 } else { 21 };
-            let top = y + 12;
-            y += 58;
-            let mid = y - 17;
-            let text_y = if b.is_empty() { mid + 7 } else { mid - 3 };
-            if entry.name == candidate {
-                writeln!(
-                    body,
-                    r##"<rect x="24" y="{top}" width="1032" height="58" fill="#edd6b4"/>"##
-                )
-                .unwrap();
-            }
-            let fps = frames_per_second(f64::from(report.frames) * 1e9 / t);
-            let fps = fps.trim_end_matches(" frames/s");
-            writeln!(body,r##"<text x="36" y="{text_y}" font-size="{size}" font-weight="700">{}<tspan x="36" dy="20">{}</tspan></text>
-<path d="M314 {mid}H674" stroke="#30221f" opacity=".24"/>
-<path d="M494 {mid}H{x:.2}" stroke="{color}" stroke-width="9"/>
-<circle cx="{x:.2}" cy="{mid}" r="6" fill="{color}"/>
-<text x="832" y="{}" text-anchor="end" fill="{color}" font-weight="700" font-size="24">{}</text>
-<text x="1044" y="{}" text-anchor="end" font-size="21">{fps}</text>"##,
-                xml(a),xml(b),mid+8,xml(&factor),mid+7).unwrap();
+            writeln!(
+                details,
+                "| {name} | {} | {} | {}ns | {} | {audio} | {peak} |",
+                i + 1,
+                count(s.warmup, "frame"),
+                grouped(s.elapsed_ns.into()),
+                cell(&s.video_format)
+            )
+            .unwrap();
         }
-        writeln!(
-            body,
-            r##"<path d="M494 {}V{bottom}" stroke="#30221f" stroke-width="2"/>"##,
-            axis_top
-        )
-        .unwrap();
-        y += 63;
     }
-    describe_pixels(&mut md, std::iter::once(report));
+    if !data.omitted.is_empty() {
+        md.push_str("\n| Engine | Status | Reason |\n| --- | --- | --- |\n");
+        for e in &data.omitted {
+            writeln!(
+                md,
+                "| {} | {} | {} |",
+                cell(&e.name),
+                status_label(e.status),
+                cell(e.reason.as_deref().unwrap_or_default())
+            )
+            .unwrap();
+        }
+    }
+    pixel_counts(&mut md, data.measured.iter().map(|t| t.engine));
     writeln!(
         md,
-        "{details}\nCartridge SHA-256 `{}`\n\n</details>",
-        report.rom_sha256
+        "{details}\nCartridge SHA-256 {}\n\n</details>",
+        cell(&report.rom_sha256)
     )
     .unwrap();
-    let h = y + 15;
-    let title_size = if title.len() > 47 { 28 } else { 32 };
-    let svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{h}" viewBox="0 0 1080 {h}" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="18" fill="#30221f">
-<title id="title">{title}</title><desc id="desc">{subtitle}. {candidate} reached {} of the baseline speed, {gap}. Equal distances represent equal speed ratios.</desc>
-<rect width="1080" height="{h}" fill="#d7bf9e"/><rect width="1080" height="124" fill="#211b19"/>
-<g fill="#f0d6ad">
-<text x="36" y="52" font-size="{title_size}" font-family="Fraunces,Georgia,serif" font-weight="700">{title}</text>
-<text x="36" y="93" font-size="23">{subtitle}</text>
-<text x="1044" y="46" text-anchor="end" font-size="21">{candidate}</text>
-<text x="1044" y="93" text-anchor="end" font-weight="700" font-size="26">{} · {gap}</text></g>
-<path d="M0 127H216" stroke-width="6" stroke="#c18f45"/><path d="M216 127H432" stroke-width="6" stroke="#b46233"/><path d="M432 127H648" stroke-width="6" stroke="#a54636"/><path d="M648 127H864" stroke-width="6" stroke="#793f49"/><path d="M864 127H1080" stroke-width="6" stroke="#425f65"/>
-{body}
-<text x="36" y="{}" font-size="17">{} · Median speed · Log scale</text>
-</svg>
-"##,
-        xml(&speed),
-        xml(&speed),
-        y - 9,
-        xml(&host)
-    );
+    let svg = plot::draw(&title, &subtitle, report, &data);
     Ok((md, svg))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::Sample;
-
-    fn entry(name: &str, times: &[u64]) -> Entry {
-        Entry {
-            name: name.into(),
-            kind: "native".into(),
-            samples: times
-                .iter()
-                .map(|&elapsed_ns| Sample {
-                    elapsed_ns,
-                    ..Default::default()
-                })
-                .collect(),
-            ..Default::default()
-        }
-    }
-
-    fn fixture() -> Report {
-        Report {
-            workload: "ntsc-scroll-v1".into(),
-            baseline: BASELINE.into(),
-            frames: 1,
-            rounds: 2,
-            cpu: "A & B".into(),
-            engines: vec![
-                entry(NATIVE, &[250_000, 750_000]),
-                entry(BASELINE, &[750_000, 1_250_000]),
-            ],
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn compares_unrounded_median_durations_by_name() {
-        let mut data = fixture();
-        let (md, svg) = render(Case::Scroll, &data).unwrap();
-        assert!(md.contains("**2.00×** | 2,000.0 frames/s"));
-        assert!(md.contains("750,000ns"));
-        assert!(svg.contains("TetaNES 1.0.0 = 1.00×</text>"));
-        assert!(svg.contains("2.00× · 100.0% faster</text>"));
-        assert!(svg.contains("A &amp; B"));
-        assert!(!svg.contains("10× goal"));
-        data.engines.reverse();
-        assert_eq!((md, svg), render(Case::Scroll, &data).unwrap());
-        assert_eq!(median_twice(vec![1, 4, 2]), 4);
-        assert_eq!(
-            median_twice(vec![u64::MAX, u64::MAX]),
-            2 * u128::from(u64::MAX)
-        );
-    }
-
-    #[test]
-    fn reports_slower_tied_and_faster_cases_separately() {
-        let mut data = fixture();
-        data.engines[0] = entry(NATIVE, &[2_000_000, 2_000_000]);
-        data.workload = "ntsc-sprites-v1".into();
-        let (_, svg) = render(Case::Sprites, &data).unwrap();
-        assert!(svg.contains("0.50× · 50.0% slower"));
-        data.engines[0] = entry(NATIVE, &[1_000_000, 1_000_000]);
-        data.workload = "ntsc-headless-v1".into();
-        let (_, svg) = render(Case::Headless, &data).unwrap();
-        assert!(svg.contains("State only"));
-        assert!(svg.contains("1.00× · Within 0.1%"));
-        let all = summary(&[(Case::Scroll, fixture()), (Case::Headless, data)]).unwrap();
-        assert!(all.contains("Combined | Headless"));
-        assert!(all.contains("Lemurs native | 2.00× | 1.00×"));
-    }
-
-    #[test]
-    fn never_substitute_a_different_reference() {
-        let mut data = fixture();
-        assert!(render(Case::Background, &data).is_err());
-        data.engines[1].kind = "libretro".into();
-        assert!(render(Case::Scroll, &data).is_err());
-        data.engines.pop();
-        assert!(render(Case::Scroll, &data).is_err());
-        data.engines.push(entry(BASELINE, &[1, 1]));
-        data.engines.push(entry(BASELINE, &[2, 2]));
-        assert!(render(Case::Scroll, &data).is_err());
-    }
-
-    #[test]
-    fn engine_names_cannot_inject_elements_or_cells() {
-        assert_eq!(xml("A<B & C>"), "A&lt;B &amp; C&gt;");
-        assert_eq!(cell("<b>|\n[link]"), "&#60;b&#62;&#124; &#91;link&#93;");
-    }
-
-    #[test]
-    fn published_results_name_the_workload_and_match_each_case() {
-        use clap::ValueEnum;
-        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../../benchmarks/nesemu/example");
-        for &case in Case::value_variants() {
-            let folder = base.join(case.id());
-            let r: Report =
-                serde_json::from_slice(&std::fs::read(folder.join("raw.json")).unwrap()).unwrap();
-            assert_eq!(r.workload, format!("ntsc-{}-v1", case.id()));
-            assert!(!r.dirty);
-            assert_eq!(r.engines.len(), if case == Case::Headless { 4 } else { 9 });
-            let blood = r.engines.iter().find(|e| e.name == crate::BLOODNES);
-            assert!(r.engines.iter().any(|e| e.name == BATCHED));
-            if case == Case::Headless {
-                assert!(blood.is_none());
-            } else {
-                assert_eq!(blood.unwrap().compared_frames, Some(r.frames.min(600)));
-            }
-            for entry in &r.engines {
-                assert_eq!(entry.samples.len(), r.rounds as usize);
-                assert!(
-                    entry.samples.iter().all(|s| s.elapsed_ns > 0
-                        && (s.video_format == "State") == (case == Case::Headless))
-                );
-            }
-            let (md, svg) = render(case, &r).unwrap();
-            assert_eq!(md.contains("BloodNES matched Lean"), case != Case::Headless);
-            assert!(md.contains("vs TetaNES"));
-            assert!(svg.contains(&format!(">NES emulator speed · {}</text>", case.title())));
-            assert!(svg.contains(&format!(
-                ">NTSC · Sound channels off · Baseline · {BASELINE} = 1.00×</text>"
-            )));
-            assert_eq!(
-                svg,
-                std::fs::read_to_string(folder.join("speed.svg")).unwrap()
-            );
-        }
-    }
 }

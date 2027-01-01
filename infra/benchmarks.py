@@ -18,9 +18,15 @@ from pathlib import Path
 SAMPLES = 11
 ROUNDS = 3
 NESEMU_BASELINE = "TetaNES 1.0.0"
-NESEMU_CASES = {
-    key: f"ntsc-{key}-v1" for key in ("scroll", "background", "sprites", "headless")
-}
+NESEMU_LEGACY = ("scroll", "background", "sprites", "headless")
+NESEMU_CASES = ("scroll", "background", "sprites", "cpu", "dma", "palette", "audio")
+NESEMU_MODES = ("state", "raw", "rgb", "av")
+NESEMU_ACCELERATORS = {"Lemurs native", "Lemurs batched"}
+NESEMU_BUILTINS = {NESEMU_BASELINE, "Lemurs Lean", *NESEMU_ACCELERATORS}
+BLOODNES = "BloodNES 3493200"
+RGB_FORMATS = ("RGB565", "RGB888", "0RGB1555", "XRGB8888", "RGBA8888")
+# Seven scenes, four outputs and up to 31 rounds can exceed the old 1 MB limit.
+MAX_HISTORY_BYTES = 8_000_000
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,7 +92,9 @@ def render(data):
         for key, label in variants.items()
         for r in runs
     ]
-    title = "Dash, NES emulation and trace processing time" if suite else "Dash trace time"
+    title = (
+        "Dash, NES emulation and trace processing time" if suite else "Dash trace time"
+    )
     paired = suite and len(runs) == 2
     subtitle = (
         f"Head {runs[0]['revision'][:7]} vs. baseline {runs[1]['revision'][:7]} · Each workload has its own scale"
@@ -282,9 +290,9 @@ def read_history(path):
     """Validate the complete archive before computing any medians."""
     try:
         with gzip.open(path) as stream:
-            payload = stream.read(1_000_001)
-        if len(payload) > 1_000_000:
-            raise ValueError("record exceeds 1 MB")
+            payload = stream.read(MAX_HISTORY_BYTES + 1)
+        if len(payload) > MAX_HISTORY_BYTES:
+            raise ValueError(f"record exceeds {MAX_HISTORY_BYTES} bytes")
         return history_record(json.loads(payload), path.name)
     except KeyError as error:
         raise ValueError(f"{path.name}: missing benchmark field {error}") from error
@@ -292,130 +300,299 @@ def read_history(path):
         raise ValueError(f"{path.name}: invalid benchmark record ({error})") from error
 
 
-def nesemu_history(report, revision):
-    """Keep continuous playback separate from the original microbenchmarks."""
-    frames = report["frames"]
-    rounds = report["rounds"]
-    headless = report["workload"] == NESEMU_CASES["headless"]
-    size = (0, 0) if headless else (256, 240)
+def nesemu_audio_matches(report, row, mode):
+    samples = row["audio_frames"]
+    rate = row["audio_rate_hz"]
+    peak = row.get("audio_peak") if report["schema"] == 2 else 0
     if (
-        report["schema"] != 1
-        or report["workload"] not in NESEMU_CASES.values()
+        type(samples) is not int
+        or type(rate) not in (int, float)
+        or type(peak) is not int
+        or not 0 <= peak <= 32768
+    ):
+        return False
+    if mode != "av":
+        return samples == rate == peak == 0
+    if report["schema"] == 1:
+        return 0 < samples < 2**64 and 0 < rate <= 1_000_000
+    # Match Entry::record. A partial 48kHz buffer can straddle a frame.
+    target = report["frames"] * 799
+    return (
+        rate == 48000
+        and samples > 0
+        and abs(samples - target) <= target // 100 + 1024
+        and (peak > 0) == (report["workload"] == "ntsc-audio-v1")
+    )
+
+
+def nesemu_twice_median(report, engine, mode):
+    """Check output at every repetition, including the untimed warmup alignment."""
+    name = engine["name"]
+    rows = engine["samples"]
+    size = (0, 0) if mode == "state" else (256, 240)
+    formats = {"state": ("State",), "raw": ("PPU",)}.get(mode, RGB_FORMATS)
+    if len(rows) != report["rounds"]:
+        raise ValueError(f"missing NES trial for {name} ({mode})")
+    for i, row in enumerate(rows, 1):
+        if (
+            not isinstance(row, dict)
+            or row["name"] != name
+            or type(row["elapsed_ns"]) is not int
+            or not 0 < row["elapsed_ns"] < 2**64
+            or type(row["width"]) is not int
+            or type(row["height"]) is not int
+            or (row["width"], row["height"]) != size
+            or type(row["warmup"]) is not int
+            or not 24 <= row["warmup"] <= 64
+            or row["warmup"] != rows[0]["warmup"]
+            or row["video_format"] not in formats
+            or row["video_format"] != rows[0]["video_format"]
+            or not nesemu_audio_matches(report, row, mode)
+            or row["audio_rate_hz"] != rows[0]["audio_rate_hz"]
+        ):
+            raise ValueError(f"invalid NES trial {i} for {name} ({mode})")
+    # Twice the median preserves half-nanosecond medians for even round counts.
+    times = sorted(row["elapsed_ns"] for row in rows)
+    return times[(len(times) - 1) // 2] + times[len(times) // 2]
+
+
+def nesemu_cell(report, engine, mode):
+    """A failed or unsupported cell has an explanation, never a speed."""
+    name = engine["name"]
+    rows = engine["samples"]
+    matrix = report["schema"] == 2
+    result = {"output": engine["kind"], "sha256": engine["sha256"]}
+    if matrix:
+        status = engine.get("status")
+        result["status"] = status
+        if "libretro_sha256" in engine:
+            result["libretro_sha256"] = engine["libretro_sha256"]
+        if status != "measured":
+            # Early schema 2 accelerators tracked timing without producing PCM.
+            no_mixer = (
+                not report.get("native_audio")
+                and name in NESEMU_ACCELERATORS
+                and mode == "av"
+                and status in ("unsupported", "unavailable")
+            )
+            if name in NESEMU_BUILTINS and not no_mixer:
+                raise ValueError(
+                    f"missing required NES measurement for {name} ({mode})"
+                )
+            reason = engine.get("reason")
+            if (
+                status not in ("failed", "inconclusive", "unsupported", "unavailable")
+                or not isinstance(reason, str)
+                or not reason.strip()
+                or rows
+                or "compared_frames" in engine
+            ):
+                raise ValueError(f"invalid unmeasured NES result for {name} ({mode})")
+            return {**result, "reason": reason}, None
+        if "reason" in engine:
+            raise ValueError(
+                f"unexpected reason on NES measurement for {name} ({mode})"
+            )
+
+    if mode == "raw" and (name == BLOODNES or "libretro_sha256" in engine):
+        compared = engine.get("compared_frames")
+        if type(compared) is not int or compared != min(600, report["frames"]):
+            label = "BloodNES" if name == BLOODNES else name
+            raise ValueError(f"missing or invalid {label} pixel check")
+        result["compared_frames"] = compared
+    elif "compared_frames" in engine or (not matrix and name == BLOODNES):
+        raise ValueError("unexpected NES comparison evidence")
+
+    median = nesemu_twice_median(report, engine, mode)
+    result["video_format"] = rows[0]["video_format"]
+    result["audio_rate_hz"] = rows[0]["audio_rate_hz"]
+    result["frames_per_second"] = report["frames"] * 2_000_000_000 / median
+    if matrix:
+        result["audio_peak"] = max(row["audio_peak"] for row in rows)
+    return result, median
+
+
+def nesemu_history(report, revision):
+    """Group trials by scene and output before looking up a baseline."""
+    schema = report["schema"]
+    matrix = schema == 2
+    scenes = NESEMU_CASES if matrix else NESEMU_LEGACY
+    if (
+        type(schema) is not int
+        or schema not in (1, 2)
+        or (
+            "native_audio" in report
+            and (not matrix or report["native_audio"] is not True)
+        )
+        or report["workload"] not in {f"ntsc-{key}-v1" for key in scenes}
         or report["commit"] != revision
         or report["dirty"] is not False
         or not re.fullmatch("[0-9a-f]{64}", report["rom_sha256"])
-        or type(frames) is not int
-        or not 1 <= frames <= 65511
-        or type(rounds) is not int
-        or not 1 <= rounds <= 31
+        or type(report["frames"]) is not int
+        or not 1 <= report["frames"] <= 65511
+        or type(report["rounds"]) is not int
+        or not 1 <= report["rounds"] <= 31
+        or not isinstance(report["engines"], list)
+        or not report["engines"]
     ):
         raise ValueError("incompatible NES emulator measurement")
-    speeds = {}
+    if matrix:
+        for field in ("cpu", "platform", "rustc", "lean"):
+            value = report.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"missing NES {field}")
+    modes = {}
+    identities = {}
+    companions = {}
+    binaries = {}
     medians = {}
-    if not isinstance(report["engines"], list) or not report["engines"]:
-        raise ValueError("missing NES emulator samples")
     for engine in report["engines"]:
         name = engine["name"]
-        rows = engine["samples"]
+        kind = engine["kind"]
+        if matrix:
+            mode = engine.get("mode")
+        elif report["workload"] == "ntsc-headless-v1":
+            mode = "state"
+        else:
+            mode = "av" if kind == "libretro" else "raw"
         if (
             not isinstance(name, str)
             or not name.strip()
-            or name in speeds
-            or engine["kind"] not in ("native", "libretro")
-            or (headless and engine["kind"] != "native")
+            or mode not in NESEMU_MODES
+            or kind not in ("native", "libretro", "worker")
+            or (
+                not matrix
+                and (kind == "worker" or (kind == "libretro" and mode != "av"))
+            )
+            or (name in NESEMU_BUILTINS | {BLOODNES} and kind != "native")
+            or not isinstance(engine["samples"], list)
+            or not isinstance(engine["sha256"], str)
             or not re.fullmatch("[0-9a-f]{64}", engine["sha256"])
-            or not isinstance(rows, list)
-            or len(rows) != rounds
         ):
-            raise ValueError("invalid NES engine or missing trial")
-        compared = engine.get("compared_frames")
-        if name == "BloodNES 3493200":
+            raise ValueError("invalid NES engine or mode")
+        group = modes.setdefault(mode, {})
+        if name in group or (not matrix and name in identities):
+            raise ValueError(f"duplicate NES engine {name} ({mode})")
+        # Direct hosts share their paired library's engine identity but have
+        # their own executable. Either mode can appear first or stand alone.
+        digest = engine["sha256"]
+        identity = (kind, digest)
+        if "libretro_sha256" in engine:
+            library = engine["libretro_sha256"]
             if (
-                headless
-                or engine["kind"] != "native"
-                or type(compared) is not int
-                or compared != min(600, frames)
+                not matrix
+                or kind != "worker"
+                or mode not in ("raw", "rgb")
+                or engine.get("status") not in ("measured", "failed")
+                or not isinstance(library, str)
+                or not re.fullmatch("[0-9a-f]{64}", library)
+                or library == digest
+                or companions.setdefault(name, digest) != digest
             ):
-                raise ValueError("missing or invalid BloodNES pixel check")
-        elif compared is not None:
-            raise ValueError("unexpected NES comparison evidence")
-        formats = ("State",) if headless else ("PPU",)
-        if engine["kind"] == "libretro":
-            formats = ("RGB565", "XRGB8888", "0RGB1555")
-        for row in rows:
-            if (
-                row["name"] != name
-                or type(row["elapsed_ns"]) is not int
-                or not 0 < row["elapsed_ns"] < 2**64
-                or type(row["width"]) is not int
-                or type(row["height"]) is not int
-                or (row["width"], row["height"]) != size
-                or type(row["warmup"]) is not int
-                or not 24 <= row["warmup"] <= 64
-                or row["warmup"] != rows[0]["warmup"]
-                or type(row["audio_frames"]) is not int
-                or row["audio_frames"] < 0
-                or (row["audio_frames"] > 0) != (engine["kind"] == "libretro")
-                or type(row["audio_rate_hz"]) not in (float, int)
-                or not 0 <= row["audio_rate_hz"] <= 1_000_000
-                or (row["audio_rate_hz"] > 0) != (engine["kind"] == "libretro")
-                or row["video_format"] not in formats
-                or row["video_format"] != rows[0]["video_format"]
-                or row["audio_rate_hz"] != rows[0]["audio_rate_hz"]
-            ):
-                raise ValueError(f"invalid NES trial for {name}")
-        # Keep twice the median as an integer, including half-nanosecond medians.
-        times = sorted(row["elapsed_ns"] for row in rows)
-        medians[name] = times[(rounds - 1) // 2] + times[rounds // 2]
-        speeds[name] = {
-            "output": engine["kind"],
-            "video_format": rows[0]["video_format"],
-            "audio_rate_hz": rows[0]["audio_rate_hz"],
-            "sha256": engine["sha256"],
-            "frames_per_second": frames * 2_000_000_000 / medians[name],
-        }
-        if compared is not None:
-            speeds[name]["compared_frames"] = compared
+                raise ValueError(f"invalid NES companion for {name} ({mode})")
+            identity = ("libretro", library)
+        if identities.setdefault(name, identity) != identity:
+            raise ValueError(f"changed NES engine binary for {name} ({mode})")
+        if matrix:
+            # Native, batched and TetaNES share one Rust host. Optional
+            # binaries (including companion hosts) belong to one engine only.
+            for binary in {digest, identity[1]}:
+                owner = binaries.setdefault(binary, name)
+                if name != owner and not {owner, name} <= NESEMU_BUILTINS:
+                    raise ValueError(f"duplicate NES binary for {owner} and {name}")
+        group[name], medians[mode, name] = nesemu_cell(report, engine, mode)
+
     result = {
-        "workload": report["workload"],
-        "rom_sha256": report["rom_sha256"],
-        "cpu": report["cpu"],
-        "frames": frames,
-        "rounds": rounds,
-        "engines": speeds,
+        key: report[key]
+        for key in ("workload", "rom_sha256", "cpu", "frames", "rounds")
     }
-    # Only the original standalone scroll format omitted the baseline.
-    if "baseline" in report or report["workload"] != NESEMU_CASES["scroll"]:
-        baseline = report.get("baseline")
+    if matrix:
+        missing = NESEMU_BUILTINS.difference(identities)
+        if missing:
+            raise ValueError(f"missing NES engines: {', '.join(sorted(missing))}")
+        for mode, group in modes.items():
+            absent = identities.keys() - group.keys()
+            if absent:
+                raise ValueError(
+                    f"missing NES {mode} results: {', '.join(sorted(absent))}"
+                )
+        result["modes"] = modes
+        if report.get("native_audio"):
+            result["native_audio"] = True
+    else:
+        # Retain the original flat readback shape for schema 1.
+        result["engines"] = {k: v for group in modes.values() for k, v in group.items()}
+
+    # Early single-scene archives had no baseline. Legacy libretro trials
+    # also lack a TetaNES baseline for RGB with audio. Never mix outputs.
+    if matrix or "baseline" in report or report["workload"] != "ntsc-scroll-v1":
         if (
-            baseline != NESEMU_BASELINE
-            or baseline not in speeds
-            or speeds[baseline]["output"] != "native"
+            report.get("baseline") != NESEMU_BASELINE
+            or NESEMU_BASELINE not in identities
         ):
             raise ValueError("missing or incorrect NES baseline")
-        result["baseline"] = baseline
-        for name, speed in speeds.items():
-            speed["speed_ratio"] = medians[baseline] / medians[name]
+        result["baseline"] = NESEMU_BASELINE
+        for mode, group in modes.items():
+            reference = medians.get((mode, NESEMU_BASELINE))
+            if reference is None:
+                continue
+            for name, speed in group.items():
+                if (median := medians[mode, name]) is not None:
+                    speed["speed_ratio"] = reference / median
     return result
 
 
 def nesemu_cases_history(reports, revision):
-    if not isinstance(reports, dict) or reports.keys() != NESEMU_CASES.keys():
-        raise ValueError(
-            "expected scroll, background, sprites and headless NES reports"
-        )
+    if not isinstance(reports, dict) or "scroll" not in reports:
+        raise ValueError("missing NES scroll report")
+    schema = reports["scroll"]["schema"]
+    scenes = NESEMU_CASES if schema == 2 else NESEMU_LEGACY
+    if reports.keys() != set(scenes):
+        raise ValueError(f"expected NES cases {', '.join(scenes)}")
     cases = {}
-    for key, workload in NESEMU_CASES.items():
+    for key in scenes:
         report = reports[key]
-        if report["workload"] != workload or report.get("baseline") != NESEMU_BASELINE:
+        if (
+            report["schema"] != schema
+            or report["workload"] != f"ntsc-{key}-v1"
+            or report.get("baseline") != NESEMU_BASELINE
+        ):
             raise ValueError(f"incorrect workload or baseline for NES {key}")
-        cases[key] = nesemu_history(report, revision)
-    scroll = cases["scroll"]
-    for key, case in cases.items():
-        if any(case[k] != scroll[k] for k in ("frames", "rounds", "cpu")):
-            raise ValueError(f"inconsistent NES {key} frames, rounds or CPU")
-    if cases["headless"]["rom_sha256"] != scroll["rom_sha256"]:
+        try:
+            cases[key] = nesemu_history(report, revision)
+        except ValueError as exc:
+            raise ValueError(f"NES {key}: {exc}") from exc
+        fields = (
+            "frames",
+            "rounds",
+            "cpu",
+            "platform",
+            "rustc",
+            "lean",
+            "native_audio",
+        )
+        if any(report.get(k) != reports["scroll"].get(k) for k in fields):
+            raise ValueError(f"inconsistent NES {key} measurements")
+        if schema == 2:
+            groups = cases[key]["modes"]
+            if groups.keys() != set(NESEMU_MODES):
+                raise ValueError(f"missing NES {key} output mode")
+            for mode, group in groups.items():
+                reference = cases["scroll"]["modes"][mode]
+                if group.keys() != reference.keys() or any(
+                    row.get(field) != reference[name].get(field)
+                    for name, row in group.items()
+                    for field in ("output", "sha256", "libretro_sha256")
+                ):
+                    raise ValueError(
+                        f"inconsistent NES {key} engine set or binaries ({mode})"
+                    )
+    if schema == 1 and cases["headless"]["rom_sha256"] != cases["scroll"]["rom_sha256"]:
         raise ValueError("headless and scroll must use the same cartridge")
+    if schema == 2 and len({case["rom_sha256"] for case in cases.values()}) != len(
+        scenes
+    ):
+        raise ValueError("each NES scene must use a distinct cartridge")
     return cases
 
 
@@ -500,8 +677,7 @@ def main():
         "--nesemu",
         type=Path,
         metavar="PATH",
-        help="Include one bench-nesemu raw.json or a directory with scroll, "
-        "background, sprites and headless reports for the same clean head",
+        help="Include one bench-nesemu raw.json or all scene reports from the same clean head",
     )
     args = parser.parse_args()
     if args.history:
@@ -549,10 +725,9 @@ def main():
         try:
             if args.nesemu.is_dir():
                 reports = {
-                    key: json.loads(
-                        (args.nesemu / key / "raw.json").read_text(encoding="utf-8")
-                    )
-                    for key in NESEMU_CASES
+                    key: json.loads(path.read_text(encoding="utf-8"))
+                    for key in (*NESEMU_CASES, "headless")
+                    if (path := args.nesemu / key / "raw.json").is_file()
                 }
                 nesemu_cases_history(reports, revision)
                 data["nesemu_cases"] = reports

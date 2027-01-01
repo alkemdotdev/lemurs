@@ -21,10 +21,18 @@ policy can change a verdict.
 
 ## Compare other emulators
 
-Run the [BloodNES worker](../../benchmarks/nesemu/README.md#run-the-shared-ram-diagnostics)
-or the [TetaNES adapter](crates/lemurs-tetanes/suites.md) on the same
-68 RAM tests. A timeout means the test gave no readable verdict.
-The 16 sprite diagnostics currently run only on Lean.
+The [comparison guide](../../benchmarks/nesemu/README.md#reproduce-the-13-engine-comparison)
+covers all 13 configurations. The [results](../../benchmarks/nesemu/diagnostics/)
+separate explicit failures from cases with no verdict. The 16 sprite
+diagnostics require both a matching memory code and a visible label.
+
+Run one group with a selected engine. Use the same hash-pinned originals
+for every emulator.
+
+~~~sh
+python3 infra/nes_diagnostics.py --fetch --engine tetanes --group sprites
+python3 infra/nes_diagnostics.py --fetch --engine batched --portable
+~~~
 
 ## Check one case
 

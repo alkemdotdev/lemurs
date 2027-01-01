@@ -32,9 +32,9 @@ pub(crate) struct Devices {
     pub(crate) ram: [u8; 2048],
     pub(crate) pads: [u8; 2],
     pub(crate) fault: bool,
-    apu: Apu,
+    pub(crate) apu: Apu,
     prg: Box<[u8]>,
-    wram: Box<[u8]>,
+    pub(crate) wram: Box<[u8]>,
     poll: Poll,
     entry: bool,
     op: u8,
@@ -52,28 +52,43 @@ pub(crate) struct Devices {
 
 impl Devices {
     pub(crate) fn new(image: &[u8]) -> Result<Self, String> {
-        // The accelerated board has 32 KiB PRG, 8 KiB CHR ROM and ordinary
-        // two-screen mirroring. Reject trainers, extra chips and ambiguous headers.
-        if image.len() != 40976 || image[..6] != *b"NES\x1a\x02\x01" || image[6] > 1 {
-            return Err("native replay needs NROM-256 with 8 KiB CHR ROM".into());
+        let (header, data) = image.split_at_checked(16).ok_or("truncated iNES header")?;
+        if !header.starts_with(b"NES\x1a") || header[6] > 1 {
+            return Err("expected NROM with two-screen mirroring and no trainer or battery".into());
         }
-        let wram = match image[7] {
-            0 if image[8] <= 1 && image[9..].starts_with(&[0; 7]) => vec![0; 8192],
-            8 if image[8..12] == [0; 4]
-                && matches!(image[12], 0 | 2)
-                && image[13..15] == [0; 2]
-                && image[15] <= 1 =>
+        let vertical = header[6] != 0;
+        let wram = match header[7] {
+            0 if header[8] <= 1 && header[9..] == [0; 7] => vec![0; 8192],
+            8 if header[8..12] == [0; 4]
+                && matches!(header[12], 0 | 2)
+                && header[13..15] == [0; 2]
+                && header[15] <= 1 =>
             {
                 vec![]
             }
             _ => return Err("unsupported board or timing for native replay".into()),
         };
-        let mut ppu = Ppu::new(&image[32784..], image[6] != 0);
+        let (prg, mut ppu) = match (header[4], header[5], data.len()) {
+            (2, 1, 40960) => (data[..32768].into(), Ppu::new(&data[32768..], vertical)),
+            (1, 0, 16384) if header[7] == 0 => {
+                // NROM-128 ignores A14. Mirror once at load so the CPU and DMA
+                // keep the same fixed 32 KiB read window on both boards.
+                (
+                    data.repeat(2).into_boxed_slice(),
+                    Ppu::with_chr_ram(vertical),
+                )
+            }
+            _ => {
+                return Err(
+                    "expected NROM-256 with 8 KiB CHR ROM or iNES NROM-128 with CHR RAM".into(),
+                );
+            }
+        };
         ppu.dot = BOOT_DOT;
         ppu.cycles = u64::from(BOOT_DOT);
         Ok(Self {
             ram: RAM,
-            prg: image[16..32784].into(),
+            prg,
             wram: wram.into_boxed_slice(),
             ppu,
             batched: false,
@@ -98,6 +113,19 @@ impl Devices {
             oam: None,
             fault: false,
         })
+    }
+
+    pub(crate) fn soft_reset(&mut self) {
+        // Public instruction boundaries have no outstanding video work.
+        debug_assert_eq!(self.delayed, 0);
+        self.until_blank = 0;
+        self.ppu.soft_reset();
+        self.apu.soft_reset();
+        self.oam = None;
+        self.poll = Poll {
+            line: self.poll.line,
+            ..Poll::default()
+        };
     }
 
     #[inline]
@@ -424,6 +452,103 @@ mod tests {
         let mut image = vec![0; 40976];
         image[..6].copy_from_slice(b"NES\x1a\x02\x01");
         Devices::new(&image).unwrap()
+    }
+
+    fn nrom128() -> Vec<u8> {
+        let mut rom = vec![0; 16 + 16384];
+        rom[..6].copy_from_slice(b"NES\x1a\x01\x00");
+        rom
+    }
+
+    #[test]
+    fn nrom128_mirrors_both_ends_of_prg_and_the_reset_vector() {
+        let mut image = nrom128();
+        image[16] = 0x45;
+        image[16 + 0x3ffc..].copy_from_slice(&[0x34, 0x81, 0x47, 0x91]);
+        for vertical in [0, 1] {
+            image[6] = vertical;
+            let mut bus = Devices::new(&image).unwrap();
+            for base in [0x8000, 0xc000] {
+                assert_eq!(bus.external(base), 0x45);
+                assert_eq!(bus.external(base + 0x3ffc), 0x34);
+                assert_eq!(bus.external(base + 0x3fff), 0x91);
+            }
+            for load in [crate::Machine::load, crate::Machine::load_batched] {
+                assert_eq!(load(&image).unwrap().cpu.pc, 0x8134);
+            }
+        }
+    }
+
+    #[test]
+    fn pattern_uploads_round_trip_through_buffered_ppudata() {
+        for load in [crate::Machine::load, crate::Machine::load_batched] {
+            let mut machine = load(&nrom128()).unwrap();
+            let bus = &mut machine.bus;
+            // Wait out the power-on write inhibit before setting PPUADDR.
+            for _ in 0..30_000 {
+                bus.read_cycle::<false>(0x8000, 0x8000, Read::Cpu);
+            }
+            let seek = |bus: &mut Devices, address: u16| {
+                bus.write_cycle::<false>(0x2006, (address >> 8) as u8);
+                bus.write_cycle::<false>(0x2006, address as u8);
+            };
+            let read = |bus: &mut Devices| bus.read_cycle::<false>(0x2007, 0x2007, Read::Cpu);
+            for (address, byte) in [(0, 0xa1), (0x1fff, 0xb2), (0x2000, 0xc3)] {
+                seek(bus, address);
+                bus.write_cycle::<false>(0x2007, byte);
+            }
+            seek(bus, 0x1fff);
+            read(bus); // prime the data buffer
+            assert_eq!(read(bus), 0xb2);
+            assert_eq!(read(bus), 0xc3);
+            seek(bus, 0);
+            read(bus);
+            assert_eq!(read(bus), 0xa1);
+        }
+    }
+
+    #[test]
+    fn cartridge_ram_exposes_only_the_mapped_window() {
+        let mut machine = crate::Machine::load(&nrom128()).unwrap();
+        machine.bus.write_cycle::<false>(0x6000, 0x43);
+        machine.bus.write_cycle::<false>(0x7fff, 0x22);
+        assert_eq!(machine.cartridge_ram().len(), 8192);
+        assert_eq!(machine.cartridge_ram()[0], 0x43);
+        assert_eq!(machine.cartridge_ram()[8191], 0x22);
+
+        let mut nes2 = vec![0; 40976];
+        nes2[..6].copy_from_slice(b"NES\x1a\x02\x01");
+        nes2[7] = 8;
+        let machine = crate::Machine::load(&nes2).unwrap();
+        assert!(machine.cartridge_ram().is_empty());
+    }
+
+    #[test]
+    fn nrom128_rejects_other_boards_bad_sizes_and_ambiguous_headers() {
+        for (byte, value) in [
+            (0, 0),
+            (4, 2),
+            (5, 1),
+            (6, 2),
+            (6, 4),
+            (6, 8),
+            (6, 16),
+            (7, 8),
+            (7, 16),
+            (8, 2),
+            (9, 1),
+            (15, 1),
+        ] {
+            let mut image = nrom128();
+            image[byte] = value;
+            assert!(Devices::new(&image).is_err(), "header[{byte}] = {value}");
+        }
+        let mut image = nrom128();
+        for end in [0, 15, 16, image.len() - 1] {
+            assert!(Devices::new(&image[..end]).is_err());
+        }
+        image.push(0);
+        assert!(Devices::new(&image).is_err());
     }
 
     #[test]

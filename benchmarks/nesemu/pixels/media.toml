@@ -1,0 +1,11 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "The pixel-check Rust example draws two exact 32x crops of the original scroll cartridge at interrupt 25 using the TetaNES 1.0.0 Pixellate palette."
+rights = "Original Lemurs test cartridge and diagram, MIT"
+files = ["edge.svg"]
+
+[[source]]
+credit = "Lemurs contributors"
+origin = "The 64 fine Y writes and the sprite-zero label positions measured in scroll-register.md."
+rights = "Original Lemurs diagram, MIT"
+files = ["scroll-register.svg"]

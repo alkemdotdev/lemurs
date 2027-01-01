@@ -2,10 +2,14 @@
 //! Length counters, IRQ and sample DMA affect the CPU. The mixer, envelope
 //! levels, waveform phases and sample contents feed only the audio output.
 
+mod audio;
+use audio::Audio;
+
 const HALF: u8 = 1;
 const RAISE: u8 = 2;
 const WRAP: u8 = 4;
 const PULSE: u8 = 8;
+const QUARTER: u8 = 16;
 
 include!(concat!(env!("OUT_DIR"), "/apu_generated.rs"));
 
@@ -114,6 +118,7 @@ pub(crate) struct Apu {
     enabled: u8,
     channel_write: Option<(u16, u8)>,
     dmc: Dmc,
+    audio: Option<Box<Audio>>,
 }
 
 impl Apu {
@@ -132,11 +137,51 @@ impl Apu {
             enabled: 0,
             channel_write: None,
             dmc: Dmc::new(),
+            audio: None,
         };
         if !get_first {
             s.tick();
         }
         s
+    }
+
+    pub(crate) fn enable_audio(&mut self) {
+        self.audio = Some(Box::new(Audio::new(self.even)));
+    }
+
+    pub(crate) fn begin_frame(&mut self) {
+        if let Some(audio) = &mut self.audio {
+            audio.samples.clear();
+        }
+    }
+
+    pub(crate) fn samples(&self) -> &[i16] {
+        self.audio.as_ref().map_or(&[], |a| a.samples.as_slice())
+    }
+
+    /// APU.softReset disables channels without resetting the DMA phase or
+    /// the programmed DMC registers. The sequencer takes the requested mode.
+    pub(crate) fn soft_reset(&mut self) {
+        if let Some(audio) = &mut self.audio {
+            audio.reset();
+        }
+        self.enabled = 0;
+        self.lengths = [0; 4];
+        self.phase = u16::from(!self.even);
+        self.reset_delay = 0;
+        self.five_step = self.next_five_step;
+        self.frame_irq = false;
+        self.frame_hold = false;
+        self.channel_write = None;
+        self.dmc = Dmc {
+            period: self.dmc.period,
+            timer: self.dmc.timer,
+            start: self.dmc.start,
+            size: self.dmc.size,
+            loop_sample: self.dmc.loop_sample,
+            irq_enabled: self.dmc.irq_enabled,
+            ..Dmc::new()
+        };
     }
 
     #[inline]
@@ -155,12 +200,14 @@ impl Apu {
         ((d.remaining != 0 || d.finishing) && !d.full && d.load_delay == 0).then_some(d.address)
     }
 
-    // The byte itself can change only the DAC. Fetching it changes DMA and IRQ.
-    pub(crate) fn supply(&mut self, _value: u8) {
+    pub(crate) fn supply(&mut self, value: u8) {
         if self.fetch().is_none() {
             return;
         }
         let d = &mut self.dmc;
+        if let Some(audio) = &mut self.audio {
+            audio.dmc.buffer = value;
+        }
         d.full = true;
         d.just_filled = true;
         if d.finishing {
@@ -192,6 +239,11 @@ impl Apu {
                 d.irq_enabled = value & 0x80 != 0;
                 d.loop_sample = value & 0x40 != 0;
                 d.pending &= d.irq_enabled;
+            }
+            0x4011 => {
+                if let Some(audio) = &mut self.audio {
+                    audio.dmc.output = value & 127;
+                }
             }
             0x4012 => d.start = 0xc000 + u16::from(value) * 64,
             0x4013 => d.size = u16::from(value) * 16 + 1,
@@ -232,9 +284,29 @@ impl Apu {
 
     #[inline]
     pub(crate) fn tick(&mut self) {
+        if self.audio.is_some() {
+            self.clock::<true>();
+        } else {
+            self.clock::<false>();
+        }
+    }
+
+    // Specialize the ordinary CPU path without waveform work. The triangle
+    // timer sees the old length, while the sample sees the updated lengths.
+    fn clock<const SOUND: bool>(&mut self) {
         let flags = events(self.phase, self.five_step);
         let reset = self.reset_delay == 1;
         let half = flags & HALF != 0 || (reset && self.next_five_step);
+        if SOUND && let Some(audio) = &mut self.audio {
+            audio.tick(
+                self.even,
+                self.lengths[2] != 0,
+                flags & QUARTER != 0 || half,
+                half,
+                &self.dmc,
+                self.channel_write,
+            );
+        }
         self.phase = if reset || flags & WRAP != 0 {
             0
         } else {
@@ -250,6 +322,9 @@ impl Apu {
         self.dmc.tick();
         if half || self.channel_write.is_some() {
             self.clock_lengths(half);
+        }
+        if SOUND && let Some(audio) = &mut self.audio {
+            audio.sample(self.lengths);
         }
     }
 
@@ -301,6 +376,14 @@ impl Apu {
         if !self.can_sleep() {
             return false;
         }
+        // The CPU may wait, but a previously enabled waveform can still
+        // decay or hold its DAC level. Preserve each timer and sample edge.
+        if self.audio.is_some() {
+            for _ in 0..n {
+                self.tick();
+            }
+            return true;
+        }
         self.even ^= n & 1 != 0;
         let len = SEQUENCE_LENGTH[self.five_step as usize];
         self.phase = ((u32::from(self.phase) + n) % len) as u16;
@@ -328,6 +411,30 @@ mod tests {
     fn advance(s: &mut Apu, cycles: usize) {
         for _ in 0..cycles {
             s.tick();
+        }
+    }
+
+    #[test]
+    fn reset_preserves_dmc_programming_and_clock_phase() {
+        for even in [false, true] {
+            let mut a = Apu::new(even);
+            a.write(0x4010, 0xcf);
+            a.write(0x4012, 2);
+            a.write(0x4013, 4);
+            a.write(0x4015, 31);
+            a.write(0x4017, 0x80);
+            a.frame_irq = true;
+            a.frame_hold = true;
+            a.lengths = [2; 4];
+            let timer = a.dmc.timer;
+            a.soft_reset();
+            assert_eq!((a.even, a.phase), (even, u16::from(!even)));
+            assert!(a.five_step && !a.irq());
+            assert_eq!(a.read_status(0), 0);
+            assert_eq!((a.dmc.timer, a.dmc.period), (timer, PERIODS[15]));
+            assert_eq!((a.dmc.start, a.dmc.size), (0xc080, 65));
+            assert!(a.dmc.irq_enabled && a.dmc.loop_sample);
+            assert_eq!(a.fetch(), None);
         }
     }
 
