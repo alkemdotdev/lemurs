@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="646" viewBox="0 0 880 646" role="img" aria-label="One wait in Super Mario Bros., crossed in three jumps" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>One wait in Super Mario Bros., crossed in three jumps</title><desc>main runs every lap. This branch jumps from one sequencer step to the next and ticks only the two steps.</desc><rect x=".5" y=".5" width="879" height="645" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">One wait in Super Mario Bros., crossed in three jumps</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">NTSC · World 1-1 with music · The CPU repeats one instruction for 17,346 cycles</text>
+<text x="320.5" y="112.0" font-size="16" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">sequencer step</text>
+<text x="606.8" y="112.0" font-size="16" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">sequencer step</text>
+<text x="172.0" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">CPU cycle</text>
+<text x="186.0" y="134.0" font-size="16" fill="#5c5c5c" xml:space="preserve">0</text>
+<text x="320.5" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,502</text>
+<text x="606.8" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">10,960</text>
+<text x="852.0" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">17,346</text>
+<text x="172.0" y="170.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound chip</text>
+<rect x="189.0" y="144.0" width="128.5" height="40.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="253.2" y="169.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">only counting</text>
+<rect x="323.5" y="144.0" width="280.3" height="40.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="463.7" y="169.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">only counting</text>
+<rect x="609.8" y="144.0" width="239.2" height="40.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="729.4" y="169.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">only counting</text>
+<text x="172.0" y="218.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">main</text>
+<rect x="189.0" y="192.0" width="660.0" height="40.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
+<text x="463.6" y="217.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">5,782 laps, one cycle at a time</text>
+<text x="172.0" y="266.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">This branch</text>
+<rect x="189.0" y="240.0" width="128.5" height="40.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="253.2" y="265.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">1 jump, 3,502</text>
+<rect x="323.5" y="240.0" width="280.3" height="40.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="463.7" y="265.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">1 jump, 7,457 cycles</text>
+<rect x="609.8" y="240.0" width="239.2" height="40.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="729.4" y="265.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">1 jump, 6,385 cycles</text>
+<path d="M320.5 140.0L320.5 188.0" stroke="#191919" stroke-width="3" fill="none"/>
+<path d="M320.5 188.0L320.5 236.0" stroke="#191919" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M320.5 236.0L320.5 284.0" stroke="#191919" stroke-width="3" fill="none"/>
+<path d="M606.8 140.0L606.8 188.0" stroke="#191919" stroke-width="3" fill="none"/>
+<path d="M606.8 188.0L606.8 236.0" stroke="#191919" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M606.8 236.0L606.8 284.0" stroke="#191919" stroke-width="3" fill="none"/>
+<path d="M329.9 281L347.1 281L852 326L186 326z" fill="#257de0" fill-opacity=".14"/>
+<path d="M329.9 281.0L186.0 326.0" stroke="#257de0" stroke-width="1" fill="none"/>
+<path d="M347.1 281.0L852.0 326.0" stroke="#257de0" stroke-width="1" fill="none"/>
+<text x="405.9" y="318.0" font-size="16" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">12 of the 200 samples in this jump</text>
+<text x="172.0" y="348.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">Sample on cycle</text>
+<text x="213.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,747</text>
+<text x="269.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,784</text>
+<text x="324.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,822</text>
+<text x="380.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,859</text>
+<text x="435.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,896</text>
+<text x="491.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,934</text>
+<text x="546.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,971</text>
+<text x="602.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,008</text>
+<text x="657.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,045</text>
+<text x="713.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,083</text>
+<text x="768.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,120</text>
+<text x="824.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,157</text>
+<text x="172.0" y="380.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Pulse 1</text>
+<rect x="188.0" y="358.0" width="495.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="435.8" y="379.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">6</text>
+<rect x="687.5" y="358.0" width="162.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="768.8" y="379.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
+<text x="172.0" y="417.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Pulse 2</text>
+<rect x="188.0" y="395.0" width="107.0" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="241.5" y="416.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="299.0" y="395.0" width="551.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="574.5" y="416.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">6</text>
+<text x="172.0" y="454.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Triangle</text>
+<rect x="188.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="241.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">13</text>
+<rect x="299.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="352.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">14</text>
+<rect x="410.0" y="432.0" width="218.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="519.0" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">15</text>
+<rect x="632.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="685.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">14</text>
+<rect x="743.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="796.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">13</text>
+<text x="172.0" y="491.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Noise</text>
+<rect x="188.0" y="469.0" width="51.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="213.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="243.5" y="469.0" width="162.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="324.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">12</text>
+<rect x="410.0" y="469.0" width="51.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="435.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="465.5" y="469.0" width="273.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="602.2" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">12</text>
+<rect x="743.0" y="469.0" width="51.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="768.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="798.5" y="469.0" width="51.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="824.2" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">12</text>
+<text x="172.0" y="528.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">DMC</text>
+<rect x="188.0" y="506.0" width="662.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="519.0" y="527.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">48</text>
+<text x="172.0" y="568.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Mixed sample</text>
+<rect x="188.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="213.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">16,302</text>
+<rect x="243.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="269.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">18,854</text>
+<rect x="299.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="324.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,028</text>
+<rect x="354.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="380.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,028</text>
+<rect x="410.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="435.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">18,850</text>
+<rect x="465.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="491.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,316</text>
+<rect x="521.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="546.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,316</text>
+<rect x="576.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="602.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,316</text>
+<rect x="632.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="657.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,028</text>
+<rect x="687.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="713.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">19,147</text>
+<rect x="743.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="768.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">16,302</text>
+<rect x="798.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
+<text x="824.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">18,854</text>
+<text x="28.0" y="602.0" font-size="16" fill="#5c5c5c" xml:space="preserve">Each step still ticks as one cycle. A box is a channel level and starts at the first sample that hears it. The</text>
+<text x="28.0" y="623.0" font-size="16" fill="#5c5c5c" xml:space="preserve">whole second jump writes 366 levels and mixes 200 samples.</text></svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="610" viewBox="0 0 880 610" role="img" aria-label="Replay speed of seven NES games that idle until the next picture" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>Replay speed of seven NES games that idle until the next picture</title><desc>Lemurs batched engine · Color and 48 kHz sound · First 4,000 pictures, median of 3 runs</desc><rect x=".5" y=".5" width="879" height="609" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">Replay speed of seven NES games that idle until the next picture</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Lemurs batched engine · Color and 48 kHz sound · First 4,000 pictures, median of 3 runs</text>
+<rect x="28.0" y="98.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="110.0" font-size="17" fill="#191919" xml:space="preserve">main</text>
+<rect x="119.1" y="98.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="141.1" y="110.0" font-size="17" fill="#191919" xml:space="preserve">This branch</text>
+<text x="188.2" y="166.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Pac-Man</text>
+<path d="M206.20906250000002 138h300.5q4 0 4 4v14q0 4 -4 4h-300.5z" fill="#f47230"/>
+<text x="519.7" y="155.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,186 frames/s</text>
+<path d="M206.20906250000002 162h495.6q4 0 4 4v14q0 4 -4 4h-495.6z" fill="#257de0"/>
+<text x="714.8" y="179.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,946 frames/s</text>
+<text x="188.2" y="232.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Super Mario Bros.</text>
+<path d="M206.20906250000002 204h272.8q4 0 4 4v14q0 4 -4 4h-272.8z" fill="#f47230"/>
+<text x="492.1" y="221.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,079 frames/s</text>
+<path d="M206.20906250000002 228h421.4q4 0 4 4v14q0 4 -4 4h-421.4z" fill="#257de0"/>
+<text x="640.6" y="245.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,657 frames/s</text>
+<text x="188.2" y="298.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Galaga</text>
+<path d="M206.20906250000002 270h300.7q4 0 4 4v14q0 4 -4 4h-300.7z" fill="#f47230"/>
+<text x="519.9" y="287.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,187 frames/s</text>
+<path d="M206.20906250000002 294h437.4q4 0 4 4v14q0 4 -4 4h-437.4z" fill="#257de0"/>
+<text x="656.6" y="311.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,720 frames/s</text>
+<text x="188.2" y="364.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Kung Fu</text>
+<path d="M206.20906250000002 336h281.7q4 0 4 4v14q0 4 -4 4h-281.7z" fill="#f47230"/>
+<text x="500.9" y="353.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,113 frames/s</text>
+<path d="M206.20906250000002 360h315.7q4 0 4 4v14q0 4 -4 4h-315.7z" fill="#257de0"/>
+<text x="534.9" y="377.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">1,246 frames/s</text>
+<text x="188.2" y="430.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Gradius</text>
+<path d="M206.20906250000002 402h194.3q4 0 4 4v14q0 4 -4 4h-194.3z" fill="#f47230"/>
+<text x="413.5" y="419.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">773 frames/s</text>
+<path d="M206.20906250000002 426h206.7q4 0 4 4v14q0 4 -4 4h-206.7z" fill="#257de0"/>
+<text x="425.9" y="443.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">821 frames/s</text>
+<text x="188.2" y="496.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Kirby&#x27;s Adventure</text>
+<path d="M206.20906250000002 468h136.2q4 0 4 4v14q0 4 -4 4h-136.2z" fill="#f47230"/>
+<text x="355.4" y="485.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">546 frames/s</text>
+<path d="M206.20906250000002 492h143.8q4 0 4 4v14q0 4 -4 4h-143.8z" fill="#257de0"/>
+<text x="363.0" y="509.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">576 frames/s</text>
+<text x="188.2" y="562.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Super Mario Bros. 3</text>
+<path d="M206.20906250000002 534h147.6q4 0 4 4v14q0 4 -4 4h-147.6z" fill="#f47230"/>
+<text x="366.8" y="551.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">591 frames/s</text>
+<path d="M206.20906250000002 558h151.6q4 0 4 4v14q0 4 -4 4h-151.6z" fill="#257de0"/>
+<text x="370.8" y="575.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">606 frames/s</text>
+<path d="M206.2 133.0L206.2 584.0" stroke="#5c5c5c" stroke-width="1" fill="none"/></svg>

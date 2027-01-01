@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="322" viewBox="0 0 880 322" role="img" aria-label="A program writes $2000 again with the value it already holds" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>A program writes $2000 again with the value it already holds</title><desc>Batched engine · cpu_dummy_reads.nes does this all the time</desc><rect x=".5" y=".5" width="879" height="321" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">A program writes $2000 again with the value it already holds</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Batched engine · cpu_dummy_reads.nes does this all the time</text>
+<rect x="28.0" y="99.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="112.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">Before: 4,418 single dots per picture</text>
+<rect x="28.0" y="124.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="121.2" y="160.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">CPU writes $2000</text>
+<rect x="240.5" y="124.0" width="186.5" height="60.0" fill="#fbe0de" rx="6" stroke="#b3261e" stroke-width="1.5"/>
+<text x="333.8" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Video chip catches up</text>
+<text x="333.8" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">to this dot</text>
+<path d="M217.5 154.0L228.5 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M237.5 154.0L228.5 159.0L228.5 149.0z" fill="#5c5c5c"/>
+<rect x="453.0" y="124.0" width="186.5" height="60.0" fill="#fbe0de" rx="6" stroke="#b3261e" stroke-width="1.5"/>
+<text x="546.2" y="160.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">It stops inside a tile</text>
+<path d="M430.0 154.0L441.0 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M450.0 154.0L441.0 159.0L441.0 149.0z" fill="#5c5c5c"/>
+<rect x="665.5" y="124.0" width="186.5" height="60.0" fill="#fbe0de" rx="6" stroke="#b3261e" stroke-width="1.5"/>
+<text x="758.8" y="160.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">It goes on dot by dot</text>
+<path d="M642.5 154.0L653.5 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M662.5 154.0L653.5 159.0L653.5 149.0z" fill="#5c5c5c"/>
+<rect x="28.0" y="205.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="50.0" y="218.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">This step: 3 single dots per picture</text>
+<rect x="28.0" y="230.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="121.2" y="266.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">CPU writes $2000</text>
+<rect x="240.5" y="230.0" width="186.5" height="60.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="333.8" y="256.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Same value: only the</text>
+<text x="333.8" y="276.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">bus byte changes</text>
+<path d="M217.5 260.0L228.5 260.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M237.5 260.0L228.5 265.0L228.5 255.0z" fill="#5c5c5c"/>
+<rect x="453.0" y="230.0" width="186.5" height="60.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="546.2" y="256.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Video chip stays</text>
+<text x="546.2" y="276.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">behind</text>
+<path d="M430.0 260.0L441.0 260.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M450.0 260.0L441.0 265.0L441.0 255.0z" fill="#5c5c5c"/>
+<rect x="665.5" y="230.0" width="186.5" height="60.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="758.8" y="256.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">It draws whole lines</text>
+<text x="758.8" y="276.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">later</text>
+<path d="M642.5 260.0L653.5 260.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M662.5 260.0L653.5 265.0L653.5 255.0z" fill="#5c5c5c"/></svg>

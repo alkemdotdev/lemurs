@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="343" viewBox="0 0 880 343" role="img" aria-label="How a background tile gets its pixels" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>How a background tile gets its pixels</title><desc>Batched engine · One tile is 8 × 8 pixels</desc><rect x=".5" y=".5" width="879" height="342" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">How a background tile gets its pixels</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Batched engine · One tile is 8 × 8 pixels</text>
+<rect x="28.0" y="99.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="112.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">Before: for each tile of each picture</text>
+<rect x="28.0" y="124.0" width="144.0" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="100.0" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Name and</text>
+<text x="100.0" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">palette</text>
+<rect x="198.0" y="124.0" width="144.0" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="270.0" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Read 16 pattern</text>
+<text x="270.0" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">bytes</text>
+<path d="M175.0 154.0L186.0 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M195.0 154.0L186.0 159.0L186.0 149.0z" fill="#5c5c5c"/>
+<rect x="368.0" y="124.0" width="144.0" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="440.0" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Spread bits into</text>
+<text x="440.0" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">pixels</text>
+<path d="M345.0 154.0L356.0 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M365.0 154.0L356.0 159.0L356.0 149.0z" fill="#5c5c5c"/>
+<rect x="538.0" y="124.0" width="144.0" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="610.0" y="160.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Choose colors</text>
+<path d="M515.0 154.0L526.0 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M535.0 154.0L526.0 159.0L526.0 149.0z" fill="#5c5c5c"/>
+<rect x="708.0" y="124.0" width="144.0" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="780.0" y="160.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Copy 64 pixels</text>
+<path d="M685.0 154.0L696.0 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M705.0 154.0L696.0 159.0L696.0 149.0z" fill="#5c5c5c"/>
+<rect x="28.0" y="205.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="50.0" y="218.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">This step: nearly always</text>
+<rect x="28.0" y="230.0" width="144.0" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="100.0" y="256.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Name and</text>
+<text x="100.0" y="276.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">palette</text>
+<rect x="198.0" y="230.0" width="144.0" height="60.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="270.0" y="256.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Find the painted</text>
+<text x="270.0" y="276.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">tile</text>
+<path d="M175.0 260.0L186.0 260.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M195.0 260.0L186.0 265.0L186.0 255.0z" fill="#5c5c5c"/>
+<rect x="368.0" y="230.0" width="144.0" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="440.0" y="266.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Copy 64 pixels</text>
+<path d="M345.0 260.0L356.0 260.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M365.0 260.0L356.0 265.0L356.0 255.0z" fill="#5c5c5c"/>
+<text x="28.0" y="320.0" font-size="16" fill="#5c5c5c" xml:space="preserve">A change of a pattern, a palette or the color bits of $2001 empties the sheet of painted tiles.</text></svg>

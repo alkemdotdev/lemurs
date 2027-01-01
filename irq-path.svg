@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="320" viewBox="0 0 880 320" role="img" aria-label="One interrupt after another in StarsSE.NES" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>One interrupt after another in StarsSE.NES</title><desc>The demo never acknowledges its interrupt · One box per piece of work, not to scale</desc><rect x=".5" y=".5" width="879" height="319" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">One interrupt after another in StarsSE.NES</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">The demo never acknowledges its interrupt · One box per piece of work, not to scale</text>
+<text x="203.3" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="271.6" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="339.9" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="408.2" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="476.4" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="544.7" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="613.0" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="681.3" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="749.6" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="817.9" y="114.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve"></text>
+<text x="153.2" y="152.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">CPU</text>
+<rect x="171.2" y="130.0" width="200.8" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="271.6" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">handler</text>
+<rect x="376.0" y="130.0" width="64.3" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="408.2" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">RTI</text>
+<rect x="444.3" y="130.0" width="64.3" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="476.4" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">enter</text>
+<rect x="512.6" y="130.0" width="200.8" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="613.0" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">handler</text>
+<rect x="717.4" y="130.0" width="64.3" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="749.6" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">RTI</text>
+<rect x="785.7" y="130.0" width="64.3" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="817.9" y="151.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">enter</text>
+<text x="153.2" y="196.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Before this step</text>
+<rect x="171.2" y="174.0" width="200.8" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="271.6" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">fast</text>
+<rect x="376.0" y="174.0" width="132.6" height="32.0" fill="#fbe0de" rx="4" stroke="#b3261e" stroke-width="1.5"/>
+<text x="442.3" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">slow</text>
+<rect x="512.6" y="174.0" width="200.8" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="613.0" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">fast</text>
+<rect x="717.4" y="174.0" width="132.6" height="32.0" fill="#fbe0de" rx="4" stroke="#b3261e" stroke-width="1.5"/>
+<text x="783.7" y="195.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">slow</text>
+<text x="153.2" y="240.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">This step</text>
+<rect x="171.2" y="218.0" width="678.8" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="510.6" y="239.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">fast</text>
+<text x="28.0" y="276.0" font-size="16" fill="#5c5c5c" xml:space="preserve">RTI ends the handler. Entering the next interrupt pushes three bytes and reads a vector. Neither touches a</text>
+<text x="28.0" y="297.0" font-size="16" fill="#5c5c5c" xml:space="preserve">device.</text></svg>

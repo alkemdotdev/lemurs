@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="342" viewBox="0 0 880 342" role="img" aria-label="Eight pixels of a background tile" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>Eight pixels of a background tile</title><desc>Batched engine · One row of one tile</desc><rect x=".5" y=".5" width="879" height="341" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">Eight pixels of a background tile</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Batched engine · One row of one tile</text>
+<rect x="28.0" y="99.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="112.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">Before: through the shift registers</text>
+<rect x="28.0" y="124.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="121.2" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Load four shift</text>
+<text x="121.2" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">registers</text>
+<rect x="240.5" y="124.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="333.8" y="160.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Shift once per pixel</text>
+<path d="M217.5 154.0L228.5 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M237.5 154.0L228.5 159.0L228.5 149.0z" fill="#5c5c5c"/>
+<rect x="453.0" y="124.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="546.2" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Look up color, eight</text>
+<text x="546.2" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">times</text>
+<path d="M430.0 154.0L441.0 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M450.0 154.0L441.0 159.0L441.0 149.0z" fill="#5c5c5c"/>
+<rect x="665.5" y="124.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="758.8" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Store a byte, eight</text>
+<text x="758.8" y="170.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">times</text>
+<path d="M642.5 154.0L653.5 154.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M662.5 154.0L653.5 159.0L653.5 149.0z" fill="#5c5c5c"/>
+<rect x="28.0" y="205.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="50.0" y="218.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">This step: straight from memory</text>
+<rect x="28.0" y="230.0" width="186.5" height="80.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="121.2" y="266.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Spread both bit</text>
+<text x="121.2" y="286.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">planes to eight bytes</text>
+<rect x="240.5" y="230.0" width="186.5" height="80.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="333.8" y="256.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Choose all eight</text>
+<text x="333.8" y="276.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">colors with three</text>
+<text x="333.8" y="296.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">ANDs</text>
+<path d="M217.5 270.0L228.5 270.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M237.5 270.0L228.5 275.0L228.5 265.0z" fill="#5c5c5c"/>
+<rect x="453.0" y="230.0" width="186.5" height="80.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="546.2" y="266.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Store eight bytes at</text>
+<text x="546.2" y="286.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">once</text>
+<path d="M430.0 270.0L441.0 270.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M450.0 270.0L441.0 275.0L441.0 265.0z" fill="#5c5c5c"/></svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="302" viewBox="0 0 880 302" role="img" aria-label="CMP and the branch behind it on the fast CPU path" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>CMP and the branch behind it on the fast CPU path</title><desc>Batched engine · A dispatch is a jump through a table of 256 opcodes</desc><rect x=".5" y=".5" width="879" height="301" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">CMP and the branch behind it on the fast CPU path</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Batched engine · A dispatch is a jump through a table of 256 opcodes</text>
+<rect x="28.0" y="99.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="112.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">Before: two dispatches</text>
+<rect x="28.0" y="124.0" width="186.5" height="40.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="121.2" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Dispatch CMP</text>
+<rect x="240.5" y="124.0" width="186.5" height="40.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="333.8" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Compare</text>
+<path d="M217.5 144.0L228.5 144.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M237.5 144.0L228.5 149.0L228.5 139.0z" fill="#5c5c5c"/>
+<rect x="453.0" y="124.0" width="186.5" height="40.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="546.2" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Dispatch BNE</text>
+<path d="M430.0 144.0L441.0 144.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M450.0 144.0L441.0 149.0L441.0 139.0z" fill="#5c5c5c"/>
+<rect x="665.5" y="124.0" width="186.5" height="40.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="758.8" y="150.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Branch</text>
+<path d="M642.5 144.0L653.5 144.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M662.5 144.0L653.5 149.0L653.5 139.0z" fill="#5c5c5c"/>
+<rect x="28.0" y="185.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="50.0" y="198.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">This step: one dispatch</text>
+<rect x="28.0" y="210.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="121.2" y="246.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Dispatch CMP</text>
+<rect x="240.5" y="210.0" width="186.5" height="60.0" fill="#f4f4f2" rx="6" stroke="#c9c9c6" stroke-width="1.5"/>
+<text x="333.8" y="246.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">Compare</text>
+<path d="M217.5 240.0L228.5 240.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M237.5 240.0L228.5 245.0L228.5 235.0z" fill="#5c5c5c"/>
+<rect x="453.0" y="210.0" width="186.5" height="60.0" fill="#dcefdd" rx="6" stroke="#006b12" stroke-width="1.5"/>
+<text x="546.2" y="236.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">BNE next? Branch at</text>
+<text x="546.2" y="256.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">once</text>
+<path d="M430.0 240.0L441.0 240.0" stroke="#5c5c5c" stroke-width="2" fill="none"/>
+<path d="M450.0 240.0L441.0 245.0L441.0 235.0z" fill="#5c5c5c"/></svg>

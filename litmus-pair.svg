@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="227" viewBox="0 0 880 227" role="img" aria-label="Where an NMI lands when an IRQ comes close to it" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>Where an NMI lands when an IRQ comes close to it</title><desc>198 cartridges that differ only in the cycle of the NMI · Widths to scale</desc><rect x=".5" y=".5" width="879" height="226" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">Where an NMI lands when an IRQ comes close to it</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">198 cartridges that differ only in the cycle of the NMI · Widths to scale</text>
+<text x="28.0" y="114.0" font-size="17" fill="#191919" xml:space="preserve">What the CPU does first</text>
+<rect x="29.0" y="122.0" width="596.3" height="58.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
+<text x="327.6" y="157.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">144 cartridges: the NMI, then the IRQ</text>
+<rect x="628.3" y="122.0" width="180.1" height="58.0" fill="#dcefdd" rx="4" stroke="#006b12" stroke-width="1.5"/>
+<text x="718.8" y="147.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">44: one IRQ</text>
+<text x="718.8" y="167.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">instruction</text>
+<rect x="811.4" y="122.0" width="38.6" height="58.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
+<text x="831.2" y="147.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">10:</text>
+<text x="831.2" y="167.0" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">two</text>
+<text x="28.0" y="204.0" font-size="16" fill="#5c5c5c" xml:space="preserve">In the 54 cartridges on the right the IRQ handler has already started when the NMI interrupts it.</text></svg>

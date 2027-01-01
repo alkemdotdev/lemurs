@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="478" viewBox="0 0 880 478" role="img" aria-label="How often a sprite is set up" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>How often a sprite is set up</title><desc>Batched engine · Average per picture · First 6,000 frames of each movie</desc><rect x=".5" y=".5" width="879" height="477" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">How often a sprite is set up</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Batched engine · Average per picture · First 6,000 frames of each movie</text>
+<rect x="28.0" y="98.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
+<text x="50.0" y="110.0" font-size="17" fill="#191919" xml:space="preserve">Before this step</text>
+<rect x="205.2" y="98.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="227.2" y="110.0" font-size="17" fill="#191919" xml:space="preserve">This step</text>
+<text x="173.2" y="166.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Galaga</text>
+<path d="M191.18687500000001 138h604.8q4 0 4 4v14q0 4 -4 4h-604.8z" fill="#f47230"/>
+<text x="808.9" y="155.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">490</text>
+<path d="M191.18687500000001 162h107.0q4 0 4 4v14q0 4 -4 4h-107.0z" fill="#257de0"/>
+<text x="311.2" y="179.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">89</text>
+<text x="173.2" y="232.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Mega Man 5</text>
+<path d="M191.18687500000001 204h411.0q4 0 4 4v14q0 4 -4 4h-411.0z" fill="#f47230"/>
+<text x="615.2" y="221.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">334</text>
+<path d="M191.18687500000001 228h94.2q4 0 4 4v14q0 4 -4 4h-94.2z" fill="#257de0"/>
+<text x="298.4" y="245.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">79</text>
+<text x="173.2" y="298.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Gradius</text>
+<path d="M191.18687500000001 270h298.3q4 0 4 4v14q0 4 -4 4h-298.3z" fill="#f47230"/>
+<text x="502.5" y="287.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">243</text>
+<path d="M191.18687500000001 294h52.7q4 0 4 4v14q0 4 -4 4h-52.7z" fill="#257de0"/>
+<text x="256.9" y="311.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">46</text>
+<text x="173.2" y="364.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Donkey Kong</text>
+<path d="M191.18687500000001 336h154.6q4 0 4 4v14q0 4 -4 4h-154.6z" fill="#f47230"/>
+<text x="358.8" y="353.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">128</text>
+<path d="M191.18687500000001 360h31.0q4 0 4 4v14q0 4 -4 4h-31.0z" fill="#257de0"/>
+<text x="235.2" y="377.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">28</text>
+<text x="173.2" y="430.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Super Mario Bros.</text>
+<path d="M191.18687500000001 402h114.8q4 0 4 4v14q0 4 -4 4h-114.8z" fill="#f47230"/>
+<text x="319.0" y="419.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">96</text>
+<path d="M191.18687500000001 426h25.2q4 0 4 4v14q0 4 -4 4h-25.2z" fill="#257de0"/>
+<text x="229.4" y="443.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">24</text>
+<path d="M191.2 133.0L191.2 452.0" stroke="#5c5c5c" stroke-width="1" fill="none"/></svg>
