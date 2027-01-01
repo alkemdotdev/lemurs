@@ -1,4 +1,4 @@
-import Lemurs.NES.Games.SMB1.FullGame
+import Lemurs.NES.Games.SMB1.Search
 import Lemurs.NES.Games.SMB1.ReplayIO
 import Lemurs.Core.Fixture
 import Lemurs.NES.Games.SMB1.RegisterCheck
@@ -304,7 +304,7 @@ private def decodeMovie (bytes : ByteArray) : IO (Bool × ByteArray) := do
   return (rows[0]! == 1, rows.extract 1 rows.size)
 
 private def replayMovie (image movie : String) (category : Option String) (engine : FrameReplay.Engine)
-    (profile : Option System.FilePath) (headless : Bool) : IO Unit := do
+    (profile : Option System.FilePath) (headless : Bool) (search : Option Search.Plan := none) : IO Unit := do
   let (revision, rom) ← loadImage image
   unless (← (System.FilePath.mk movie).metadata).type == .file do
     throw <| IO.userError "expected a regular movie file"
@@ -315,6 +315,12 @@ private def replayMovie (image movie : String) (category : Option String) (engin
   let text ← IO.FS.readFile "Lemurs/NES/Games/SMB1/runs.json"
   let json ← IO.ofExcept (Lean.Json.parse text)
   let runs ← IO.ofExcept (Lean.fromJson? (α := FullGame.Catalog) json)
+  if let some plan := search then
+    let some metric := category | throw <| IO.userError "search requires a category"
+    let (connected, rows) ← decodeMovie bytes
+    let report ← Search.run rom rows revision.file_sha256 sha metric runs connected plan
+    IO.println report.compress
+    return
   let (target, baseline) : FullGame.Target × Option FullGame.Leader ←
     match category with
     | none => do
@@ -332,10 +338,16 @@ private def replayMovie (image movie : String) (category : Option String) (engin
 
 def cli (args : List String) : IO UInt32 := do
   let usage := "usage: nes-smb1 IMAGE (--movie FM2 | --candidate FM2 --category any|warps|warpless) [--engine lean|native|batched|compare|compare-batched] [--profile FILE] [--headless], " ++
+    "or IMAGE --search FM2 --category CATEGORY --from-row N --to-row N --budget N " ++
+    "(--port 1|2 --buttons A,B,... | --delete-row) [--cold], " ++
     "or IMAGE [--trial neutral|right|nostart]" ++
     " [--cross-check | --compare DIRECTORY] [--chart|--report]"
   let path :: rest := args | do IO.eprintln usage; return 2
   try
+    if let "--search" :: movie :: "--category" :: metric :: flags := rest then
+      let plan ← IO.ofExcept (Search.parse flags)
+      replayMovie path movie (some metric) .lean none true (some plan)
+      return 0
     let replayArgs := match rest with
       | "--movie" :: movie :: flags => some (movie, none, flags)
       | "--candidate" :: movie :: "--category" :: metric :: flags => some (movie, some metric, flags)

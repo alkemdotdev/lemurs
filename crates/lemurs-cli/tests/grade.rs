@@ -1,4 +1,6 @@
+mod support;
 use std::{fs, process::Command};
+use support::{GAME, fixture};
 
 #[test]
 fn grade_uses_the_game_marker_and_resolves_paths_before_changing_directory() {
@@ -33,61 +35,11 @@ fn grade_uses_the_game_marker_and_resolves_paths_before_changing_directory() {
     assert!(run("grader = \"test-grade\"").contains("local file for --input"));
 }
 
-const GAME: &str = "Lemurs/Synthetic/Games/Example";
 const VALID: &str = r#"{"game":"test/game","version":1,"category":"synthetic","clock":"power",
         "profile":"test","unit":"frames","objective":"minimize","value":4,
         "input_frames":5,"finish_frame":4,"extra":"preserved",
         "game_sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
         "input_sha256":"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"}"#;
-
-fn fixture(marker: &str) -> tempfile::TempDir {
-    let temp = tempfile::tempdir().unwrap();
-    let root = temp.path();
-    let game = root.join(GAME);
-    fs::create_dir_all(&game).unwrap();
-    fs::write(root.join("Cargo.toml"), "").unwrap();
-    fs::write(
-        root.join("lean-toolchain"),
-        include_str!("../../../lean-toolchain"),
-    )
-    .unwrap();
-    fs::write(
-        root.join("lakefile.toml"),
-        r#"
-name = "fixture"
-
-[[lean_exe]]
-name = "reply"
-root = "Reply"
-"#,
-    )
-    .unwrap();
-    fs::write(
-        root.join("Reply.lean"),
-        r#"
-def main (args : List String) : IO Unit := do
-  IO.FS.writeFile "arguments" (String.intercalate "\n" args)
-  IO.print (← IO.FS.readFile "reply.json")
-"#,
-    )
-    .unwrap();
-    fs::write(
-        game.join("game.toml"),
-        r#"
-id = "test/game"
-target = "model"
-MARKER
-[[cases]]
-request = {version = 1}
-response = {version = 1}
-"#
-        .replace("MARKER", marker),
-    )
-    .unwrap();
-    fs::write(game.join("image"), "abc").unwrap();
-    fs::write(game.join("pads"), "hello").unwrap();
-    temp
-}
 
 #[test]
 fn successful_process_must_return_one_receipt_for_the_selected_game_and_files() {

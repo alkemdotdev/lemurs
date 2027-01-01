@@ -19,3 +19,9 @@ credit = "Cartridge scan by bootgod, NES Cart Database. Label art by Nintendo."
 origin = "https://nescartdb.com/profile/view/836/super-mario-bros · NES-SM-USA front label · crop 320 px × 528 px at x = 284 px, y = 4 px"
 rights = "Editorial identification of this release. The scan and original label remain the property of their respective owners."
 artwork = ["label.webp"]
+
+[[source]]
+credit = "Lemurs contributors"
+origin = "Measured Lean search receipts from four controller 2 edits on Elián’s NTSC Any% input. Reproduction commands in Search.md."
+rights = "Original Lemurs chart of completed frame counts"
+files = ["search-work.svg"]
