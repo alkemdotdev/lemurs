@@ -323,3 +323,33 @@ fn known_die_overrides_model_measured_reload_and_zero_behavior() {
         }
     }
 }
+
+#[test]
+fn a_write_that_misses_the_video_chip_changes_only_the_cpu_side() {
+    let mut image = vec![0; 16 + 131_072 + 32_768];
+    image[..8].copy_from_slice(b"NES\x1a\x08\x04\x40\0");
+    let mut board = Board::parse(&image).unwrap();
+    let (mut seed, mut missed) = (0x1234_5678u32, 0);
+    for step in 0..4000 {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        let (addr, value) = (0x8000 | seed as u16, (seed >> 16) as u8);
+        let mut before = board.clone();
+        let reaches = board.write_reaches_video(addr, value);
+        board.cpu_write(addr, value);
+        if reaches {
+            continue;
+        }
+        missed += 1;
+        before.prg_base = board.prg_base;
+        before.ram_control = board.ram_control;
+        let (Mapper::Mmc3(old), Mapper::Mmc3(new)) = (&mut before.mapper, &board.mapper) else {
+            unreachable!()
+        };
+        old.select = new.select;
+        old.banks[6..].copy_from_slice(&new.banks[6..]);
+        assert_eq!(before, board, "step {step}, ${addr:04x} = ${value:02x}");
+    }
+    assert!(missed > 500, "only {missed} writes missed it");
+}

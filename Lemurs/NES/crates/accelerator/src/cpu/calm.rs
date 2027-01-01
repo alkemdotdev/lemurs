@@ -61,6 +61,8 @@ struct Window<'a, R> {
 /// The CPU at the last jump back, and what it has done since.
 struct Lap {
     deeds: u8,
+    /// What the last poll read.
+    answer: u8,
     registers: u64,
     flags: u64,
     left: i32,
@@ -150,10 +152,16 @@ impl<R: Registers> Window<'_, R> {
     #[inline(always)]
     fn load(&mut self, addr: u16) -> u8 {
         if self.read(addr).is_none() {
-            let (reply, deeds) = read_register(self.registers, addr, self.left, self.data);
+            let (reply, mut deeds) = read_register(self.registers, addr, self.left, self.data);
+            // Two polls of one lap can disagree, because the first one clears the
+            // vertical blank flag. The next lap then starts from another answer.
+            if self.lap.deeds & POLLED != 0 && reply.value != self.lap.answer {
+                deeds = CHANGED;
+            }
             self.data = reply.value;
             self.left = reply.left;
             self.lap.deeds |= deeds;
+            self.lap.answer = reply.value;
         }
         self.data
     }
@@ -588,6 +596,7 @@ pub(crate) fn run(
         ahead: 0,
         lap: Lap {
             deeds: CHANGED,
+            answer: 0,
             registers: 0,
             flags: 0,
             left: 0,

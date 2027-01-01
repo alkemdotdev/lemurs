@@ -2,7 +2,6 @@
 //! Keep the effective-address, interrupt and stack sequences in lockstep with
 //! Lemurs/Hardware/MOS6502/Execute.lean. Each bus method consumes a real cycle.
 
-#[allow(dead_code)] // The bus runs it once it keeps deadlines.
 pub(crate) mod calm;
 
 pub(crate) trait Bus {

@@ -10,8 +10,8 @@ mod cpu;
 mod ppu;
 
 pub use board::Mmc3Chip;
-use bus::{Cycles, Devices};
-use cpu::Cpu;
+use bus::{Cycles, Deferred, Devices};
+use cpu::{Bus, Cpu};
 
 pub const AREA: usize = 256 * 240;
 
@@ -89,7 +89,7 @@ impl Machine {
         };
         bus.begin(true);
         cpu.reset(&mut Cycles::<false>(&mut bus));
-        bus.end(cpu.p, cpu.p);
+        bus.end(cpu.p, cpu.p)?;
         Ok(Self { cpu, bus })
     }
 
@@ -118,8 +118,8 @@ impl Machine {
         self.bus.soft_reset();
         self.bus.begin(true);
         self.cpu.reset(&mut Cycles::<false>(&mut self.bus));
-        self.bus.end(self.cpu.p, self.cpu.p);
-        self.bus.flush::<false>();
+        // A reset never starts a transfer, so it cannot report a DMA fault.
+        let _ = self.bus.end(self.cpu.p, self.cpu.p);
     }
 
     /// Read through the current CPU mapping, including disabled RAM and open bus.
@@ -129,7 +129,7 @@ impl Machine {
 
     /// CPU work RAM at the current instruction boundary.
     pub fn ram(&self) -> &[u8; 2048] {
-        &self.bus.ram
+        self.bus.ram()
     }
 
     /// Color and emphasis bytes of the most recent rendered span, if any.
@@ -166,64 +166,78 @@ impl Machine {
     }
 
     fn execute<const VIDEO: bool>(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
-        let bus = &mut self.bus;
+        let Self { cpu, bus } = self;
         bus.apu.begin_frame();
         bus.pads = pads;
-        let target = bus.completed() + 1;
-        let cpu = &mut self.cpu;
-        // A backward branch bounds a possible read-only loop. A repeat
-        // must match every register (including PC, SP and flags).
-        let mut previous: Option<(Cpu, u64)> = None;
-        for _ in 0..16_000 {
-            let before = cpu.pc;
-            let old = cpu.p;
-            let interrupt = bus.interrupt();
-            bus.begin(interrupt);
-            if interrupt {
-                cpu.interrupt(&mut Cycles::<VIDEO>(bus))?;
-            } else {
-                if let Err(error) = cpu.step(&mut Cycles::<VIDEO>(bus)) {
-                    bus.flush::<VIDEO>();
-                    return Err(error);
-                }
-            }
-            bus.end(old, cpu.p);
-            if bus.fault {
-                bus.flush::<VIDEO>();
-                return Err("DMA failed to finish".into());
-            }
-            if bus.batched && cpu.pc <= before {
-                if !bus.loop_changed
-                    && let Some((state, at)) = previous
-                    && state == *cpu
-                {
-                    bus.repeat_wait(bus.cycles - at);
-                }
-                previous = Some((*cpu, bus.cycles));
-                bus.loop_changed = false;
-            }
-            if bus.completed() == target {
-                bus.flush::<VIDEO>();
-                let (colors, emphasis) = if VIDEO {
-                    bus.ppu.planes().ok_or("missing video planes")?
-                } else {
-                    (&[][..], &[][..])
-                };
-                return Ok(Frame {
-                    cycles: bus.cycles,
-                    scanline: bus.ppu.scanline,
-                    dot: bus.ppu.dot,
-                    pc: cpu.pc,
-                    registers: [cpu.a, cpu.x, cpu.y, cpu.sp, cpu.p],
-                    ram: &bus.ram,
-                    audio: bus.apu.samples(),
-                    colors,
-                    emphasis,
-                });
-            }
-        }
+        let done = bus.completed() + 1;
+        let result = if bus.batched {
+            Self::run_batched::<VIDEO>(cpu, bus, done)
+        } else {
+            Self::run_scalar::<VIDEO>(cpu, bus, done)
+        };
         bus.flush::<VIDEO>();
-        Err("no frame boundary within 16000 instructions".into())
+        result?;
+        let (colors, emphasis) = if VIDEO {
+            bus.ppu.planes().ok_or("missing video planes")?
+        } else {
+            (&[][..], &[][..])
+        };
+        Ok(Frame {
+            cycles: bus.cycles,
+            scanline: bus.ppu.scanline,
+            dot: bus.ppu.dot,
+            pc: cpu.pc,
+            registers: [cpu.a, cpu.x, cpu.y, cpu.sp, cpu.p],
+            ram: bus.ram(),
+            audio: bus.apu.samples(),
+            colors,
+            emphasis,
+        })
+    }
+
+    /// Advance every device on every CPU cycle.
+    fn run_scalar<const VIDEO: bool>(
+        cpu: &mut Cpu,
+        bus: &mut Devices,
+        done: u64,
+    ) -> Result<(), String> {
+        while bus.completed() != done {
+            let (old, interrupt) = (cpu.p, bus.interrupt());
+            bus.begin(interrupt);
+            Self::step(cpu, &mut Cycles::<VIDEO>(bus), interrupt)?;
+            bus.end(old, cpu.p)?;
+        }
+        Ok(())
+    }
+
+    /// Leave the devices behind while nothing can happen. An instruction that
+    /// meets a device or an event takes the same precise cycles as above.
+    fn run_batched<const VIDEO: bool>(
+        cpu: &mut Cpu,
+        bus: &mut Devices,
+        done: u64,
+    ) -> Result<(), String> {
+        while bus.completed() != done {
+            bus.look_ahead::<VIDEO>();
+            if !bus.run_calm::<VIDEO>(cpu)? {
+                let (old, interrupt) = (cpu.p, bus.interrupt());
+                bus.begin(interrupt);
+                Self::step(cpu, &mut Deferred::<VIDEO>(bus), interrupt)?;
+                bus.end(old, cpu.p)?;
+            }
+            #[cfg(test)]
+            bus::shadow::boundary::<VIDEO>(cpu, bus);
+        }
+        Ok(())
+    }
+
+    #[inline]
+    fn step(cpu: &mut Cpu, bus: &mut impl Bus, interrupt: bool) -> Result<(), String> {
+        if interrupt {
+            cpu.interrupt(bus)
+        } else {
+            cpu.step(bus)
+        }
     }
 }
 
@@ -243,7 +257,7 @@ mod reset_tests {
             m.cpu.a = 7;
             m.cpu.sp = 1;
             m.cpu.p = 0x21;
-            m.bus.ram[0x100] = 0x3c;
+            m.bus.ram_mut()[0x100] = 0x3c;
             m.bus.ppu.board.wram[0] = 0x81;
             let cycles = m.bus.cycles;
             m.soft_reset();
@@ -253,7 +267,7 @@ mod reset_tests {
             );
             assert_eq!(m.bus.cycles, cycles + 7);
             assert_eq!((m.bus.ppu.scanline, m.bus.ppu.dot), (0, 21));
-            assert_eq!((m.bus.ram[0x100], m.bus.ppu.board.wram[0]), (0x3c, 0x81));
+            assert_eq!((m.bus.ram()[0x100], m.bus.ppu.board.wram[0]), (0x3c, 0x81));
         }
     }
 }
