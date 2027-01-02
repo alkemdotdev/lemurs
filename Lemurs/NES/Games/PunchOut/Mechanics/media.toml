@@ -1,0 +1,5 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "mechanics.json, and the press pictures that nes-punchout-mechanics --bell prints. Drawn with figures.py beside this file."
+rights = "Original Lemurs diagrams, MIT. Embedded Fraunces and Chivo glyphs under the SIL Open Font License."
+files = ["stun-window.svg", "tyson-pattern.svg", "tyson-waits.svg"]

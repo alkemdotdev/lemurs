@@ -1,7 +1,8 @@
+import Lemurs.NES.Games.PunchOut.Mechanics.Report
 import Lemurs.NES.Games.PunchOut.Timing
 
 /-! Public checks that need no cartridge. Run the clock for a number of frames,
-    or predict every clock reading in `splits.csv`. -/
+    predict every clock reading in `splits.csv`, or ask the fight models. -/
 open Lean Lemurs.NES.Games.PunchOut Clock Timing
 
 /-- Run the clock from the bell. `finishSeconds` lists the clock frames that end
@@ -79,7 +80,10 @@ private def check (line : String) : Except String Json := do
     let r := predict rate frames (← json.getObjValAs? (List Nat) "finishSeconds")
     return Json.mkObj [("version", 1), ("memory", toJson (Clock.format r.memory)),
       ("drawn", toJson (Clock.format r.drawn))]
-  | other => throw s!"unknown check {other}"
+  | other =>
+    let data := Mechanics.Report.answer (include_str "Mechanics/fights.csv") (include_str "Mechanics/mechanics.json")
+    let some reply ← data json size | throw s!"unknown check {other}"
+    return reply
 
 def main : IO Unit := do
   let line ← (← IO.getStdin).getLine

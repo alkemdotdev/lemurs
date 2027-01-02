@@ -11,4 +11,5 @@ import Lemurs.NES.Games.KungFu.Model
 import Lemurs.NES.Games.KungFu.Physics
 import Lemurs.NES.Games.KungFu.Route
 import Lemurs.NES.Games.KungFu.Timing
+import Lemurs.NES.Games.PunchOut.Mechanics.Report
 import Lemurs.NES.Games.PunchOut.Timing

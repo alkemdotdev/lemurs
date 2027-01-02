@@ -1,0 +1,1005 @@
+{
+  "drawnEndings": [
+    0,
+    25,
+    48,
+    61,
+    82,
+    97,
+    99
+  ],
+  "fights": [
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "96@1",
+          "random": [
+            "80:8"
+          ],
+          "rule": "96 health in minute 0"
+        },
+        {
+          "fixed": "96@1",
+          "random": [
+            "48:8"
+          ],
+          "rule": "96 health"
+        }
+      ],
+      "opponent": "Glass Joe",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "48@1",
+          "random": [
+            "64:4",
+            "72:4"
+          ],
+          "rule": "96 health"
+        },
+        {
+          "fixed": "16",
+          "random": [
+            "48:4",
+            "40:4"
+          ],
+          "rule": "96 health"
+        }
+      ],
+      "opponent": "Von Kaiser",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        2,
+        2,
+        2,
+        5,
+        5,
+        8,
+        8,
+        2
+      ],
+      "falls": [
+        {
+          "fixed": "96@1",
+          "random": [
+            "64:4",
+            "56:4"
+          ],
+          "rule": "96 health"
+        },
+        {
+          "fixed": "",
+          "random": [
+            "56:5",
+            "48:3"
+          ],
+          "rule": "never"
+        }
+      ],
+      "opponent": "Piston Honda",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        5,
+        5,
+        6,
+        8,
+        3,
+        3
+      ],
+      "falls": [
+        {
+          "fixed": "16",
+          "random": [
+            "88:4",
+            "72:2",
+            "80:2"
+          ],
+          "rule": "96 health in minute 0"
+        },
+        {
+          "fixed": "out",
+          "random": [
+            "80:4",
+            "64:2",
+            "72:2"
+          ],
+          "rule": "96 health in minute 0"
+        }
+      ],
+      "opponent": "Don Flamenco",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "falls": [
+        {
+          "fixed": "out",
+          "random": [
+            "out:8"
+          ],
+          "rule": "96 health in minute 0"
+        },
+        {
+          "fixed": "out",
+          "random": [
+            "out:8"
+          ],
+          "rule": "96 health in minute 0"
+        }
+      ],
+      "opponent": "King Hippo",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        5,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "96@1",
+          "random": [
+            "88:6",
+            "80:2"
+          ],
+          "rule": "96 health in minute 0"
+        },
+        {
+          "fixed": "96@1",
+          "random": [
+            "80:6",
+            "72:2"
+          ],
+          "rule": "96 health in minute 0"
+        }
+      ],
+      "opponent": "Great Tiger",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "",
+          "random": [
+            "88:8"
+          ],
+          "rule": "never"
+        },
+        {
+          "fixed": "",
+          "random": [
+            "80:6",
+            "72:2"
+          ],
+          "rule": "never"
+        }
+      ],
+      "opponent": "Bald Bull",
+      "rates": [
+        1091,
+        1175,
+        1273
+      ],
+      "secondStarts": {
+        "120": 2816,
+        "30": 704,
+        "60": 1408,
+        "90": 2112
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "",
+          "random": [
+            "64:4",
+            "56:4"
+          ],
+          "rule": "never"
+        },
+        {
+          "fixed": "96@1",
+          "random": [
+            "56:5",
+            "48:3"
+          ],
+          "rule": "96 health"
+        }
+      ],
+      "opponent": "Piston Honda II",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "",
+          "random": [
+            "88:8"
+          ],
+          "rule": "never"
+        },
+        {
+          "fixed": "",
+          "random": [
+            "80:8"
+          ],
+          "rule": "never"
+        }
+      ],
+      "opponent": "Soda Popinski",
+      "rates": [
+        1528,
+        1528,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2011,
+        "30": 503,
+        "60": 1006,
+        "90": 1508
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "",
+          "random": [
+            "88@9:8"
+          ],
+          "rule": "never"
+        },
+        {
+          "fixed": "",
+          "random": [
+            "64@9:8"
+          ],
+          "rule": "never"
+        }
+      ],
+      "opponent": "Bald Bull II",
+      "rates": [
+        1273,
+        1389,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "",
+          "random": [
+            "80:4",
+            "72:3",
+            "64:1"
+          ],
+          "rule": "never"
+        },
+        {
+          "fixed": "56",
+          "random": [
+            "80:4",
+            "72:3",
+            "40:1"
+          ],
+          "rule": "96 health"
+        }
+      ],
+      "opponent": "Don Flamenco II",
+      "rates": [
+        1528,
+        1528,
+        1528
+      ],
+      "secondStarts": {
+        "120": 2011,
+        "30": 503,
+        "60": 1006,
+        "90": 1508
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        2,
+        3
+      ],
+      "falls": [
+        {
+          "fixed": "",
+          "random": [
+            "88:8"
+          ],
+          "rule": "never"
+        },
+        {
+          "fixed": "",
+          "random": [
+            "64:6",
+            "80:2"
+          ],
+          "rule": "never"
+        }
+      ],
+      "opponent": "Mr. Sandman",
+      "rates": [
+        954,
+        1091,
+        1091
+      ],
+      "secondStarts": {
+        "120": 3221,
+        "30": 806,
+        "60": 1611,
+        "90": 2416
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "56",
+          "random": [
+            "80:8"
+          ],
+          "rule": "96 health"
+        },
+        {
+          "fixed": "48",
+          "random": [
+            "72:8"
+          ],
+          "rule": "96 health"
+        }
+      ],
+      "opponent": "Super Macho Man",
+      "rates": [
+        1091,
+        1273,
+        1273
+      ],
+      "secondStarts": {
+        "120": 2816,
+        "30": 704,
+        "60": 1408,
+        "90": 2112
+      }
+    },
+    {
+      "counts": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        3,
+        4
+      ],
+      "falls": [
+        {
+          "fixed": "56",
+          "random": [
+            "88:4",
+            "72:2",
+            "80:2"
+          ],
+          "rule": "96 health"
+        },
+        {
+          "fixed": "40",
+          "random": [
+            "80:4",
+            "64:2",
+            "72:2"
+          ],
+          "rule": "96 health"
+        }
+      ],
+      "opponent": "Mike Tyson",
+      "rates": [
+        1273,
+        1273,
+        1273
+      ],
+      "secondStarts": {
+        "120": 2414,
+        "30": 604,
+        "60": 1207,
+        "90": 1810
+      }
+    }
+  ],
+  "tyson": {
+    "consecutiveCoins": [
+      3,
+      8
+    ],
+    "early": {
+      "edges": [
+        {
+          "from": 3,
+          "odds": [
+            1,
+            2
+          ],
+          "pictures": 25,
+          "to": 8
+        },
+        {
+          "from": 3,
+          "odds": [
+            1,
+            2
+          ],
+          "pictures": 17,
+          "to": 8
+        },
+        {
+          "from": 8,
+          "odds": [
+            5,
+            32
+          ],
+          "pictures": 9,
+          "to": 3
+        },
+        {
+          "from": 8,
+          "odds": [
+            11,
+            32
+          ],
+          "pictures": 9,
+          "to": 15
+        },
+        {
+          "from": 8,
+          "odds": [
+            5,
+            32
+          ],
+          "pictures": 33,
+          "to": 3
+        },
+        {
+          "from": 8,
+          "odds": [
+            11,
+            32
+          ],
+          "pictures": 33,
+          "to": 15
+        },
+        {
+          "from": 15,
+          "odds": [
+            1,
+            1
+          ],
+          "pictures": 8,
+          "to": 17
+        },
+        {
+          "from": 17,
+          "odds": [
+            1,
+            2
+          ],
+          "pictures": 9,
+          "to": 22
+        },
+        {
+          "from": 17,
+          "odds": [
+            1,
+            2
+          ],
+          "pictures": 33,
+          "to": 22
+        },
+        {
+          "from": 22,
+          "odds": [
+            1,
+            1
+          ],
+          "pictures": 2,
+          "to": 24
+        },
+        {
+          "from": 24,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 161,
+          "to": 3
+        },
+        {
+          "from": 24,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 130,
+          "to": 3
+        },
+        {
+          "from": 24,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 34,
+          "to": 3
+        },
+        {
+          "from": 24,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 3,
+          "to": 3
+        }
+      ],
+      "firstWait": 65,
+      "nodes": [
+        {
+          "act": 23,
+          "id": 3,
+          "punch": "uppercut at Mac's left side",
+          "rest": 1
+        },
+        {
+          "act": 29,
+          "id": 8,
+          "punch": "uppercut at Mac's right side",
+          "rest": 1
+        },
+        {
+          "act": 23,
+          "id": 15,
+          "punch": "uppercut at Mac's left side",
+          "rest": 8
+        },
+        {
+          "act": 23,
+          "id": 17,
+          "punch": "uppercut at Mac's left side",
+          "rest": 1
+        },
+        {
+          "act": 29,
+          "id": 22,
+          "punch": "uppercut at Mac's right side",
+          "rest": 2
+        },
+        {
+          "act": 29,
+          "id": 24,
+          "punch": "uppercut at Mac's right side",
+          "rest": 1
+        }
+      ]
+    },
+    "firstKnockdownWaits": {
+      "from": 80,
+      "perMillion": [
+        3693,
+        18316,
+        17687,
+        34218,
+        48789,
+        86695,
+        61953,
+        56857,
+        82844,
+        60194,
+        30258,
+        19717,
+        20716,
+        17721,
+        9685,
+        16702,
+        53065,
+        50037,
+        48340,
+        55054,
+        78552,
+        47668,
+        31219,
+        20477,
+        22827,
+        5035,
+        1678
+      ],
+      "step": 10
+    },
+    "late": {
+      "edges": [
+        {
+          "from": 3,
+          "odds": [
+            1,
+            2
+          ],
+          "pictures": 25,
+          "to": 8
+        },
+        {
+          "from": 3,
+          "odds": [
+            1,
+            2
+          ],
+          "pictures": 17,
+          "to": 8
+        },
+        {
+          "from": 8,
+          "odds": [
+            1,
+            8
+          ],
+          "pictures": 21,
+          "to": 3
+        },
+        {
+          "from": 8,
+          "odds": [
+            3,
+            8
+          ],
+          "pictures": 21,
+          "to": 15
+        },
+        {
+          "from": 8,
+          "odds": [
+            1,
+            8
+          ],
+          "pictures": 13,
+          "to": 3
+        },
+        {
+          "from": 8,
+          "odds": [
+            3,
+            8
+          ],
+          "pictures": 13,
+          "to": 15
+        },
+        {
+          "from": 15,
+          "odds": [
+            1,
+            1
+          ],
+          "pictures": 8,
+          "to": 17
+        },
+        {
+          "from": 17,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 56,
+          "to": 25
+        },
+        {
+          "from": 17,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 48,
+          "to": 25
+        },
+        {
+          "from": 17,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 34,
+          "to": 25
+        },
+        {
+          "from": 17,
+          "odds": [
+            1,
+            4
+          ],
+          "pictures": 26,
+          "to": 25
+        },
+        {
+          "from": 25,
+          "odds": [
+            1,
+            1
+          ],
+          "pictures": 15,
+          "to": 27
+        },
+        {
+          "from": 27,
+          "odds": [
+            1,
+            1
+          ],
+          "pictures": 4,
+          "to": 3
+        }
+      ],
+      "firstWait": 17,
+      "nodes": [
+        {
+          "act": 28,
+          "id": 3,
+          "punch": "hook at Mac's right side",
+          "rest": 1
+        },
+        {
+          "act": 21,
+          "id": 8,
+          "punch": "hook at Mac's left side",
+          "rest": 1
+        },
+        {
+          "act": 21,
+          "id": 15,
+          "punch": "hook at Mac's left side",
+          "rest": 8
+        },
+        {
+          "act": 21,
+          "id": 17,
+          "punch": "hook at Mac's left side",
+          "rest": 8
+        },
+        {
+          "act": 28,
+          "id": 25,
+          "punch": "hook at Mac's right side",
+          "rest": 15
+        },
+        {
+          "act": 28,
+          "id": 27,
+          "punch": "hook at Mac's right side",
+          "rest": 4
+        }
+      ]
+    },
+    "plans": [
+      {
+        "longest": 345,
+        "median": 187,
+        "odds": [
+          121,
+          32768
+        ],
+        "p90": 297,
+        "plan": "first knockdown",
+        "punches": 10,
+        "shortest": 82
+      },
+      {
+        "longest": 141,
+        "median": 77,
+        "odds": [
+          11,
+          128
+        ],
+        "p90": 108,
+        "plan": "second knockdown",
+        "punches": 6,
+        "shortest": 45
+      },
+      {
+        "longest": 125,
+        "median": 95,
+        "odds": [
+          3,
+          256
+        ],
+        "p90": 117,
+        "plan": "last 30 points after 1:30",
+        "punches": 6,
+        "shortest": 68
+      }
+    ],
+    "switchClockFrame": 1810,
+    "switchSecond": 90
+  },
+  "units": "Waits are pictures. Rates are 1/256 of a hundredth of a second per clock frame. Odds are fractions. Healths are points, with @count if the count is fixed and :eighths for random falls.",
+  "version": 1
+}
