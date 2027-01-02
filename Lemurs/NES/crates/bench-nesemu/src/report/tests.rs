@@ -164,6 +164,21 @@ fn every_published_chart_matches_the_recorded_trials() {
 }
 
 #[test]
+fn published_throughput_charts_match_the_recorded_streams() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../benchmarks/nesemu/streams");
+    for mode in [OutputMode::Av, OutputMode::State] {
+        let folder = root.join(mode.id());
+        let report: crate::throughput::Throughput =
+            serde_json::from_slice(&std::fs::read(folder.join("streams.json")).unwrap()).unwrap();
+        assert!(!report.dirty);
+        let (_, svg) = render_streams(Case::Audio, mode, &report).unwrap();
+        let published = std::fs::read_to_string(folder.join(format!("{}.svg", mode.id())));
+        assert_eq!(svg, published.unwrap());
+    }
+}
+
+#[test]
 fn patched_plots_keep_the_baseline_and_only_the_requested_outputs() {
     let mut report = fixture();
     for entry in &mut report.engines {
