@@ -57,6 +57,14 @@ impl Units {
         };
         !self.full && u16::from(self.addr) == address && self.increment == increment
     }
+
+    /// Whether the unit under the beam holds its own tile after `dot`, or has yet
+    /// to read one. If rendering began after that read, the unit fetches the
+    /// patterns of an older tile.
+    pub(in crate::ppu) fn holds_own_tile(&self, dot: u16) -> bool {
+        let dots = usize::from(dot - 256);
+        dots % 8 < 2 || self.tile == self.secondary[dots / 8 * 4 + 1]
+    }
 }
 
 impl Ppu {
