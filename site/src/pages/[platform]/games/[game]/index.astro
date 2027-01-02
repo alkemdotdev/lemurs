@@ -1,9 +1,9 @@
 ---
 import type { InferGetStaticPropsType } from 'astro';
-import Site from '../../../layouts/Site.astro';
-import Icon from '../../../components/Icon.astro';
-import { gamePages } from '../../../lib/game-pages';
-import { shortDate } from '../../../lib/records';
+import Site from '../../../../layouts/Site.astro';
+import Icon from '../../../../components/Icon.astro';
+import { gamePages } from '../../../../lib/game-pages';
+import { shortDate } from '../../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.map(game => ({ params: game.params, props: { game } }));
