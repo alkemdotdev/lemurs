@@ -7,6 +7,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from infra import ci_plan
 from infra import game_checks as checks
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,6 +59,25 @@ class SelectionTests(unittest.TestCase):
     def change_one(self):
         self.write(f"{ONE}/Model.lean", "def x := 2\n")
         self.commit()
+
+    def test_pr_scope_checks_dependencies_before_skipping_diagnostics(self):
+        def scope():
+            return ci_plan.plan(self.root, "pull_request", self.base)[0].scope
+
+        self.assertEqual(scope(), "full")
+        self.change_one()
+        self.assertEqual(scope(), "game")
+        self.write("site/src/lib/lean-index.json", '{"modules":[]}')
+        self.commit()
+        self.assertEqual(scope(), "game")
+        self.metadata.side_effect = OSError()
+        self.assertEqual(scope(), "full")
+        self.metadata.side_effect = None
+        self.write(f"{TWO}/Model.lean", "import Lemurs.Toy.Games.One.Model\n")
+        self.base = self.commit()
+        self.write(f"{ONE}/Model.lean", "def x := 4\n")
+        self.commit()
+        self.assertEqual(scope(), "full")
 
     def test_compiler_index_follows_the_model_change(self):
         self.write("site/src/lib/lean-index.json", '{"modules":[]}')

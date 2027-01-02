@@ -72,7 +72,7 @@ fn row(body: &mut String, t: &Timing<'_>, scale: &Scale, y: usize) {
         "#214f50"
     };
     let name_y = if version.is_empty() { 8 } else { 1 };
-    let font = if project.len() > 15 { 17 } else { 22 };
+    let font = if project.len() > 20 { 17 } else { 22 };
     let speed = frames_per_second(t.fps);
     let range = t.range();
     let ratio = relative(t.ratio);

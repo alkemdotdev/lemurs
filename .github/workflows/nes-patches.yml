@@ -1,7 +1,8 @@
 name: Patched NES workers
 on:
   pull_request:
-    branches: [main]
+    # Include PRs in a stack and re-evaluate edits that change the base.
+    types: [opened, synchronize, reopened, edited]
     paths:
       - .github/workflows/nes-patches.yml
       - benchmarks/nesemu/patched/**
@@ -11,6 +12,10 @@ on:
       - Lemurs/NES/crates/bench-nesemu/**
       - Lemurs/NES/BenchScene.lean
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

@@ -336,7 +336,7 @@ private def replayMovie (image movie : String) (category : Option String) (engin
   IO.println receipt.compress
 
 def cli (args : List String) : IO UInt32 := do
-  let usage := "usage: nes-smb1 IMAGE (--movie FM2 | --candidate FM2 --category any|warps|warpless) [--engine lean|native|batched|compare|compare-batched] [--profile FILE] [--headless], " ++
+  let usage := "usage: nes-smb1 IMAGE (--movie FM2 | --candidate FM2 --category any|warps|warpless) [--engine lean|native|event-driven|compare|compare-event-driven] [--profile FILE] [--headless], " ++
     "or IMAGE --search FM2 --category CATEGORY --from-row N --to-row N --budget N " ++
     "(--port 1|2 --buttons A,B,... | --delete-row) [--cold], " ++
     "or IMAGE [--trial neutral|right|nostart]" ++
