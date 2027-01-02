@@ -1,13 +1,24 @@
-# Show the Dash source and proofs
+# Browse the Lean models and NES hardware
 
-**TL;DR** The [Lean page](../../../site/src/pages/docs/lean.astro) shows the complete model and trace proof with links to their definitions.
+**TL;DR** The [Lean reference](../../../site/src/pages/docs/lean.astro) links the source of every Lemurs model and benchmark to its declarations, proofs and callers.
 
-[Previous draft](before.webp) · [Current page](page-1080.webp) · [Proof on a phone](proof-390.webp)
+| NES video timing | Search the Lean reference | Read the console model |
+| --- | --- | --- |
+| ![Select a dot and inspect the hardware.](nes.webp) | ![Open the definition of the next dot.](reference.webp) | ![Follow a link from the console to its devices.](console.webp) |
+
+Open `/nes/` and select **Last dot**. Switch on the odd-frame control.
+The last dot moves from 340 to 339. **Read the proof** opens the exact
+Lean theorem for the shorter frame. Use the [build instructions](../../../site/README.md#update-the-lean-reference)
+to regenerate the source index.
+
+## Dash walkthrough
+
+[Previous draft](before.webp) · [Dash source](page-1080.webp) · [Proof on a phone](proof-390.webp)
 
 ## Read the source
 
-Open `/docs/lean/` to read both files in source order. Link to a
-declaration by its name, such as `/docs/lean/#withoutIRQ`. A reference
+Open `/docs/lean/dash/` to read both files in source order. Link to a
+declaration by its name, such as `/docs/lean/dash/#withoutIRQ`. A reference
 in the code takes the reader to its definition. A declaration name
 opens that exact range on GitHub.
 

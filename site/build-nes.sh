@@ -56,6 +56,12 @@ fi
 
 # A shared target directory can reuse an adapter from another worktree.
 export CARGO_TARGET_DIR="$cache/target"
+# Export the same validated, repository-relative catalog as "lemurs list --json".
+# Pages only needs the workspace reader here. Keep the last good file on failure.
+registry=site/src/generated/registry.json
+mkdir -p "$(dirname "$registry")"
+rustup run "$toolchain" cargo run --quiet --locked -p lemurs-workspace --bin lemurs-registry > "$registry.$$.tmp"
+mv "$registry.$$.tmp" "$registry"
 # Rust's standard library paths include the host and toolchain alias. The last
 # matching remap wins, so the specific sysroot must follow the parent directories.
 sysroot=$(rustup run "$toolchain" rustc --print sysroot)

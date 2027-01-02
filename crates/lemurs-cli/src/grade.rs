@@ -1,4 +1,4 @@
-use lemurs_workspace::{Candidate, MovieEngine, Workspace};
+use lemurs_workspace::{Candidate, Workspace};
 use std::path::PathBuf;
 
 #[derive(clap::Args)]
@@ -13,13 +13,12 @@ pub struct Grade {
     /// Grade a full game in this category. Omit for the game's default grader.
     #[arg(long, value_name = "NAME")]
     category: Option<String>,
-    /// Replay engine for a full-game candidate. Defaults to Lean.
-    #[arg(
-        long,
-        requires = "category",
-        value_name = "lean|native|batched|compare|compare-batched"
-    )]
-    engine: Option<MovieEngine>,
+    /// Select an engine ID or alias listed by "lemurs engines".
+    #[arg(long, requires = "category")]
+    engine: Option<String>,
+    /// Check every requested observation against the reference engine.
+    #[arg(long, requires = "engine")]
+    compare_with: Option<String>,
     /// Keep only the pictures or rows the full-game finish check needs.
     #[arg(long, requires = "category")]
     headless: bool,
@@ -38,7 +37,8 @@ impl Grade {
                 &self.input,
                 Candidate {
                     category,
-                    engine: self.engine,
+                    engine: self.engine.as_deref(),
+                    compare_with: self.compare_with.as_deref(),
                     headless: self.headless,
                 },
             )?,

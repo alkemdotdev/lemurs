@@ -1,0 +1,117 @@
+---
+const clock = '/docs/lean/Lemurs/NES/Timing/PPUClock/#Lemurs.NES.Timing.PPUClock.';
+const parts = [
+  ['Console', 'Run a frame', 'NES/Console', 'Lemurs.NES.Console.runFrame'],
+  ['CPU', 'Execute an instruction', 'Hardware/MOS6502/Step', 'Lemurs.Hardware.MOS6502.step'],
+  ['Video', 'Advance the PPU', 'NES/PPU', 'Lemurs.NES.PPU.tick'],
+  ['Audio', 'Clock the APU', 'NES/APU', 'Lemurs.NES.APU.tick'],
+  ['Controllers', 'Read the next button', 'NES/Hardware', 'NES.readPad'],
+  ['Cartridge', 'Map a CPU address', 'NES/Cartridge', 'Lemurs.NES.Cartridge.cpuRead'],
+];
+---
+<div class="machine">
+  <section class="frame" aria-labelledby="timing">
+    <h2 id="timing">One NTSC frame</h2>
+    <div class="clock">
+      <div class="screen">
+        <img src="/sunset.webp" width="256" height="240" alt="The Sunset flight demo with the selected scanline marked"/>
+        <i></i>
+      </div>
+      <div class="readings">
+        <p><strong data-phase>Visible picture</strong></p>
+        <p>Scanline <b data-line>120</b></p>
+        <p>Dot <b data-dot>128</b></p>
+        <p><b data-total>89,342</b> dots per frame</p>
+      </div>
+    </div>
+    <div hidden data-controls>
+      <input aria-label="NES video clock in dots" type="range" min="0" max="89341" value="41048"/>
+      <div class="jumps">
+        <button data-position="0">First line</button>
+        <button data-position="82182">Vblank</button>
+        <button data-position="89002">Pre-render</button>
+        <button data-position="last">Last dot</button>
+      </div>
+      <label><input type="checkbox"/> Odd frame with rendering on</label>
+    </div>
+    <p class="explain">The video chip advances 3 dots per CPU cycle. On odd frames with rendering on, it skips the last dot. <a href={clock+'odd_render_frame_length'}>Read the proof</a>.</p>
+  </section>
+  <section class="parts">
+    <h2>Hardware in Lean</h2>
+    {parts.map(([label, description, file, name]) => (
+      <a href={'/docs/lean/Lemurs/' + file + '/#' + name}>
+        <strong>{label}</strong><span>{description}</span><span aria-hidden="true">→</span>
+      </a>
+    ))}
+    <div class="tools">
+      <a href="/docs/nes/">Open the NES debugger</a>
+      <a href="/docs/nes-benchmarks/">Compare emulators</a>
+      <a href="/guide/nes-measurements/">Measure a real NES</a>
+      <a href="/docs/lean/?q=NES">All NES modules</a>
+    </div>
+  </section>
+</div>
+<script>
+  // The counter denotes the current dot, as in Timing/PPUClock.lean.
+  // The overlay locates a scanline in a fixed demo capture, not live video.
+  const box = document.querySelector<HTMLElement>('.machine .frame')!;
+  const range = box.querySelector<HTMLInputElement>('input[type=range]')!;
+  const odd = box.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+  const cursor = box.querySelector('i')!;
+  function update() {
+    const last = 341 * 262 - 1 - Number(odd.checked);
+    const atEnd = range.value === range.max;
+    range.max = String(last);
+    if (atEnd) range.value = range.max;
+    const n = Number(range.value);
+    const line = Math.floor(n / 341);
+    const dot = n % 341;
+    const phase = line < 240 ? 'Visible picture' : line === 261 ? 'Pre-render' : n >= 241 * 341 + 1 ? 'Vblank' : 'Post-render';
+    box.querySelector('[data-line]')!.textContent = String(line);
+    box.querySelector('[data-dot]')!.textContent = String(dot);
+    box.querySelector('[data-phase]')!.textContent = phase;
+    box.querySelector('[data-total]')!.textContent = (last+1).toLocaleString('en-US');
+    cursor.hidden = line >= 240;
+    cursor.style.top = line/240*100+'%';
+    range.setAttribute('aria-valuetext', phase + ', line ' + line + ', dot ' + dot);
+  }
+  box.querySelectorAll<HTMLButtonElement>('[data-position]').forEach(button => {
+    button.addEventListener('click', () => {
+      range.value = button.dataset.position === 'last' ? range.max : button.dataset.position!;
+      update();
+    });
+  });
+  range.oninput = odd.onchange = update;
+  update();
+  box.querySelector<HTMLElement>('[data-controls]')!.hidden = false;
+</script>
+<style>
+.machine{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.machine h2{font-size:clamp(28px,3vw,39px)}
+.frame{background:var(--night);color:var(--cream);border-radius:7px;padding:clamp(18px,2.2vw,30px);box-shadow:4px 5px 0 var(--shadow);position:relative;overflow:hidden}
+.frame::before{content:"";display:block;height:5px;position:absolute;inset:0 0 auto;background:linear-gradient(90deg,var(--gold) 20%,var(--lemurs-orange) 20% 40%,var(--brick) 40% 60%,var(--lemurs-wine) 60% 80%,var(--smoke) 80%)}
+.frame h2{text-shadow:none;color:var(--cream)}
+.clock{display:grid;grid-template-columns:44% 1fr;align-items:center;gap:6%;margin:20px 0 14px}
+.screen{position:relative;overflow:hidden;border-radius:4px}
+.screen img{image-rendering:pixelated;width:100%}
+.screen i{position:absolute;top:50%;left:0;right:0;background:white;height:2px;box-shadow:0 1px 3px #000}
+.readings{font-variant-numeric:tabular-nums;line-height:1.62;font-size:clamp(15px,1.45vw,18px)}
+.readings strong{color:#f8be70;font-size:1.12em}
+input{accent-color:#ffc770;vertical-align:middle}
+input[type=range]{width:100%;height:26px;margin:0;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;margin:0 6px 2px 0}
+.frame a,.jumps button{color:#ffc770;text-decoration:underline;text-underline-offset:3px}
+.frame :focus-visible{outline-color:#ffc770}
+.jumps{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:10px;font-size:16px}
+.jumps button,label{min-height:38px}
+label{display:flex;align-items:center;font-size:16px;cursor:pointer}
+.explain{font-size:16px;line-height:1.45;margin-top:9px;border-top:1px solid #66524b;padding-top:14px}
+.parts h2{margin:6px 0 20px}
+.parts>a{display:grid;grid-template-columns:31% 1fr auto;gap:8px;align-items:center;border-top:var(--line);padding:13px 0;color:var(--ink);text-decoration:none}
+.parts a strong,.parts a span:last-child{color:var(--red)}
+.parts>a:hover strong{text-decoration:underline}
+.parts a span:last-child{font-size:23px}
+.tools{border-top:2px solid var(--ink);display:flex;gap:12px 22px;flex-wrap:wrap;padding-top:20px;font-weight:550;font-size:17px}
+@media(max-width:900px){.machine{grid-template-columns:1fr}.clock{grid-template-columns:minmax(0,220px) 1fr}.readings{font-size:18px}}
+@media(max-width:520px){.clock{grid-template-columns:42% 1fr;gap:5%}.readings{font-size:14px}.readings strong{font-size:1em}.jumps{font-size:14px}.parts>a{font-size:16px}.explain{font-size:15px}}
+</style>
