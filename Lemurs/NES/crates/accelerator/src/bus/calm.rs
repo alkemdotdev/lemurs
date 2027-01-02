@@ -434,6 +434,9 @@ impl Devices {
             self.strobe = self.out;
             self.latched = self.pads;
         }
+        if self.ports.is_some() {
+            self.settle_ports(true);
+        }
     }
 
     pub(crate) fn ram(&self) -> &[u8; 2048] {

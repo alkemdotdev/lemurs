@@ -5,16 +5,21 @@
 ## Play a cartridge
 
 ```rust
-use lemurs_nes_accelerator::{Machine, Options};
+use lemurs_nes_accelerator::{Device, Machine, Options};
 
 let options = Options { event_driven: true, ..Options::suggested(&image)? };
 let mut machine = Machine::load_with(&image, &options)?;
+if let Some(devices) = Device::suggested(&image) {
+    machine.connect(devices)?;
+}
 let picture = machine.run_frame([0, 0])?;
 ```
 
 - `Options::suggested` takes the region from the header. It starts the image like a
   Famicom if the program [sets up the video chip too early](src/startup.rs) for an
   NES-001. Work RAM starts with zeros.
+- `Device::suggested` reads the controller from an NES 2.0 header, such as a light
+  gun or a keyboard. Without one you have two standard pads.
 - `Machine::load` and `Options::default()` keep the startup of FCEUX instead. Use
   them to replay a movie.
 - `Machine::load_disk` starts a Famicom Disk System with your own BIOS.
@@ -82,6 +87,9 @@ A PAL or Dendy picture has 50 more blank lines. The video chip treats them as
 Use `Machine::peek_cartridge` for CPU-visible addresses including open
 bus when work RAM is disabled. `Machine::cartridge_ram` exposes the
 physical bank for inspection without clocking the board.
+
+For a light gun, a paddle or a keyboard, call `Machine::connect` and
+`Machine::play`. See the [device guide](../../Ports.md).
 
 The Lean movie runner sends a bounded little-endian image length before
 the image on `--frames-v2`. `--frames-v1` remains available for fixed-length
@@ -233,6 +241,7 @@ No game input participates in generation.
 | [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables, sample periods, waveforms and mixer levels computed through the reference audio unit |
 | [Boards.lean](../../Accelerator/Boards.lean) | Every cartridge board as functions and a table |
 | [Sound.lean](../../Accelerator/Sound.lean) | Tables of the sound chips on cartridges |
+| [Ports.lean](../../Accelerator/Ports.lean) | Controller tables, key names, the sets that a header suggests and random device runs |
 | [FCEUX.lean](../../FCEUX.lean) | Initial memory pattern and clock phase |
 
 Rust supplies the [bus](src/bus.rs), [instruction primitives](src/cpu.rs),

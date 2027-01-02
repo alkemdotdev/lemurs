@@ -284,6 +284,15 @@ impl Ppu {
         self.prepare_rows(0, 240);
     }
 
+    /// The color of a pixel and the dot on which the beam drew it, if it did so in
+    /// this picture. The caller keeps all rows.
+    pub(crate) fn drawn(&self, x: u8, y: u8) -> Option<(u8, u64)> {
+        let beam = 341 * u32::from(self.scanline) + u32::from(self.dot);
+        let age = beam.checked_sub(341 * u32::from(y) + u32::from(x) + 1)?;
+        let color = self.video.pixels[usize::from(y) * 256 + usize::from(x)];
+        Some((color, self.cycles - u64::from(age)))
+    }
+
     /// Buffers persist across state-only pictures. Only expose them to
     /// callers after a complete picture with video enabled.
     pub(crate) fn planes(&self) -> Option<(&[u8], &[u8])> {
