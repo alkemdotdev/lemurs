@@ -152,3 +152,47 @@ fn a_failed_step_never_advances_or_reuses_a_damaged_machine() {
         assert_eq!(player.ram(), initial);
     }
 }
+
+#[test]
+fn compare_uses_both_aligned_boundaries_and_stops_at_transient_differences() {
+    let rom = cartridge();
+    let mut a = MoviePlayer::new(
+        &rom,
+        movie(&format!("{RESET}{}", SECOND.repeat(150))).as_bytes(),
+    )
+    .unwrap();
+    let rows = format!("{RESET}{}{BOTH}{}", SECOND.repeat(60), SECOND.repeat(100));
+    let mut b = MoviePlayer::new(&rom, movie(&rows).as_bytes()).unwrap();
+    // Input differs only on B row 62. Align A to the row three frames earlier.
+    a.seek_to(57).unwrap();
+    b.seek_to(60).unwrap();
+    assert_eq!(a.first_ram_diff(&mut b, 58, None).unwrap(), None);
+    assert_eq!((a.row(), b.row()), (58, 61));
+    assert_eq!(a.first_ram_diff(&mut b, 59, None).unwrap(), Some(59));
+    assert_eq!((a.row(), b.row()), (59, 62));
+    assert_eq!(a.first_ram_diff(&mut b, 139, Some(0)).unwrap(), Some(59));
+    assert_eq!(a.first_ram_diff(&mut b, 139, Some(1)).unwrap(), None);
+    assert_eq!((a.row(), b.row()), (139, 142));
+    // A whole scan finds the difference even though RAM has rejoined at the end.
+    a.seek_to(1).unwrap();
+    b.seek_to(1).unwrap();
+    assert_eq!(a.first_ram_diff(&mut b, 150, None).unwrap(), Some(62));
+    assert_eq!((a.row(), b.row()), (62, 62));
+    assert_eq!(&b.ram()[..2], &[1, 1]);
+    assert_ne!(a.ram(), b.ram());
+    assert_eq!(a.first_ram_diff(&mut b, 62, Some(2047)).unwrap(), None);
+}
+
+#[test]
+fn invalid_aligned_scans_are_rejected_before_advancing_either_player() {
+    let rom = cartridge();
+    let rows = movie(&format!("{RESET}{BOTH}"));
+    let mut a = MoviePlayer::new(&rom, rows.as_bytes()).unwrap();
+    let mut b = MoviePlayer::new(&rom, rows.as_bytes()).unwrap();
+    b.seek_to(15).unwrap();
+    assert!(a.first_ram_diff(&mut b, 0, None).is_err());
+    assert!(a.first_ram_diff(&mut b, 2, Some(2048)).is_err());
+    assert!(a.first_ram_diff(&mut b, 903, None).is_err());
+    assert!(a.first_ram_diff(&mut b, 902, None).is_err());
+    assert_eq!((a.row(), b.row()), (1, 15));
+}

@@ -1,0 +1,84 @@
+---
+import {clipFor} from './pass-replay';
+const cases = [
+  {track:'pass', name:'Left', start:1182, fraction:96, front:1277},
+  {track:'stay', name:'Down', start:1183, fraction:64, front:1278},
+] as const;
+
+// Test every displayed coordinate against the independent gameplay capture.
+const rows = Array.from({length:30},(_,n)=>cases.map(({track, start, fraction, front})=>{
+  const distance = n + Math.floor((fraction + 32*n) / 256);
+  const x = start - distance;
+  const capture = clipFor(track,11803+n).row;
+  if (!capture || capture[0]!==x || capture[1] !== (fraction+32*n)%256)
+    throw new Error('Unexpected '+track+' movement on row '+(11803+n));
+  const screen = front - (x - 128);
+  return [distance,x,screen,screen%256];
+}));
+const labels = ['Distance walked','Thomas on the floor','Right figure on screen','Stored byte'];
+---
+<p>
+  Count the leftward steps after frame 11,803. Let <var>n</var> be that count
+  and <var>f</var> the starting fraction in 256ths of a pixel. Drop the
+  fractional part after dividing.
+</p>
+<div class="formula" aria-label="Distance in pixels is the step count plus the whole part of the starting fraction plus 32 times the step count divided by 256">
+  <span>Distance in pixels</span>
+  <strong><var>n</var> + ⌊(<var>f</var> + 32<var>n</var>) / 256⌋</strong>
+</div>
+<p>
+  For the earlier turn, 96 + 29 × 32 = <strong>1,024</strong>. That earns
+  4 extra pixels. Starting with 64 gives 992, just 3 extra pixels.
+  The camera keeps Thomas at screen x = 128 px. The right figure starts
+  95 px ahead, so its screen coordinate starts at 223 px.
+</p>
+<div class="steps" data-steps={JSON.stringify(rows)}>
+  <div class="nav" hidden>
+    <label>Walk <b data-count>29 steps</b>
+      <input type="range" min="0" max="29" step="1" value="29" aria-label="Leftward steps after frame 11,803"/>
+    </label>
+    <output>Frame 11,832</output>
+  </div>
+  <table>
+    <thead><tr><th scope="col">Input on frame 11,798</th>{cases.map(c=><th scope="col">{c.name}</th>)}</tr></thead>
+    <tbody>{labels.map((label,i)=><tr><th scope="row">{label}</th>
+      {rows[29].map(row=><td>{row[i].toLocaleString('en-US')}{i===3?'':' px'}</td>)}
+    </tr>)}</tbody>
+  </table>
+</div>
+<p>
+  Subtract every full group of 256 from the screen coordinate.
+  In the earlier turn, <strong>(223 + 33) mod 256 = 0</strong>.
+  In the later turn, <strong>(223 + 32) mod 256 = 255</strong>.
+  The game can now compare two bytes to choose a position.
+</p>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-steps]')) {
+    const rows: number[][][]=JSON.parse(root.dataset.steps!);
+    const slider=root.querySelector('input')!;
+    const cells=root.querySelectorAll('tbody td');
+    const fmt=(n:number)=>n.toLocaleString('en-US');
+    slider.oninput=()=>{
+      const n=slider.valueAsNumber;
+      const label=fmt(n)+(n===1?' step':' steps');
+      root.querySelector('[data-count]')!.textContent=label;
+      slider.setAttribute('aria-valuetext',label);
+      root.querySelector('output')!.textContent='Frame '+fmt(11803+n);
+      cells.forEach((cell,i)=>cell.textContent=fmt(rows[n][i%2][Math.floor(i/2)])+(i<6?' px':''));
+    };
+    root.querySelector<HTMLElement>('.nav')!.hidden=false;
+  }
+</script>
+<style>
+.formula,.steps{font-variant-numeric:tabular-nums}
+.formula,.nav{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;background:var(--night);color:var(--cream);padding:16px 20px}
+.formula strong{font-size:clamp(18px,3vw,26px);color:var(--gold);white-space:nowrap}
+.nav[hidden]{display:none}
+label{display:flex;gap:12px;align-items:center;flex-wrap:wrap;flex:1;min-width:min(100%,225px)}
+label b,output{color:var(--gold)}
+input{flex:1;min-width:110px;accent-color:var(--gold);height:36px}
+table{width:100%;margin:0;table-layout:fixed}
+td,th,td:last-child{text-align:right;font:inherit;font-size:clamp(14px,2.3vw,18px);padding:10px 6px}
+th:first-child{width:48%;text-align:left}
+thead th,tr:last-child td{font-weight:bold}
+</style>

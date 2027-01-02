@@ -1,0 +1,219 @@
+---
+import sheets from '../frames/index.json';
+import geometry from '../Physics/Geometry.lean?raw';
+import machineProof from '../Decomp/Proof.lean.inc?raw';
+
+export const summary = 'From 18 px away, Thomas can step 2 px closer to the Giant, but Mr. X blocks the same step.';
+
+// World positions and walking fractions after each frame of the 3:30.287 run.
+const fights = [
+  {
+    name: 'The Giant', limit: 10, bossX: 281, frame: 7317,
+    alt: 'Thomas faces the Giant on floor 3.',
+    readings: [{ x: 299, fraction: 224 }, { x: 297, fraction: 0 }, { x: 296, fraction: 32 }],
+  },
+  {
+    name: 'Mr. X', limit: 18, bossX: 263, frame: 12911,
+    alt: 'Thomas is in the air beside Mr. X on floor 5.',
+    readings: [{ x: 281, fraction: 224 }, { x: 281, fraction: 224 }, { x: 281, fraction: 224 }],
+  },
+];
+const replay = (frame: number) => '../fights/?scene=full&frame=' + frame + '#watch';
+const theorem = machineProof.split('\n\n').find(block => block.includes('theorem gate_exact '));
+if (!theorem) throw new Error('Missing gate_exact in the cartridge proof');
+---
+<figure>
+  <fieldset>
+    <legend>Compare the same step to the left</legend>
+    <div class="choices">
+      {['Before', 'After 1 frame', 'After 2 frames'].map((label, offset) => <>
+        <input type="radio" name="step" id={'step-' + offset} checked={offset === 0} />
+        <label for={'step-' + offset}>{label}</label>
+        <div class="pair">
+          {fights.map(({ name, limit, bossX, frame, alt, readings }) => {
+            const current = frame + offset;
+            const index = current - 1;
+            const sheet = sheets.run[Math.floor(index / 64)];
+            const left = (index % 8) * 256 + 86;
+            const top = (Math.floor(index / 8) % 8) * 240 + 114;
+            const { x, fraction } = readings[offset];
+            return <div class="fight">
+              <strong>{name}</strong>
+              <span>Blocks at {limit} px</span>
+              <a href={replay(current)}>
+                <span class="crop">
+                  <img alt={alt} src={'/replays/kungfu/' + sheet} width="2048" height="1920"
+                    style={{ left: `calc(-${left}px * var(--zoom))`, top: `calc(-${top}px * var(--zoom))` }} />
+                </span>
+                Frame {current.toLocaleString('en-US')}
+              </a>
+              <dl>
+                <div><dt>Gap</dt><dd>{x - bossX} px</dd></div>
+                <div><dt>Thomas’s X</dt><dd>{x} px</dd></div>
+                <div><dt>Fraction</dt><dd>{fraction} / 256</dd></div>
+              </dl>
+            </div>;
+          })}
+        </div>
+      </>)}
+    </div>
+  </fieldset>
+  <figcaption>
+    Two fights in our <a href="../../runs/#Skim">3:30.287 run</a>.
+    The gap is the difference between the fighters’ X positions along the floor, even in midair.
+    The picture can lag behind the numbers.
+    Select either picture to open the full replay.
+  </figcaption>
+</figure>
+<p>
+  Both bosses stand to Thomas’s left. The game has already picked Left
+  for his next step. His <a href="../movement/">walking fraction</a> is
+  224 out of 256, just enough to make that step worth 2 px.
+</p>
+<h2>One rule covers all five bosses</h2>
+<p>
+  <strong>An enemy blocks the step if it’s ahead and within its stopping distance.</strong>{' '}
+  Measure the gap in the direction Thomas is trying to move.
+  At exactly the same position, neither fighter is ahead.
+</p>
+<table>
+  <thead><tr><th>Enemy</th><th>Blocks a step from</th></tr></thead>
+  <tbody>
+    <tr><td>Knife thrower, <a href={replay(1768)}>staff fighter</a> or <a href={replay(4301)}>boomerang thrower</a></td><td>1 px to 8 px</td></tr>
+    <tr><td><a href={replay(7317)}>Giant</a></td><td>1 px to 10 px</td></tr>
+    <tr><td><a href={replay(9887)}>Wizard</a> or his double</td><td>1 px to 13 px</td></tr>
+    <tr><td><a href={replay(12911)}>Mr. X</a></td><td>1 px to 18 px</td></tr>
+  </tbody>
+</table>
+<p>
+  At 18 px the Giant is out of range. Thomas closes the gap to 16 px.
+  Mr. X is just in range, so Thomas stays put and keeps the extra pixel
+  for later. These ranges describe walking. An attack has its own reach.
+</p>
+<h2>Thomas gets the extra pixel 4 frames later</h2>
+<p>
+  Go back to <a href={replay(12910)}>frame 12,910</a>. The gap is 19 px.
+  Thomas can still move 1 px closer. Then he stops for 4 frames.
+  On <a href={replay(12915)}>frame 12,915</a>, Mr. X moves away.
+  The gap opens to 27 px. On <a href={replay(12916)}>the next frame</a>,
+  Thomas finally takes his 2 px step.
+</p>
+<h2>The Giant was already far enough away</h2>
+<p>
+  From frame 7,293 through frame 7,317, Thomas stays at x = 299 px.
+  The recording holds Left on 7 of those 25 frames. Each time the
+  game checks whether Thomas can walk, it has no direction saved yet.
+  Left first takes effect on <a href={replay(7318)}>frame 7,318</a>.
+  We don’t know how much of that <a href="../giant/">wait on floor 3</a> Thomas can avoid.
+</p>
+<details>
+  <summary>Follow the seven Left inputs</summary>
+  <p>
+    The game reads the controller on all 25 frames. The routine that
+    acts on the input runs on 15 of them. Of the seven frames with Left
+    held, only the last sets Thomas’s walking direction.
+  </p>
+  <ul>
+    <li>On <a href={replay(7301)}>frame 7,301</a> the routine runs during a punch.</li>
+    <li>It skips frames <a href={replay(7307)}>7,307</a>, 7,309, 7,314 and 7,316.</li>
+    <li>On <a href={replay(7315)}>frame 7,315</a> it handles Thomas in the air.</li>
+    <li>On <a href={replay(7317)}>frame 7,317</a> it saves Left. Thomas moves on the next frame.</li>
+  </ul>
+</details>
+<h2>The game checks the saved direction first</h2>
+<p>
+  We tested two runs through all five floors. Using the saved direction,
+  the model predicted Thomas’s next position correctly on all 14,675
+  steps that stayed in play, including 34 blocked steps. Substituting
+  the current input gave 575 wrong predictions. The first error came
+  on frame 488 in both runs.
+</p>
+<p>
+  We also used Lean to check the US cartridge instructions. The game
+  scans six enemy slots in reverse order. As soon as one enemy blocks,
+  the scan stops. For the walking decision, it’s enough to know
+  whether <em>any</em> of the six is ahead and in range.
+</p>
+<details>
+  <summary>Check the distance rule in Lean</summary>
+  <p>
+    The game checks six slots for enemies. An enemy blocks only if it’s
+    ahead of Thomas and within its limit. At the same X, neither direction
+    is blocked by that enemy.
+  </p>
+  <p>
+    At a gap of 18 px, the game stores 17 and checks whether it’s below
+    the limit. A tie stores 255. At 256 px, the stored value depends on
+    the side. It’s 255 on the left and 511 on the right because on the
+    right the game subtracts 1 from the low byte alone. Both values exceed
+    every walking limit.
+  </p>
+  <p>
+    The theorem <code>permitted_eq</code> shows that both tests agree
+    when every X is below 32,768 px and the stored sides and distances
+    match those positions. This covers the walking check alone.
+  </p>
+  <pre tabindex="0"><code>{geometry}</code></pre>
+</details>
+<details>
+  <summary>Check what the cartridge proof covers</summary>
+  <p>
+    Starting at the walking routine, Lean follows the NES instructions
+    to the first exit. With a valid saved direction, current measurements
+    and coordinates below 32,768 px, the exit agrees with the position rule.
+    If Thomas can walk, the next instructions request 1 px or 2 px.
+    The <a href="/blog/kung-fu-proof/">pixel loop</a> then checks the edge
+    once for each pixel.
+  </p>
+  <p>
+    The proof assumes ordinary memory reads and no interrupt during these
+    instructions. It leaves open how the game chose the direction and
+    whether every reachable frame has fresh measurements.
+  </p>
+  <pre tabindex="0"><code>{theorem}</code></pre>
+</details>
+<details>
+  <summary>Find the crop in each frame</summary>
+  <p>
+    Each picture shows 60 px × 76 px starting at x = 86 px, y = 114 px
+    from the top left of the 256 px × 240 px frame.
+    Frame 1 follows two startup pictures with all buttons released.
+  </p>
+</details>
+<style>
+  td:last-child {white-space:nowrap}
+  @media(max-width:520px) {td,td:not(:first-child){font-size:15px;padding:8px 3px}}
+  fieldset {margin:0;padding:0;border:0;min-width:0;container-type:inline-size}
+  legend {padding:0;margin-bottom:8px;font-weight:680}
+  .choices {display:flex;flex-wrap:wrap;gap:4px;font-size:17px;font-variant-numeric:tabular-nums}
+  input {position:absolute;width:1px;height:1px;opacity:0}
+  label {cursor:pointer;flex:1;text-align:center;line-height:44px;font-weight:650;
+    background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  label:hover {text-decoration:underline}
+  input:checked+label {background:var(--night);color:var(--gold)}
+  input:focus-visible+label {outline:3px solid var(--red);outline-offset:2px}
+  .pair {display:none;order:1;flex-basis:100%;grid-template-columns:repeat(2,1fr);gap:4px;--zoom:2}
+  input:checked+label+.pair {display:grid}
+  .fight {background:var(--night);color:var(--cream);text-align:center;padding:12px 0}
+  .fight strong {display:block;color:var(--gold);font-size:24px}
+  .fight a {display:block;color:inherit}
+  .fight a:focus-visible {outline-color:var(--gold);outline-offset:-3px}
+  .crop {display:block;position:relative;overflow:hidden;margin:10px auto 6px;
+    width:calc(60px * var(--zoom));height:calc(76px * var(--zoom))}
+  .crop img {position:absolute;max-width:none;image-rendering:pixelated;
+    width:calc(2048px * var(--zoom));height:calc(1920px * var(--zoom))}
+  dl {width:min(90%,340px);margin:14px auto 0}
+  dl div {display:flex;justify-content:space-between;border-top:1px solid #ffffff38;padding:4px 0}
+  dt {font-weight:450}
+  dd {margin:0;font-weight:680}
+  details p {margin:0 0 14px}
+  @container (min-width:380px) {.pair {--zoom:3}}
+  @container (min-width:500px) {.pair {--zoom:4}}
+  @container (min-width:650px) {.pair {--zoom:5}}
+  @container (max-width:420px) {
+    .choices {font-size:15px}
+    .fight strong {font-size:20px}
+    label {flex:auto}
+    dl div {display:block}
+  }
+</style>

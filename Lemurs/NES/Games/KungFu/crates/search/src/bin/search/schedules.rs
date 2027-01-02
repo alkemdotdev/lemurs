@@ -6,6 +6,7 @@ pub enum Study {
     Knife,
     Staff,
     General,
+    Approach { at: usize, deadline: usize },
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
@@ -74,8 +75,20 @@ impl Plan {
                 }
                 (Study::Staff, 1799, 1990)
             }
-            [op, frame, end] if op == "buttons" => {
+            [op, frame, window @ .., end] if op == "buttons" || op == "approach" => {
                 let start = positive(frame)?;
+                let through = positive(end)?;
+                let study = match (op.as_str(), window) {
+                    ("buttons", []) => Study::General,
+                    ("approach", [at, deadline]) => {
+                        let (at, deadline) = (positive(at)?, positive(deadline)?);
+                        if !(start <= at && at <= deadline && deadline <= through) {
+                            return Err("expected FRAME <= AT <= DEADLINE <= THROUGH".into());
+                        }
+                        Study::Approach { at, deadline }
+                    }
+                    _ => return Err(USAGE.into()),
+                };
                 let current = *pads.get(start - 1).ok_or("button edit outside recording")?;
                 if !legal_mask(current) {
                     return Err("cannot edit a setup action".into());
@@ -88,7 +101,7 @@ impl Plan {
                         mask,
                     });
                 }
-                (Study::General, start, positive(end)?)
+                (study, start, through)
             }
             [op, a, b, end, count, seed] if op == "pulse" => {
                 let (first, last, through, count) =
@@ -120,10 +133,9 @@ impl Plan {
             }
             _ => return Err(USAGE.into()),
         };
-        let limit = if study == Study::General {
-            lemurs_nes_movie::MAX_FRAMES
-        } else {
-            pads.len()
+        let limit = match study {
+            Study::General | Study::Approach { .. } => lemurs_nes_movie::MAX_FRAMES,
+            Study::Knife | Study::Staff => pads.len(),
         };
         if first < 2 || !(first..=limit).contains(&through) {
             return Err(format!("expected 2 <= first <= through <= {limit} frames"));
@@ -147,7 +159,7 @@ impl Plan {
                 pads[1798..1800].fill(64);
                 pads[1798..1798 + edit.reverse].fill(128);
             }
-            Study::General => {}
+            Study::General | Study::Approach { .. } => {}
         }
         pads[edit.start - 1..edit.start - 1 + edit.duration].fill(edit.mask);
     }
@@ -171,10 +183,15 @@ mod tests {
     fn every_control_once_with_the_original_first() {
         let seed = [8, 128, 64];
         let probe = plan("buttons 2 4", &seed).unwrap();
+        let approach = plan("approach 2 2 4 4", &seed).unwrap();
+        assert_eq!(probe.edits, approach.edits);
         let mut masks = vec![];
         for id in 0..probe.edits.len() {
             let mut trial = seed;
             probe.apply(id, &mut trial);
+            let mut branch = seed;
+            approach.apply(id, &mut branch);
+            assert_eq!(trial, branch);
             assert_eq!([trial[0], trial[2]], [8, 64]);
             masks.push(trial[1]);
         }
@@ -182,6 +199,24 @@ mod tests {
         masks.sort();
         assert_eq!(masks, legal_masks().collect::<Vec<_>>());
         assert_eq!(masks.len(), 36);
+    }
+
+    #[test]
+    fn approach_requires_an_ordered_window_and_an_editable_frame() {
+        let seed = [0, 8, 64];
+        assert!(plan("approach 3 3 3 3", &seed).is_ok());
+        for bad in [
+            "approach 2 3 4 5",
+            "approach 3 2 4 5",
+            "approach 3 4 3 5",
+            "approach 3 4 5 4",
+            "approach 3 4 5 1000001",
+            "approach 4 4 4 4",
+            "approach 3 4",
+            "buttons 3 3 4 4",
+        ] {
+            assert!(plan(bad, &seed).is_err(), "{bad}");
+        }
     }
 
     #[test]

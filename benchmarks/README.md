@@ -50,6 +50,10 @@ CI records a first measurement and skips the comparison.
 
 ## Read main history
 
+Open [Benchmark history](https://lemurs.alkem.dev/docs/benchmarks/) to compare
+commits on matching machines. Use the [Rust library and CLI](../crates/lemurs-history/README.md)
+to filter the same trials, import a local measurement or export CSV.
+
 Actions keeps the report and raw samples for up to 90 days. After a successful
 push check on `main`, a separate job saves the first measurement of the push
 tip as `<commit>.json.gz` under [Releases](https://github.com/alkemdotdev/lemurs/releases).

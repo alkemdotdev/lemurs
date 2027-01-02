@@ -5,10 +5,12 @@ const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const text = z.string().trim().min(1);
 const url = z.url({protocol: /^https$/});
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const digest = z.string().regex(/^[a-f0-9]{64}$/);
+const clockId = z.enum(['elapsed', 'edges', 'movie']);
 
-const metric = z.object({
+const metricFields = z.object({
   id, category: text, version: text, label: text, rule: text,
-  clock: z.enum(['elapsed', 'edges', 'movie']),
+  clock: clockId, max_neutral_frames: z.uint32().positive().optional(),
   unit: z.enum(['ms', 'presses', 'coins', 'points', 'frames']),
   direction: z.enum(['min', 'max']),
   // The first ledgers stored their metrics inline, before versioned rules.
@@ -16,9 +18,32 @@ const metric = z.object({
   grader: slug.optional(), score_unit: text.optional(),
 }).strict();
 
+function allowsContinuation(rule: { clock: string; max_neutral_frames?: number }) {
+  return rule.max_neutral_frames === undefined || rule.clock === 'edges';
+}
+
+const categoryFields = metricFields.omit({ id: true, category: true, version: true }).extend({
+  display_name: text, timing: text, revision: slug, rule_version: count.positive(),
+});
+const continuationError = 'Only edge clocks can set max_neutral_frames';
+const metric = metricFields.refine(allowsContinuation, continuationError);
+const category = categoryFields.refine(allowsContinuation, continuationError);
+
+const verification = z.object({
+  version: z.literal(1), ruleVersion: count.positive(), revision: slug,
+  timing: text, clock: clockId, engineId: slug, candidateEngineId: slug,
+  profile: text, gameSha256: digest,
+  confirmationRow: count.positive(), grader: slug, eligibility: text,
+  measurement: z.object({
+    category: slug, inputSha256: digest, movieRows: count.positive(), start: count.positive(),
+    finish: count.positive(), frames: count.positive(), scoreMs: count.positive(),
+    promptRow: count.positive().optional(), neutralFrames: count.positive().optional(),
+  }).strict(),
+}).strict();
+
 const replay = z.object({
   inputUrl: url.optional(), promptRow: count.positive().optional(), neutralFrames: count.positive().optional(),
-  inputSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  inputSha256: digest, verification: verification.optional(),
   emulator: text, movieRows: count.positive(), start: count, finishes: z.array(count).min(2),
 }).strict();
 
@@ -38,19 +63,32 @@ const archive = z.object({
   metrics: z.array(metric), runs: z.array(run),
 }).strict();
 
-const category = metric.omit({ id: true, category: true, version: true }).extend({
-  display_name: text, timing: text, revision: slug, rule_version: count.positive(),
-});
 const rules = z.object({
   categories: z.record(slug, category),
   site: z.object({ category_order: z.array(slug).optional() }).optional(),
 });
+
+const replayPolicy = z.object({ replay: z.object({ unique_inputs: z.boolean().optional() }).optional() });
+export function requiresUniqueInputs(game: unknown) {
+  return replayPolicy.parse(game).replay?.unique_inputs ?? false;
+}
 
 // Resolve the keyed rules in display order. Never let a second copy in
 // runs.json override a category or change how historical inputs rank.
 export function withCategories(rawRuns: unknown, game: unknown) {
   const ledger = archive.omit({ metrics: true }).parse(rawRuns);
   const { categories, site } = rules.parse(game);
+  // A game that selects its category by input digest needs one match overall.
+  if (requiresUniqueInputs(game)) {
+    const recordings = new Map<string, string>();
+    for (const row of ledger.runs) {
+      if (!row.replay) continue;
+      const sha = row.replay.inputSha256;
+      const prior = recordings.get(sha);
+      if (prior) throw new Error(row.id + ': duplicate input also used by ' + prior);
+      recordings.set(sha, row.id);
+    }
+  }
   const keys = Object.keys(categories).sort();
   const order = site?.category_order ?? keys;
   if (order.length !== keys.length || new Set(order).size !== keys.length ||
@@ -103,12 +141,41 @@ function measure(rule: Metric, r: Run) {
     // measured neutral continuation. No other clock permits this.
     const tail = r.replay.neutralFrames ?? 0;
     if (tail && rule.clock !== 'edges') throw new Error(r.id + ': unexpected neutral continuation');
+    if (rule.max_neutral_frames !== undefined && tail > rule.max_neutral_frames) {
+      throw new Error(r.id + ': neutral continuation exceeds max_neutral_frames');
+    }
     if (finishes.some(f => f < start || f - movieRows > tail || f !== finishes[0])) {
       throw new Error(r.id + ': inconsistent finishes');
     }
     const prompt = r.replay.promptRow;
-    if (prompt && (prompt <= finishes[0] || prompt + 1 > movieRows + 900)) {
+    if (prompt && (prompt <= finishes[0] || prompt - movieRows >= 900)) {
       throw new Error(r.id + ': closing prompt outside the confirmation window');
+    }
+    const v = r.replay.verification;
+    if (v) {
+      if (rule.unit !== 'ms' || rule.score_unit !== 'frames' || rule.direction !== 'min' ||
+          v.ruleVersion !== rule.rule_version || v.revision !== rule.revision ||
+          v.timing !== rule.version || v.clock !== rule.clock || v.grader !== rule.grader) {
+        throw new Error(r.id + ': verification does not match category rules');
+      }
+      if (v.engineId !== r.replay.emulator) throw new Error(r.id + ': inconsistent replay engine');
+      // An edge can occur after the last input. A closing prompt can only
+      // confirm a finish already reached during the movie.
+      if (v.confirmationRow < finishes[0]) throw new Error(r.id + ': confirmation precedes finish');
+      if (prompt && v.confirmationRow !== prompt + 1) throw new Error(r.id + ': invalid confirmation row');
+      if (rule.clock === 'edges') {
+        if (tail > (rule.max_neutral_frames ?? 0) || tail !== Math.max(0, v.confirmationRow - movieRows)) {
+          throw new Error(r.id + ': neutral continuation does not match confirmation');
+        }
+      } else if (!prompt && v.confirmationRow > movieRows) {
+        throw new Error(r.id + ': invalid confirmation row');
+      }
+      const m = v.measurement;
+      if (m.category !== rule.id || m.inputSha256 !== r.replay.inputSha256 || m.movieRows !== movieRows ||
+          m.start !== start || m.finish !== finishes[0] || m.frames !== timing.frames || m.scoreMs !== timing.ms ||
+          m.promptRow !== prompt || m.neutralFrames !== r.replay.neutralFrames) {
+        throw new Error(r.id + ': verification measurement does not match the run');
+      }
     }
     if (rule.clock !== 'movie' && interval(start, finishes[0], rule.clock) !== timing.frames) {
       throw new Error(r.id + ': elapsed frame count disagrees with replay');
@@ -204,6 +271,11 @@ export function checkLeaders(previous: Board[], current: Board[]) {
     if (before.revision) fields.push('revision');
     if (before.grader) fields.push('grader');
     if (before.score_unit) fields.push('score_unit');
+    const limit = after.max_neutral_frames;
+    if (before.max_neutral_frames !== undefined) fields.push('max_neutral_frames');
+    else if (limit !== undefined && before.rows.some(r => (r.replay?.neutralFrames ?? 0) > limit)) {
+      throw new Error(before.id + ': max_neutral_frames excludes an earlier replay');
+    }
     for (const field of fields) {
       if (after[field] !== before[field]) throw new Error(before.id + ': changed ' + field + ', use a new metric ID');
     }

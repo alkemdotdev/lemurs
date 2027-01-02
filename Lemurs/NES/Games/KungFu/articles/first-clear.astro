@@ -5,11 +5,16 @@ import Comparison from '../Comparison.astro';
 import gains from '../gains.svg?url&no-inline';
 import exit from '../exit.svg?url&no-inline';
 
-export const summary = 'The 3:30.287 run gains 165 frames on eien86 and Phil’s run before floor 5 and ties their final floor.';
+export const summary = 'The earlier 3:30.287 run gains 165 frames on eien86 and Phil’s run before floor 5 and ties their final floor.';
 const source = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/';
 const n = (v: number) => v.toLocaleString('en-US');
 const controls = ['Skim','Tap','LateTurn','Cross'] as const;
 ---
+<p>
+  The newer <a href="../air-stairs/">3:29.738 clear</a> saves another 33 frames.
+  Select the two knife jumps in the <a href="#split-chart">floor comparison</a>
+  to see where the earlier run falls behind.
+</p>
 <p>
   <a href="../fights/">Step through all five fights</a>, including the
   jump kick that leaves Mr. X standing if you release B one frame early.

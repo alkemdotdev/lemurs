@@ -1,0 +1,33 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { gamePages } from '../../../../../lib/game-pages';
+import Site from '../../../../../layouts/Site.astro';
+
+export function getStaticPaths() {
+  return gamePages.flatMap(g => g.Replay && g.canCompare && g.ledger ? [{
+    params:g.params, props: { title:'Compare ' + g.title + ' runs', href:g.href, Replay:g.Replay, ledger:g.ledger },
+  }] : []);
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { title, href, Replay, ledger } = Astro.props;
+const summary = 'Compare two recordings frame by frame and inspect the inputs, pixels and RAM that differ.';
+---
+<Site {title} description={summary}>
+  <article class="wrap">
+    <nav aria-label="Replay">
+      <a href={href + 'replay/'}>← Single replay</a>
+      <a href={href + 'runs/'}>Records and timing</a>
+    </nav>
+    <h1>{title}</h1>
+    <p><strong>TL;DR</strong> {summary}</p>
+    <Replay {href} {ledger} comparison/>
+  </article>
+</Site>
+<style>
+  article {padding-top:19px}
+  nav {display:flex;gap:14px;flex-wrap:wrap;font-size:16px;font-weight:570}
+  nav a {display:inline-flex;align-items:center;min-height:40px}
+  h1 {font-size:clamp(32px,4vw,48px);margin-top:6px}
+  p {margin:12px 0 22px;max-width:82ch;text-wrap:pretty}
+  @media(max-width:630px){article{padding-top:8px}p{font-size:16px;margin:10px 0 16px}nav{font-size:15px}}
+</style>
