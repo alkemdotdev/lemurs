@@ -13,10 +13,16 @@ replay = "nes-kungfu"
 [replay]
 engines = true
 
+[graders.game-a]
+runner = "lake"
+target = "nes-kungfu"
+requires = ["frame-timing", "work-ram", "palette-indices"]
+
 [revisions]
 usa = "cartridge.json"
 
 [categories.game-a]
+grader = "game-a"
 display_name = "Any% (Game A)"
 rule_version = 1
 revision = "usa"
@@ -24,6 +30,8 @@ timing = "NTSC"
 clock = "edges"
 label = "First clear"
 unit = "ms"
+score_unit = "frames"
+max_neutral_frames = 1200
 direction = "min"
 rule = "Take control as the music starts. Beat Mr. X and continue left until the game takes over. We time the first picture without READY to the first picture without enemies at the last stairs. The rescue confirms the clear. Use one player, a standard D-pad, no resets and no deaths."
 

@@ -1,4 +1,10 @@
 [[source]]
+credit = "Lemurs contributors"
+origin = "Game A movie rows and visible events for TASVideos 1358M and Skim from runs.json and splits.json. Drawn with infra/figures.py."
+rights = "Original Lemurs diagram, MIT. Embedded Fraunces and Chivo glyphs under the SIL Open Font License."
+files = ["game-a-clock.svg"]
+
+[[source]]
 credit = "Lemurs"
 origin = "figures.ts, splits.json and the exit measurements from two QuickNES replays"
 rights = "Original diagrams from timed observations, with no cartridge artwork"
