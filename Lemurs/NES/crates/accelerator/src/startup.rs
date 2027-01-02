@@ -76,7 +76,9 @@ impl Startup {
     /// raises in each picture. A genuine console then runs little but their handler.
     /// They were written for a clone that keeps this interrupt masked.
     pub fn suggested(image: &[u8], options: &Options) -> Result<Self, String> {
+        // Both engines find the same lost writes, and this one is faster.
         let usual = Options {
+            event_driven: true,
             startup: None,
             ..*options
         };
