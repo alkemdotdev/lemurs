@@ -18,6 +18,49 @@ def git(root, *args):
     return subprocess.check_output(["git", *args], cwd=root, stderr=subprocess.DEVNULL)
 
 
+def tracked_manifests(root):
+    files = git(
+        root,
+        "ls-files",
+        "-z",
+        "--",
+        ":(glob)Lemurs/*/platform.toml",
+        ":(glob)Lemurs/*/Games/*/game.toml",
+    )
+    return {Path(path.decode()) for path in files.split(b"\0") if path}
+
+
+def game_registry(catalog, tracked):
+    """Keep all owners for dependency checks, even games without a model."""
+    owners = {}
+    models = []
+    admitted = set()
+    for platform, entry in catalog["platforms"].items():
+        area = Path(entry["directory"])
+        admitted.add(area / "platform.toml")
+        for slug, game in entry["games"].items():
+            name = f"{platform}/{slug}"
+            folder = Path(game["directory"])
+            if (
+                folder.parent != area / "Games"
+                or folder.name == ".."
+                or folder in owners
+            ):
+                raise RuntimeError(f"{name}: invalid or duplicate game folder {folder}")
+            admitted.add(folder / "game.toml")
+            owners[folder] = name
+            if game["commands"].get("check"):
+                models.append(name)
+    # Widening to every registered game cannot recover an omitted check.
+    if missing := tracked - admitted:
+        raise RuntimeError(
+            "unregistered manifests: " + ", ".join(map(str, sorted(missing)))
+        )
+    if not models:
+        raise RuntimeError("expected at least one registered game with a check")
+    return owners, sorted(models)
+
+
 def cargo_graph(root):
     output = subprocess.check_output(
         ["cargo", "metadata", "--locked", "--all-features", "--format-version", "1"],
@@ -51,6 +94,10 @@ def changed_game(root, base, owners):
             return None
         if (root / path).is_symlink() or not (root / path).is_file():
             return None
+        # CI has already checked the compiler export byte for byte. This file
+        # follows its Lean sources. By itself it selects no single game.
+        if path == Path("site/src/lib/lean-index.json"):
+            continue
         game = owners.get(Path(*path.parts[:4]))
         if game is None:
             return None
@@ -58,24 +105,16 @@ def changed_game(root, base, owners):
     return selected.pop() if len(selected) == 1 else None
 
 
-def rust_isolated(root, owners, tracked):
+def graph_isolated(root, owners, graph):
     # Cargo's resolved edges include indirect and renamed dependencies. Any
     # path into a game from another owner must cross a direct edge somewhere.
-    graph = cargo_graph(root)
     packages = {}
-    manifests = set()
     for package in graph["packages"]:
         manifest = Path(package["manifest_path"]).resolve()
-        manifests.add(manifest)
         folder = manifest.relative_to(root) if manifest.is_relative_to(root) else None
         packages[package["id"]] = (
             owners.get(Path(*folder.parts[:4])) if folder else None
         )
-    for path in tracked:
-        if path.name != "Cargo.toml" or path == Path("Cargo.toml"):
-            continue
-        if (root / path).is_symlink() or (root / path).resolve() not in manifests:
-            return False
     nodes = graph["resolve"]["nodes"]
     if len(nodes) != len(packages) or {node["id"] for node in nodes} != set(packages):
         return False
@@ -85,6 +124,33 @@ def rust_isolated(root, owners, tracked):
             if destination is not None and packages[node["id"]] != destination:
                 return False
     return True
+
+
+def rust_isolated(root, owners, tracked):
+    # A separate workspace, such as the benchmark workers, has a separate
+    # lockfile. Its dependency edges can still point into a game.
+    workspaces = {root}
+    packages = set()
+    for path in tracked:
+        if path.name != "Cargo.toml":
+            continue
+        manifest = root / path
+        if manifest.is_symlink():
+            return False
+        with manifest.open("rb") as stream:
+            data = tomllib.load(stream)
+        if "workspace" in data:
+            workspaces.add(manifest.parent)
+        if "package" in data or "workspace" not in data:
+            packages.add(manifest)
+    for workspace in sorted(workspaces):
+        graph = cargo_graph(workspace)
+        if not graph_isolated(root, owners, graph):
+            return False
+        packages.difference_update(
+            Path(p["manifest_path"]).resolve() for p in graph["packages"]
+        )
+    return not packages
 
 
 def lean_isolated(root, owners, tracked):
@@ -127,7 +193,7 @@ def lean_isolated(root, owners, tracked):
     return True
 
 
-def select(root, base, registered):
+def select(root, base, owners, registered):
     """Return the selected IDs and enough context to explain a wider run."""
     if not base:
         return registered, "no event base"
@@ -140,16 +206,11 @@ def select(root, base, registered):
             ).split(b"\0")
             if path
         }
-        owners = {}
-        for path in tracked:
-            if len(path.parts) != 5 or not path.match("Lemurs/*/Games/*/game.toml"):
-                continue
-            if (root / path).is_symlink():
-                return registered, "linked manifest"
-            with (root / path).open("rb") as stream:
-                owners[path.parent] = tomllib.load(stream)["id"]
-        if sorted(owners.values()) != sorted(registered):
+        markers = {path for path in tracked if path.match("Lemurs/*/Games/*/game.toml")}
+        if markers != {folder / "game.toml" for folder in owners}:
             return registered, "game discovery differs from tracked manifests"
+        if any((root / path).is_symlink() for path in markers):
+            return registered, "linked manifest"
         selected = changed_game(root, base, owners)
         if selected is None:
             return registered, "diff is not limited to edits within one registered game"
@@ -157,6 +218,8 @@ def select(root, base, registered):
             return registered, "shared or uncertain Lean imports"
         if not rust_isolated(root, owners, tracked):
             return registered, "shared or uncertain Cargo dependencies"
+        if selected not in registered:
+            return [], f"{selected} has no model check"
         return [selected], "isolated game"
     except (
         OSError,
@@ -176,18 +239,17 @@ def main():
     parser.add_argument("--base", help="ancestor commit; omit to check all games")
     args = parser.parse_args()
     result = subprocess.run(
-        ["cargo", "lemurs", "list"],
+        ["cargo", "lemurs", "list", "--json"],
         cwd=ROOT,
         check=True,
         stdout=subprocess.PIPE,
         text=True,
     )
-    games = result.stdout.splitlines()
-    if not games or not all(games) or len(games) != len(set(games)):
-        raise RuntimeError("expected at least one registered game and unique game IDs")
-    checks, reason = select(ROOT, args.base, games)
+    owners, games = game_registry(json.loads(result.stdout), tracked_manifests(ROOT))
+    checks, reason = select(ROOT, args.base, owners, games)
     print(
-        f"Checking {len(checks)} of {len(games)} games ({reason}): {', '.join(checks)}",
+        f"Checking {len(checks)} of {len(games)} models ({reason})",
+        ", ".join(checks),
         flush=True,
     )
     for game in checks:
@@ -197,5 +259,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (subprocess.CalledProcessError, OSError, RuntimeError) as error:
+    except (subprocess.CalledProcessError, OSError, RuntimeError, ValueError) as error:
         sys.exit(f"game checks: {error}")

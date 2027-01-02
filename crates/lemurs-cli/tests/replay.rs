@@ -1,4 +1,6 @@
 //! No cartridge is required. Check errors before a replay starts.
+#[cfg(unix)]
+mod support;
 use std::process::Command;
 
 fn rejects(cwd: &str, args: &[&str], reason: &str) {
@@ -93,7 +95,7 @@ fn engine_requires_a_movie_and_a_known_engine() {
     rejects(
         ".",
         &[&args[..], &["--movie", "Cargo.toml", "--engine", "unknown"]].concat(),
-        "expected lean, native, batched, compare or compare-batched",
+        "unknown engine",
     );
     for flags in [&["--cross-check"][..], &["--compare", "."]] {
         rejects(
@@ -114,25 +116,9 @@ fn engine_requires_a_movie_and_a_known_engine() {
 fn replay_movie_resolves_both_paths_before_running_the_game_target() {
     use std::{fs, os::unix::fs::PermissionsExt};
 
-    let temp = tempfile::tempdir().unwrap();
+    let temp = support::fixture("");
     let root = temp.path().canonicalize().unwrap();
-    let game = root.join("Lemurs/Synthetic/Games/Example");
-    fs::create_dir_all(&game).unwrap();
-    for name in ["Cargo.toml", "lakefile.toml"] {
-        fs::write(root.join(name), "").unwrap();
-    }
-    fs::write(
-        game.join("game.toml"),
-        r#"
-id = "test/game"
-target = "model"
-replay = "example-replay"
-[[cases]]
-request = {version = 1}
-response = {version = 1}
-"#,
-    )
-    .unwrap();
+    let game = root.join(support::GAME);
     fs::write(game.join("local image"), "").unwrap();
     fs::write(game.join("local movie"), "").unwrap();
     let lake = root.join("lake");
@@ -144,7 +130,7 @@ response = {version = 1}
         game.display(),
         game.display()
     );
-    let check = |engine: Option<&str>, profile: bool, headless: bool| {
+    let check = |flags: &[&str], adapter: Option<&str>, profile: bool, headless: bool| {
         let mut replay = Command::new(env!("CARGO_BIN_EXE_lemurs"));
         replay.current_dir(&game).env("PATH", &root).args([
             "replay",
@@ -161,8 +147,8 @@ response = {version = 1}
             replay.args(["--profile", "run.json"]);
         }
         let mut args = expected.clone();
-        if let Some(engine) = engine {
-            replay.args(["--engine", engine]);
+        replay.args(flags);
+        if let Some(engine) = adapter {
             args.push_str(&format!("--engine\n{engine}\n"));
         }
         if profile {
@@ -179,19 +165,26 @@ response = {version = 1}
         );
         assert_eq!(String::from_utf8(out.stdout).unwrap(), args);
     };
-    for engine in [
-        None,
-        Some("lean"),
-        Some("native"),
-        Some("batched"),
-        Some("compare"),
-        Some("compare-batched"),
-    ] {
-        for profile in [false, true] {
-            check(engine, profile, false);
-            check(engine, profile, true);
+    for profile in [false, true] {
+        for headless in [false, true] {
+            check(&[], Some("lean"), profile, headless);
+            for name in ["lean", "native", "batched", "compare", "compare-batched"] {
+                check(&["--engine", name], Some(name), profile, headless);
+            }
         }
     }
+    check(&["--engine", "rust"], Some("native"), false, false);
+    check(
+        &[
+            "--engine",
+            "lemurs-nes-rust",
+            "--compare-with",
+            "lemurs-nes-lean",
+        ],
+        Some("compare"),
+        true,
+        true,
+    );
 }
 
 #[test]

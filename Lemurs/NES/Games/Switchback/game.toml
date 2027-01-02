@@ -1,0 +1,14 @@
+display_name = "Switchback"
+summary = "Compare two starts on the same 672-unit track. See why the glider that waits finishes first."
+
+[site]
+page = "custom"
+
+[[articles]]
+slug = "boost-timing"
+display_name = "Boost past all three hazards"
+path = "BoostTiming.astro"
+
+[[credits]]
+name = "Cade Brown, Lemurs"
+role = "Game and controller recordings"

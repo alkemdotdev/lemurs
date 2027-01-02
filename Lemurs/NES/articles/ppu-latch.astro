@@ -1,0 +1,101 @@
+---
+import Probe from './Probe.astro';
+import { lean, tetanes } from '../../../site/src/lib/latch';
+
+export const title = 'NES video latch reads across pre-render';
+export const summary = 'After 200 CPU cycles across the pre-render boundary, Lean still reads bit 4 as 1 and TetaNES reads it as 0.';
+
+// The Lean probe checks these CPU transfers and PPU positions at power-on.
+const trials = [
+  { key: 'SAME', label: 'Within blanking', start: '86,976', stop: '87,176', from: '241:62', to: '242:321',
+    result: 'Both emulators keep bit 4 set while the screen is blank.' },
+  { key: 'CROSS', label: 'Across pre-render', start: '118,922', stop: '119,122', from: '260:79', to: '261:338',
+    result: 'Only Lean keeps bit 4 set when the wait crosses scanline 261, dot 1.' },
+] as const;
+const registers = '/docs/lean/Lemurs/NES/PPURegisters/#Lemurs.NES.PPU.';
+---
+<p>
+  The NES video chip (PPU) holds the last byte written to its registers in a latch.
+  A read from <code>$2002</code> gets the top 3 bits from the chip’s status flags and
+  the low 5 bits from that latch. The Latch cartridge writes <code>$10</code>, waits
+  and checks just bit 4.
+</p>
+
+<Probe name="latch-trial" selected="CROSS"
+  title="NES status reads at $2002"
+  subtitle="NTSC · Latch v1 · 200 CPU cycles between write and read"
+  legend="Choose when the cartridge writes"
+  choices={trials.map(t => ({ value: t.key, label: t.label }))}>
+  {trials.map(t =>
+    <div class="trial" data-trial={t.key}>
+      <div class="ends">
+        <span>Write $10<br/><b>{t.start} cycles</b></span>
+        <span>Read bit 4<br/><b>{t.stop} cycles</b></span>
+      </div>
+      <div class="track" aria-hidden="true">
+        {t.key === 'CROSS' && <span>261:1</span>}
+      </div>
+      <div class="ends"><span>{t.from}</span><span>{t.to}</span></div>
+      <div class="results">
+        <span>Lean <strong>${lean.readings[t.key]}</strong></span>
+        <span>TetaNES <strong>${tetanes.readings[t.key]}</strong></span>
+      </div>
+      <p>{t.result}</p>
+    </div>
+  )}
+  <Fragment slot="caption">
+    The line shows Lean’s scanline and dot at each transfer. At scanline 261,
+    dot 1, the video chip clears its status flags. The hexadecimal readings
+    come from the SAME and CROSS rows on the cartridge’s screen.
+  </Fragment>
+</Probe>
+
+<h2>Startup reads 7 CPU cycles apart</h2>
+<p>
+  At power-on the cartridge also reads status every 7 CPU cycles.
+  Those reads refresh the high bits. Bit 4 still depends on the original write
+  at CPU cycle 17.
+</p>
+<table aria-label="NTSC NES Latch v1 startup readings of bit 4">
+  <thead><tr><th scope="col">Lean CPU cycle</th><th scope="col">Lean</th><th scope="col">TetaNES</th></tr></thead>
+  <tbody>
+    {([['25', 'BOOT'], ['29,662', 'PRE'], ['29,669', 'POST'], ['57,060', 'LATE']] as const).map(([cycle,key]) =>
+      <tr><th scope="row">{cycle} <code>{key}</code></th><td>${lean.readings[key]}</td><td>${tetanes.readings[key]}</td></tr>
+    )}
+  </tbody>
+</table>
+<p>
+  In Lean, <a href={registers + 'openBus'}><code>openBus</code></a> lets each bit expire
+  independently. The default lifetime is 3,221,591 PPU dots (about 600ms).
+  <a href={registers + 'openBus_default'}>The proof</a> checks that this default
+  reproduces the previous Lean model. A real chip’s retention time can vary with
+  temperature.
+</p>
+<p>
+  <a href="/docs/lean/Lemurs/NES/Instruments/Latch/Probe/">Inspect the transfers in Lean</a>
+  or <a href="/guide/nes-measurements/">run Latch on an NES</a>.
+  These readings came from {lean.profile.model} and {tetanes.profile.model}.
+  We have no physical console reading for this comparison.
+</p>
+
+<style>
+  :global(.probe:has([value="SAME"]:checked)) [data-trial="CROSS"],
+  :global(.probe:has([value="CROSS"]:checked)) [data-trial="SAME"] { display:none }
+  .ends { font-size:16px }
+  .ends, .results { display:flex; justify-content:space-between; gap:6px; font-variant-numeric:tabular-nums }
+  .ends span:last-child { text-align:right }
+  .track { position:relative; margin:14px 0 6px; height:10px; background:var(--gold) }
+  .track::before,.track::after { content:''; position:absolute; top:-4px; height:18px; width:3px; background:var(--cream) }
+  .track::after { right:0 }
+  /* From 260:79 to 261:1 takes 263 of the 600 PPU dots. */
+  .track span { position:absolute; left:calc(100% * 263 / 600); transform:translateX(-50%); top:-4px; font:var(--lemurs-code) }
+  .track span::before { content:''; display:block; margin:0 auto 4px; width:4px; height:18px; background:white }
+  .results { justify-content:flex-start; gap:14%; margin:18px 0 6px; border-top:1px solid var(--smoke); padding-top:15px }
+  strong { font:var(--lemurs-code); color:var(--gold); font-size:24px; margin-left:6px }
+  @media(max-width:460px) {
+    .results { gap:24px }
+    strong { display:block; margin:0 }
+    .ends { font-size:14px }
+    th,td { padding-inline:5px; font-size:15px }
+  }
+</style>
