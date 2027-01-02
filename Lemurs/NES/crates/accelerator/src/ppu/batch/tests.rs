@@ -36,6 +36,26 @@ fn compare<const VIDEO: bool>(initial: &Ppu, dots: u32, case: u32) {
 }
 
 #[test]
+fn cloned_video_rebuilds_the_tile_cache_without_changing_pixels() {
+    let mut warm = Ppu::new(&[0xff; 8192], true);
+    warm.warming = false;
+    warm.mask = 0x1e;
+    warm.palette[3] = 19;
+    warm.prepare_video();
+    warm.catch_up::<true>(341 * 16);
+    assert!(warm.painted.0.is_some());
+    let mut cold = warm.clone();
+    assert!(cold.painted.0.is_none());
+    assert!(warm == cold);
+
+    warm.catch_up::<true>(341 * 16);
+    cold.catch_up::<true>(341 * 16);
+    assert!(cold.painted.0.is_some());
+    assert_eq!(warm.video.pixels[24 * 256], 19);
+    assert!(warm == cold);
+}
+
+#[test]
 fn fast_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
     let mut seed = 0x936a_f835_u32;
     let mut next = || {
