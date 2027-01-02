@@ -1,0 +1,5 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "The 14 drawn times of 4226M and M100292 in splits.csv, drawn with infra/figures.py."
+rights = "Original Lemurs diagram, MIT. Embedded Fraunces and Chivo glyphs under the SIL Open Font License."
+files = ["fight-clocks.svg"]

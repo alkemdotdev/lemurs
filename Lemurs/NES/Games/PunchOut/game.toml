@@ -44,7 +44,7 @@ unit = "ms"
 score_unit = "hundredths"
 max_neutral_frames = 1200
 direction = "min"
-rule = "Win all 14 fights in order from power-on, without a password, a reset or a loss. Win each fight in round 1. Add the 14 times the game draws after each win. The clock-stop glitch is banned. The clock may stand still for at most 120 pictures while both boxers stand."
+rule = "Win all 14 fights in order from power-on, without a password, a reset or a loss. Win each fight in round 1. Add the 14 times in the game's own rounding. The game draws the first 13 and never shows Mike Tyson's. The clock-stop glitch is banned. The clock may stand still for at most 120 pictures while both boxers stand."
 
 [[credits]]
 name = "McHazard"
