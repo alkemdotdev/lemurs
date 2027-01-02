@@ -13,7 +13,7 @@ private def predict (rate frames : Nat) (jumps : List Nat) : Reading := Id.run d
     if jumps.contains n then r := finishSecond r
   return r
 
-private structure Row where
+private structure SplitRow where
   run : String
   fight : Nat
   event : String
@@ -23,12 +23,13 @@ private structure Row where
   drawn : Nat
   rate : Nat
 
-private def parse (line : String) : Except String Row := do
+private def parse (line : String) : Except String SplitRow := do
   let [run, fight, opponent, event, _, frame, memory, parts, drawn, rate, _, _, _] := line.splitOn ","
     | throw "expected 13 columns"
   let num := fun (s : String) ↦ (s.toNat?.map Except.ok).getD (throw s!"expected a number, got {s}")
-  let row : Row := { run, event, fight := ← num fight, clockFrame := ← num frame
-                     memory := ← num memory, parts := ← num parts, drawn := ← num drawn, rate := ← num rate }
+  let row : SplitRow := {
+    run, event, fight := ← num fight, clockFrame := ← num frame, memory := ← num memory
+    parts := ← num parts, drawn := ← num drawn, rate := ← num rate }
   unless opponent == opponentName row.fight do throw s!"fight {row.fight} is not {opponent}"
   return row
 
