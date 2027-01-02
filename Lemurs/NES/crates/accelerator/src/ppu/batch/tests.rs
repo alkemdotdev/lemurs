@@ -321,3 +321,20 @@ fn a_flag_on_the_current_line_never_comes_sooner_than_predicted() {
     (units.x, units.lo, units.flags, units.counting) = (0xff, 0x80, 0x50, true);
     check_status_forecast(&early);
 }
+
+#[test]
+fn sprite_memory_rests_until_the_last_dot_of_vertical_blank() {
+    let mut p = Ppu::new(&[0; 8192], true);
+    p.warming = false;
+    (p.scanline, p.dot, p.mask) = (250, 100, 0x1e);
+    let rest = p.dots_sprites_rest();
+    let first_byte_after = |dots: u32| {
+        let mut p = p.clone();
+        p.catch_up::<false>(dots);
+        p.cpu_write(0x2004, 0x5a);
+        p.oam[0]
+    };
+    // One dot later the pre-render line begins. A write then only moves the address.
+    assert_eq!(first_byte_after(rest), 0x5a);
+    assert_eq!(first_byte_after(rest + 1), 0);
+}
