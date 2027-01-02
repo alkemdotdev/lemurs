@@ -161,7 +161,7 @@ fn every_calm_instruction_matches_lean() {
         let pc = case.initial.pc;
         let refused = case.op == 0
             || case.jammed
-            || (0..4).any(|i| matches!(pc.wrapping_add(i), 0x2000..=0x5fff))
+            || (0..8).any(|i| matches!(pc.wrapping_add(i), 0x2000..=0x5fff))
             || earlier.iter().any(is_visible)
             || case.op == 0x60 && is_visible(last);
         if refused {
@@ -362,4 +362,73 @@ fn a_moved_event_does_not_stretch_a_lap() {
         "{:?}",
         poll.lengths
     );
+}
+
+#[test]
+fn a_stretch_equals_its_instructions_one_at_a_time() {
+    // Instructions that change flags, and the ones that usually follow them.
+    const FIRST: [u8; 20] = [
+        0xe8, 0xc8, 0xca, 0x88, 0xc9, 0xe0, 0xc0, 0xc5, 0xcd, 0xdd, 0xd1, 0x24, 0x2c, 0x29, 0x18,
+        0x38, 0xa5, 0xad, 0x85, 0xe6,
+    ];
+    const NEXT: [u8; 12] = [
+        0xd0, 0xf0, 0x90, 0xb0, 0x10, 0x30, 0x50, 0x70, 0x69, 0x65, 0xe9, 0xe5,
+    ];
+    let mut seed = 0x2545_f491_u32;
+    let mut random = |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed as usize % below
+    };
+    let (mut saved, mut visits) = (0, 0);
+    for program in 0..20_000 {
+        // Fill a page of ROM or work RAM and start near either end of it.
+        let mut case = Case {
+            ..CPU_CASES[random(CPU_CASES.len())]
+        };
+        let page = [0x0300, 0x8100, 0xfe00][random(3)];
+        case.initial.pc = page + [random(8), 120 + random(8), 200][random(3)] as u16;
+        let mut console = Console::new(&case);
+        for addr in page..page + 0x100 {
+            *console.cell(addr).unwrap() = match random(5) {
+                0 | 1 => FIRST[random(FIRST.len())],
+                2 | 3 => NEXT[random(NEXT.len())],
+                _ => random(256) as u8,
+            };
+        }
+        let time = 8 + random(60) as i32;
+        let none = &mut Interrupts::default();
+        let mut whole = console.clone();
+        let (cpu, cycles, open) = step(&case, &mut whole, none, time);
+
+        // Eight cycles never leave room for a second instruction.
+        let (mut spent, mut last, mut steps) = (0, open, 0);
+        let label = format!("program {program} for {time} cycles");
+        assert!(cycles <= time, "{label}: ran {cycles}");
+        while spent < cycles {
+            let earlier = console.visits.len();
+            let (cpu, cycles, open) = step(&case, &mut console, none, 8);
+            assert_ne!(cycles, 0, "{label}: stopped after {spent}");
+            for (_, left, _) in &mut console.visits[earlier..] {
+                *left += time - spent - 8;
+            }
+            (case.initial, last) = (cpu, open);
+            spent += cycles;
+            steps += 1;
+        }
+        assert_eq!((cpu, cycles), (case.initial, spent), "{label}");
+        // The stretch goes on until the next instruction stops or may not fit.
+        // One that stops leaves its own bytes on the bus.
+        let (_, next, _) = step(&case, &mut console.clone(), none, 8);
+        assert!(time - spent < 8 || next == 0, "{label}: stopped early");
+        assert!(time - spent >= 8 || open == last, "{label}: bus");
+        assert_eq!(whole.visits, console.visits, "{label}");
+        assert!(whole.memory == console.memory, "{label}: work RAM");
+        assert!(whole.work_ram == console.work_ram, "{label}: cartridge RAM");
+        saved += steps;
+        visits += whole.visits.len();
+    }
+    println!("{saved} instructions and {visits} register accesses");
+    assert!(saved > 100_000 && visits > 1000);
 }

@@ -113,9 +113,11 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   deadline on it takes single dots or cycles, like the native engine.
 - The [calm executor](src/cpu/calm.rs) runs whole instructions before both
   deadlines. It loads an opcode with its operands and keeps each flag as the
-  result that decides it. A load or a store can end on a register. Any other
-  instruction that would reach a register stops first. It then repeats on the
-  [precise executor](src/cpu.rs), which also runs every deadline.
+  result that decides it. A branch right after a comparison or a count, and an
+  addition right after CLC, run in the same step. A load or a store can end on
+  a register. Any other instruction that would reach a register stops first. It
+  then repeats on the [precise executor](src/cpu.rs), which also runs every
+  deadline.
 - An interrupt that the CPU has accepted touches only memory, and so does the
   RTI that ends its handler. Both stay in the calm executor.
 - A wait costs a few laps. Once a loop comes back to the same registers
