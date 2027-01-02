@@ -1,0 +1,7 @@
+[[source]]
+credit = "Inputs by eien86 and Phil (TASVideos 6908M) and Lemurs · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "https://tasvideos.org/6908M · First330/Compare/export.py · 15 pairs aligned at each floor’s first picture without READY"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"pair.webp" = { width = 512, height = 3600, rgba_sha256 = "883b615fb27bfbb25e13bf9471e854eeebc9a8e3c106f2641ea51222f082663f" }

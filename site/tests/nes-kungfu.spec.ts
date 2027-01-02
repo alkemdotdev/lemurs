@@ -10,8 +10,8 @@ test('the right turn leads the previous two-knife clears on visible timing', asy
   await expect(page.locator('#board tbody data')).toHaveText('3:29.372');
   await expect(page.locator('#board tbody a')).toHaveAttribute('href', home+'runs/#ReverseJump');
   await expect(page.locator('.count')).toHaveText('12,583 frames');
-  await expect(page.getByRole('link', {name:'Watch the 3:29.372 run'})).toHaveAttribute('href', home+'articles/air-stairs/');
-  await expect(page.getByRole('link', {name:'Download the inputs'})).toHaveAttribute('href', home+'articles/air-stairs/#reverse-inputs');
+  await expect(page.getByRole('link', {name:'Watch the 3:29.372 run'})).toHaveAttribute('href', home+'articles/kungfu-tas-gamea-3m29s372ms/');
+  await expect(page.getByRole('link', {name:'Download the inputs'})).toHaveAttribute('href', home+'articles/kungfu-tas-gamea-3m29s372ms/#download');
   await page.getByRole('link', { name: 'All 27 runs' }).click();
   const rows = page.locator('#game-a tbody tr');
   await expect(rows).toHaveCount(27);
@@ -107,6 +107,7 @@ test('article links name the move or result and supply the page title', async ({
     })),
   );
   expect(items.map((i) => i.label)).toEqual([
+    'Game A TAS in 3:29.372',
     'Beat all five bosses in Game A',
     'The first four floors save 165 frames',
     'Turn right for 2 frames to pass the knife thrower',
@@ -120,8 +121,9 @@ test('article links name the move or result and supply the page title', async ({
   ]);
   for (const { label, href } of items) {
     await page.goto(href);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kung Fu — ' + label);
-    await expect(page).toHaveTitle(new RegExp('Kung Fu — ' + label));
+    const title = label === 'Game A TAS in 3:29.372' ? 'Walkthrough of Kung Fu (NES) — ' + label : 'Kung Fu — ' + label;
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page).toHaveTitle(title + ' · Lemurs');
   }
 });
 

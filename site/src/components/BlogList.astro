@@ -7,15 +7,13 @@ import { series, chapters, firstSub, wizardTime, gameA } from '../lib/kung-fu-se
 import Frame from '../../../Lemurs/NES/Games/KungFu/Book/Frame.astro';
 import knifeSheet from '../../../Lemurs/NES/Games/KungFu/AirStairs/sheets/jump-7496.webp?url&no-inline';
 import wizardSheet from '../../../Lemurs/NES/Games/KungFu/QuickPass/sheets/pass-11713.webp?url&no-inline';
-import turnSheet from '../../../Lemurs/NES/Games/KungFu/First330/Turn/turn.webp?url&no-inline';
+import gameACover from '../../../Lemurs/NES/Games/KungFu/First330/kung-fu-329.webp?url&no-inline';
 const articles=await posts();
 ---
 <div class="post-list">
   <a href={gameA.href} class="serial">
-    <div class="frame still">
-      <!-- Left attempt, frame 7,515. Crop 96 px × 88 px at x = 0 px and y = 96 px. -->
-      <div class="turn" role="img" aria-label="Thomas turns to meet the knife in midair on floor 3." style={{backgroundImage:'url('+turnSheet+')'}}></div>
-    </div>
+    <img data-artwork class="game-cover" src={gameACover} width="1280" height="720"
+      alt="Leaner the lemur kicks beside the Kung Fu Game A time of 3:29.372."/>
     <div><time datetime={gameA.date}>{dateLabel(new Date(gameA.date))}</time><h3>{gameA.title}</h3><p>{gameA.summary}</p></div>
     <Icon name="arrow" size={28} />
   </a>
@@ -58,8 +56,8 @@ const articles=await posts();
 .frame {min-width:0}
 .still{background:var(--night)}
 .jump{margin:auto;width:128px;height:176px;background-size:4096px 3840px;background-position:-3584px -3080px;image-rendering:pixelated}
-.turn{margin:auto;width:100%;max-width:192px;height:176px;background-size:1024px 1920px;background-position:0 -1152px;image-rendering:pixelated}
+.post-list img.game-cover{width:100%;height:auto}
 .wizard{margin:auto;width:100%;max-width:200px;height:176px;background-size:4096px 3840px;background-position:calc(50% - 1332px) -3080px;image-rendering:pixelated}
 @media(max-width:620px){.serial .frame {grid-column:1/-1}}
-@media(max-width:620px){.post-list a{grid-template-columns:minmax(0,1fr) 30px}.post-list img{display:none}}
+@media(max-width:620px){.post-list a{grid-template-columns:minmax(0,1fr) 30px}.post-list img:not(.game-cover){display:none}.post-list .game-cover{grid-column:1/-1}}
 </style>
