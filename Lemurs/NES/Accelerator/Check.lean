@@ -6,8 +6,8 @@ import Lemurs.NES.BenchScene
 namespace Lemurs.NES.Accelerator.Check
 open FrameReplay
 
-private def image (vertical dmc : Bool) : ByteArray := Id.run do
-  let header : ByteArray := ⟨#[0x4e,0x45,0x53,0x1a,2,1,if vertical then 1 else 0,0,
+private def image (vertical dmc : Bool) (half : Bool := false) : ByteArray := Id.run do
+  let header : ByteArray := ⟨#[0x4e,0x45,0x53,0x1a,if half then 1 else 2,1,if vertical then 1 else 0,0,
                                 0,0,0,0,0,0,0,0]⟩
   let boot : ByteArray := ⟨#[
     0x78,0xd8,0xa2,0xff,0x9a,       -- SEI, CLD, initialize the stack
@@ -37,14 +37,16 @@ private def image (vertical dmc : Bool) : ByteArray := Id.run do
   prg := nmi.copySlice 0 prg 0x200 nmi.size
   let vectors : ByteArray := ⟨#[0,0x82,0,0x80,0,0x82]⟩
   prg := vectors.copySlice 0 prg 0x7ffa 6
+  -- The code sits at $8000 and the vectors at $fffa on both boards.
+  if half then prg := vectors.copySlice 0 (prg.extract 0 0x4000) 0x3ffa 6
   let chr : ByteArray := ⟨(Array.range 8192).map fun i ↦ (i*17+3).toUInt8⟩
   return header ++ prg ++ chr
 
-private def exercise (engine : Engine) (vertical dmc : Bool) : IO Unit := do
-  withEngine engine (image vertical dmc) fun advance ↦ do
+private def exercise (engine : Engine) (vertical dmc half : Bool) : IO Unit := do
+  withEngine engine (image vertical dmc half) fun advance ↦ do
     for i in [1:25] do
       let frame ← try advance i (i*71).toUInt8 (i*101+1).toUInt8 .video catch e =>
-        throw <| IO.userError s!"{engine.name} vertical={vertical} dmc={dmc} frame {i}: {e}"
+        throw <| IO.userError s!"{engine.name} vertical={vertical} dmc={dmc} half={half} frame {i}: {e}"
       if i == 24 then
         unless frame.ram[3]! > 10 && frame.colors.data.any (· != 0) do
           throw <| IO.userError "cartridge did not exercise interrupts and rendering"
@@ -166,10 +168,11 @@ def run : IO Unit := do
     checkMMC6 engine
     for mmc3 in [false, true] do checkMapper engine mmc3
     for vertical in [false, true] do
-      for dmc in [false, true] do exercise engine vertical dmc
+      for dmc in [false, true] do
+        for half in [false, true] do exercise engine vertical dmc half
   for engine in [Engine.native, .eventDriven] do checkCapture engine
   checkWaitLoop
-  IO.println "Native and event-driven matched Lean on 96 full frames and 16 mixed requests each"
+  IO.println "Native and event-driven matched Lean on 192 full NROM frames and 16 mixed requests each"
   IO.println "Native and event-driven matched Lean on 12 CNROM frames and 12 MMC3 frames each"
   IO.println "Native and event-driven matched Lean on the MMC6 RAM probe"
   IO.println "Event-driven also matched Lean on 32 frames with a read-only wait loop"
