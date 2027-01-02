@@ -4,7 +4,7 @@
 
 Keep the [two-frame turn run](../Tools.md) through the first hit on
 Mr. X. Timing starts on frame 487, so a finish below 3:30.000 requires
-the exit to clear by frame 13,107. Our fastest run clears it on frame
+the exit to clear by frame 13,107. That run clears it on frame
 13,125. Count controller rows from 1 on the [NTSC Game A clock](../Baseline.md).
 
 ## The first 12 input rows lead to the same coordinates
@@ -127,3 +127,8 @@ cp "$game/Route/mrx_frontier.rs" "$game/crates/search/src/bin/"
 cargo test --manifest-path "$study/Cargo.toml" --locked -p lemurs-nes-kungfu-search --bin mrx_frontier
 cargo run --manifest-path "$study/Cargo.toml" --release --locked -p lemurs-nes-kungfu-search --bin mrx_frontier -- "$ROM" "$MOVIE"
 ```
+
+[Count the second jump kick and the landing stops](SecondKick.md) to
+tighten this bound to frame 13,125 under the additional assumptions.
+The comparison also checks the earlier route after shifting its clock
+by 33 frames on floor 5.

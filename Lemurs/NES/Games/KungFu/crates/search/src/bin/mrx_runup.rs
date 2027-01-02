@@ -13,7 +13,8 @@ const LEFT: u8 = 64;
 const LEAP: u8 = 80;
 const REVERSE: u8 = 144;
 const KICK: u8 = 66;
-const USAGE: &str = "mrx_runup IMAGE MOVIE (find WIDTH | verify | save NEW.pads)";
+const USAGE: &str =
+    "mrx_runup IMAGE MOVIE (find WIDTH | verify | compare EARLIER.pads | save NEW.pads)";
 const RECORDING: &str = "24e620e48508a4fecc593b56c6c349ab9aaea666c6c4882f875c48bbfb3b3ac8";
 const TIE: &str = "6a7344ebf85a517e77cb1c4f21f2dbe127b0290046e78bfb0961dd48a3640635";
 type Ram = [u8; 2048];
@@ -402,18 +403,59 @@ fn save(path: &Path, pads: &[u8]) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+// Compare the original 3:30.287 recording to the double-stair route.
+// Equal observations do not license a machine-state join.
+fn compare(image: &[u8], reference: &[u8], earlier: &[u8]) -> Result<(), String> {
+    const FIELDS: [usize; 17] = [
+        0x51, 0x5f, 0x7b, 0x30, 0x3c, 0x20, 0x44, 0x49, 0x4a5, 0xd3, 0xe4, 0x49d, 0x38b, 0x38c,
+        0xd4, 0xe5, 0x49e,
+    ];
+    const OTHER: &str = "97dce51ecbafd4dc807ff930daf20d704e9387c184af5834993299a56f59918f";
+    let digest = hex::encode(Sha256::digest(earlier));
+    if digest != OTHER {
+        return Err(format!("expected second recording {OTHER}, got {digest}"));
+    }
+    let mut first = Machine::load_with_ports(image, true, true)?;
+    let mut second = first.clone();
+    for m in [&mut first, &mut second] {
+        for _ in 0..STARTUP_PICTURES {
+            step(m, 0, 0)?;
+        }
+    }
+    for row in 1..=13123 {
+        let r = step(&mut first, row, reference[row - 1])?;
+        if row <= 33 {
+            continue;
+        }
+        let other = row - 33;
+        let q = step(&mut second, other, earlier[other - 1])?;
+        if row >= 11660 {
+            for a in FIELDS {
+                if r[a] != q[a] {
+                    return Err(format!(
+                        "rows {row} and {other} at ${a:04X}: expected {}, got {}",
+                        r[a], q[a]
+                    ));
+                }
+            }
+        }
+    }
+    println!("All 17 fields matched in 1,464 paired rows, 11,660–13,123 against 11,627–13,090.");
+    Ok(())
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<_> = env::args().skip(1).collect();
     let [rom, movie, mode, extra @ ..] = args.as_slice() else {
         return Err(USAGE.into());
     };
-    let (rom, mut pads) = load(Path::new(rom), Path::new(movie))?;
+    let (image, mut pads) = load(Path::new(rom), Path::new(movie))?;
     // The BK2 omits neutral rows after the rescue. Reconstruct only the
     // zero extension, then require the digest of the whole pinned stream.
     if pads.len() < 14_256 {
         pads.resize(14_256, 0);
     }
-    let m = start(&rom, &pads)?;
+    let m = start(&image, &pads)?;
     match (mode.as_str(), extra) {
         ("find", [w]) => Search::default().find(
             m,
@@ -423,6 +465,10 @@ fn main() -> Result<(), String> {
                 .ok_or("width must be 1 to 256")?,
         ),
         ("verify", []) => verify(&m, &pads),
+        ("compare", [candidate]) => {
+            let (_, earlier) = load(Path::new(rom), Path::new(candidate))?;
+            compare(&image, &pads, &earlier)
+        }
         ("save", [path]) => save(Path::new(path), &schedule(&pads, &SIX, 12800)),
         _ => Err(USAGE.into()),
     }
