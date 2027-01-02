@@ -63,6 +63,8 @@ impl Frame {
     pub const NTSC_PALETTE: &'static [u8] = tetanes_core::ppu::Ppu::NTSC_PALETTE;
 
     /// Convert separate color and emphasis planes using the same palette as the deck.
+    /// To convert many pictures in a row, ask the machine what is new in each of them
+    /// and call `render_changes`.
     pub fn render_planes(&mut self, colors: &[u8], emphasis: &[u8]) -> Result<(), &'static str> {
         self.render_changes(colors, emphasis, 0, 0, &[u32::MAX; 240])
     }
