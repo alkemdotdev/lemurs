@@ -1,0 +1,209 @@
+---
+import Site from '../../../../layouts/Site.astro';
+import Icon from '../../../../components/Icon.astro';
+import { byPath, href, libraries, pages, root, summary, type RustPage } from '../../../../lib/rust-api';
+
+export function getStaticPaths() {
+  return pages.map(page => ({ params: {route:page.route}, props:{page} }));
+}
+interface Props { page: RustPage }
+const { page } = Astro.props;
+const library = libraries.find(c => c.crate === page.crate)!;
+const crate = byPath.get(page.crate)!;
+const parent = page.path.split('::').slice(0,-1);
+const trail = parent.map((name,i) => ({name, url:href(byPath.get(parent.slice(0,i+1).join('::'))!)}));
+const cli: Record<string,string> = {
+  lemurs_history:'history', lemurs_workspace:'list', lemurs_replay:'compare', lemurs_media:'media',
+  lemurs_search:'search', lemurs_nes_movie:'movie', lemurs_nes_cartridge:'identify',
+  lemurs_nes_accelerator:'replay', lemurs_nes_cpucheck:'difftest', bench_nesemu:'bench-nesemu',
+};
+const command = cli[page.crate];
+const title = page.path + ' in Rust';
+const description = summary(page) || 'Read the ' + page.name + ' ' + page.kind + ' in ' + library.name + '.';
+const shortName = (p: RustPage) => p.path.slice(p.crate.length+2);
+const siblings = pages.filter(p=>p.crate===page.crate && p.kind!=='crate');
+const references = pages.filter(p=>p.path !== page.path && !['crate','module'].includes(p.kind) &&
+  p.body.includes('href="'+href(page)+'"'));
+---
+<Site {title} {description}>
+  <article class="wrap reader">
+    <header>
+      <div>
+        <p><a href={root}>Rust API</a>{trail.map(({name,url})=><> / <a href={url}>{name}</a></>)}</p>
+        <h1>{page.name}</h1>
+        <p class="identity">{page.kind} · {library.name} {library.version}</p>
+      </div>
+      <div class="actions">
+        <button type="button" data-path={page.path} aria-live="polite" hidden>Copy path</button>
+        <a href={page.source}>Source <Icon name="external" size={17}/></a>
+      </div>
+    </header>
+    <div class="grid">
+      <nav aria-label="Rust navigation">
+        <details class="outline">
+          <summary>In this crate</summary>
+          <div class="list">
+            <label hidden><Icon name="search" size={17}/><input
+              aria-label="Find an item in this crate" type="search" placeholder="Find an item" autocomplete="off"/></label>
+            {page.sections.length>0 && <div class="sections">
+              {page.sections.map(section=><a href={'#'+section.id}>{section.label}</a>)}
+            </div>}
+            {page.members.length>0 && <section>
+              <h2>Members</h2>
+              {page.members.map(m=><a data-item={m.name} class="symbol" href={'#'+m.anchor}>
+                <code>{m.name}</code><span>{m.kind}</span>
+              </a>)}
+            </section>}
+            <section>
+              {page.kind==='crate'?<h2>Public items</h2>:<h2><a href={href(crate)}>{page.crate}</a></h2>}
+              {siblings.map(sibling=><a class="symbol" data-item={shortName(sibling)}
+                aria-current={sibling.path===page.path?'page':undefined} href={href(sibling)}>
+                <code>{shortName(sibling)}</code><span>{sibling.kind}</span>
+              </a>)}
+            </section>
+            <p role="status" hidden>No matching items.</p>
+            {command && <a class="all" href={'/docs/cli/'+command+'/'}>lemurs {command} <Icon name="arrow" size={16}/></a>}
+            <a class="all" data-all href={root}>Search all crates <Icon name="arrow" size={16}/></a>
+          </div>
+        </details>
+      </nav>
+      <div class="article-body">
+        <div class="rustdoc" set:html={page.body}/>
+        {references.length>0 && <aside>
+          <h2>Referenced by</h2>
+          <ul>{references.map(p=><li><a href={href(p)}><code>{p.path}</code></a></li>)}</ul>
+        </aside>}
+        <footer><a href={root}>Rust API</a><a href="#main">Back to top</a></footer>
+      </div>
+    </div>
+  </article>
+</Site>
+<script>
+  import {enableRustCopy} from '../../../../scripts/rust-copy';
+  const pathButton=document.querySelector<HTMLButtonElement>('.reader [data-path]')!;
+  enableRustCopy(pathButton,()=>pathButton.dataset.path!);
+  for (const example of document.querySelectorAll<HTMLElement>('.rustdoc .example-wrap pre')) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent='Copy example';
+    button.hidden=true;
+    button.setAttribute('aria-live','polite');
+    example.before(button);
+    enableRustCopy(button,()=>example.textContent!);
+  }
+  const outline = document.querySelector<HTMLDetailsElement>('.outline')!;
+  const narrow = matchMedia('(max-width:850px)');
+  const adjust = () => outline.open = !narrow.matches;
+  adjust();
+  narrow.addEventListener('change',adjust);
+  outline.addEventListener('click',e=>{
+    if (narrow.matches && (e.target as Element).closest('a')) outline.open=false;
+  });
+  const input=outline.querySelector('input')!;
+  input.closest('label')!.hidden=false;
+  const items=Array.from(outline.querySelectorAll<HTMLAnchorElement>('[data-item]'));
+  const status=outline.querySelector<HTMLElement>('[role=status]')!;
+  const all=outline.querySelector<HTMLAnchorElement>('[data-all]')!;
+  const base=all.href;
+  input.addEventListener('input',()=>{
+    const term=input.value.trim().toLowerCase();
+    const words=term.split(/\s+/);
+    for(const item of items) item.hidden=!words.every(w=>item.textContent!.toLowerCase().includes(w));
+    for(const group of outline.querySelectorAll('section')) group.hidden=!group.querySelector('a.symbol:not([hidden])');
+    const sections=outline.querySelector<HTMLElement>('.sections');
+    if(sections) sections.hidden=!!term;
+    status.hidden=items.some(a=>!a.hidden);
+    all.href=term ? base+'?q='+encodeURIComponent(input.value.trim()) : base;
+  });
+  input.addEventListener('keydown',e=>{
+    if(e.key!=='Enter') return;
+    const visible=items.filter(item=>!item.hidden);
+    const term=input.value.trim().toLowerCase();
+    (visible.find(item=>item.dataset.item?.toLowerCase()===term) ?? visible[0] ?? all).click();
+  });
+</script>
+<style>
+.reader{padding-top:28px}
+header,.actions,.actions a,.outline label,.all,footer{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between}
+header{flex-wrap:wrap;gap:12px 24px;padding-bottom:22px;overflow-wrap:anywhere}
+h1{font-size:clamp(32px,4.5vw,54px);margin:10px 0}
+header p,.actions,.all,footer{font-size:16px}
+.actions{gap:18px}
+.actions a{gap:5px}
+.actions button{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:30px;align-items:start}
+nav{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;border-top:2px solid var(--ink)}
+nav summary{font-weight:650;padding:11px 0}
+nav h2{font-size:21px;margin:14px 0 8px;text-shadow:none;overflow-wrap:anywhere}
+nav h2 a{color:var(--ink)}
+.list{padding:0 12px 10px 0}
+.outline{padding-block:0;border-top:0}
+.outline label{padding:8px;border:1px solid var(--ink);border-radius:5px;line-height:1.2;margin-bottom:10px}
+input{width:100%;min-width:0;font-size:16px;background:none;border:none}
+input::placeholder{color:var(--muted)}
+.sections{display:grid;gap:6px;border-bottom:var(--line);padding:6px 0 14px;font-size:16px}
+.symbol{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 0;text-decoration:none;color:var(--ink);line-height:1.4}
+.symbol code,aside code{font:var(--lemurs-code);overflow-wrap:anywhere}
+.symbol code{font-size:13px}
+.symbol span{font-size:13px;color:var(--muted)}
+.symbol:hover code,.symbol[aria-current] code{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.all{margin-top:12px}
+.article-body{min-width:0;overflow-wrap:anywhere}
+.rustdoc :global(:is(h2,h3,h4,h5,h6)){margin:30px 0 10px;text-shadow:none}
+.rustdoc :global(h2),aside h2{font-size:clamp(25px,3vw,34px)}
+.rustdoc :global(h3){font-size:25px}
+.rustdoc :global(.docblock>h2:first-child){margin-top:0}
+.rustdoc :global(.docblock>*){margin-top:13px}
+.rustdoc :global(:is(p,li,dd)){font-size:17px;line-height:1.57}
+.rustdoc :global(.docblock :is(ul,ol)){padding-left:24px}
+.rustdoc :global(.docblock code){font:var(--lemurs-code);font-size:15px}
+.rustdoc :global(.docblock>div:has(table)){overflow-x:auto}
+.rustdoc :global(table){font-size:16px;min-width:440px}
+.rustdoc :global(.item-table){display:grid;grid-template-columns:minmax(100px,29%) minmax(0,1fr);margin:14px 0 24px}
+.rustdoc :global(.item-table>*),.rustdoc :global(span.structfield){border-top:var(--line);padding:12px 0}
+.rustdoc :global(.item-table dt){font:var(--lemurs-code);padding-right:14px}
+.rustdoc :global(.item-table dd){margin:0}
+.rustdoc :global(.item-table dt:not(:has(+dd))){grid-column:1/-1}
+.rustdoc :global(pre){background:var(--night);color:var(--cream);border-radius:5px;box-shadow:3px 4px var(--shadow);padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.rustdoc :global(pre code),.rustdoc :global(.code-header),.rustdoc :global(span.structfield){font:var(--lemurs-code);font-size:15px;line-height:1.65;letter-spacing:0;word-spacing:0}
+.rustdoc :global(pre a){color:#ffcc7b}
+.rustdoc :global(.comment){color:#b5b0a0}
+.rustdoc :global(:is(.kw,.macro)){color:#fca186}
+.rustdoc :global(pre :is(.string,.number)){color:#98cbd1}
+.rustdoc :global(pre .where){display:inline}
+.rustdoc :global(.example-wrap button){display:block;width:max-content;margin:14px 0 6px auto;color:var(--red);font-size:15px;text-decoration:underline}
+.rustdoc :global(.impl-items){margin:10px 0 0}
+.rustdoc :global(details[open]>:last-child){margin-bottom:0}
+.rustdoc :global(summary .src){color:var(--red)}
+.rustdoc :global(.impl-items>.docblock),.rustdoc :global(.method-toggle>.docblock){padding:0 12px 4px 18px}
+.rustdoc :global(.code-header){display:inline;font-weight:500;white-space:pre-wrap}
+.rustdoc :global(.src){float:right;margin-left:10px;font-size:14px;padding-top:3px}
+.rustdoc :global(:is(section.method,section.impl,section.variant,section.tymethod,section.associatedtype,span.structfield)){display:block;padding:10px 0}
+.rustdoc :global(section:is(.method,.tymethod,.impl,.variant,.associatedtype)){border-top:var(--line)}
+.rustdoc :global(summary){list-style:none;position:relative;padding:3px 0 3px 18px;color:var(--ink)}
+.rustdoc :global(summary::-webkit-details-marker){display:none}
+.rustdoc :global(summary::before){content:"▸";position:absolute;left:0;top:5px;color:var(--red);font-size:14px}
+.rustdoc :global(details[open]>summary::before){content:"▾"}
+.rustdoc :global(.toggle>summary>section){display:block;padding:0}
+.rustdoc :global(.toggle){border-top:var(--line);padding:12px 0}
+.rustdoc :global(summary>section:is(.method,.impl,.variant,.tymethod,.associatedtype)){border:0}
+.rustdoc :global(.toggle>summary .code-header){margin:0}
+.rustdoc :global(.impl-items>.toggle:last-child){padding-bottom:0}
+.rustdoc :global(:target){background:color-mix(in srgb,var(--gold) 30%,transparent);outline:3px solid var(--gold);outline-offset:3px}
+aside{margin-top:32px}
+aside ul{margin-top:12px;list-style:none;padding:0;display:grid;gap:5px}
+footer{border-top:var(--line);padding-top:20px;margin-top:42px}
+@media(max-width:850px){
+  .reader{padding-top:20px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:18px}
+  nav{position:static;max-height:none}
+  .outline{border-bottom:var(--line)}
+  .list{max-height:48vh;overflow:auto}
+  .rustdoc :global(pre){padding:14px}
+  .rustdoc :global(pre code),.rustdoc :global(.code-header),.rustdoc :global(span.structfield){font-size:13px}
+  .rustdoc :global(.item-table){display:block}
+  .rustdoc :global(.item-table dt){padding:12px 0 4px}
+  .rustdoc :global(.item-table dd){border-top:0;padding:0 0 12px}
+}
+</style>

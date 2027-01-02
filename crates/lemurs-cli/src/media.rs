@@ -16,19 +16,27 @@ pub enum Media {
     },
     /// Show file counts and sizes, optionally compared with a Git revision.
     Stats {
+        /// Git revision to compare with the current files.
         #[arg(long)]
         base: Option<String>,
     },
     /// Show image dimensions, WebP compression or FLAC sample details.
-    Inspect { file: PathBuf },
+    Inspect {
+        /// Local image or FLAC file.
+        file: PathBuf,
+    },
     /// Compare image pixels, including the hidden colors under zero alpha.
     Compare {
+        /// Source image.
         original: PathBuf,
+        /// Image to compare against the source.
         candidate: PathBuf,
     },
     /// Write a new lossless WebP from a PNG or lossless WebP. Requires cwebp.
     Optimize {
+        /// Source PNG or lossless WebP.
         input: PathBuf,
+        /// New WebP destination.
         output: PathBuf,
         /// Use encoder effort 6 instead of 9. Both preserve the same pixels.
         #[arg(long)]

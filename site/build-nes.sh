@@ -62,6 +62,8 @@ registry=site/src/generated/registry.json
 mkdir -p "$(dirname "$registry")"
 rustup run "$toolchain" cargo run --quiet --locked -p lemurs-workspace --bin lemurs-registry > "$registry.$$.tmp"
 mv "$registry.$$.tmp" "$registry"
+# Extract the public Rust API while Cargo still targets the native host.
+RUSTUP_TOOLCHAIN="$toolchain" node site/scripts/rust-api.ts
 # Rust's standard library paths include the host and toolchain alias. The last
 # matching remap wins, so the specific sysroot must follow the parent directories.
 sysroot=$(rustup run "$toolchain" rustc --print sysroot)
