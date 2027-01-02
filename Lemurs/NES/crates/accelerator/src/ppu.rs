@@ -3,6 +3,7 @@
 //! a discarded read can clock MMC3, including when output is disabled.
 //! Lines carry their NTSC numbers in every region. See `beam`.
 use crate::{board::Board, startup::Startup};
+use catch_up::Shortcut;
 
 mod beam;
 mod catch_up;
@@ -105,7 +106,7 @@ pub(crate) struct Ppu {
     attr_lo: u16,
     attr_hi: u16,
     palette: [u8; 32],
-    painted: catch_up::Shortcut<Option<Box<catch_up::Sheets>>>,
+    painted: Shortcut<catch_up::Painted>,
     pub(crate) board: Board,
 }
 
@@ -187,7 +188,7 @@ impl Ppu {
             attr_lo: 0,
             attr_hi: 0,
             palette: [0; 32],
-            painted: catch_up::Shortcut(None),
+            painted: Shortcut::default(),
             board,
         }
     }
@@ -761,7 +762,7 @@ crate::state::state!(Ppu {
 impl Ppu {
     /// Forget what belongs to the time before a state was loaded.
     pub(crate) fn restored(&mut self) {
-        self.painted = catch_up::Shortcut(None);
+        self.painted = Shortcut::default();
         self.video.tint = None;
         self.head = Video::default();
         self.board.restored();
