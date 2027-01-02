@@ -32,6 +32,28 @@ impl std::error::Error for StepError {}
 #[derive(Default)]
 pub struct Frame(tetanes_core::video::Frame);
 
+const WIDTH: usize = 256;
+
+/// Two neighboring opaque pixels.
+type Pair = [[u8; 4]; 2];
+
+/// Every pair of the 64 colors under each of the 8 emphasis settings. The left
+/// color takes the low six bits of the index.
+static PAIRS: [[Pair; 4096]; 8] = {
+    let triples = Frame::NTSC_PALETTE.as_chunks::<3>().0;
+    let mut pairs = [[[[u8::MAX; 4]; 2]; 4096]; 8];
+    let mut i = 0;
+    while i < 8 * 4096 {
+        let bank = i >> 12;
+        let [r, g, b] = triples[bank << 6 | i & 63];
+        pairs[bank][i & 4095][0] = [r, g, b, u8::MAX];
+        let [r, g, b] = triples[bank << 6 | i >> 6 & 63];
+        pairs[bank][i & 4095][1] = [r, g, b, u8::MAX];
+        i += 1;
+    }
+    pairs
+};
+
 impl Frame {
     /// TetaNES Pixellate RGB triples indexed by the 6-bit color and 3 emphasis bits.
     pub const NTSC_PALETTE: &'static [u8] = tetanes_core::ppu::Ppu::NTSC_PALETTE;
@@ -42,19 +64,50 @@ impl Frame {
         if colors.len() != pixels.len() || emphasis.len() != pixels.len() {
             return Err("expected one color and emphasis byte per 256 × 240 pixel");
         }
-        let palette = Self::NTSC_PALETTE.as_chunks::<3>().0;
-        for ((&color, &bank), pixel) in colors.iter().zip(emphasis).zip(pixels) {
-            if color >= 64 || bank >= 8 {
+        let rows = pixels.as_chunks_mut::<WIDTH>().0.iter_mut();
+        let colors = colors.as_chunks::<WIDTH>().0;
+        let emphasis = emphasis.as_chunks::<WIDTH>().0;
+        for ((row, colors), banks) in rows.zip(colors).zip(emphasis) {
+            let used = colors.iter().fold(0, |bits, color| bits | color);
+            let changed = (banks.iter()).fold(0, |bits, bank| bits | (bank ^ banks[0]));
+            if used >= 64 || (banks[0] | changed) >= 8 {
                 return Err("expected a 6-bit NES color and 3-bit emphasis");
             }
-            let index = usize::from(color) + (usize::from(bank) << 6);
-            pixel[..3].copy_from_slice(&palette[index]);
+            if changed == 0 {
+                show(row, colors, banks[0]);
+                continue;
+            }
+            // A register write changed the emphasis in the middle of this row.
+            let mut start = 0;
+            for run in banks.chunk_by(|left, right| left == right) {
+                let here = start..start + run.len();
+                show(&mut row[here.clone()], &colors[here.clone()], run[0]);
+                start = here.end;
+            }
         }
         Ok(())
     }
 
     pub fn rgba(&self) -> &[u8] {
         self.0.as_slice()
+    }
+}
+
+/// Look up the pixels of some 6-bit colors, two at a time.
+fn show(pixels: &mut [[u8; 4]], colors: &[u8], emphasis: u8) {
+    let pairs = &PAIRS[usize::from(emphasis)];
+    let (pixels, last) = pixels.as_chunks_mut::<8>();
+    let (colors, rest) = colors.as_chunks::<8>();
+    for (pixels, colors) in pixels.iter_mut().zip(colors) {
+        // Squeeze both colors of each pair into twelve bits.
+        let word = u64::from_le_bytes(*colors);
+        let index = word & 0x003f_003f_003f_003f | word >> 2 & 0x0fc0_0fc0_0fc0_0fc0;
+        for (i, pair) in pixels.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+            *pair = pairs[(index >> (16 * i)) as usize & 4095];
+        }
+    }
+    for (pixel, color) in last.iter_mut().zip(rest) {
+        *pixel = pairs[usize::from(*color)][0];
     }
 }
 
@@ -218,6 +271,23 @@ mod tests {
         colors[0] = 0;
         banks[0] = 8;
         assert!(out.render_planes(&colors, &banks).is_err());
+    }
+
+    #[test]
+    fn rows_of_one_emphasis_match_pixellate_for_every_pair_of_colors() {
+        let mut reference = Frame::default();
+        let mut out = Frame::default();
+        for bank in 0..8 {
+            let color = |i: usize| if i & 1 == 0 { i >> 1 } else { i >> 7 } as u16 & 63;
+            let raw = std::array::from_fn(|i| color(i) | bank << 6);
+            tetanes_core::video::Video::decode_buffer(&raw, reference.0.as_array_mut());
+            let colors = raw.map(|p| (p & 63) as u8);
+            let mut banks = raw.map(|p| (p >> 6) as u8);
+            out.render_planes(&colors, &banks).unwrap();
+            assert!(out.rgba() == reference.rgba(), "emphasis {bank}");
+            banks[300] = bank as u8 | 8;
+            assert!(out.render_planes(&colors, &banks).is_err());
+        }
     }
 
     #[test]
