@@ -1,0 +1,301 @@
+---
+import GateReplay from './GateReplay.astro';
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import splits from '../splits.json';
+
+export const chapter = {
+  title: 'Thomas gets past the Wizard, but his double blocks the stairs',
+  summary: 'We put the undefeated Wizard behind Thomas on floor 4, held Right and stopped 45 px short of the stairs.',
+  frame: 9858,
+  alt: 'Thomas punches the Wizard on the fourth floor.',
+};
+const run = splits.Skim;
+const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/';
+const number = (n: number) => n.toLocaleString('en-US');
+if (run.stairs[3] !== 10085 || run.finish - run.ready[0] !== 12638 ||
+    splits.Ghost.stairs[2] !== 7568 || splits.Ghost.loads[2] - splits.Lapis.loads[2] !== 55)
+  throw new Error('Check the floor 3 and floor 4 controls against the new runs.');
+---
+<p>
+  On frame 11,562 the Wizard and his double trade places. The Wizard still
+  has all 48 health points. The Wizard stands on the left, Thomas is
+  in the middle and the stairs are to the right. The figure in front of
+  Thomas is a copy. It can stop him just as well as the original.
+</p>
+<GateReplay scene="swap" />
+<p>
+  Pause at frame 12,000. The Wizard has fallen 163 px behind Thomas.
+  The double is just <strong>13 px ahead</strong>. Thomas keeps pressing
+  toward the stairs until the Wizard catches up. On frame 12,134 the game
+  trades their positions again. The figure on the left dissolves.
+  Thomas has made no progress toward the exit.
+</p>
+
+<h2>Give the Wizard time to make a double</h2>
+<ol>
+  <li>Follow the <a href="/nes/kungfu/runs/#Skim">3:30.287 recording</a>
+    through frame 9,788, counting movie frames from 1.</li>
+  <li>On frame 9,789, turn away from the stairs. Hold only Left for 235 frames.</li>
+  <li>Release every button for 1,440 frames, starting on frame 10,024.</li>
+  <li>On frame 11,464, hold only Right for 730 frames. Watch the smoke on Thomas’s left.</li>
+</ol>
+<p>
+  We changed the controller inputs and replayed from power-on.
+  To tell the two figures apart, follow their object types in memory.
+  The Wizard keeps type 6 and his double keeps type 8. At <code>$D9BF</code>
+  they exchange positions and facing directions. Their types stay put.
+  These are world coordinates after each frame. A picture can show an earlier pose.
+</p>
+<table>
+  <thead><tr><th>Frame</th><th>Wizard</th><th>Thomas</th><th>Double</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">11,562</th><td>1,199 px</td><td>1,239 px</td><td>1,279 px</td></tr>
+    <tr><th scope="row">12,000</th><td>1,504 px</td><td>1,667 px</td><td>1,680 px</td></tr>
+    <tr><th scope="row">12,120</th><td>1,594 px</td><td>1,667 px</td><td>1,680 px</td></tr>
+    <tr><th scope="row">12,134</th><td>1,680 px</td><td>1,667 px</td><td>1,603 px</td></tr>
+    <tr><th scope="row">12,168</th><td>1,680 px</td><td>1,667 px</td><td>Gone</td></tr>
+  </tbody>
+</table>
+
+<p>
+  We tried all 36 legal combinations of directions and attacks for
+  8 frames starting on frame 12,130, then held Right to frame 12,193.
+  Holding Left moved the swap forward by 1 frame. In 18 trials both
+  figures remained at the cutoff. Thomas never passed 1,667 px.
+  These trials cover that one input window.
+</p>
+
+<h2>One byte points to the wrong Wizard</h2>
+<p>
+  The game tries to keep whichever figure stands farther right when the
+  double disappears. It compares only the low byte of each screen position.
+  That shortcut works when both figures occupy the same 256 px page.
+  On frame 11,800 the Wizard has fallen off the left of the screen.
+  His position of −25 px wraps to 231. The double stands at 168 px.
+  A direct comparison would keep the Wizard behind Thomas.
+</p>
+<p>
+  That comparison never runs on this frame. Before dismissing the
+  double, the game checks whether the Wizard is on screen and in range.
+  On frame 12,133 the figures are back on the same page at 131 px
+  and 208 px. One frame later the game keeps the figure on the right.
+</p>
+<p>
+  For as long as both figures are present, we can follow whichever one
+  is <em>ahead</em> of Thomas. A swap preserves the two positions. When
+  the double leads and tracks Thomas, it stays ahead until it reaches
+  its limit at 1,680 px. There the 13 px check still blocks Thomas.
+  Lean proves the pair keeps one figure ahead under these movement rules.
+  We checked all 642 consecutive updates with two figures on this input.
+  The Wizard led for 69 updates, the double led for 571 and they swapped twice.
+</p>
+<p>
+  At dismissal, the camera gives another check. If the Wizard is on
+  screen and the double is within 127 px of Thomas between world
+  positions 1,024 px and 1,680 px, both figures lie on the same screen
+  page. Under those conditions, current low bytes pick the rightmost
+  figure correctly.
+</p>
+<Lean file="Physics/StairGate.lean"
+  names={['Pair.responds','Together','Pair.covered','pair_barrier','no_pair_entry','retained','dismissal','visible_dismissal','wrapped_screen']}
+  title="Check the two blockers and the screen position that wraps" />
+
+<h2>The stair check reads the direction of the last step</h2>
+<p>
+  Thomas has to try to walk <a href="/blog/kung-fu-proof/">one pixel beyond the edge</a>.
+  The game records which end he tried to cross. If it matches the floor’s
+  direction, the instruction at <code>$A706</code> advances play to the
+  stair sequence. It never asks for the boss’s health.
+</p>
+<p>
+  The harder part is getting close enough. Before Thomas takes a step,
+  the game checks six enemy slots. A Wizard or double from 1 px to 13 px
+  ahead vetoes the step. Jumping changes Thomas’s height. This check
+  only reads horizontal distance. At a tie neither figure would block
+  Thomas, but we would have to <em>reach</em> the tie first.
+</p>
+<Lean file="Physics/StairGate.lean" names={['edge_iff','must_pass','alone','controls']}
+  title="Check the last step and a synthetic tie at the exit" />
+
+<h2>A 2 px step gets inside the stopping distance</h2>
+<p>
+  On floor 3 the Giant stops a walk from 10 px away. We found a legal
+  input that leaves Thomas just <strong>9 px away</strong>. Remove B on
+  frame 7,340 and keep holding Left. The Giant survives the attack.
+</p>
+<Scenes title="The Giant survives when Thomas releases B" items={[
+  { scene: 'run', label: 'Left + B', frame: 7343,
+    alt: 'Thomas and the Giant after the successful kick.',
+    caption: 'The original kick beats the Giant on frame 7,340. Open this frame to compare the two inputs.' },
+  { scene: 'giant', label: 'Left only', frame: 7341,
+    alt: 'Thomas approaches the Giant after the missed kick.',
+    caption: 'On frame 7,341, Thomas is at 288 px and the Giant at 277 px. The 11 px gap permits another step.' },
+  { scene: 'giant', label: '2 px step', frame: 7342,
+    alt: 'Thomas and the Giant face each other at close range.',
+    caption: 'Thomas spends a saved fraction and moves 2 px. He ends up at 286 px. The Giant stays at 277 px.' },
+  { scene: 'giant', label: 'Blocked', frame: 7347,
+    alt: 'The Giant still stands between Thomas and the left stairs.',
+    caption: 'The gap stays at 9 px. The game checks the gap before each step, so another step cannot start.' },
+]} />
+<p>
+  That one step rules out the claim that the gap always stays at least
+  10 px. A useful bound has to allow the carry, the order of the updates
+  and the boss’s own motion. Mr. X, for example, can lunge 7 px or step
+  back 9 px in one update.
+</p>
+<p>
+  To compare all five floors, flip rightward floors by subtracting each
+  position from 1,792 px. The stairs now sit at 80 px on every floor.
+  Start Thomas at 1,663 px and each boss at 224 px. Lean checks that
+  every allowed update preserves three limits. The boss can only back
+  up so far, the gap stays positive, and Thomas stays away from the stairs.
+</p>
+<table>
+  <thead><tr><th>Live opponent</th><th>Walk stops at</th><th>Gap stays at least</th><th>Thomas stays at least this far from the stairs</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Staff fighter</th><td>8 px</td><td>6 px</td><td>38 px</td></tr>
+    <tr><th scope="row">Boomerang thrower</th><td>8 px</td><td>7 px</td><td>39 px</td></tr>
+    <tr><th scope="row">Giant</th><td>10 px</td><td>9 px</td><td>40 px</td></tr>
+    <tr><th scope="row">Wizard alone</th><td>13 px</td><td>12 px</td><td>44 px</td></tr>
+    <tr><th scope="row">Mr. X</th><td>18 px</td><td>13 px</td><td>40 px</td></tr>
+  </tbody>
+</table>
+<p>
+  These are separate guarantees. No single position has to meet all
+  three limits exactly. We checked the model on 57,975 updates across
+  45 fights. Each comparison includes the six stored distances, the
+  saved direction, the walking fraction and the boss response.
+</p>
+<Lean file="Physics/StairGate.lean" names={['Response','Live','Barrier','live_bounds','no_live_entry']}
+  title="Read the movement assumptions and the five bounds" />
+
+<h2>The double needs at least 1,706 frames to appear</h2>
+<p>
+  The <a href="/blog/kung-fu-stairs/">11-frame clock</a> also limits
+  the Wizard. On frame 9,733 he becomes active. The game sets a countdown
+  to 156 ticks. The first tick can come as soon as the next frame.
+  The remaining 155 ticks need 11 frames each.
+  Even the earliest countdown takes <strong>1 + 155 × 11 = 1,706 frames</strong>.
+</p>
+<p>
+  Our original run takes the stairs on frame {number(run.stairs[3])},
+  just 352 frames after activation. Its first tick takes 2 frames, so the
+  timer alone would keep the double away until frame 11,440.
+</p>
+<Lean file="Physics/WizardClock.lean" names={['Wait','step','remaining','double_ready','minimum_wait']}
+  title="Check the countdown from any starting phase" />
+<p>
+  Give the Wizard an even bigger advantage. Start the countdown the
+  moment READY disappears. Let Thomas take the stairs as soon as it
+  expires, wherever he happens to be. Keep the normal bonus and
+  intermission. The next floor still cannot load for 3,129 frames.
+  Add the <a href="/nes/kungfu/articles/giant/">ordinary movement limits</a>
+  for the other four floors and 159 frames from the floor 5 load to the
+  end of READY. The whole run
+  takes at least <strong>12,704 frames</strong>, 66 frames more than
+  our fastest clear. That rules out waiting for the double on a faster
+  route under those conditions.
+</p>
+<details>
+  <summary>Check the 12,704-frame total</summary>
+  <p>
+    From READY to the next READY, floors 1 and 3 each need at least
+    2,502 frames, and floor 2 needs at least 3,002 frames. Floor 4
+    needs at least 3,129 frames to load the next room and 159 more
+    frames for READY. Floor 5 needs at least 1,410 frames to reach
+    the visible finish.
+  </p>
+  <p>
+    At the earliest timer expiry the stairs can take over after 1,706
+    frames. The next update comes 8 frames later. With just 1 health
+    point, the climb and bonus take another 847 frames on the update
+    clock. Add 68 frames and a 500-frame intermission to get 3,129 frames.
+    An even later arrival can shorten the bonus. The proof bounds the
+    sum over all those arrivals.
+  </p>
+</details>
+<Lean file="Physics/WizardClock.lean" names={['fourth_load','double_cost','no_fast_live_entry']}
+  title="Check which routes the time bound excludes" />
+
+<h2>The knife hits 20,721 CPU cycles after the stairs start</h2>
+<p>
+  The <a href="/blog/kung-fu-knife/">delayed knife hit on floor 3</a>
+  looks like another way around the rules. The first frame of the
+  climb ends with Thomas at 84 px, 4 px short of the exit. His health
+  byte reads 255. He keeps all his lives.
+</p>
+<GateReplay scene="contact" />
+<p>
+  We tracked writes to the mode, health and knockout flag on frame 7,568. At the exit Thomas
+  still has 1 health point. The game switches to the stairs, then
+  subtracts 12 points and knocks him back. The whole sequence fits
+  inside one picture.
+</p>
+<table>
+  <thead><tr><th>Since entry</th><th>World X</th><th>What changed</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">0 CPU cycles</th><td>80 px</td><td>Play becomes stairs.</td></tr>
+    <tr><th scope="row">20,721 CPU cycles</th><td>80 px</td><td>Health wraps from 1 to 245.</td></tr>
+    <tr><th scope="row">20,861 CPU cycles</th><td>84 px</td><td>The game sets health to 255.</td></tr>
+    <tr><th scope="row">20,869 CPU cycles</th><td>84 px</td><td>The knockout flag switches on.</td></tr>
+  </tbody>
+</table>
+<p>
+  The Giant fell on frame 7,369 in both runs. The hit came too late
+  to change the stair decision, and waiting for it cost 55 frames by
+  the time floor 4 loaded.
+</p>
+
+<h2>Two readings that look like skips</h2>
+<p>
+  In one <a href={source+'GateSearch.md'}>controller test</a>, Thomas’s
+  position jumped to 32,639 on frame 10,264 while the game still reported
+  play. A simple comparison put him past the Wizard. The game had actually
+  removed Thomas after a lethal hit. It marked his unused position by writing
+  <code>$7F</code> to its high byte. The stairs never started.
+</p>
+<p>
+  At the end of the 3:30.287 clear, a different number briefly looks
+  like a sixth floor. The program counts from zero. On frame 13,859,
+  the saved floor index rises from 4 to 5 for just 14 CPU cycles before
+  resetting to 0. The loaded room stays at index 4 the whole time.
+  We <a href={source+'FloorWrites.md'}>ran that routine in isolation</a>
+  for both players, all five saved floors and every pair of timer bytes.
+  Only two zero timers together let it advance the saved number.
+</p>
+<h2>What would break the proof</h2>
+<p>
+  We checked three complete runs, including the delayed hit. On all
+  15 stair entries the boss slot had cleared. We also tested 216 input
+  combinations across six short windows. None took the stairs while the
+  boss was alive. The stronger mathematical
+  claim depends on the game keeping current distances, a live boss
+  retaining its slot and all displacements following the listed rules.
+  It also depends on ordinary floor transitions and timer writes.
+</p>
+<p>
+  A forced displacement before the walk check, a stale distance or an
+  unexpected write that advances the floor could break those assumptions.
+  The next test is to find such a state from power-on or show why every
+  legal input preserves each rule. The current proofs leave that open.
+</p>
+<details>
+  <summary>Check the program, replays and proofs</summary>
+  <ul>
+    <li><a href={source+'Book/GateReplay/README.md'}>Verify all 695 pictures against the captures</a></li>
+    <li><a href={source+'Wizard.md'}>Replay the swap and inspect both positions</a></li>
+    <li><a href={source+'BossBarrier.md'}>Check the live movement bounds</a></li>
+    <li><a href={source+'GateSearch.md'}>Repeat the controller searches</a></li>
+    <li><a href={source+'StairTrace/README.md'}>Follow each CPU write at the stairs</a></li>
+    <li><a href={source+'FloorWrites.md'}>Check all 655,360 floor-counter calls</a></li>
+  </ul>
+</details>
+<style>
+  table {font-variant-numeric:tabular-nums}
+  td:last-child {text-align:left;font:inherit}
+  th,td {overflow-wrap:normal;text-wrap:pretty}
+  @media(max-width:560px){
+    th,td,td:last-child {font-size:14px;line-height:1.28;padding:9px 3px;overflow-wrap:anywhere}
+  }
+</style>

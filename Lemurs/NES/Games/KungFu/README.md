@@ -59,7 +59,7 @@ checks the translated code against the console one instruction at a time.
 All three tools use the local cartridge.
 
 The [series](../../../../site/src/pages/blog/kung-fu/index.astro) uses
-the same [12 chapters](Book/) and gameplay frames in the development
+the same [13 chapters](Book/) and gameplay frames in the development
 and production builds. Run the [site](../../../../site/README.md) and
 open `/blog/kung-fu/`.
 
