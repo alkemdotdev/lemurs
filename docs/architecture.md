@@ -67,8 +67,7 @@ names an executable. A Cargo runner sets `runner = "cargo"`, `package` and
 movie, `--category` key and selected replay options as separate arguments.
 
 Use `lemurs-nes-lean` for the reference. The Rust engine accepts `rust` and
-`native`. Use `fast` for `lemurs-nes-rust-fast`. Its old name `batched`
-still works. The NES adapter compares
+`native`. Use `event-driven` for `lemurs-nes-rust-event-driven`. The NES adapter compares
 either Rust path against Lean. A difference stops grading before the CLI
 prints a score. Headless SMB1 replay still reads rows 144–167 to confirm the
 ending. A RAM-only adapter cannot supply that evidence.
@@ -82,7 +81,8 @@ Review route eligibility before accepting a result.
 
 [CI](../.github/workflows/check.yml) uses `cargo lemurs list --json` to select
 registered games with a check command. [The selector](../infra/game_checks.py) compares the
-pull request base or the previous push revision with the checked-out commit.
+pull request base with the checked-out commit. The [CI plan](../infra/README.md#review-a-change)
+runs the full suite on main and on manual requests.
 
 | Change | Games checked by the selector |
 | --- | --- |
@@ -103,10 +103,11 @@ Run `python3 infra/game_checks.py --base origin/main` from a clean checkout.
 Omit `--base` to check every registered game. An empty registry or a failed
 game check exits with an error.
 
-The selector only changes the explicit `cargo lemurs check <id>` calls.
-Tracked manifests missing from the registry fail CI. Benchmarks, workspace tests, the website,
-NES diagnostics and World 1-1 build and figure checks still run. Public CI
-needs no commercial game image.
+A single-game PR can skip the platform diagnostics and benchmarks after
+the dependency check. CI still builds the replay targets, audits proofs,
+runs the Rust and website suites and checks the selected model. Tracked
+manifests missing from the registry fail CI. Public CI uses no commercial
+game images.
 
 ## Make the model executable
 

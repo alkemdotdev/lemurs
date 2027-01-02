@@ -8,6 +8,12 @@ pub const NMI_COUNT: u8 = 0x00;
 pub const IRQ_COUNT: u8 = 0x01;
 pub const TRACE: u8 = 0x02;
 
+/// An NMI takes this many cycles from its entry through RTI.
+pub const NMI_CYCLES: u64 = 108;
+
+/// A bare RTI behind both handlers.
+const RTI: u16 = 0xf100;
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Board {
     /// 32 KiB PRG ROM, 8 KiB CHR ROM and 8 KiB of work RAM at $6000.
@@ -20,23 +26,25 @@ pub enum Board {
 
 pub struct Cart {
     pub board: Board,
-    pub vertical: bool,
-    pub prg: Vec<u8>,
+    prg: Vec<u8>,
     pub chr: Vec<u8>,
 }
 
+/// Bytes without a short period, so a wrong address shows.
+fn noise(len: u32) -> Vec<u8> {
+    let byte = |i: u32| (i.wrapping_mul(0x9e37_79b1) >> 24) as u8;
+    (0..len).map(byte).collect()
+}
+
 impl Cart {
+    /// All 512 tiles differ and most of their pixels are opaque.
     pub fn new() -> Self {
-        // Every tile has a different, mostly opaque pattern.
-        let chr = (0..8192u32)
-            .map(|i| (i * 73 + i / 16 * 31 + 5) as u8)
-            .collect();
         let mut cart = Self {
             board: Board::Nrom256,
-            vertical: true,
             prg: vec![0xea; 32768],
-            chr,
+            chr: noise(8192),
         };
+        cart.write(0xc000, &noise(4096)); // samples
         cart.handlers();
         cart
     }
@@ -79,24 +87,20 @@ impl Cart {
             a.raw(&[0x84, TRACE, 0xe6, count]);
             a.raw(&[0x68, 0xa8, 0x68, 0xaa, 0x68, 0x40]);
         }
-        a.label("rti").raw(&[0x40]);
         let labels = self.place(a);
+        self.write(RTI, &[0x40]);
         self.vectors(labels["nmi"], 0x8000, labels["irq"]);
     }
 
     /// Point IRQ and BRK at a bare RTI, for scenarios that only study timing.
     pub fn quiet_irq(&mut self) {
-        let rti = (0xf000..0xf200u16)
-            .rev()
-            .find(|&a| self.prg[usize::from(a - 0x8000)] == 0x40)
-            .unwrap();
-        self.write(0xfffe, &rti.to_le_bytes());
+        self.write(0xfffe, &RTI.to_le_bytes());
     }
 
     pub fn rom(&self) -> Vec<u8> {
         let mut rom = vec![0u8; 16];
         rom[..4].copy_from_slice(b"NES\x1a");
-        rom[6] = self.vertical.into();
+        rom[6] = 1; // vertical mirroring
         match self.board {
             Board::Nrom256 => (rom[4], rom[5]) = (2, 1),
             Board::NoWorkRam => (rom[4], rom[5], rom[7]) = (2, 1, 8),
@@ -141,7 +145,7 @@ impl Scenario {
     }
 }
 
-/// Everything a caller can see after one picture. Errors end a run.
+/// Everything a caller can see after one picture.
 #[derive(Clone, PartialEq)]
 pub struct Seen {
     pub cycles: u64,
@@ -182,8 +186,8 @@ impl Seen {
     }
 
     /// Name the first difference and what each engine shows there.
-    fn difference(&self, fast: &Self) -> Option<String> {
-        let (a, b) = (self, fast);
+    fn difference(&self, event_driven: &Self) -> Option<String> {
+        let (a, b) = (self, event_driven);
         let field = |names: &'static [&str]| |i: usize| names[i].to_string();
         let byte = |name: &'static str| move |i| format!("{name} byte ${i:04X}");
         let pixel =
@@ -207,17 +211,17 @@ impl Seen {
 /// Both values at the first position that differs or that only one engine has.
 fn first<T: PartialEq>(
     scalar: &[T],
-    fast: &[T],
+    event_driven: &[T],
     place: impl Fn(usize) -> String,
     show: impl Fn(&T) -> String,
 ) -> Option<String> {
-    if scalar == fast {
+    if scalar == event_driven {
         return None;
     }
-    let i = (0usize..).find(|&i| scalar.get(i) != fast.get(i))?;
+    let i = (0usize..).find(|&i| scalar.get(i) != event_driven.get(i))?;
     let value = |side: &[T]| side.get(i).map_or("nothing".into(), &show);
-    let (a, b) = (value(scalar), value(fast));
-    Some(format!("{}: scalar {a}, fast {b}", place(i)))
+    let (a, b) = (value(scalar), value(event_driven));
+    Some(format!("{}: scalar {a}, event-driven {b}", place(i)))
 }
 
 pub type Run = Vec<Result<Seen, String>>;
@@ -253,9 +257,11 @@ pub fn same(name: &str, expected: &Run, actual: &Run) -> Result<(), String> {
     for (n, (e, a)) in expected.iter().zip(actual).enumerate() {
         let why = match (e, a) {
             (Ok(e), Ok(a)) => e.difference(a),
-            (Err(e), Err(a)) => (e != a).then(|| format!("error: scalar {e:?}, fast {a:?}")),
-            (Ok(_), Err(a)) => Some(format!("error: scalar none, fast {a:?}")),
-            (Err(e), Ok(_)) => Some(format!("error: scalar {e:?}, fast none")),
+            (Err(e), Err(a)) => {
+                (e != a).then(|| format!("error: scalar {e:?}, event-driven {a:?}"))
+            }
+            (Ok(_), Err(a)) => Some(format!("error: scalar none, event-driven {a:?}")),
+            (Err(e), Ok(_)) => Some(format!("error: scalar {e:?}, event-driven none")),
         };
         if let Some(why) = why {
             return Err(format!("{name}, picture {}, {why}", n + 1));

@@ -56,7 +56,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut frames = BufWriter::with_capacity(1 << 20, File::create_new(out.join("frames.rgba"))?);
     let mut screen = Frame::default();
-    let mut machine = Machine::load_fast(&rom)?;
+    let mut machine = Machine::load_event_driven(&rom)?;
     let mut rows = Vec::with_capacity(last - first + 1);
     let mut rgba = Sha256::new();
     let mut input = Sha256::new();

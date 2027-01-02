@@ -173,6 +173,61 @@ fn nes2_exponent_sizes_trainer_and_explicit_ram() {
 }
 
 #[test]
+fn mmc6_permissions_and_mirrors() {
+    let mut rom = nes2(image(0x42, 2, 1), 1);
+    rom[10] = 0x40;
+    let mut b = Board::parse(&rom).unwrap();
+    assert_eq!(b.ram().len(), 1024);
+    assert!(b.set_chip(super::Mmc3Chip::NecBC).is_err());
+    b.cpu_write(0xa001, 0xff);
+    b.cpu_write(0x9ffe, 0x20);
+    assert_eq!(b.cpu_read(0x7000, 0x55), 0x55);
+    b.cpu_write(0xbfff, 0xf0);
+    b.cpu_write(0x7000, 0x5a);
+    b.cpu_write(0x7fff, 0x63);
+    b.cpu_write(0x6000, 1);
+    for addr in 0x6000..0x7000 {
+        assert_eq!(b.cpu_read(addr, 0x55), 0x55);
+    }
+    for base in [0x7000, 0x7400, 0x7800, 0x7c00] {
+        assert_eq!(b.cpu_read(base, 0x55), 0x5a);
+        assert_eq!(b.cpu_read(base + 1023, 0x55), 0x63);
+    }
+    // Try every read/write mask, including write-only combinations.
+    for mask in 0..16 {
+        let mut c = b.clone();
+        c.cpu_write(0xa001, mask << 4);
+        for (addr, read, write, old) in [(0x7000, 2, 1, 0x5a), (0x73ff, 8, 4, 0x63)] {
+            let expected = if mask & read != 0 {
+                old
+            } else if mask & 10 == 0 {
+                0x55
+            } else {
+                0
+            };
+            assert_eq!(c.cpu_read(addr, 0x55), expected);
+            c.cpu_write(addr + 1024, 0x11);
+            let changed = mask & read != 0 && mask & write != 0;
+            assert_eq!(
+                c.ram()[usize::from(addr & 1023)],
+                if changed { 0x11 } else { old }
+            );
+        }
+    }
+    b.cpu_write(0x8000, 0);
+    b.cpu_write(0xa001, 0xf0);
+    b.cpu_write(0x8000, 0x20);
+    assert_eq!(b.cpu_read(0x7400, 0x55), 0x55);
+    b.cpu_write(0xa001, 0xb0);
+    assert_eq!(b.cpu_read(0x7400, 0x55), 0x5a);
+    rom[10] = 0x50;
+    assert!(Board::parse(&rom).is_err());
+    rom[10] = 0x40;
+    rom[6] |= 8;
+    assert!(Board::parse(&rom).is_err());
+}
+
+#[test]
 fn reject_bad_mapper_headers_and_sizes_before_allocating() {
     for (offset, value) in [
         (7, 9),
@@ -317,9 +372,9 @@ fn known_die_overrides_model_measured_reload_and_zero_behavior() {
             edge(&mut b, 21 + n * 12);
             assert_eq!(b.irq(), n == clocks, "{chip:?} edge {n}");
         }
-        for fast in [false, true] {
-            assert!(crate::Machine::load_mmc3(&image(0x40, 2, 1), chip, fast).is_ok());
-            assert!(crate::Machine::load_mmc3(&image(0x30, 2, 1), chip, fast).is_err());
+        for event_driven in [false, true] {
+            assert!(crate::Machine::load_mmc3(&image(0x40, 2, 1), chip, event_driven).is_ok());
+            assert!(crate::Machine::load_mmc3(&image(0x30, 2, 1), chip, event_driven).is_err());
         }
     }
 }

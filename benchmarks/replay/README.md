@@ -35,20 +35,20 @@ and gaps between measurements. For end-to-end timing, use the wall time
 of the entire CLI command. Use `pictures` from its receipt as the numerator.
 The score uses `value_frames`, which can omit setup or confirmation.
 
-## Compare fast and native playback
+## Compare event-driven and native playback
 
 Use the same movie, machine profile and output selection for both engines.
-Run `--engine compare-fast` before timing. Then alternate `--engine native`
-and `--engine fast` in fresh processes. Keep the same profiling settings.
-The [fast engine](../../Lemurs/NES/crates/accelerator/#the-fast-engine)
+Run `--engine compare-event-driven` before timing. Then alternate `--engine native`
+and `--engine event-driven` in fresh processes. Keep the same profiling settings.
+The [event-driven engine](../../Lemurs/NES/crates/accelerator/#event-driven-nes-execution)
 groups work between hardware events. The speedup depends on the recording.
 
-![Super Mario Bros. Any% median replay time with full NTSC video](fast-any.svg)
+![Super Mario Bros. Any% median replay time with full NTSC video](event-driven-any.svg)
 
 | Engine | Four trials | Median | Speed |
 | --- | --- | ---: | ---: |
 | Native | 10.55s, 8.65s, 8.80s, 8.64s | 8.725s | 1.00× |
-| Fast | 5.27s, 5.02s, 5.01s, 4.98s | 5.015s | 1.74× |
+| Event-driven | 5.27s, 5.02s, 5.01s, 4.98s | 5.015s | 1.74× |
 
 We timed the prebuilt CLI on an Apple M3 Max with the same Any% input
 and 6,056 rendered frames. The first and third pairs ran native first.
@@ -56,8 +56,8 @@ Each command includes setup, movie decoding, Lean finish checks and
 profile output. Host load varied. The [wall times](batch-times.json)
 cover this separate comparison only.
 
-The [timeline](fast-any-timeline.svg) and [breakdown](fast-any-breakdown.svg)
-use the [first fast trial](fast-any.json). The slowest interval
+The [timeline](event-driven-any-timeline.svg) and [breakdown](event-driven-any-breakdown.svg)
+use the [first event-driven trial](event-driven-any.json). The slowest interval
 covered frames 3,601–3,720 during ending confirmation. That profile
 excludes movie decoding and final output.
 

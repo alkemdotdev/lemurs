@@ -56,9 +56,9 @@ cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" --category any
   or saved states are allowed. The first Start press must enter gameplay.
 - Victory must occur in the recording. The world-selection prompt can
   appear later.
-- Lean runs by default. Add `--engine compare` or `--engine compare-fast`
+- Lean runs by default. Add `--engine compare` or `--engine compare-event-driven`
   to check either Rust engine against Lean. Use `--engine native` or
-  `--engine fast` to run that engine alone. With `--headless`, the
+  `--engine event-driven` to run that engine alone. With `--headless`, the
   grader still checks the rows that show the ending.
 - Check `rule_version`, `revision`, `timing` and `clock_id` against the category in
   [game.toml](game.toml). The grader checks these rules before replay and reads

@@ -7,7 +7,7 @@ interface Props {
   movies: Recording[]; href: string; initial: string; image: string; checksum: string; name: string;
 }
 const { movies, href, initial, image, checksum, name } = Astro.props;
-const engine = registry.platforms.nes.engines['lemurs-nes-rust-fast'].display_name;
+const engine = registry.platforms.nes.engines['lemurs-nes-rust-event-driven'].display_name;
 const title = name.replace(/ \(World\)$/, '');
 ---
 <section class="movie" data-nes-movie data-engine={engine} data-movies={JSON.stringify(movies)}

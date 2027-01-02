@@ -21,7 +21,7 @@ NESEMU_BASELINE = "TetaNES 1.0.0"
 NESEMU_LEGACY = ("scroll", "background", "sprites", "headless")
 NESEMU_CASES = ("scroll", "background", "sprites", "cpu", "dma", "palette", "audio")
 NESEMU_MODES = ("state", "raw", "rgb", "av")
-NESEMU_ACCELERATORS = {"Lemurs native", "Lemurs fast"}
+NESEMU_ACCELERATORS = {"Lemurs native", "Lemurs event-driven"}
 NESEMU_BUILTINS = {NESEMU_BASELINE, "Lemurs Lean", *NESEMU_ACCELERATORS}
 BLOODNES = "BloodNES 3493200"
 RGB_FORMATS = ("RGB565", "RGB888", "0RGB1555", "XRGB8888", "RGBA8888")
@@ -412,6 +412,30 @@ def nesemu_cell(report, engine, mode):
     return result, median
 
 
+def with_current_names(report):
+    """Read an archived record under the engine names of today.
+
+    The archive never changes, but an engine can get a new name. TetaNES and both
+    Rust engines share one executable. If it holds exactly one name that is unknown
+    today and one of today's engines is missing, both are the same engine.
+    """
+    engines = report["engines"]
+    host = {e["sha256"] for e in engines if e["name"] == NESEMU_BASELINE}
+    former = {e["name"] for e in engines if e["sha256"] in host} - NESEMU_BUILTINS
+    missing = NESEMU_ACCELERATORS - {e["name"] for e in engines}
+    if len(former) != 1 or len(missing) != 1:
+        return report
+    [old], [new] = former, missing
+
+    def rename(row):
+        return {**row, "name": new} if row["name"] == old else row
+
+    engines = [
+        {**rename(e), "samples": [rename(row) for row in e["samples"]]} for e in engines
+    ]
+    return {**report, "engines": engines}
+
+
 def nesemu_history(report, revision):
     """Group trials by scene and output before looking up a baseline."""
     schema = report["schema"]
@@ -436,6 +460,7 @@ def nesemu_history(report, revision):
         or not report["engines"]
     ):
         raise ValueError("incompatible NES emulator measurement")
+    report = with_current_names(report)
     if matrix:
         for field in ("cpu", "platform", "rustc", "lean"):
             value = report.get(field)
@@ -494,7 +519,7 @@ def nesemu_history(report, revision):
         if identities.setdefault(name, identity) != identity:
             raise ValueError(f"changed NES engine binary for {name} ({mode})")
         if matrix:
-            # Native, fast and TetaNES share one Rust host. Optional
+            # Native, event-driven and TetaNES share one Rust host. Optional
             # binaries (including companion hosts) belong to one engine only.
             for binary in {digest, identity[1]}:
                 owner = binaries.setdefault(binary, name)

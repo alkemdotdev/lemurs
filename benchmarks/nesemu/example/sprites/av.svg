@@ -43,8 +43,8 @@
 <text x="697.00" y="161" text-anchor="middle">512×</text>
 <path d="M697.00 182V974" stroke="#b49a7b" stroke-width="1"/>
 <g transform="translate(0,215)">
-<title>Lemurs fast · 92.15× · 81,143.2 frames/s</title>
-<text x="34" y="8" font-size="22" font-weight="700">Lemurs fast</text>
+<title>Lemurs event-driven · 92.15× · 81,143.2 frames/s</title>
+<text x="34" y="8" font-size="22" font-weight="700">Lemurs event-driven</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
 <path d="M449.20 0H628.88" stroke="#214f50" stroke-width="11"/>
 <path d="M626.69 -10v20m0 -10H633.09m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>

@@ -143,7 +143,7 @@ private def run (rom pads : ByteArray) (startup : Nat) (gameSha movieSha : Strin
   return receipt
 
 def cli (args : List String) : IO Unit := do
-  let usage := "usage: nes-kungfu IMAGE --movie FILE [--engine lean|native|fast|compare|compare-fast] [--profile FILE] [--headless]"
+  let usage := "usage: nes-kungfu IMAGE --movie FILE [--engine lean|native|event-driven|compare|compare-event-driven] [--profile FILE] [--headless]"
   let image :: "--movie" :: movie :: flags := args | throw <| IO.userError usage
   let (engine, rest) ← match flags with
     | "--engine" :: name :: tail => do pure (← IO.ofExcept (FrameReplay.parse name), tail)

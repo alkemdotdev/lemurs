@@ -20,7 +20,7 @@
 </g>
 <path d="M18 182H1102" stroke="#b49a7b"/>
 <g transform="translate(0,182)">
-<text x="34" y="41" font-size="22" font-weight="700">Lemurs fast</text>
+<text x="34" y="41" font-size="22" font-weight="700">Lemurs event-driven</text>
 <text x="34" y="54" font-size="16" fill="#594135"></text>
 <rect x="284" y="22" width="276.00" height="22" fill="#214f50"/>
 <g text-anchor="end" font-size="22">

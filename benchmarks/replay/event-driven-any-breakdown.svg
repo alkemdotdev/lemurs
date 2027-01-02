@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 570" width="1080" height="570" role="img" aria-labelledby="title description" font-family="Chivo,Arial,sans-serif">
-<title id="title">Super Mario Bros. Any% replay time · NTSC NES · Lemurs fast · Full video</title>
+<title id="title">Super Mario Bros. Any% replay time · NTSC NES · Lemurs event-driven · Full video</title>
 <desc id="description">One run · 6,056 frames · Excludes movie decoding and result output. Total wall time 4.858s. The engine renders every frame. Each point averages up to 120 frames. The first interval includes any wait for the engine.</desc>
 <rect width="1080" height="570" fill="#d7bf9e"/>
 <rect width="1080" height="112" fill="#211b19"/>
@@ -7,7 +7,7 @@
 <text x="36" y="53" fill="#f0d6ad" font-size="36" text-anchor="start" font-weight="bold">Super Mario Bros. Any% replay time</text>
 <text x="1044" y="53" fill="#f0d6ad" font-size="31" text-anchor="end" font-weight="bold">4.858s</text>
 </g>
-<text x="37" y="89" fill="#f0d6ad" font-size="19" text-anchor="start">NTSC NES · Lemurs fast · Full video · Emulation and finish checks</text>
+<text x="37" y="89" fill="#f0d6ad" font-size="19" text-anchor="start">NTSC NES · Lemurs event-driven · Full video · Emulation and finish checks</text>
 <text x="1044" y="89" fill="#f0d6ad" font-size="19" text-anchor="end">Total wall time</text>
 <path d="M0 115h216" stroke="#c18f45" stroke-width="6"/><path d="M216 115h216" stroke="#b46233" stroke-width="6"/><path d="M432 115h216" stroke="#a54636" stroke-width="6"/><path d="M648 115h216" stroke="#793f49" stroke-width="6"/><path d="M864 115h216" stroke="#425f65" stroke-width="6"/>
 

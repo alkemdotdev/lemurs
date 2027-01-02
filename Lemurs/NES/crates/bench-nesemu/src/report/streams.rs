@@ -112,7 +112,7 @@ fn draw(title: &str, subtitle: &str, host: &str, rows: &[&Engine], cores: u32) -
             "#214f50"
         };
         let name_y = if version.is_empty() { 41 } else { 34 };
-        let font = if project.len() > 15 { 17 } else { 22 };
+        let font = if project.len() > 20 { 17 } else { 22 };
         writeln!(
             body,
             r##"<path d="M18 {y}H1102" stroke="#b49a7b"/>
@@ -193,7 +193,7 @@ mod tests {
             lean: String::new(),
             engines: vec![
                 engine(BASELINE, [1_000, 500]),
-                engine("Lemurs fast", [50_000, 20_000]),
+                engine("Lemurs event-driven", [50_000, 20_000]),
                 Engine {
                     status: Status::Unsupported,
                     reason: Some("No sound".into()),
@@ -209,9 +209,9 @@ mod tests {
         let (md, svg) = render(Case::Audio, OutputMode::Av, &report()).unwrap();
         // Four streams at 20,000 frames/s share two cores.
         for text in [
-            "Lemurs fast played 4 games at once at 80,000.0 frames/s in total",
+            "Lemurs event-driven played 4 games at once at 80,000.0 frames/s in total",
             "| Engine | 1 stream | 4 streams | Per core | NES CPU cycles/s per core |",
-            "| Lemurs fast | 50,000.0 frames/s | 80,000.0 frames/s | 40,000.0 frames/s | 1,191.2M |",
+            "| Lemurs event-driven | 50,000.0 frames/s | 80,000.0 frames/s | 40,000.0 frames/s | 1,191.2M |",
             "| TetaNES 1.0.0 | 1,000.0 frames/s | 2,000.0 frames/s | 1,000.0 frames/s | 29.8M |",
             "| Monsoon 0.2.5 | Unsupported | No sound |",
             "Test CPU · 2 cores · 4 threads · 1 trial",
@@ -221,7 +221,7 @@ mod tests {
         for text in ["4 games at once", "80,000", "40,000", "1,191.2M", "2 cores"] {
             assert!(svg.contains(text), "missing {text}");
         }
-        assert!(svg.find("Lemurs fast").unwrap() < svg.find("TetaNES").unwrap());
+        assert!(svg.find("Lemurs event-driven").unwrap() < svg.find("TetaNES").unwrap());
     }
 
     #[test]

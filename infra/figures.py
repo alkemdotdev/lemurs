@@ -651,14 +651,14 @@ def example(folder: str) -> None:
             for engine in report["engines"]
             if engine["mode"] == "av" and engine["status"] == "measured"
         }
-        rows.append((label, speed["Lemurs native"], speed["Lemurs fast"]))
+        rows.append((label, speed["Lemurs native"], speed["Lemurs event-driven"]))
     bars(
         f"{folder}/ember-bars.svg",
         "NES replay speed on three scenes",
         "NTSC · RGB + 48kHz audio",
         rows,
         unit=" frames/s",
-        names=("Lemurs native", "Lemurs fast"),
+        names=("Lemurs native", "Lemurs event-driven"),
         setup=f"{report['cpu']} · {report['rounds']} trials · {report['frames']} frames per trial",
     )
     flow(

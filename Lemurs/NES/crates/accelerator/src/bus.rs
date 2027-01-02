@@ -38,7 +38,7 @@ struct Status {
 #[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct Devices {
     pub(crate) ppu: Ppu,
-    pub(crate) fast: bool,
+    pub(crate) event_driven: bool,
     pub(crate) cycles: u64,
     /// Only a lazy bus runs into debt. Before these cycles the video chip can
     /// change no pin and end no picture by itself, and the sound chip can change
@@ -83,7 +83,7 @@ impl Devices {
             memory: calm::memory(&RAM),
             banks: [None; 4],
             ppu,
-            fast: false,
+            event_driven: false,
             video_until: 0,
             sound_until: 0,
             owed_dots: 0,
@@ -506,7 +506,7 @@ mod tests {
                 assert_eq!(bus.external::<false, false>(base + 0x3ffc), 0x34);
                 assert_eq!(bus.external::<false, false>(base + 0x3fff), 0x91);
             }
-            for load in [crate::Machine::load, crate::Machine::load_fast] {
+            for load in [crate::Machine::load, crate::Machine::load_event_driven] {
                 assert_eq!(load(&image).unwrap().cpu.pc, 0x8134);
             }
         }
@@ -540,7 +540,7 @@ mod tests {
             rom
         };
         for header in [(0, 0), (8, 1), (8, 0x20)] {
-            for load in [crate::Machine::load, crate::Machine::load_fast] {
+            for load in [crate::Machine::load, crate::Machine::load_event_driven] {
                 let mut small = load(&image(1, header)).unwrap();
                 let mut twice = load(&image(2, header)).unwrap();
                 let mut seen = [false; 2];
@@ -565,7 +565,7 @@ mod tests {
 
     #[test]
     fn pattern_uploads_round_trip_through_buffered_ppudata() {
-        for load in [crate::Machine::load, crate::Machine::load_fast] {
+        for load in [crate::Machine::load, crate::Machine::load_event_driven] {
             let mut machine = load(&nrom128()).unwrap();
             let bus = &mut machine.bus;
             // Wait out the power-on write inhibit before setting PPUADDR.
@@ -647,7 +647,7 @@ mod tests {
             assert!(!bus.fault);
             assert_eq!(bus.latched, expected);
 
-            // The fast bus copies the page at once, but not in this case.
+            // The event-driven bus copies the page at once, but not in this case.
             let mut lazy = fixture();
             lazy.oam = Some(2);
             lazy.transfer::<false, true>(0x8000, resume);
@@ -674,6 +674,6 @@ mod tests {
 }
 
 #[cfg(test)]
-mod batch_tests;
+mod catch_up_tests;
 #[cfg(test)]
 pub(crate) mod shadow;

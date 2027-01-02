@@ -44,7 +44,7 @@ test('every scene uses its own TetaNES result for the selected output',async ({p
           ratio.toFixed(Math.abs(ratio-1)<0.005 && Math.abs(ratio-1)>=0.0005?3:2)+'×',
           fps(1e9*report.frames/medianTime(e))];
       }));
-      if(mode==='av') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['Lemurs native','Lemurs fast']));
+      if(mode==='av') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['Lemurs native','Lemurs event-driven']));
       if(mode==='raw') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','QuickNES','Nestopia']));
       if(mode==='rgb') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','Nestopia']));
       measured+=shown.length;
@@ -93,14 +93,14 @@ test('many games at once show the recorded totals and the share per core',async(
     const rows=await table.locator('tbody tr').evaluateAll(lines=>lines.map(tr=>[...tr.children].map(cell=>cell.textContent!.trim())));
     const engines=report.engines.filter((e:{mode:string;status:string})=>e.mode===mode&&e.status==='measured');
     expect(rows).toHaveLength(engines.length);
-    const fast=engines.find((e:{name:string})=>e.name==='Lemurs fast');
+    const fast=engines.find((e:{name:string})=>e.name==='Lemurs event-driven');
     const totals=fast.loads.map((load:{frames:number;trials_ns:number[][]})=>{
       const sums=load.trials_ns.map(trial=>trial.reduce((sum,ns)=>sum+load.frames*1e9/ns,0)).sort((a,b)=>a-b);
       return (sums[(sums.length-1)>>1]+sums[sums.length>>1])/2;
     });
     const share=totals.at(-1)/Math.min(fast.loads.at(-1).streams,report.cores);
     const whole=(n:number)=>Math.round(n).toLocaleString('en-US');
-    expect(rows.find(row=>row[0]==='Lemurs fast')).toEqual(['Lemurs fast',...totals.map(whole),whole(share),
+    expect(rows.find(row=>row[0]==='Lemurs event-driven')).toEqual(['Lemurs event-driven',...totals.map(whole),whole(share),
       (share*29780.5/1e6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'M']);
     await expect(table.locator('thead th:visible')).toHaveCount(isMobile?3:fast.loads.length+3);
     await expect(page.locator('[data-streams="'+mode+'"] a')).toHaveAttribute('download','nes-streams-'+mode+'.svg');

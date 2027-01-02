@@ -7,11 +7,9 @@ import smb1 from '../Lemurs/NES/Games/SMB1/runs.json' with { type: 'json' };
 const engineNames = {
   lean: 'Lemurs Lean',
   native: 'Lemurs native',
-  fast: 'Lemurs fast',
-  batched: 'Lemurs fast', // The name in profiles from before the rename.
+  'event-driven': 'Lemurs event-driven',
   compare: 'Lemurs Lean + native',
-  'compare-fast': 'Lemurs Lean + fast',
-  'compare-batched': 'Lemurs Lean + fast',
+  'compare-event-driven': 'Lemurs Lean + event-driven',
 };
 function knownEngine(engine: unknown): engine is keyof typeof engineNames {
   return typeof engine === 'string' && Object.hasOwn(engineNames, engine);

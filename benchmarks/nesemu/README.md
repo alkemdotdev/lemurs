@@ -32,7 +32,7 @@ samples. Several other engines deliver mono.
 
 | Engine | State | Color codes | RGB | RGB + audio |
 | --- | :---: | :---: | :---: | :---: |
-| Lemurs Lean, native and fast | Yes | Yes | Yes | Yes |
+| Lemurs Lean, native and event-driven | Yes | Yes | Yes | Yes |
 | TetaNES and QuickNES | Yes | Yes | Yes | Yes |
 | BloodNES, FCEUmm, Nestopia and x-nes | — | Yes | Yes | Yes |
 | Monsoon | — | Yes | Yes | — |
@@ -87,6 +87,9 @@ the number of hardware threads to see both limits. The report lists
 
 Every run lasts about half a second. A stream’s run counts only while all
 the others keep playing, so no stream gains from an idle neighbor.
+
+Lemurs event-driven also plays one game per stream. Its name refers to the work
+inside that game. It draws whole scanlines and passes CPU waits in one step.
 
 ## Reproduce the 13-engine comparison
 

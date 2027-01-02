@@ -4,7 +4,7 @@
 //! line and the cartridge interrupt. A program can also poll the flags in
 //! $2002. A result of `n` means that the next `n - 1` ticks change nothing and
 //! that tick `n` may.
-use super::{Ppu, batch::SpritesByLine};
+use super::{Ppu, catch_up::SpritesByLine};
 use crate::board::Mmc3;
 
 mod status;

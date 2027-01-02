@@ -78,7 +78,7 @@ struct Comparison {
     lean_colors_sha256: String,
     frames: u32,
     native: Differences,
-    fast: Differences,
+    event_driven: Differences,
     tetanes: Differences,
 }
 
@@ -168,18 +168,18 @@ fn compare(lean: &Path, scene: &str, frames: u32, out: &Path) -> Result<Comparis
     }
     let native = check_rust(Machine::load(&rom).map_err(anyhow::Error::msg)?, &colors)
         .context("Lemurs native")?;
-    let fast = check_rust(
-        Machine::load_fast(&rom).map_err(anyhow::Error::msg)?,
+    let event_driven = check_rust(
+        Machine::load_event_driven(&rom).map_err(anyhow::Error::msg)?,
         &colors,
     )
-    .context("Lemurs fast")?;
+    .context("Lemurs event-driven")?;
     Ok(Comparison {
         scene: scene.into(),
         rom_sha256: hex::encode(Sha256::digest(&rom)),
         lean_colors_sha256: hex::encode(Sha256::digest(&colors)),
         frames,
         native,
-        fast,
+        event_driven,
         tetanes,
     })
 }
@@ -213,8 +213,8 @@ fn main() -> Result<()> {
         let result = compare(&lean, scene, args.frames, &args.out)
             .with_context(|| format!("checking {scene}"))?;
         println!(
-            "{scene}: differing pixels vs Lean — native {}, fast {}, TetaNES {}",
-            result.native.pixels, result.fast.pixels, result.tetanes.pixels
+            "{scene}: differing pixels vs Lean — native {}, event-driven {}, TetaNES {}",
+            result.native.pixels, result.event_driven.pixels, result.tetanes.pixels
         );
         results.push(result);
     }
@@ -225,7 +225,7 @@ fn main() -> Result<()> {
     ensure!(
         results
             .iter()
-            .all(|r| r.native.pixels == 0 && r.fast.pixels == 0),
+            .all(|r| r.native.pixels == 0 && r.event_driven.pixels == 0),
         "Lemurs differs from Lean, inspect results.json"
     );
     Ok(())

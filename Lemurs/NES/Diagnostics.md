@@ -30,7 +30,7 @@ out=$(mktemp -d)
 python3 infra/nes_matrix.py --lemurs-only --coin "$ACCURACY_COIN" --out "$out/reports"
 ~~~
 
-Each of Lean, the native engine and the fast engine must pass 68 RAM checks,
+Each of Lean, native Rust and event-driven Rust must pass 68 RAM checks,
 16 sprite checks and all 147 AccuracyCoin checks. A skip, duplicate,
 missing case, timeout or unsupported board fails this gate. An external
 emulator's failures stay visible in the separate comparison.
@@ -62,7 +62,7 @@ for every emulator.
 
 ~~~sh
 python3 infra/nes_diagnostics.py --fetch --engine tetanes --group sprites
-python3 infra/nes_diagnostics.py --fetch --engine fast --portable
+python3 infra/nes_diagnostics.py --fetch --engine event-driven --portable
 ~~~
 
 ## Check one case

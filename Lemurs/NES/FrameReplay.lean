@@ -7,41 +7,38 @@ import Lemurs.NES.FrameEnd
 namespace Lemurs.NES.FrameReplay
 
 inductive Engine where
-  | lean | native | fast | compare | compareFast
+  | lean | native | eventDriven | compare | compareEventDriven
   deriving BEq
 
 def Engine.name : Engine → String
   | .lean => "lean"
   | .native => "native"
-  | .fast => "fast"
+  | .eventDriven => "event-driven"
   | .compare => "compare"
-  | .compareFast => "compare-fast"
+  | .compareEventDriven => "compare-event-driven"
 
 def parse : String → Except String Engine
   | "lean" => .ok .lean
   | "native" => .ok .native
-  | "fast" | "batched" => .ok .fast
+  | "event-driven" => .ok .eventDriven
   | "compare" => .ok .compare
-  | "compare-fast" | "compare-batched" => .ok .compareFast
-  | other => .error s!"unknown engine '{other}', expected lean, native, fast, compare or compare-fast"
+  | "compare-event-driven" => .ok .compareEventDriven
+  | other => .error s!"unknown engine '{other}', expected lean, native, event-driven, compare or compare-event-driven"
 
 private def Engine.compares (engine : Engine) : Bool :=
-  engine == .compare || engine == .compareFast
+  engine == .compare || engine == .compareEventDriven
 
 private def Engine.workerArgs (engine : Engine) (pad2Connected : Bool) : Array String :=
-  let args := if engine == .fast || engine == .compareFast then #["--frames-v2", "--fast"]
+  let args := if engine == .eventDriven || engine == .compareEventDriven then #["--frames-v2", "--event-driven"]
               else #["--frames-v2"]
   if pad2Connected then args else args.push "--no-pad2"
 
-#guard [Engine.lean, .native, .fast, .compare, .compareFast].all fun e =>
+#guard [Engine.lean, .native, .eventDriven, .compare, .compareEventDriven].all fun e =>
   (parse e.name).toOption == some e
--- The names from before the rename.
-#guard (parse "batched").toOption == some Engine.fast
-#guard (parse "compare-batched").toOption == some Engine.compareFast
-#guard Engine.compareFast.compares && !Engine.fast.compares
-#guard Engine.compareFast.workerArgs true == #["--frames-v2", "--fast"]
+#guard Engine.compareEventDriven.compares && !Engine.eventDriven.compares
+#guard Engine.compareEventDriven.workerArgs true == #["--frames-v2", "--event-driven"]
 #guard Engine.compare.workerArgs true == #["--frames-v2"]
-#guard Engine.compareFast.workerArgs false == #["--frames-v2", "--fast", "--no-pad2"]
+#guard Engine.compareEventDriven.workerArgs false == #["--frames-v2", "--event-driven", "--no-pad2"]
 
 structure Picture where
   timing : FrameEnd
@@ -173,7 +170,7 @@ def withEngine (engine : Engine) (rom : ByteArray)
     throw <| IO.userError s!"native playback does not support mapper {board.mapper}.{board.submapper}"
   let size ← IO.ofExcept (imageLength rom.size)
   let oracle ← if engine.compares then some <$> reference board pad2Connected else pure none
-  let candidate := if engine == .compareFast then "fast" else "native"
+  let candidate := if engine == .compareEventDriven then "event-driven" else "native"
   let env ← cargoEnv
   let child ← IO.Process.spawn {
     cmd := "cargo", env

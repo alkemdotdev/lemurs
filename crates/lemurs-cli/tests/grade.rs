@@ -121,7 +121,7 @@ fn grades_with_the_category_target_and_reports_the_selected_engines() {
     );
     let reference = "lemurs-nes-lean";
     let native = "lemurs-nes-rust";
-    let fast = "lemurs-nes-rust-fast";
+    let event_driven = "lemurs-nes-rust-event-driven";
     for (flags, engine_id, adapter, compare) in [
         (&[][..], reference, "lean", false),
         (&["--headless"][..], reference, "lean", false),
@@ -135,9 +135,9 @@ fn grades_with_the_category_target_and_reports_the_selected_engines() {
             true,
         ),
         (
-            &["--headless", "--engine", "compare-fast"][..],
-            fast,
-            "compare-fast",
+            &["--headless", "--engine", "compare-event-driven"][..],
+            event_driven,
+            "compare-event-driven",
             true,
         ),
     ] {
@@ -201,7 +201,7 @@ fn reject_unavailable_categories_and_engines_before_launching_the_grader() {
     let temp = fixture(r#"stage = "reply""#);
     for (flags, reason) in [
         (&["--headless"][..], "--category"),
-        (&["--engine", "fast"][..], "--category"),
+        (&["--engine", "event-driven"][..], "--category"),
         (&["--category", "unknown"][..], "unknown category"),
         (&["--category", "manual"][..], "no grader"),
         (&["--category", "../other"][..], "expected a category ID"),
@@ -220,7 +220,7 @@ fn reject_unavailable_categories_and_engines_before_launching_the_grader() {
                 "--engine",
                 "rust",
                 "--compare-with",
-                "fast",
+                "event-driven",
             ][..],
             "reference",
         ),
@@ -317,7 +317,7 @@ fn main() {
             .unwrap()
             .success()
     );
-    let mut receipt = candidate("fast", true);
+    let mut receipt = candidate("event-driven", true);
     fs::write(root.join("reply.json"), receipt.to_string()).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_lemurs"))
         .current_dir(&game)
@@ -332,7 +332,7 @@ fn main() {
             "--category",
             "synthetic",
             "--engine",
-            "lemurs-nes-rust-fast",
+            "lemurs-nes-rust-event-driven",
             "--headless",
         ])
         .output()
@@ -342,7 +342,7 @@ fn main() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    receipt["engine_id"] = json!("lemurs-nes-rust-fast");
+    receipt["engine_id"] = json!("lemurs-nes-rust-event-driven");
     assert_eq!(
         serde_json::from_slice::<Value>(&out.stdout).unwrap(),
         receipt
@@ -350,7 +350,7 @@ fn main() {
     assert_eq!(
         fs::read_to_string(root.join("cargo-arguments")).unwrap(),
         format!(
-            "{}\n--candidate\n{}\n--category\nsynthetic\n--engine\nfast\n--headless",
+            "{}\n--candidate\n{}\n--category\nsynthetic\n--engine\nevent-driven\n--headless",
             game.join("image").display(),
             game.join("pads").display()
         )

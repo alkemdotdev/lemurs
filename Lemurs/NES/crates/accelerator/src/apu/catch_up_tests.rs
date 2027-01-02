@@ -20,12 +20,12 @@ fn long_waits_match_individual_ticks() {
         scalar.dmc.period = PERIODS[case % PERIODS.len()];
 
         let ticks = 1 + next() % 27_360;
-        let mut fast = scalar.clone();
-        fast.advance(ticks);
+        let mut event_driven = scalar.clone();
+        event_driven.advance(ticks);
         for _ in 0..ticks {
             scalar.tick();
         }
-        assert_eq!(scalar, fast, "case {case}, {ticks} CPU cycles");
+        assert_eq!(scalar, event_driven, "case {case}, {ticks} CPU cycles");
     }
 }
 
@@ -39,16 +39,16 @@ fn sample_reload_can_coincide_with_an_inhibited_status_pulse() {
         scalar.inhibit = true;
         scalar.dmc.timer = 33;
         scalar.dmc.bits = 1;
-        let mut fast = scalar.clone();
-        fast.advance(ticks);
+        let mut event_driven = scalar.clone();
+        event_driven.advance(ticks);
         for _ in 0..ticks {
             scalar.tick();
         }
-        assert_eq!(scalar, fast, "{ticks} CPU cycles");
-        let status = fast.read_status(0);
+        assert_eq!(scalar, event_driven, "{ticks} CPU cycles");
+        let status = event_driven.read_status(0);
         assert_eq!(status, scalar.read_status(0));
         assert_eq!(status & 0x40 != 0, matches!(ticks, 33 | 34));
-        assert!(!fast.irq());
+        assert!(!event_driven.irq());
     }
 }
 
@@ -105,14 +105,14 @@ fn effects_in_flight_settle_during_a_wait() {
     ];
     for effect in effects {
         for cycles in [1, 2, 3, 300, 15_000] {
-            let mut fast = idle.clone();
-            effect(&mut fast);
-            let mut scalar = fast.clone();
-            fast.advance(cycles);
+            let mut event_driven = idle.clone();
+            effect(&mut event_driven);
+            let mut scalar = event_driven.clone();
+            event_driven.advance(cycles);
             for _ in 0..cycles {
                 scalar.tick();
             }
-            assert_eq!(scalar, fast, "{cycles} CPU cycles");
+            assert_eq!(scalar, event_driven, "{cycles} CPU cycles");
         }
     }
 }

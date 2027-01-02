@@ -89,8 +89,8 @@ function throughput() {
   );
 }
 
-function fastReplay() {
-  const data: { frames: number; native: number[]; fast: number[] } = read('batch-times.json');
+function eventDrivenReplay() {
+  const data: { frames: number; native: number[]; eventDriven: number[] } = read('batch-times.json');
   function median(times: number[]) {
     if (times.length !== 4 || times.some((s) => !Number.isFinite(s) || s <= 0))
       throw Error('Expected four positive times in seconds');
@@ -98,7 +98,7 @@ function fastReplay() {
     return (sorted[1] + sorted[2]) / 2;
   }
   const base = median(data.native);
-  const candidate = median(data.fast);
+  const candidate = median(data.eventDriven);
   let body =
     label(36, 158, 'Engine', 19, ink, false, true) +
     label(257, 158, 'Median wall time', 19, ink, false, true) +
@@ -108,7 +108,7 @@ function fastReplay() {
     const y = 223 + i * 81;
     const color = i === 0 ? ink : teal;
     body +=
-      label(36, y, i === 0 ? 'Lemurs native' : 'Lemurs fast', 22, ink, false, true) +
+      label(36, y, i === 0 ? 'Lemurs native' : 'Lemurs event-driven', 20, ink, false, true) +
       rect(257, y - 21, 474 * secs / Math.max(base, candidate), 24, color) +
       label(861, y, secs.toFixed(3) + 's', 23, color, true, true) +
       label(1044, y, (base / secs).toFixed(2) + '×', 28, color, true, true) +
@@ -121,7 +121,7 @@ function fastReplay() {
   return page(
     'Super Mario Bros. Any% replay time',
     'NTSC NES · Full video · Lemurs native = 1.00×',
-    'The fast engine ran at ' + (base / candidate).toFixed(2) + '× the speed of the native engine.',
+    'The event-driven engine ran at ' + (base / candidate).toFixed(2) + '× the speed of the native engine.',
     439, body,
   );
 }
@@ -224,13 +224,13 @@ export function figures() {
     }
   }
   output['slow-run.svg'] = render(read('slow-run.json'), 'earlier').timeline;
-  const sample = readProfile(read('fast-any.json'));
-  if (sample.recording !== 'ratnes' || sample.engine !== 'fast' || sample.headless ||
-      sample.pictures !== read('batch-times.json').frames) throw Error('Mismatched fast Any% profile');
+  const sample = readProfile(read('event-driven-any.json'));
+  if (sample.recording !== 'ratnes' || sample.engine !== 'event-driven' || sample.headless ||
+      sample.pictures !== read('batch-times.json').frames) throw Error('Mismatched event-driven Any% profile');
   const { timeline, breakdown } = render(sample, 'single');
-  output['fast-any-timeline.svg'] = timeline;
-  output['fast-any-breakdown.svg'] = breakdown;
-  output['fast-any.svg'] = fastReplay();
+  output['event-driven-any-timeline.svg'] = timeline;
+  output['event-driven-any-breakdown.svg'] = breakdown;
+  output['event-driven-any.svg'] = eventDrivenReplay();
   return output;
 }
 
