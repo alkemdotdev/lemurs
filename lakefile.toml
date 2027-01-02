@@ -24,6 +24,7 @@ roots = [
   "Lemurs.NES.Boards.MMC3Clones",
   "Lemurs.NES.Boards.MMC3Licensed",
   "Lemurs.NES.Boards.MMC5",
+  "Lemurs.NES.Boards.Microcontroller",
   "Lemurs.NES.Boards.Microwire",
   "Lemurs.NES.Boards.MulticartsA",
   "Lemurs.NES.Boards.MulticartsB",
@@ -31,6 +32,7 @@ roots = [
   "Lemurs.NES.Boards.NamcoTaitoSunsoft",
   "Lemurs.NES.Boards.Nintendo",
   "Lemurs.NES.Boards.TengenSachen",
+  "Lemurs.NES.Boards.WithoutPage",
 ]
 moreLeancArgs = ["-O1"]
 

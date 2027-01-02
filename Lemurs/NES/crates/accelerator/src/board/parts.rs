@@ -4,6 +4,7 @@ mod eeprom;
 mod fds_sound;
 mod mmc5_sound;
 mod namco163_sound;
+mod pic16c54;
 #[cfg(test)]
 mod sound_tests;
 mod sunsoft5b_sound;
@@ -19,6 +20,7 @@ use eeprom::Eeprom;
 use fds_sound::FdsSound;
 use mmc5_sound::Mmc5Sound;
 use namco163_sound::Namco163Sound;
+use pic16c54::Pic16C54;
 use sunsoft5b_sound::Sunsoft5BSound;
 use vrc6_sound::Vrc6Sound;
 use vrc7_sound::Vrc7Sound;
@@ -33,13 +35,15 @@ pub(crate) enum Part {
     Namco163Sound,
     Sunsoft5BSound,
     FdsSound,
+    Pic16C54,
 }
 
 impl Part {
     /// Whether time changes anything that the program or a listener can notice.
     pub(super) fn needs_clock(self, audible: bool) -> bool {
         match self {
-            Part::A12Counter => false,
+            // The board clocks the microcontroller itself, with the CPU's address.
+            Part::A12Counter | Part::Pic16C54 => false,
             Part::Eeprom | Part::Mmc5Sound | Part::Namco163Sound | Part::FdsSound => true,
             // The program cannot read these chips.
             Part::Vrc6Sound | Part::Vrc7Sound | Part::Sunsoft5BSound => audible,
@@ -47,7 +51,7 @@ impl Part {
     }
 
     pub(super) fn makes_sound(self) -> bool {
-        !matches!(self, Part::A12Counter | Part::Eeprom)
+        !matches!(self, Part::A12Counter | Part::Eeprom | Part::Pic16C54)
     }
 }
 
@@ -66,6 +70,8 @@ pub(crate) struct Parts {
     namco163: Namco163Sound,
     sunsoft5b: Sunsoft5BSound,
     fds: FdsSound,
+    /// Only on a board that names it, so that no other board gets larger.
+    pic: Option<Box<Pic16C54>>,
     /// For tools that ask what a write does.
     pub(super) sent: Option<Sent>,
 }
@@ -82,6 +88,7 @@ impl PartialEq for Parts {
             namco163,
             sunsoft5b,
             fds,
+            pic,
             sent: _, // no chip remembers it
         } = other;
         self.a12 == *a12
@@ -92,12 +99,20 @@ impl PartialEq for Parts {
             && self.namco163 == *namco163
             && self.sunsoft5b == *sunsoft5b
             && self.fds == *fds
+            && self.pic == *pic
     }
 }
 
 impl Eq for Parts {}
 
 impl Parts {
+    /// Hand the extra ROM of the image to a part that holds it.
+    pub(super) fn install(&mut self, named: &[Part], rom: &[u8]) {
+        if named.contains(&Part::Pic16C54) {
+            self.pic = Some(Pic16C54::with_program(rom).into());
+        }
+    }
+
     pub(super) fn send(&mut self, part: Part, port: u32, value: u32) {
         self.sent = Some((part, port, value));
         match part {
@@ -109,6 +124,11 @@ impl Parts {
             Part::Namco163Sound => self.namco163.send(port, value),
             Part::Sunsoft5BSound => self.sunsoft5b.send(port, value),
             Part::FdsSound => self.fds.send(port, value),
+            Part::Pic16C54 => {
+                if let Some(pic) = &mut self.pic {
+                    pic.send(port, value);
+                }
+            }
         }
     }
 
@@ -119,15 +139,17 @@ impl Parts {
             Part::Mmc5Sound => self.mmc5.ask(port),
             Part::Namco163Sound => self.namco163.ask(port),
             Part::FdsSound => self.fds.ask(port),
+            Part::Pic16C54 => self.pic.as_ref().map_or(0, |pic| pic.ask(port)),
             // The program can only write these chips.
             Part::Vrc6Sound | Part::Vrc7Sound | Part::Sunsoft5BSound => 0,
         }
     }
 
-    /// Advance one part by some CPU cycles. The A12 counter follows the PPU.
+    /// Advance one part by some CPU cycles. The A12 counter follows the PPU, and the
+    /// microcontroller the CPU's address.
     pub(super) fn advance(&mut self, part: Part, cycles: u32, audible: bool) {
         match part {
-            Part::A12Counter => {}
+            Part::A12Counter | Part::Pic16C54 => {}
             Part::Eeprom => (0..cycles).for_each(|_| self.eeprom.tick()),
             Part::Mmc5Sound => self.mmc5.advance(cycles, audible),
             Part::Vrc6Sound => self.vrc6.advance(cycles),
@@ -141,7 +163,7 @@ impl Parts {
     /// What one sound chip adds to the console's mixer.
     pub(super) fn level(&self, part: Part) -> i32 {
         match part {
-            Part::A12Counter | Part::Eeprom => 0,
+            Part::A12Counter | Part::Eeprom | Part::Pic16C54 => 0,
             Part::Mmc5Sound => self.mmc5.level(),
             Part::Vrc6Sound => self.vrc6.level(),
             Part::Vrc7Sound => self.vrc7.level(),

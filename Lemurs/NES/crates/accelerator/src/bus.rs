@@ -88,6 +88,9 @@ pub(crate) struct Devices {
     /// Where the calm executor stood when it last reported to the devices.
     left: i32,
     status: Status,
+    /// What the CPU or a DMA unit puts on its bus, for a board that watches it. Only
+    /// the scalar bus keeps it, because such a board never runs on the other one.
+    address: u16,
     memory: AddressSpace,
     pub(crate) pads: [u8; 2],
     pub(crate) pad2_connected: bool,
@@ -129,6 +132,7 @@ impl PartialEq for Devices {
             owed_cycles,
             left: _,
             status: _,
+            address: _, // nobody looks at it after its cycle
             memory,
             ratio: _, // the board's region decides
             fourth_dots,
@@ -213,6 +217,7 @@ impl Devices {
             fourth_dots: 0,
             left: 0,
             status: Status::default(),
+            address: 0,
             apu,
             cycles: 0,
             pads: [0; 2],
@@ -259,6 +264,13 @@ impl Devices {
         // The next byte of the other side may interrupt sooner.
         (self.video_until, self.sound_until) = (0, 0);
         self.ppu.board.insert_side(side)
+    }
+
+    /// Move a key between pictures on a keyboard that is plugged into the cartridge.
+    pub(crate) fn type_key(&mut self, code: u8) -> Result<(), String> {
+        // It interrupts at once.
+        (self.video_until, self.sound_until) = (0, 0);
+        self.ppu.board.type_key(code)
     }
 
     /// Set the switches between pictures. A counter can depend on them.
@@ -504,11 +516,13 @@ impl Devices {
     }
 
     /// Bring the mapper chip up to the sound chip, which has just passed these
-    /// cycles. Its sound joins the samples of that time.
+    /// cycles. Its sound joins the samples of that time. A chip that watches the CPU's
+    /// bus gets one cycle at a time.
     #[inline]
     fn advance_board(&mut self, cycles: u32) {
         let board = &mut self.ppu.board;
         if board.ticks() {
+            board.follow(self.address);
             board.advance(cycles);
             if board.audible() {
                 self.apu.mix_in(cycles, |cycles| board.play(cycles));
@@ -550,6 +564,9 @@ impl Devices {
         cpu: u16,
         kind: Read,
     ) -> u8 {
+        if !LAZY {
+            self.address = addr;
+        }
         self.before::<VIDEO, LAZY>();
         let port = (cpu & !31) | (addr & 31);
         self.release(port);
@@ -602,6 +619,9 @@ impl Devices {
     fn write_cycle<const VIDEO: bool, const LAZY: bool>(&mut self, a: u16, v: u8) {
         // A 2C05 swaps $2000 and $2001. The cartridge sees the address of the CPU.
         let on_bus = a;
+        if !LAZY {
+            self.address = a;
+        }
         let swaps = a & 0xe006 == 0x2000 && self.ppu.board.video.wiring().swaps_control;
         let a = if swaps { a ^ 1 } else { a };
         self.release(0);

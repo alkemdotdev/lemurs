@@ -22,6 +22,7 @@ private def part : Part → String
   | .mmc5Sound => "Part::Mmc5Sound" | .vrc6Sound => "Part::Vrc6Sound"
   | .vrc7Sound => "Part::Vrc7Sound" | .namco163Sound => "Part::Namco163Sound"
   | .sunsoft5BSound => "Part::Sunsoft5BSound" | .fdsSound => "Part::FdsSound"
+  | .pic16c54 => "Part::Pic16C54"
 
 /-- The expression is always 0 or 1. -/
 private def isTruth : Expr → Bool
@@ -182,7 +183,8 @@ private def chipTouch (m : Memory) : Touch :=
 private def partTouch (q : Part) : Touch :=
   { parts := match q with
       | .a12Counter => 1 | .eeprom => 2 | .mmc5Sound => 4 | .vrc6Sound => 8 | .vrc7Sound => 16
-      | .namco163Sound => 32 | .sunsoft5BSound => 64 | .fdsSound => 128 }
+      | .namco163Sound => 32 | .sunsoft5BSound => 64 | .fdsSound => 128
+      | .pic16c54 => 256 }
 
 private def exprSees : Expr → Touch
   | .reg i => { regs := 1 <<< i }
@@ -409,7 +411,8 @@ private def pokes (acts : List Action) : Bool := (changes acts).chips != 0
 /-- Whether someone other than the CPU's windows looks at the work RAM or changes it.
 The event-driven CPU can then not borrow the chip. -/
 private def sharesWork (b : Board) : Bool :=
-  let hooks := b.write ++ b.tick ++ b.fetched ++ b.presented ++ b.stored ++ b.read.flatMap (·.actions)
+  let hooks := b.write ++ b.tick ++ b.addressed ++ b.fetched ++ b.presented ++ b.stored ++
+    b.read.flatMap (·.actions)
   (chipTouch .work).meets
     (videoWindows b ||| sees hooks ||| changes hooks ||| repliesSee (b.read ++ b.supply))
 
@@ -421,7 +424,8 @@ writes the cartridge, but that is too late in these cases.
 2. A fetch moves the interrupt pin.
 3. A fetch or the clock changes what the CPU's windows show. The CPU runs on a copy.
 4. A write through the PPU, which settles only the PPU, depends on the clock or
-   changes when it interrupts. -/
+   changes when it interrupts.
+5. The chip follows the address bus of the CPU, which a debt does not record. -/
 private def lockstep (b : Board) : Bool :=
   let follows := b.presented ++ b.fetched
   let pin := exprSees b.irq
@@ -434,7 +438,7 @@ private def lockstep (b : Board) : Bool :=
   (changes follows).meets (pin ||| partTouch .a12Counter) ||
   (changes follows ||| clock).meets (union (b.cpu.map fun w ↦ sourceSees w.source)) ||
   stored.meets (clock ||| clockSees ||| partTouch .a12Counter) || clock.meets (sees b.stored) ||
-  !b.tick.isEmpty && stored.meets pin
+  !b.tick.isEmpty && stored.meets pin || !b.addressed.isEmpty
 
 /-- Numbers in a description, which mark the addresses that it decodes. -/
 private partial def constants : Expr → List UInt32
@@ -504,12 +508,14 @@ private def board (e : Entry) : StateM Printed String := do
     ("always_patterns", s!"{b.alwaysPatterns}"),
     ("needs_patterns", s!"{State.needsPatterns b}"), ("upper", s!"{!b.upper.isEmpty}"),
     ("soft", s!"{b.soft}"), ("trainer_at", s!"{b.trainerAt}"), ("extra_rom", s!"{b.extraRom}"),
+    ("speech_rom", s!"{b.speechRom}"), ("needs_extra_rom", s!"{b.needsExtraRom}"),
     ("reads_work", s!"{mayAnswer b 0x6000 0x7fff}"), ("reads_rom", s!"{mayAnswer b 0x8000 0xffff}"),
     ("writes_work", s!"{watchesWork b}"), ("lockstep", s!"{lockstep b}"), ("shares_work", s!"{sharesWork b}"),
     ("work_reaches", s!"{notices b (chipTouch .work)}"),
     ("reads_reach", s!"{b.read.any fun a ↦ touchVideo b a.actions}"),
     ("power", ← actions b "power" b.power), ("reset", ← actions b "reset" b.reset),
-    ("insert", ← actions b "insert" b.insert), ("write", ← actions b "write" b.write),
+    ("insert", ← actions b "insert" b.insert), ("typed", ← actions b "typed" b.typed),
+    ("write", ← actions b "write" b.write),
     ("reaches", reaches),
     ("cpu", ← function "cpu" "(c: &Core, map: &mut Map)" (cpuWindows b)),
     ("ppu", ← function "ppu" "(c: &Core, map: &mut Map)" (ppuWindows b)),
@@ -518,6 +524,7 @@ private def board (e : Entry) : StateM Printed String := do
     ("supply", ← some_ (!b.supply.isEmpty)
       (function "supply" s!"({viewer}) -> Option<u8>" (replies b b.supply))),
     ("ticker", ← ticker b irq), ("irq", if hasIrq then s!"Some({irq})" else "None"),
+    ("addressed", ← actions b "addressed" b.addressed),
     ("fetched", ← actions b "fetched" b.fetched), ("presented", ← actions b "presented" b.presented),
     ("stored", ← actions b "stored" b.stored), ("startup", startup b.startup)]
   let row := fields.map fun (name, text) ↦ s!"{name}: {text}"
@@ -570,12 +577,15 @@ def pattern (size : Nat) : ByteArray := ⟨(Array.range size).map fun i ↦
   ((i >>> 10) * 37 + i * 11 + (i >>> 18)).toUInt8⟩
 
 /-- An image with this much program, pattern and work memory. Sizes are in
-16 KiB and 8 KiB units and as NES 2.0 shift counts. -/
+16 KiB and 8 KiB units and as NES 2.0 shift counts. A board that needs an extra ROM
+gets 1 KiB. -/
 def image (mapper submapper prg chr work chrRam flags : Nat) : ByteArray :=
+  let extra := ((find mapper submapper).map (·.needsExtraRom)).getD false
   let header : ByteArray := ⟨#[0x4e, 0x45, 0x53, 0x1a, prg.toUInt8, chr.toUInt8,
     (((mapper &&& 15) <<< 4) ||| flags).toUInt8, ((mapper &&& 0xf0) ||| 8).toUInt8,
-    ((mapper >>> 8) ||| (submapper <<< 4)).toUInt8, 0, work.toUInt8, chrRam.toUInt8, 0, 0, 0, 0]⟩
-  header ++ pattern (prg * 16384) ++ pattern (chr * 8192)
+    ((mapper >>> 8) ||| (submapper <<< 4)).toUInt8, 0, work.toUInt8, chrRam.toUInt8, 0, 0,
+    if extra then 1 else 0, 0]⟩
+  header ++ pattern (prg * 16384) ++ pattern (chr * 8192) ++ pattern (if extra then 1024 else 0)
 
 /-- One access: its kind, an address and a value. -/
 def access (s : State) (kind addr v : UInt32) (time : Nat) : UInt32 × State :=
@@ -586,8 +596,10 @@ def access (s : State) (kind addr v : UInt32) (time : Nat) : UInt32 × State :=
   | 2 => let (byte, s) := s.ppuFetch a; (byte.toUInt32, s)
   | 3 => (0, s.ppuWrite a v.toUInt8)
   | 4 => (0, s.observe a (3 * time + v.toNat % 3))
-  | 5 => (0, (List.range v.toNat).foldl (fun s _ ↦ s.tick) s)
+  -- Each cycle has another address, for a chip that watches them.
+  | 5 => (0, (List.range v.toNat).foldl (fun s i ↦ s.tick ((a + i * i * 16) % 0x10000)) s)
   | 7 => (0, s.insertSide (v.toNat % 3))
+  | 8 => (0, s.typeKey v.toUInt8)
   | _ => (0, s.softReset)
 
 /-- The sizes that every board meets. -/
@@ -602,6 +614,7 @@ def script (synthetic : List Entry) (e : Entry) (submapper setup count : Nat) : 
     | return .empty
   -- A disk drive gets two sides of noise, which has a byte after every gap.
   let drive := !e.board.insert.isEmpty
+  let keys := !e.board.typed.isEmpty
   let start := if !drive then start else
     { start with disk := pattern (2 * DiskTrack.trackCells) }.insertSide 1
   let marks := (constants e.board.irq ++ actionConstants
@@ -619,7 +632,8 @@ def script (synthetic : List Entry) (e : Entry) (submapper setup count : Nat) : 
     r := r3
     -- Mostly writes, then reads, fetches, time and a rare reset.
     let choice := pick % 64
-    let kind : UInt32 := if choice < 28 then 0 else if choice < 36 then 1 else if choice < 44 then 2
+    let kind : UInt32 := if keys && choice < 8 then 8
+      else if choice < 28 then 0 else if choice < 36 then 1 else if choice < 44 then 2
       else if choice < 47 then 3 else if choice < 55 then 4 else if choice < 63 then 5
       else if drive then 7 else 6
     let near := fun (marks : Array UInt32) (other : UInt32) ↦
@@ -629,6 +643,7 @@ def script (synthetic : List Entry) (e : Entry) (submapper setup count : Nat) : 
       | 0 => near cpuMarks (0x4020 + place % 0xbfe0)
       | 1 => max 0x4020 (near cpuMarks (0x4020 + place % 0xbfe0))
       | 2 | 3 | 4 => near ppuMarks (place % 0x3f00) % 0x3f00
+      | 5 => place % 0x10000
       | _ => 0
     let addr := min addr 0xffff
     let v := if kind == 5 then 1 + v % 200 else (v >>> 7) &&& 0xff

@@ -42,9 +42,12 @@ An entry ties the board to its numbers in the image header.
 | Counts CPU cycles | `tick`, and `irq` for the interrupt pin |
 | Counts scanlines like an MMC3 | `parts := [.a12Counter]` |
 | Watches what the PPU reads, writes or addresses | `fetched`, `stored` or `presented` |
+| Watches the CPU’s address on every cycle | `addressed` |
 | Puts its own bytes on the PPU bus | `supply` |
 | Starts or resets in a known state | `power` and `reset` |
-| Carries a sound chip or a serial memory | `send` to a part, `ask` it |
+| Carries a sound chip, a serial memory or a microcontroller | `send` to a part, `ask` it |
+| Needs another ROM from the image | `extraRom`, with `speechRom` or `needsExtraRom` |
+| Has a socket for a keyboard | `typed` |
 | Watches writes to the console’s own registers | `writesFrom` below `$4020` |
 
 Registers hold 32 bits. Arithmetic wraps. A comparison gives 0 or 1. Windows

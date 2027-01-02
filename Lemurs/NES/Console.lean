@@ -135,7 +135,8 @@ private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
 @[inline] private def before (s : Devices) : Devices :=
   { s with ppu := PPU.tick (PPU.tick s.ppu) }
 
-@[inline] private def after (s : Devices) : Devices :=
+/-- The rest of a cycle that has address `a` on the bus. -/
+@[inline] private def after (s : Devices) (a : Nat) : Devices :=
   -- OUT0 reaches the pad on the get-to-put edge. While high both pads reload.
   let strobe := if s.apu.even then s.out0 else s.strobe
   let s := if strobe || s.strobe then { s with strobe, latch1 := s.pad1, latch2 := s.pad2 } else s
@@ -143,7 +144,7 @@ private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   let ppu := PPU.tick s.ppu
   let ppu := if s.ppu.region.hasFourthDot s.cycles then PPU.tick ppu else ppu
   let irq := APU.irq s.apu || Cartridge.irq ppu.cart
-  let ppu := { ppu with cart := Cartridge.tick ppu.cart }
+  let ppu := { ppu with cart := Cartridge.tick ppu.cart a }
   let s := { s with ppu, apu := APU.tick s.apu, cycles := s.cycles + 1, nmi := PPU.nmi ppu, irq }
   match s.sampler with
   | none => s
@@ -151,7 +152,7 @@ private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
 
 private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
   let (v, next) := read (before s) a a
-  let next := after next
+  let next := after next a
   -- D7 latches at the port transfer. Sample the sprite pins after the trailing
   -- dot's pre-render clear, before newly evaluated hits reach those pins.
   -- A sprite bit is high in this interval if set before and still set afterward.
@@ -164,7 +165,7 @@ private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
   else (v, next)
 
 private def writeOne (s : Devices) (a : Nat) (v : UInt8) : Devices :=
-  after (write { before (release s 0) with openBus := v, internalBus := v } a v)
+  after (write { before (release s 0) with openBus := v, internalBus := v } a v) a
 
 /-- The address that a halted CPU reads on idle cycles, and the one that selects its
     registers during a transfer. A 2A03 repeats the interrupted read. A register then
@@ -203,11 +204,11 @@ private def transfer (s : Devices) (halt a : Nat) : Devices := Id.run do
     if bus.apu.even then
       if dmc.isSome && delay == 0 then
         let (sample, next) := read (before bus) (dmc.getD 0) select
-        bus := after { next with apu := APU.supply next.apu sample }
+        bus := after { next with apu := APU.supply next.apu sample } (dmc.getD 0)
         dmc := none
       else if index < 256 then
         let (v, next) := read (before bus) (base + index) select
-        bus := after next
+        bus := after next (base + index)
         data := some v
       else bus := (readOne bus a).2
     else if let some v := data then
@@ -285,6 +286,11 @@ private def onCart (s : State) (f : Cartridge.State → Cartridge.State) : State
     only if the drive was empty for a few pictures. -/
 def insertSide (s : State) (side : Nat) : Except String State := do
   let cart ← Cartridge.insertSide s.bus.ppu.cart side
+  return onCart s fun _ ↦ cart
+
+/-- Move a key between pictures on a keyboard that is plugged into the cartridge. -/
+def typeKey (s : State) (code : UInt8) : Except String State := do
+  let cart ← Cartridge.typeKey s.bus.ppu.cart code
   return onCart s fun _ ↦ cart
 
 /-- Work the coin slots and the service button of a Vs. System. A coin holds its
@@ -371,7 +377,7 @@ private theorem write_cycles (s : Devices) (a : Nat) (v : UInt8) :
   unfold write writeConsole writeCart
   repeat' first | rfl | rw [onPorts_cycles] | split
 
-private theorem after_cycles (s : Devices) : (after s).cycles = s.cycles + 1 := by
+private theorem after_cycles (s : Devices) (a : Nat) : (after s a).cycles = s.cycles + 1 := by
   unfold after
   dsimp only
   repeat' first | rfl | rw [onPorts_cycles] | split
