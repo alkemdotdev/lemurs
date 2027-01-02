@@ -2,7 +2,7 @@ import Lemurs.NES.PPURender
 
 /-! Compile small, bounded parts of the dot-level reference to data. The
     native engine still steps through every dot and performs each fetch.
-    The batched engine draws eight pixels at a time with `spread`. -/
+    The event-driven engine draws eight pixels at a time with `spread`. -/
 namespace Lemurs.NES.Accelerator
 open PPU
 
@@ -51,7 +51,7 @@ private def choose (c0 c1 c2 c3 lo hi : Bool) : Bool :=
 private theorem choose_eq : ∀ c0 c1 c2 c3 lo hi : Bool, choose c0 c1 c2 c3 lo hi =
     if hi then (if lo then c3 else c2) else (if lo then c1 else c0) := by decide
 
--- The batched engine counts MMC3 clocks a line at a time. Each tile fetch
+-- The event-driven engine counts MMC3 clocks a line at a time. Each tile fetch
 -- holds A12 low for four dots, then at its pattern table for four dots.
 
 /-- Between two fetches from the high table A12 is low for four dots. That

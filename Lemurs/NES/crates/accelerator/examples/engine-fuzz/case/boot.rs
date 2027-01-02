@@ -1,7 +1,6 @@
 //! The reset routine and both interrupt handlers around the random code.
 use super::{
     asm::{Arg::*, Section},
-    board::Mapper,
     gadgets::{IRQS, NMIS, SKIP, Writer},
     tables::{NAMES, PALETTE, SPRITES, TILES, ZERO_PAGE},
 };
@@ -60,7 +59,7 @@ impl Writer<'_> {
             self.op("LDA", Imm(channels));
             self.op("STA", Abs(0x4015));
         }
-        if self.env.board.mapper == Mapper::Mmc3 && style > 0 {
+        if self.env.board.mapper.is_mmc3() && style > 0 {
             self.acknowledge();
         }
     }
@@ -90,7 +89,7 @@ impl Writer<'_> {
             self.op("LDA", Imm(mode));
             self.op("STA", Abs(0x4017));
         }
-        if self.env.board.mapper == Mapper::Mmc3 {
+        if self.env.board.mapper.is_mmc3() {
             self.wake_mmc3();
         }
         self.copy_page(half + ZERO_PAGE, 0);

@@ -168,7 +168,13 @@ fn replay_movie_resolves_both_paths_before_running_the_game_target() {
     for profile in [false, true] {
         for headless in [false, true] {
             check(&[], Some("lean"), profile, headless);
-            for name in ["lean", "native", "batched", "compare", "compare-batched"] {
+            for name in [
+                "lean",
+                "native",
+                "event-driven",
+                "compare",
+                "compare-event-driven",
+            ] {
                 check(&["--engine", name], Some(name), profile, headless);
             }
         }

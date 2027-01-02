@@ -116,7 +116,7 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 | Video | NTSC 2C02, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
 | Audio | [Early RP2A03G](APU.lean), get first, deterministic DMC phase | Late G/H double fetches and analog output |
 | Input | NES-001, two standard controllers | Famicom wiring, light guns and expansion devices |
-| Cartridge | [NROM, CNROM, MMC2 and Sharp or NEC MMC3](Cartridge.lean) | Other boards, battery persistence and PAL timing |
+| Cartridge | [NROM, CNROM, MMC2, MMC3 and MMC6](Cartridge.lean) | Other boards, battery persistence and PAL timing |
 
 The initial clock phase and frame parity can change the instruction that
 first sees an interrupt. Record both when comparing consoles.
@@ -182,6 +182,36 @@ open bus and simultaneous sprite and sample DMA.
 
 [immediate]: https://github.com/christopherpow/nes-test-roms/blob/95d8f621ae55cee0d09b91519a8989ae0e64753b/instr_test-v5/source/03-immediate.s
 [buffer]: https://github.com/christopherpow/nes-test-roms/blob/95d8f621ae55cee0d09b91519a8989ae0e64753b/ppu_read_buffer/source/common/text_out.s#L3-L26
+
+## Select an MMC6 board
+
+*StarTropics* and *Zoda’s Revenge* use HKROM. On [MMC6](https://www.nesdev.org/wiki/MMC6)
+the CPU sees four copies of the same 1 KiB at `$7000–$7FFF`. The two
+512-byte halves have independent read and write permissions. The model
+starts with both halves disabled and uses the Sharp B/C interrupt rule.
+
+For NES 2.0, use mapper 4, submapper 1 with 1 KiB of PRG RAM or NVRAM
+and two-screen mirroring. Legacy iNES mapper 4 keeps its MMC3 default.
+When the board is known, tag a copy in memory before loading it.
+
+```lean
+import Lemurs.NES.Console
+open Lemurs.NES
+
+def loadHKROM (legacy : ByteArray) : Except String Console.State := do
+  Console.load (← Cartridge.legacyMMC6Image legacy)
+```
+
+The same tagged image works with `FrameReplay.withEngine`. The helper
+leaves the original bytes untouched and drops any trailing iNES title
+from the copy. Use the original file for identity checks.
+
+Write `$20` to `$8000` and `$B0` to `$A001`. A write of `$5A` to `$7000`
+now reads back as `$5A` at `$7400`. Clearing bit 5 of `$8000` resets
+permissions. With both reads off, the CPU sees open bus. With one read
+on, the disabled half drives zero. The [mirroring theorem](Cartridge.lean)
+covers all four read windows at the same bus value. Run
+`lake exe nes-frame-check` to compare the example across engines.
 
 ## Check an MMC2 bank switch
 

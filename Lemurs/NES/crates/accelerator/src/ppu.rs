@@ -3,7 +3,7 @@
 //! a discarded read can clock MMC3, including when output is disabled.
 use crate::board::Board;
 
-mod batch;
+mod catch_up;
 mod cpu;
 mod horizon;
 mod sprites;
@@ -72,7 +72,7 @@ pub(crate) struct Ppu {
     attr_lo: u16,
     attr_hi: u16,
     palette: [u8; 32],
-    painted: batch::Shortcut<Option<Box<batch::Sheets>>>,
+    painted: catch_up::Shortcut<Option<Box<catch_up::Sheets>>>,
     pub(crate) board: Board,
 }
 
@@ -145,7 +145,7 @@ impl Ppu {
             attr_lo: 0,
             attr_hi: 0,
             palette: [0; 32],
-            painted: batch::Shortcut(None),
+            painted: catch_up::Shortcut(None),
             board,
         }
     }
