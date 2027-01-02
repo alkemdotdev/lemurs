@@ -1,0 +1,26 @@
+# Controllers and other devices. Rules and sources are in programs.toml.
+
+# Controller read tests by Shay Green (blargg). No license stated.
+# Mirror github.com/christopherpow/nes-test-roms at 95d8f621.
+15f53317fd2adf8454256fdafb4ea6c5fb27940166adcdadd17e9e6fb94fdfac  read-joy3/test_buttons.nes
+e59de3d542043acd1dbca1e499ea9987b581f8be168ba88603e6e90826f87cf9  read-joy3/thorough_test.nes
+
+# Two counters from the same set.
+3cfa68394b8202d5fb84b8b0bea9994de70ed7b12ce2f70117edb1e4332cf2ea  read-joy3-conflicts/count_errors.nes
+6f2899711449e126e0804898c28bc97f993d7802cece30c12e60ee12bd3b0d6e  read-joy3-conflicts/count_errors_fast.nes
+
+# Controller test 0.09 by Damian Yerrick. zlib license.
+# Release v0.09 of github.com/pinobatch/allpads-nes.
+9ce022805eb472e4ad9a9a7b101a685a86267c6448cc47176b14ee95d0c4afb9  allpads/allpads.nes
+1123d7c81e7e587544c4e5eb38d777a4c22055be370e886cb3c6304dba476e7a  allpads/allpads218.nes
+
+# Tests that need a special controller. programs.toml lists each source and license.
+06fcd82ba9d048c2756de001b11121b27ab36c80fb1b5196ffa7e623b65853b5  ports-devices/eighty.nes
+9ef7a10f4dc0db6512b7dafce937f9b43e9f0da20b6a092847622c71bf614b76  ports-devices/porttest.nes
+34ca5f35dc0ff1a3ba5e0559823bf08eacf3e61184ce31e1755a7174e3a9c147  ports-devices/tellinglys.nes
+064a603d13df78e7e4b11b9c4ecc599f5af9d21ab3953f7ca6f57de21496467e  ports-devices/vaus-test.nes
+abfe2a4fdab7d40e79d71ea6ce4c5d12577cccc483434c13f1c9bc4542435bdb  ports-devices/zapperlag.nes
+4422874022580096bff1253206106fe7ee36a62d2987d0733472aabfdc280d6d  ports-devices/ruder.nes
+3b4ab0f028e6e977a2e8856aa273e2d3452b8bb761ab7aad5a3f95d30fef6a02  ports-devices/PaddleTest.nes
+e5471b1ff2f2e3d8a1e0546286848001b8da7e4c7c3c0818e6de095ecc7271fa  ports-devices/spadtest-nes.nes
+4c67e56133d5cabbbcc55e436d39cbf503c45c524032366525a11a6e66f5fafe  ports-devices/horitracker.nes

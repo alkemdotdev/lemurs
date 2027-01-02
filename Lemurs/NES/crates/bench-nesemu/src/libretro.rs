@@ -1,6 +1,10 @@
 //! Minimal libretro v1 frontend for a trusted NES core. Each process owns one
 //! instance. The callbacks have no context pointer, so never reuse a worker.
 mod diagnostic;
+mod startup;
+mod tap;
+
+pub use startup::Startup;
 
 use anyhow::{Context, Result, ensure};
 use libloading::Library;
@@ -57,6 +61,8 @@ struct Variable {
 
 static DIRECTORY: OnceLock<CString> = OnceLock::new();
 static DEFAULTS: OnceLock<HashMap<Vec<u8>, CString>> = OnceLock::new();
+// Options a caller chose before load. The timed contract leaves this unset.
+static CHOSEN: OnceLock<HashMap<Vec<u8>, CString>> = OnceLock::new();
 static SHUTDOWN: AtomicBool = AtomicBool::new(false);
 static PAD: AtomicU16 = AtomicU16::new(0);
 // libretro requests use video=1, audio=2 and hard-disable audio=8.
@@ -88,6 +94,9 @@ unsafe fn defaults(mut entries: *const Variable) -> HashMap<Vec<u8>, CString> {
 
 // Include the entire visible raster. Leave the other core options at default.
 fn option(key: &[u8]) -> Option<&'static CStr> {
+    if let Some(value) = CHOSEN.get().and_then(|chosen| chosen.get(key)) {
+        return Some(value);
+    }
     match key {
         b"nestopia_blargg_ntsc_filter" => Some(c"disabled"),
         b"quicknes_use_overscan_h" | b"quicknes_use_overscan_v" => Some(c"enabled"),
@@ -168,6 +177,7 @@ extern "C" fn poll() {}
 extern "C" fn sample(left: i16, right: i16) {
     PEAK.fetch_max(left.unsigned_abs().max(right.unsigned_abs()), Relaxed);
     AUDIO.fetch_add(1, Relaxed);
+    tap::record(&[left, right]);
 }
 
 unsafe extern "C" fn batch(data: *const i16, frames: usize) -> usize {
@@ -180,6 +190,7 @@ unsafe extern "C" fn batch(data: *const i16, frames: usize) -> usize {
     let peak = samples.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0);
     PEAK.fetch_max(peak, Relaxed);
     AUDIO.fetch_add(frames as u64, Relaxed);
+    tap::record(samples);
     frames
 }
 
@@ -298,8 +309,21 @@ impl Retro {
     /// The caller must trust the library and its dependencies to implement
     /// the libretro v1 ABI and leave system RAM stable between calls to run.
     pub unsafe fn load(path: &Path, rom: &[u8]) -> Result<Self> {
+        // SAFETY: forwarded from the caller.
+        unsafe { Self::load_with(path, rom, &Startup::default()) }
+    }
+
+    /// Load with chosen core options, and with other video clocks if asked.
+    ///
+    /// # Safety
+    /// As for [Retro::load].
+    pub unsafe fn load_with(path: &Path, rom: &[u8], startup: &Startup) -> Result<Self> {
+        ensure!(
+            CHOSEN.set(startup.options()?).is_ok(),
+            "start a fresh process for each libretro core"
+        );
         let scratch = tempfile::tempdir()?;
-        let file = scratch.path().join("benchmark.nes");
+        let file = scratch.path().join(tap::file_name(rom));
         let string = |p: &Path| -> Result<CString> {
             Ok(CString::new(
                 p.to_str().context("libretro requires a UTF-8 path")?,
@@ -410,12 +434,24 @@ impl Retro {
                 core.name
             );
             core.loaded = true;
-            ensure!(region() == 0, "{} did not select NTSC", core.name);
+            let ntsc = region() == 0;
+            ensure!(
+                ntsc || startup.any_region,
+                "{} did not select NTSC",
+                core.name
+            );
             let mut av = AvInfo::default();
             av_info(&mut av);
+            // FCEUmm reports a Dendy, which refreshes at 50 Hz, as NTSC.
+            let rates = match (ntsc, startup.any_region) {
+                (true, false) => 59.0..61.0,
+                (true, true) => 49.0..61.0,
+                (false, _) => 49.0..51.0,
+            };
             ensure!(
-                (59.0..61.0).contains(&av.fps),
-                "invalid NTSC rate {} frames/s",
+                rates.contains(&av.fps),
+                "invalid {} rate {} frames/s",
+                if ntsc { "NTSC" } else { "PAL" },
                 av.fps
             );
             ensure!(

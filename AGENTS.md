@@ -170,8 +170,10 @@ Report failed, missing, skipped, timed-out and blocked cases separately.
 Never count them as passes.
 
 Describe a cartridge board [once in Lean](Lemurs/NES/Boards/README.md). Take
-its expected values from the documentation. Run its family tests and the board
-fuzzer.
+its expected values from the documentation. Run its family tests, the board
+fuzzer and the [public board tests](Lemurs/NES/Boards/Tests.md). Before you
+change a shared rule, [compare your own images](Lemurs/NES/crates/compat/README.md)
+with other emulators. Keep those results local, because they name your files.
 
 ## Share work safely
 

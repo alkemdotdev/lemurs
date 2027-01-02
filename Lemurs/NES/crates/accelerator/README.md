@@ -54,6 +54,8 @@ The [header reader](src/board/header.rs) takes iNES and NES 2.0 images.
   the title of an old image.
 - **Old headers.** A zero in byte 8 means the RAM that this board usually has. Where
   an old header leaves the submapper open, the board's page decides.
+- **Wrong headers.** The engines trust the numbers that they get. If an old file shows
+  nothing, [work out its board](../header/README.md) with `cargo lemurs nes inspect`.
 - **Errors.** A refused image names what the header asks for and what the file has. An
   unknown board is an error and never runs as another one.
 - **MMC3 revisions.** For a known chip, set `Options::chip`, or `Cartridge.State.chip`

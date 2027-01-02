@@ -1,0 +1,21 @@
+[package]
+name = "lemurs-nes-compat"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Play NES images on Lemurs and on independent emulators and compare the pictures"
+
+[dependencies]
+anyhow = "1"
+bench-nesemu = { path = "../bench-nesemu" }
+clap = { version = "4", features = ["derive"] }
+hex = "0.4"
+lemurs-nes-accelerator = { path = "../accelerator" }
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+
+[dev-dependencies]
+tempfile = "3"
