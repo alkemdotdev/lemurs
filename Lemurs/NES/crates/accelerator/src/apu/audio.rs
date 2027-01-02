@@ -3,6 +3,14 @@
 //! BenchAudio.lean, including the order of frame clocks and register writes.
 use super::{Dmc, NOISE_PERIODS};
 
+mod stretch;
+pub(super) use stretch::LONGEST_STRETCH;
+
+// 48,000 / (236,250,000 / 132) = 352 / 13,125. Each CPU cycle adds 352
+// parts to the sample clock. A sample is due at every 13,125 parts.
+const CYCLE_PARTS: u32 = 352;
+const SAMPLE_PARTS: u32 = 13125;
+
 #[derive(Default, Clone, Debug, Eq, PartialEq)]
 struct Envelope {
     control: u8,
@@ -102,16 +110,21 @@ impl Pulse {
         }
     }
 
-    fn level(&self, first: bool, length: u8) -> u8 {
-        let duty = [0x02u8, 0x06, 0x1e, 0xf9][usize::from(self.envelope.control >> 6)];
-        if length == 0
-            || self.period < 8
-            || self.target(first) > 0x7ff
-            || duty >> self.phase & 1 == 0
-        {
+    /// The level of the high steps. The low steps are always zero.
+    fn volume(&self, first: bool, length: u8) -> u8 {
+        if length == 0 || self.period < 8 || self.target(first) > 0x7ff {
             0
         } else {
             self.envelope.level()
+        }
+    }
+
+    fn level(&self, first: bool, length: u8) -> u8 {
+        let duty = [0x02u8, 0x06, 0x1e, 0xf9][usize::from(self.envelope.control >> 6)];
+        if duty >> self.phase & 1 == 0 {
+            0
+        } else {
+            self.volume(first, length)
         }
     }
 }
@@ -172,15 +185,27 @@ impl Noise {
             self.timer -= 1;
             return;
         }
-        let tap = if self.mode { 6 } else { 1 };
-        let feedback = (self.shift ^ (self.shift >> tap)) & 1;
+        let feedback = (self.shift ^ (self.shift >> self.tap())) & 1;
         self.shift = (self.shift >> 1) | (feedback << 14);
         self.timer = self.period / 2 - 1;
     }
 
-    fn level(&self, length: u8) -> u8 {
-        if length != 0 && self.shift & 1 == 0 {
+    fn tap(&self) -> u32 {
+        if self.mode { 6 } else { 1 }
+    }
+
+    /// The level while bit 0 of the shift register is clear.
+    fn volume(&self, length: u8) -> u8 {
+        if length != 0 {
             self.envelope.level()
+        } else {
+            0
+        }
+    }
+
+    fn level(&self, length: u8) -> u8 {
+        if self.shift & 1 == 0 {
+            self.volume(length)
         } else {
             0
         }
@@ -197,21 +222,21 @@ pub(super) struct Dac {
 
 impl Dac {
     fn tick(&mut self, timing: &Dmc) {
-        if timing.timer > 1 {
-            return;
+        if timing.timer <= 1 {
+            self.clock(timing.bits, timing.full && !timing.just_filled);
         }
-        if !self.silent {
-            if self.shift & 1 == 1 {
-                if self.output < 126 {
-                    self.output += 2;
-                }
-            } else if self.output > 1 {
-                self.output -= 2;
-            }
-        }
-        if timing.bits == 1 {
+    }
+
+    /// Play one bit. The last bit of a byte takes the next one if it is ready.
+    fn clock(&mut self, bits: u8, ready: bool) {
+        // Select by value. Sample bits look random, so a branch on one often misses.
+        let up = self.output + if self.output < 126 { 2 } else { 0 };
+        let down = self.output - if self.output > 1 { 2 } else { 0 };
+        let moved = if self.shift & 1 == 1 { up } else { down };
+        self.output = if self.silent { self.output } else { moved };
+        if bits == 1 {
             self.shift = self.buffer;
-            self.silent = !timing.full || timing.just_filled;
+            self.silent = !ready;
         } else {
             self.shift >>= 1;
         }
@@ -232,7 +257,7 @@ pub(super) struct Audio {
     triangle: Triangle,
     noise: Noise,
     pub(super) dmc: Dac,
-    phase: u16,
+    phase: u32,
     pub(super) samples: Vec<i16>,
 }
 
@@ -325,11 +350,10 @@ impl Audio {
     }
 
     pub(super) fn sample(&mut self, lengths: [u8; 4]) {
-        // 48,000 / (236,250,000 / 132) = 352 / 13,125. A sample sees
-        // updated length gates and any write latched on this cycle.
-        self.phase += 352;
-        if self.phase >= 13125 {
-            self.phase -= 13125;
+        // A sample sees updated length gates and any write latched on this cycle.
+        self.phase += CYCLE_PARTS;
+        if self.phase >= SAMPLE_PARTS {
+            self.phase -= SAMPLE_PARTS;
             let p = self.pulse1.level(true, lengths[0]) + self.pulse2.level(false, lengths[1]);
             self.samples.push(mix(
                 p,
@@ -342,6 +366,8 @@ impl Audio {
 }
 
 // APU.Channels.mix rounds each DAC group before scaling the sum to mono PCM.
+// Whole stretches look both groups up in generated tables. Single ticks keep
+// the formula, so that comparing the two also checks the tables.
 fn mix(pulse: u8, triangle: u8, noise: u8, dmc: u8) -> i16 {
     let p = u64::from(pulse);
     let pd = 20 * (8128 + 100 * p);
@@ -354,21 +380,67 @@ fn mix(pulse: u8, triangle: u8, noise: u8, dmc: u8) -> i16 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::super::{Apu, GET_AUDIO, PUT_AUDIO};
+impl Audio {
+    /// Name what a wait has to get right about the channels.
+    pub(super) fn classify(
+        &self,
+        lengths: [u8; 4],
+        cycles: u32,
+        mut note: impl FnMut(&'static str, bool),
+    ) {
+        let pulses = [
+            self.pulse1.volume(true, lengths[0]),
+            self.pulse2.volume(false, lengths[1]),
+        ];
+        let noise = self.noise.volume(lengths[3]) != 0 && cycles > 1000;
+        let moving = self.triangle.linear != 0 && lengths[2] != 0;
+        note("one pulse", (pulses[0] != 0) != (pulses[1] != 0));
+        note("both pulses", pulses[0] != 0 && pulses[1] != 0);
+        note(
+            "timer above its period",
+            self.pulse1.timer > self.pulse1.period,
+        );
+        note(
+            "triangle faster than a sample",
+            moving && self.triangle.period < 36,
+        );
+        note(
+            "triangle slower than a sample",
+            moving && self.triangle.period >= 37,
+        );
+        note("triangle held", !moving && self.triangle.phase != 15);
+        note(
+            "noise faster than a sample",
+            noise && self.noise.period < 36,
+        );
+        note(
+            "noise slower than a sample",
+            noise && self.noise.period >= 37,
+        );
+        note("short noise", noise && self.noise.mode);
+        note("sample bits playing", !self.dmc.silent);
+    }
+}
 
-    #[test]
-    fn matches_lean_after_reads_writes_and_sample_dma() {
-        // Mirror Accelerator/Apu.lean's seeded input. Each array comes
-        // from the Lean model and is absent from the release binary.
-        for (get_first, expected) in [(true, &GET_AUDIO), (false, &PUT_AUDIO)] {
-            let mut apu = Apu::new(get_first);
-            apu.enable_audio();
-            let mut seed = 71329u32;
-            for _ in 0..3 * 13125 {
-                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-                let value = (seed >> 16) as u8;
-                match seed % 100 {
+#[cfg(test)]
+mod tests {
+    use super::super::{Apu, GET_AUDIO, GET_SPARSE_AUDIO, PUT_AUDIO, PUT_SPARSE_AUDIO};
+
+    /// Mirror Accelerator/Apu.lean's seeded input and return the PCM words.
+    /// With whole waits, advance only when an access or a predicted fetch is due.
+    fn play(get_first: bool, spread: u32, whole_waits: bool) -> Vec<i16> {
+        let mut apu = Apu::new(get_first);
+        apu.enable_audio();
+        let mut seed = 71329u32;
+        let (mut waited, mut halt) = (0, None);
+        for _ in 0..3 * 13125 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let value = (seed >> 16) as u8;
+            let access = seed % spread;
+            if !whole_waits || access < 24 || halt.is_some_and(|at| at <= waited) {
+                apu.advance(waited);
+                waited = 0;
+                match access {
                     0..20 => apu.write(0x4000 + ((seed >> 8) % 24) as u16, value),
                     20..24 => {
                         apu.read_status(value);
@@ -376,25 +448,48 @@ mod tests {
                     _ if apu.fetch().is_some() => apu.supply(value),
                     _ => {}
                 }
+                halt = apu.cycles_to_halt();
+            }
+            if whole_waits {
+                waited += 1;
+            } else {
                 apu.tick();
             }
-            assert_eq!(apu.samples().len(), expected.len());
-            for (i, (sample, want)) in apu.samples().iter().zip(expected).enumerate() {
-                assert_eq!(sample, want, "get first {get_first}, sample {i}");
+        }
+        apu.advance(waited);
+        apu.samples().to_vec()
+    }
+
+    #[test]
+    fn matches_lean_after_reads_writes_and_sample_dma() {
+        // Each array comes from the Lean model and is absent from the release binary.
+        for (get_first, spread, expected) in [
+            (true, 100, &GET_AUDIO),
+            (false, 100, &PUT_AUDIO),
+            (true, 2000, &GET_SPARSE_AUDIO),
+            (false, 2000, &PUT_SPARSE_AUDIO),
+        ] {
+            for whole_waits in [false, true] {
+                let samples = play(get_first, spread, whole_waits);
+                let case = format!("get first {get_first}, whole waits {whole_waits}");
+                assert_eq!(samples.len(), expected.len(), "{case}");
+                for (i, (sample, want)) in samples.iter().zip(expected).enumerate() {
+                    assert_eq!(sample, want, "{case}, one access in {spread}, sample {i}");
+                }
             }
         }
     }
 
     #[test]
-    fn quiet_wait_keeps_sampling_and_preserves_fraction_at_frame_boundary() {
+    fn a_wait_keeps_sampling_and_preserves_fraction_at_frame_boundary() {
         let mut apu = Apu::new(false);
         apu.enable_audio();
         apu.inhibit = true;
         apu.write(0x4011, 64);
-        assert!(apu.quiet(37));
+        apu.advance(37);
         assert!(apu.samples().is_empty());
         apu.begin_frame();
-        assert!(apu.quiet(13125 - 37));
+        apu.advance(13125 - 37);
         assert_eq!(apu.samples().len(), 352);
         assert!(
             apu.samples()
