@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="608" viewBox="0 0 880 608" role="img" aria-label="One frame of Super Mario Bros. takes three calm windows" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>One frame of Super Mario Bros. takes three calm windows</title><desc>Movie 6972M, frame 2,000 · 29,780 NES CPU cycles from left to right · Measured on this branch</desc><rect x=".5" y=".5" width="879" height="607" rx="8" fill="#ffffff" stroke="#dddddd"/><path d="M150.0 200.0L171.2 200.0L852 318.0L150 318.0z" fill="#edf3fb"/>
+<text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">One frame of Super Mario Bros. takes three calm windows</text>
+<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">Movie 6972M, frame 2,000 · 29,780 NES CPU cycles from left to right · Measured on this branch</text>
+<rect x="28.0" y="98.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
+<text x="50.0" y="110.0" font-size="17" fill="#191919" xml:space="preserve">Calm window: instructions run, both chips wait</text>
+<rect x="448.5" y="98.0" width="14.0" height="14.0" fill="#4a4a4a" rx="3"/>
+<text x="470.5" y="110.0" font-size="17" fill="#191919" xml:space="preserve">Precise: single cycles, except for sprite DMA</text>
+<text x="28.0" y="145.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">Whole frame</text>
+<text x="136.0" y="184.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">CPU</text>
+<rect x="150.0" y="156.0" width="702.0" height="44.0" fill="#4a4a4a" rx="3"/>
+<rect x="150.0" y="156.0" width="2.6" height="44.0" fill="#257de0"/>
+<rect x="152.9" y="156.0" width="1.9" height="44.0" fill="#257de0"/>
+<rect x="166.9" y="156.0" width="685.0" height="44.0" fill="#257de0"/>
+<text x="509.4" y="185.0" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve">3</text>
+<text x="136.0" y="225.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Video chip</text>
+<path d="M150.0 228.0L852.0 228.0" stroke="#c9c9c6" stroke-width="1" fill="none"/>
+<path d="M152.6 210.0L152.6 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M153.2 210.0L153.2 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M153.9 210.0L153.9 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M154.0 210.0L154.0 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M154.0 210.0L154.0 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M154.2 210.0L154.2 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M154.3 210.0L154.3 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M154.6 210.0L154.6 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M154.8 210.0L154.8 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M167.5 210.0L167.5 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M167.5 210.0L167.5 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M167.8 210.0L167.8 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M167.9 210.0L167.9 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M169.0 210.0L169.0 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M210.4 210.0L210.4 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M210.4 210.0L210.4 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M249.3 210.0L249.3 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M249.4 210.0L249.4 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M251.7 210.0L251.7 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M251.7 210.0L251.7 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M290.1 210.0L290.1 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M290.1 210.0L290.1 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M292.7 210.0L292.7 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M292.9 210.0L292.9 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M293.2 210.0L293.2 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M500.3 210.0L500.3 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M500.3 210.0L500.3 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M500.5 210.0L500.5 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M852.0 210.0L852.0 228.0" stroke="#191919" stroke-width="2" fill="none"/>
+<text x="136.0" y="257.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound chip</text>
+<path d="M150.0 260.0L852.0 260.0" stroke="#c9c9c6" stroke-width="1" fill="none"/>
+<path d="M169.4 242.0L169.4 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M169.5 242.0L169.5 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M174.0 242.0L174.0 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M174.1 242.0L174.1 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M175.8 242.0L175.8 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M176.0 242.0L176.0 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M178.2 242.0L178.2 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M852.0 242.0L852.0 260.0" stroke="#191919" stroke-width="2" fill="none"/>
+<text x="852.0" y="281.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">A mark shows where a chip catches up.</text>
+<text x="28.0" y="309.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">First 900 cycles</text>
+<text x="136.0" y="351.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">CPU</text>
+<rect x="150.0" y="320.0" width="702.0" height="50.0" fill="#4a4a4a" rx="3"/>
+<rect x="150.0" y="320.0" width="86.6" height="50.0" fill="#257de0"/>
+<text x="193.3" y="352.0" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="244.4" y="320.0" width="62.4" height="50.0" fill="#257de0"/>
+<text x="275.6" y="352.0" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="710.8" y="320.0" width="141.2" height="50.0" fill="#257de0"/>
+<text x="781.4" y="352.0" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve">3</text>
+<text x="508.8" y="351.0" font-size="17" fill="#ffffff" text-anchor="middle" xml:space="preserve">sprite DMA, copied in one step</text>
+<text x="136.0" y="397.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">NMI line</text>
+<path d="M150 400H237.4V383H256.1V400H852" fill="none" stroke="#191919" stroke-width="2.5"/>
+<text x="136.0" y="431.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Video chip</text>
+<path d="M150.0 434.0L852.0 434.0" stroke="#c9c9c6" stroke-width="1" fill="none"/>
+<path d="M237.4 416.0L237.4 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M256.1 416.0L256.1 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M277.9 416.0L277.9 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M281.0 416.0L281.0 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M281.8 416.0L281.8 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M290.4 416.0L290.4 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M293.5 416.0L293.5 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M301.3 416.0L301.3 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M308.3 416.0L308.3 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M728.8 416.0L728.8 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M729.5 416.0L729.5 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M738.9 416.0L738.9 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M742.0 416.0L742.0 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M777.1 416.0L777.1 434.0" stroke="#191919" stroke-width="2" fill="none"/>
+<text x="136.0" y="463.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound chip</text>
+<path d="M150.0 466.0L852.0 466.0" stroke="#c9c9c6" stroke-width="1" fill="none"/>
+<path d="M791.9 448.0L791.9 466.0" stroke="#191919" stroke-width="2" fill="none"/>
+<path d="M796.6 448.0L796.6 466.0" stroke="#191919" stroke-width="2" fill="none"/>
+<rect x="28.0" y="484.0" width="22.0" height="22.0" fill="#257de0" rx="3"/>
+<text x="39.0" y="501.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve">1</text>
+<text x="60.0" y="501.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">111 cycles</text>
+<text x="190.0" y="501.0" font-size="17" fill="#191919" xml:space="preserve">ends before the NMI line rises</text>
+<rect x="28.0" y="513.0" width="22.0" height="22.0" fill="#257de0" rx="3"/>
+<text x="39.0" y="530.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve">2</text>
+<text x="60.0" y="530.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">80 cycles</text>
+<text x="190.0" y="530.0" font-size="17" fill="#191919" xml:space="preserve">ends when the program starts sprite DMA</text>
+<rect x="28.0" y="542.0" width="22.0" height="22.0" fill="#257de0" rx="3"/>
+<text x="39.0" y="559.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve">3</text>
+<text x="60.0" y="559.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">29,058 cycles</text>
+<text x="190.0" y="559.0" font-size="17" fill="#191919" xml:space="preserve">ends before the picture is complete</text>
+<text x="28.0" y="585.0" font-size="16" fill="#5c5c5c" xml:space="preserve">The three windows cover 29,249 of 29,780 cycles, or 98.2%.</text></svg>
