@@ -7,7 +7,20 @@ import double from './Inputs/double.csv?raw';
 import fastWizard from './Inputs/fast-wizard.csv?raw';
 import earlyWizard from './Inputs/early-wizard.csv?raw';
 
+import swiftWizard from './Inputs/swift-wizard.csv?raw';
+import swiftEarly from './Inputs/swift-early.csv?raw';
+
 const plans = {
+  'swift-wizard': {
+    text: swiftWizard, label:'Jump past the Wizard · 3:58.840', end:16027, start:11769,
+    stops: [[9,'Start'],[8548,'Floor 4'],[9848,'Second hit'],[11390,'Double'],[11707,'Run right'],[11769,'Jump'],[11868,'Stairs'],[14677,'Mr. X']],
+    hash:'8c98a5d0eaa142aea7554b6916017aeec56d1ad5457dde88f96f80f52b8abaf1',
+  },
+  'swift-early': {
+    text: swiftEarly, label:'Run past the Wizard · 3:58.840', end:16027, start:11704,
+    stops: [[9,'Start'],[8548,'Floor 4'],[11386,'Double'],[11704,'Run right'],[11767,'Pass'],[11862,'Stairs'],[14677,'Mr. X'],[15581,'Rescue']],
+    hash:'fd67273d6e4c30224527412b7a06487211676f46bf4e3bca7142bc157cdd1012',
+  },
   'fast-wizard': {
     text: fastWizard, label:'Jump past the Wizard · 3:59.206', end:16027, start:11791,
     stops: [[9,'Start'],[8570,'Floor 4'],[9870,'Second hit'],[11412,'Double'],[11729,'Run right'],[11791,'Jump'],[11890,'Stairs'],[14699,'Mr. X']],

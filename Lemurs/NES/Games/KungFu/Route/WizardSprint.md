@@ -1,6 +1,21 @@
 # Kung Fu · Skip the Wizard by running right through his last spell
 
-**TL;DR** Let one missile hit early, run right as the double disappears and jump over the next missile to finish in 3:59.206, 506 frames faster than our 4:07.625 Wizard skip.
+**TL;DR** A midair turn on floor 3 cuts 22 frames from the 3:59.206 run and brings the same Wizard skip to 3:58.840.
+
+## Start the same pass 22 frames earlier
+
+The search below used the 3:59.206 opening. For the faster run, use the
+[floor 3 turn](https://github.com/alkemdotdev/lemurs/pull/119) through
+frame 8,389. Resume the old recording at frame 8,412 and append 22 neutral
+frames. That moves every floor 4 and floor 5 event in the right column
+22 frames earlier. The last jump now falls on frame 11,769.
+
+Check the [jump](../Book/Inputs/swift-wizard.csv) and
+[earlier run without a jump](../Book/Inputs/swift-early.csv) against the
+[timing proof](../Physics/SkipTime.md). Both reach the visible exit on
+frame 14,841 with the Wizard at 48 HP.
+
+## Compare the two ways past the Wizard
 
 | First clear on NTSC Game A | Earlier left turn | New right turn |
 | --- | ---: | ---: |

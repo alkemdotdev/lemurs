@@ -8,6 +8,7 @@ The two-knife opening starts on movie row 487 and leaves READY on floor 4
 on row 8,570. Its first and third stairs break the ordinary bonus model,
 so we take that opening as a fixed prefix. All time variables below count
 updates from floor 4 READY. Only the final results use absolute movie rows.
+The last corollary shifts the same argument to the earlier opening at row 8,548.
 
 Assume an ordinary camera, one timer pass per enabled frame, the normal
 11-frame grid, no other writes to the countdowns and an ordinary floor 4
@@ -601,5 +602,26 @@ theorem first_stair_controls :
     keeps ⟨1471,1635⟩ 1472 false = 1471 ∧
     keeps ⟨1471,1669⟩ 1472 false = 1471 ∧
     phase 3314 = 6 ∧ 8570 + loadAfter 4 ⟨3314,1,64⟩ = 13239 := by decide
+
+/-- The faster opening starts the same fourth floor 22 frames earlier.
+The timers, geometry and speed assumptions in `one_cast` count from
+READY, so there is no change to the floor-relative lower bound. -/
+theorem shifted_bound (s : Pass) (d : Leg) (n : Nat)
+    (cast : ShortCast s) (path : Crosses .right s.player n)
+    (play : d.play = s.sample + n) :
+    11862 ≤ 8548 + d.play ∧ 13217 ≤ 8548 + loadAfter 4 d ∧
+    14354 ≤ 8548 + loadAfter 4 d + 159 + 1465 - 487 := by
+  obtain ⟨_, stairs, load, _⟩ := one_cast s d n cast path play
+  omega
+
+/-- The two recorded stair entries meet the same load. The final floor
+takes 1,465 frames on both recordings. The opening, this split and the
+observed checkpoints are inputs to the model. -/
+theorem shifted_witness :
+    8389 + 159 = 8548 ∧ 8548 + witness.sample + 101 = 11868 ∧
+    8548 + 3314 = 11862 ∧
+    8548 + loadAfter 4 ⟨3314,1,64⟩ = 13217 ∧
+    8548 + loadAfter 4 ⟨3320,1,128⟩ = 13217 ∧
+    13217 + 159 + 1465 = 14841 ∧ 14841 - 487 = 14354 := by decide
 
 end Lemurs.NES.Games.KungFu.Physics.SkipTime

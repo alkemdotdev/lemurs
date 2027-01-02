@@ -3,8 +3,8 @@ import { z } from 'astro/zod';
 
 export const wizardTime = {
   href: '/blog/kung-fu-wizard-time/',
-  title: 'Kung Fu — Skip the Wizard and finish in 3:59.206',
-  summary: 'Run right as the double vanishes and jump over the last fireball to finish 506 frames ahead of our first Wizard skip.',
+  title: 'Kung Fu — Skip the Wizard and finish in 3:58.840',
+  summary: 'Run right as the double vanishes and jump over the last fireball to finish 528 frames ahead of our first Wizard skip.',
 };
 
 export const firstSub = {

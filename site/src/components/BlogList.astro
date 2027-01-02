@@ -6,13 +6,13 @@ import Icon from './Icon.astro';
 import { series, chapters, firstSub, wizardTime } from '../lib/kung-fu-series';
 import Frame from '../../../Lemurs/NES/Games/KungFu/Book/Frame.astro';
 import knifeSheet from '../../../Lemurs/NES/Games/KungFu/AirStairs/sheets/jump-7496.webp?url&no-inline';
-import wizardSheet from '../../../Lemurs/NES/Games/KungFu/QuickPass/sheets/pass-11777.webp?url&no-inline';
+import wizardSheet from '../../../Lemurs/NES/Games/KungFu/QuickPass/sheets/pass-11713.webp?url&no-inline';
 const articles=await posts();
 ---
 <div class="post-list">
   <a href={wizardTime.href} class="serial">
     <div class="frame still">
-      <!-- Frame 11,789, tile 12. Crop 100 px × 88 px at x = 104 px and y = 100 px. -->
+      <!-- Frame 11,767, tile 54. Crop 100 px × 88 px at x = 104 px and y = 100 px. -->
       <div class="wizard" role="img" aria-label="Thomas runs right with a fireball behind him and the Wizard’s double ahead." style={{backgroundImage:'url('+wizardSheet+')'}}></div>
     </div>
     <div><span>NES · Full replay</span><h3>{wizardTime.title}</h3><p>{wizardTime.summary}</p></div>
@@ -49,7 +49,7 @@ const articles=await posts();
 .frame {min-width:0}
 .still{background:var(--night)}
 .jump{margin:auto;width:128px;height:176px;background-size:4096px 3840px;background-position:-3584px -3080px;image-rendering:pixelated}
-.wizard{margin:auto;width:100%;max-width:200px;height:176px;background-size:4096px 3840px;background-position:calc(50% - 308px) -680px;image-rendering:pixelated}
+.wizard{margin:auto;width:100%;max-width:200px;height:176px;background-size:4096px 3840px;background-position:calc(50% - 1332px) -3080px;image-rendering:pixelated}
 @media(max-width:620px){.serial .frame {grid-column:1/-1}}
 @media(max-width:620px){.post-list a{grid-template-columns:minmax(0,1fr) 30px}.post-list img{display:none}}
 </style>

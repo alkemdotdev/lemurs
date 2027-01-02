@@ -23,7 +23,7 @@ const digest = (b:Buffer)=>createHash('sha256').update(b).digest('hex');
 const manifest=[
   '[[source]]',
   'credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"',
-  'origin = "QuickPass/export.ts · 3:59.206 from power-on and the same input without Up on frame 11,791"',
+  'origin = "QuickPass/export.ts · 3:58.840 from power-on and the same input without Up on frame 11,769"',
   'rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."',
   '',
   '[source.images]',
@@ -47,7 +47,7 @@ const chunk=Buffer.alloc(step*size), sheet=Buffer.alloc(step*size);
 const scratch=mkdtempSync(join(input,'pack-'));
 const source=join(scratch,'pixels.pam'), encoded=join(scratch,'picture.webp');
 const pad=Buffer.alloc(timing.last);
-const controls=readFileSync(join(import.meta.dirname,'../Book/Inputs/fast-wizard.csv'),'utf8');
+const controls=readFileSync(join(import.meta.dirname,'../Book/Inputs/swift-wizard.csv'),'utf8');
 const mask:Record<string,number>={None:0,A:1,B:2,Start:8,Up:16,Down:32,Left:64,Right:128};
 let next=1, reused=0;
 for(const line of controls.trim().split('\n').slice(1)){
@@ -60,8 +60,8 @@ for(const line of controls.trim().split('\n').slice(1)){
 assert.equal(next,timing.last+1);
 assert.equal(digest(pad),timing.p1);
 const altered=Buffer.from(pad);
-assert.equal(altered[11790],144);
-altered[11790]=128;
+assert.equal(altered[11768],144);
+altered[11768]=128;
 
 function pack(file:string,frames:number,bytes:Buffer) {
   if(frames<step)sheet.fill(0);
@@ -124,7 +124,7 @@ function capture(name:string,first:number,last:number,hash:string,ram:string,exp
     }
     assert.equal(pixels.digest('hex'),hash);
     if(expected===altered){
-      for(const [j,f] of [11798,11812,11890,12001].entries()){
+      for(const [j,f] of [11776,11790,11868,11979].entries()){
         assert.equal(readSync(fd,chunk,j*size,size,(f-first)*size),size);
       }
       assert.equal(pack('stay.webp',4,chunk),'stay.webp');
@@ -132,12 +132,12 @@ function capture(name:string,first:number,last:number,hash:string,ram:string,exp
   }finally{closeSync(fd);}
 }
 try{
-  capture('early',1,9728,'f7e517d72ec8618dc4fa903a02a02f73253abcb37ba941d070c11ab40232af3d',
-    '9edbf8e8d5af0f12d7a7aa7f13b79066e24ff6fddac78fd8aee7c8f3ea71c758',pad);
-  capture('late',9729,timing.last,'b969e938ab4416a471673b83952c82d4e72259cffccc5ddec333f5989286d656',
+  capture('early',1,9728,'248c056ff2223cd9fa63bf697330627770bec3e8e417d3e5eed5ff03162d1ccc',
+    '7b2cffe2a1115736c3e3c438a05dc4bdc2aff4b7fb431e5b2eecd042834325bd',pad);
+  capture('late',9729,timing.last,'3bb2ff375d3ca884a1891dcf657b9f654bbd4e5c20f8383f0863fa4ad12f850f',
     timing.ramAfterStartup,pad);
-  capture('stay',11791,12001,'b221df486703834a83830e7ce47eaf3e968d27d59132f1d2c4e829d682cb9067',
-    '89846a2f057e2a94919d6d42f03809049f955ecc345f9984931f3b8d9e5b6c17',altered);
+  capture('stay',11769,11979,'3b45afb3e17a72a7cb5b49188e122d598c3b39d8db7e0fbe0261998b74e6682e',
+    'a15271b8af1e14f5e1a9bb2e9e5ff0780a10594c665a78062a33b45280097c56',altered);
 } finally { rmSync(scratch,{recursive:true,force:true}); }
 assert.equal(index.length,Math.ceil(timing.last/step));
 files.set('media.toml',Buffer.from(manifest.join('\n')+'\n'));

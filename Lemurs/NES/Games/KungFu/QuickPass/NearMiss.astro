@@ -4,19 +4,19 @@ import {fmt} from './movie';
 
 const images = import.meta.glob<string>('./sheets/*.webp',{eager:true,query:'?url&no-inline',import:'default'});
 const scenes = [
-  [11798,'Fireball','The same fireball passes under Thomas on the left. On the right he took lethal damage on frame 11,793.',
+  [11776,'Fireball','The same fireball passes under Thomas on the left. On the right he took lethal damage on frame 11,771.',
     'Thomas jumps over the fireball.','The fireball hits Thomas and he reels back.'],
-  [11812,'Landing','The Wizard follows the jumper from the left. In the second recording Thomas falls through the floor.',
+  [11790,'Landing','The Wizard follows the jumper from the left. In the second recording Thomas falls through the floor.',
     'The Wizard trails Thomas as Thomas comes down.','Thomas falls below the floor.'],
-  [11890,'Stairs','The jumper reaches the stairs with 1 health point and all four lives. The Wizard still has all 48 health points.',
+  [11868,'Stairs','The jumper reaches the stairs with 1 health point and all four lives. The Wizard still has all 48 health points.',
     'Thomas reaches the right edge with the Wizard behind him.','The right side of the hall stands empty.'],
-  [12001,'Life lost','The game has already taken over the climb on the left. On the right, the life count drops from four to three on this frame.',
+  [11979,'Life lost','The game has already taken over the climb on the left. On the right, the life count drops from four to three on this frame.',
     'Thomas approaches the visible staircase.','Thomas has fallen out of view.'],
 ] as const;
 ---
 <figure data-no-jump>
   <fieldset>
-    <legend>Change only Up on frame 11,791</legend>
+    <legend>Change only Up on frame 11,769</legend>
     <div class="choice">
       {scenes.map(([frame,title,text,up,flat],i)=>{
         const name='no-jump-'+i;
@@ -43,7 +43,7 @@ const scenes = [
       })}
     </div>
   </fieldset>
-  <figcaption>Both recordings use the same inputs from frame 11,792 onward. Each picture shows all 256 px × 240 px.</figcaption>
+  <figcaption>Both recordings use the same inputs from frame 11,770 onward. Each picture shows all 256 px × 240 px.</figcaption>
 </figure>
 <style>
   figure{margin-inline:0;min-width:0;container-type:inline-size}

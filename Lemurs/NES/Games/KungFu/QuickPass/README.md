@@ -1,20 +1,28 @@
-# Kung Fu · Hold Right to pass the Wizard in 3:59.206
+# Kung Fu · Hold Right to pass the Wizard in 3:58.840
 
-**TL;DR** The [replay](Replay.astro) shows all 16,027 controller rows of a first clear with the Wizard at 48 health points, and the [control](NearMiss.astro) shows why Thomas needs Up on frame 11,791.
+**TL;DR** The [replay](Replay.astro) shows all 16,027 controller rows of a first clear with the Wizard at 48 health points, and the [control](NearMiss.astro) shows why Thomas needs Up on frame 11,769.
 
-[Open the deciding picture](https://lemurs.alkem.dev/blog/kung-fu-wizard-time/?frame=11789#quick-pass).
+[Open the deciding picture](https://lemurs.alkem.dev/blog/kung-fu-wizard-time/?frame=11767#quick-pass).
 The camera carries the rear figure 2 px beyond the left edge. The last
-comparison reads 254 for that figure. On frame 11,790 the game removes the
-figure ahead. On frame 11,791 hold Up + Right, then return to Right.
+comparison reads 254 for that figure. On frame 11,768 the game removes the
+figure ahead. On frame 11,769 hold Up + Right, then return to Right.
 Keep only Right on that one frame and Thomas takes lethal damage on
-frame 11,793. The life count drops on frame 12,001.
+frame 11,771. The life count drops on frame 11,979.
 
 The [movie clock](timing.json) counts completed P1 rows from 1, including
 lag. The timer starts when READY disappears on frame 487, stops when the
-last enemies leave the picture on frame 14,863 and stays stopped through
-the rescue on frame 15,603. The 14,376 elapsed frames use the rate
-3,579,546 / 59,561 frames per second. The [full inputs](../Book/Inputs/fast-wizard.csv)
+last enemies leave the picture on frame 14,841 and stays stopped through
+the rescue on frame 15,581. The 14,354 elapsed frames use the rate
+3,579,546 / 59,561 frames per second. The [full inputs](../Book/Inputs/swift-wizard.csv)
 also cover the neutral tail.
+
+## Enter floor 4 earlier
+
+The Giant falls on frame 7,323. On frames 7,493 and 7,494, hold Up + Right
+while moving left. The knife hits on frame 7,515, leaving Thomas at
+x = 76 px after the stairs take control. Floor 4 loads on frame 8,389.
+The [earlier 3:59.206 route](../Book/Inputs/fast-wizard.csv) loads the
+same floor on frame 8,411. From that point the inputs move 22 rows earlier.
 
 ## Reproduce the captures
 
@@ -35,16 +43,16 @@ python3 - "$PADS" "$miss" <<'PY'
 from pathlib import Path
 import hashlib,sys
 p=bytearray(Path(sys.argv[1]).read_bytes())
-assert hashlib.sha256(p).hexdigest()=='57a818c5cc6c26d2c88f80cc86469865da21692c48b6e6b4e5b536f57d949026'
-assert p[11790]==144
-p[11790]=128
+assert hashlib.sha256(p).hexdigest()=='8c98a5d0eaa142aea7554b6916017aeec56d1ad5457dde88f96f80f52b8abaf1'
+assert p[11768]==144
+p[11768]=128
 with open(sys.argv[2],'xb') as out:
     out.write(p)
 PY
 cargo build --release --locked -p lemurs-nes-kungfu-search --bin capture
 target/release/capture "$ROM" "$PADS" "$job" early 1 9728
 target/release/capture "$ROM" "$PADS" "$job" late 9729 16027
-target/release/capture "$ROM" "$miss" "$job" stay 11791 12001
+target/release/capture "$ROM" "$miss" "$job" stay 11769 11979
 node "$game/QuickPass/export.ts" "$job" --check
 cargo lemurs media check
 ```
@@ -61,5 +69,5 @@ The final sheet has transparent padding. The four matched control
 pictures occupy the first four cells of `stay.webp`. The exporter
 rejects the first changed RGBA byte, including RGB under transparency.
 It uses a prior replay sheet only if its decoded bytes match exactly.
-The control starts at frame 11,791 and uses the same suffix, including
+The control starts at frame 11,769 and uses the same suffix, including
 all held inputs after the edit. The movie source and traces stay local.

@@ -9,13 +9,13 @@ import RunInputs from './Book/RunInputs.astro';
 import timing from './QuickPass/timing.json';
 const source='https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/';
 const checkpoints = [
-  ['Floor 4 loads',8444,8411],['Double appears',11454,11412],
-  ['Double vanishes',11833,11790],['Thomas reaches the stairs',12337,11890],
-  ['Floor 5 loads',13745,13239],['Mr. X falls',15205,14699],
-  ['Visible exit',15369,14863],['Rescue card',16109,15603],
+  ['Floor 4 loads',8444,8389],['Double appears',11454,11390],
+  ['Double vanishes',11833,11768],['Thomas reaches the stairs',12337,11868],
+  ['Floor 5 loads',13745,13217],['Mr. X falls',15205,14677],
+  ['Visible exit',15369,14841],['Rescue card',16109,15581],
 ] as const;
 const num=(n:number)=>n.toLocaleString('en-US');
-if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Check the Wizard skip clock');
+if(timing.finish-timing.start!==14354||timing.rescue!==15581)throw new Error('Check the Wizard skip clock');
 ---
 <Site title={wizardTime.title} description={wizardTime.summary}>
   <article class="wrap page article story">
@@ -34,8 +34,8 @@ if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Ch
         with 1 health point, four lives and the Wizard at <strong>48 out of 48 HP</strong>.
       </p>
       <p>
-        <a href="#fast-wizard-inputs">Download the replay inputs</a> or
-        <a href="#early-wizard-inputs">try the version that reaches the stairs six frames earlier</a>.
+        <a href="#swift-wizard-inputs">Download the replay inputs</a> or
+        <a href="#swift-early-inputs">try the version that reaches the stairs six frames earlier</a>.
         Both routes beat Mr. X. Skipping the Wizard is a separate challenge from
         <a href="/nes/games/kungfu/articles/air-stairs/">our 3:29.738 run</a>, which defeats all five bosses.
       </p>
@@ -43,14 +43,18 @@ if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Ch
       <h2>Most of the saving comes after the double disappears</h2>
       <p>
         Our <a href="/blog/kung-fu-sub-330/">jump into a high knife</a> works on
-        floors 1 and 3. That opening brings floor 4 forward by 33 frames.
+        floors 1 and 3. That opening gave us a 3:59.206 Wizard skip. Then we
+        used the <a href="https://github.com/alkemdotdev/lemurs/pull/119">new floor 3 turn</a>.
+        Press Up + Right on frames 7,493 and 7,494 while Thomas is moving
+        left. The hit pushes him to x = 76 px. Floor 4 now loads on frame
+        8,389, another 22 frames earlier. That saves 55 frames in the opening.
         The new setup gains another 10 frames before the double disappears.
         Then Thomas covers the remaining distance in 100 frames instead of 504.
       </p>
       <table>
         <thead><tr><th>Checkpoint</th><th>First skip</th><th>Run right</th><th>Lead</th></tr></thead>
         <tbody>{checkpoints.map(([event,old,fast])=>
-          <tr class:list={{pick:fast===11890||fast===14863}}>
+          <tr class:list={{pick:fast===11868||fast===14841}}>
             <th scope="row">{event}</th><td>Frame {num(old)}</td>
             <td>Frame {num(fast)}</td><td>{old-fast} frames</td>
           </tr>)}</tbody>
@@ -60,31 +64,31 @@ if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Ch
 
       <h2>Take two hits while the Wizard’s timer runs</h2>
       <p>
-        On frame 9,700 the Wizard starts a countdown of 156 ticks. A tick normally
+        On frame 9,678 the Wizard starts a countdown of 156 ticks. A tick normally
         takes 11 frames. His double can’t appear before the timer expires, so
         there is time to trade some health for a shorter bonus.
       </p>
       <p>
-        Thomas takes 18 damage on frame 9,782. Release Down from frame 9,851
-        through frame 9,880 and another 18 points come off on frame 9,870.
+        Thomas takes 18 damage on frame 9,760. Release Down from frame 9,829
+        through frame 9,858 and another 18 points come off on frame 9,848.
         That takes him from 37 HP to 19 HP to 1 HP.
       </p>
       <p>
-        We checked the second hit by changing only frames 9,869 through 9,877
+        We checked the second hit by changing only frames 9,847 through 9,855
         before the next floor. Holding Down for those 9 frames ducks the shot.
-        Both attempts enter the stairs on frame 11,890. With 19 HP left to count,
-        floor 5 loads on frame 13,272, <strong>33 frames later</strong>.
+        Both attempts enter the stairs on frame 11,868. With 19 HP left to count,
+        floor 5 loads on frame 13,250, <strong>33 frames later</strong>.
       </p>
 
       <h2>Make the game keep the figure on the left</h2>
       <ol>
-        <li>On frame 11,140, hold Left for 105 frames. Hold Down until the Wizard starts his spell.</li>
-        <li>On frame 11,381, hold Right for 6 frames. Turn left for 26 frames. The double appears on frame 11,412.</li>
-        <li>Hold Right through frame 11,615. The Wizard trades places with his double and comes up behind Thomas. Release every button through frame 11,728.</li>
-        <li>On frame 11,729, hold Right again. The Wizard has just started another spell. For 32 updates the game remembers that Thomas was close enough for it.</li>
+        <li>On frame 11,118, hold Left for 105 frames. Hold Down until the Wizard starts his spell.</li>
+        <li>On frame 11,359, hold Right for 6 frames. Turn left for 26 frames. The double appears on frame 11,390.</li>
+        <li>Hold Right through frame 11,593. The Wizard trades places with his double and comes up behind Thomas. Release every button through frame 11,706.</li>
+        <li>On frame 11,707, hold Right again. The Wizard has just started another spell. For 32 updates the game remembers that Thomas was close enough for it.</li>
       </ol>
       <p>
-        On frame 11,760 the two figures trade places again and stop moving.
+        On frame 11,738 the two figures trade places again and stop moving.
         The game now compares them 31 times. Each time, it gives the Wizard
         the position with the larger screen coordinate. The
         <a href={source+'Decomp/Source/kungfu.s#L10654'}>comparison at <code>$D9E7</code></a>
@@ -98,55 +102,55 @@ if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Ch
       <table>
         <thead><tr><th>Saved on</th><th>Left figure</th><th>Right figure</th><th>Side kept next</th></tr></thead>
         <tbody>
-          <tr><th>Frame 11,786</th><td>0 px → 0</td><td>184 px → 184</td><td>Right</td></tr>
-          <tr class="pick"><th>Frame 11,787</th><td>−1 px → 255</td><td>183 px → 183</td><td>Left</td></tr>
-          <tr><th>Frame 11,789</th><td>−2 px → 254</td><td>182 px → 182</td><td>Left</td></tr>
+          <tr><th>Frame 11,764</th><td>0 px → 0</td><td>184 px → 184</td><td>Right</td></tr>
+          <tr class="pick"><th>Frame 11,765</th><td>−1 px → 255</td><td>183 px → 183</td><td>Left</td></tr>
+          <tr><th>Frame 11,767</th><td>−2 px → 254</td><td>182 px → 182</td><td>Left</td></tr>
         </tbody>
       </table>
       <p>
-        On frame 11,788, 255 beats 183. The real Wizard moves behind Thomas.
+        On frame 11,766, 255 beats 183. The real Wizard moves behind Thomas.
         The camera stops at x = 1,472 px. The rear body stays at x = 1,470 px,
         so its screen position stays at −2 px through the last comparison.
-        On frame 11,790, Thomas is at x = 1,603 px when the double disappears.
+        On frame 11,768, Thomas is at x = 1,603 px when the double disappears.
       </p>
 
       <h2>Jump over the last fireball</h2>
       <p>
-        Keep holding Right. Add Up for <strong>one frame on frame 11,791</strong>.
+        Keep holding Right. Add Up for <strong>one frame on frame 11,769</strong>.
         Without that press, the fireball takes Thomas’s last health point on
-        frame 11,793. The game removes a life on frame 12,001. The two
+        frame 11,771. The game removes a life on frame 11,979. The two
         recordings below differ on that single input.
       </p>
       <NearMiss />
       <p>
         In a <a href={source+'Route/WizardSprint.md'}>search of 180
-        schedules</a> we changed the timing of the run and jump, with and
+        schedules</a> on the 3:59.206 opening, we changed the timing of the run and jump, with and
         without the earlier hit. Of the 90 trials that took the hit, 22
         caught the fastest load. All 90 that ducked it missed that load.
       </p>
 
       <h2>Reaching the stairs six frames sooner still ties</h2>
       <p>
-        In another run, Thomas holds Right from frame 11,726 and outruns the
-        fireball. He takes the stairs on frame 11,884. There are six
+        In another run, Thomas holds Right from frame 11,704 and outruns the
+        fireball. He takes the stairs on frame 11,862. There are six
         frames left until the next <a href="/blog/kung-fu-stairs/">stair update</a>.
-        The jump reaches the stairs on frame 11,890, just as the update is due.
+        The jump reaches the stairs on frame 11,868, just as the update is due.
       </p>
       <div class="sync">
-        <p>Run past the shot<br/><b>11,884 + 6 = 11,890</b></p>
-        <p>Jump over it<br/><b>11,890 + 0 = 11,890</b></p>
+        <p>Run past the shot<br/><b>11,862 + 6 = 11,868</b></p>
+        <p>Jump over it<br/><b>11,868 + 0 = 11,868</b></p>
       </div>
       <p>
         Both runs start the automatic sequence on the same update with 1 HP.
-        Both load floor 5 on frame 13,239. To catch the previous update,
-        Thomas would have to reach the stairs by frame 11,879.
+        Both load floor 5 on frame 13,217. To catch the previous update,
+        Thomas would have to reach the stairs by frame 11,857.
       </p>
       <h2>Why this setup can’t catch the earlier update</h2>
       <p>
-        We fixed the opening through floor 4 READY on frame 8,570. The activation
-        distance and the 156-tick timer put the earliest double on frame 11,407.
+        We fixed the opening through floor 4 READY on frame 8,548. The activation
+        distance and the 156-tick timer put the earliest double on frame 11,385.
         Another 32 ticks pass on the same clock. Its earliest disappearance
-        sequence can therefore start on frame <strong>11,407 + 32 × 11 = 11,759</strong>.
+        sequence can therefore start on frame <strong>11,385 + 32 × 11 = 11,737</strong>.
         The final comparison reads the screen after another 29 steps.
       </p>
       <p>
@@ -161,7 +165,7 @@ if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Ch
       <p>
         The stairs trigger when Thomas tries to go past 1,712 px. From 1,605 px
         he still needs 108 px, at least 96 more steps. The earliest entry is
-        <strong>frame 11,759 + 29 + 96 = 11,884</strong>. The no-jump run gets there.
+        <strong>frame 11,737 + 29 + 96 = 11,862</strong>. The no-jump run gets there.
       </p>
       <p>
         The <a href={source+'Physics/SkipTime.md'}>Lean proof</a> assumes the
@@ -170,19 +174,19 @@ if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Ch
         keeping the range flag set, a forced movement or a different route
         could change the bound.
       </p>
-      <Lean file="Physics/SkipTime.lean" names={['one_cast','attained']} title="Read the lower bound and the matching example in Lean" />
+      <Lean file="Physics/SkipTime.lean" names={['shifted_bound','shifted_witness']} title="Read the lower bound and the matching example in Lean" />
 
       <h2>Keep the lead through Mr. X</h2>
       <p>
-        At the floor 5 load, resume the two-knife recording from its frame
-        11,469. Thomas knocks out Mr. X on frame 14,699. Keep walking left.
-        The exit clears on frame 14,863 and the rescue message appears on
-        frame 15,603. The clock stops at the exit.
+        At the floor 5 load, resume the original 3:29.738 recording from its frame
+        11,469. Thomas knocks out Mr. X on frame 14,677. Keep walking left.
+        The exit clears on frame 14,841 and the rescue message appears on
+        frame 15,581. The clock stops at the exit.
       </p>
       <p>
         Subtract frame 487, the first picture without READY, to get
-        <strong>14,376 frames (3:59.206)</strong>. The earlier skip took
-        14,882 frames (4:07.625). That’s <strong>506 frames saved</strong>.
+        <strong>14,354 frames (3:58.840)</strong>. The earlier skip took
+        14,882 frames (4:07.625). That’s <strong>528 frames saved</strong>.
         This is a tool-assisted challenge. The usual Game A grader requires
         five boss defeats, so we leave both skips off that board.
       </p>
@@ -192,9 +196,16 @@ if(timing.finish-timing.start!==14376||timing.rescue!==15603)throw new Error('Ch
         runner agreed on every byte of working memory from the second row on.
         Only the startup row differed.
       </p>
-      <RunInputs name="fast-wizard"/>
+      <RunInputs name="swift-wizard"/>
       <details>
         <summary>Try the tied route without the jump</summary>
+        <RunInputs name="swift-early"/>
+      </details>
+      <details>
+        <summary>Reproduce the earlier 3:59.206 skips</summary>
+        <p>These versions use the previous floor 3 approach.
+          Hold the same inputs on floor 4, starting 22 frames later.</p>
+        <RunInputs name="fast-wizard"/>
         <RunInputs name="early-wizard"/>
       </details>
     </div>
