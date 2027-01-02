@@ -51,6 +51,8 @@ pub(crate) struct Interrupts {
     /// The CPU has seen one of them in time to serve it before the next
     /// instruction.
     pub(crate) accepted: bool,
+    /// Handlers that this stretch has entered.
+    pub(crate) entered: u32,
 }
 
 /// A stretch of cycles and everything that an instruction can reach inside it.
@@ -678,6 +680,7 @@ fn enter(cpu: &mut Cpu, memory: &mut Memory, interrupts: &mut Interrupts) -> u8 
     cpu.p |= 4;
     cpu.pc = u16::from_le_bytes([memory[vector], memory[vector + 1]]);
     (interrupts.edge, interrupts.accepted) = (false, false);
+    interrupts.entered += 1;
     memory[vector + 1]
 }
 

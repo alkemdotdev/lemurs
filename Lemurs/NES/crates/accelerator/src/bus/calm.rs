@@ -304,6 +304,7 @@ impl Devices {
         }
         self.report(left, open);
         self.left = 0;
+        self.entered += u64::from(interrupts.entered);
         let ended = self.cycle != 0;
         if ended {
             self.end(cpu.p, cpu.p)?;
@@ -332,6 +333,7 @@ impl Devices {
             line: self.irq,
             edge: poll.pending,
             accepted,
+            entered: 0,
         })
     }
 
