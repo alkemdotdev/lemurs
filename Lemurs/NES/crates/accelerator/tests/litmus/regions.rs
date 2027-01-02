@@ -11,7 +11,7 @@ use lemurs_nes_accelerator::Region::{self, Dendy, Ntsc, Pal};
 use std::collections::BTreeSet;
 
 /// Ask for a console through the header, which has to be NES 2.0.
-fn on(region: Region, mut s: Scenario) -> Scenario {
+pub fn on(region: Region, mut s: Scenario) -> Scenario {
     let header = &mut s.rom[..16];
     if header[7] & 12 != 8 {
         header[7] |= 8;
@@ -38,7 +38,7 @@ fn blank(region: Region) -> u64 {
 
 /// The CPU cycle in which the beam reaches a place in picture `k`, counted from
 /// power-on with rendering off. Five PAL cycles last 16 dots.
-fn cycle_of(region: Region, k: u64, line: u64, dot: u64) -> u64 {
+pub fn cycle_of(region: Region, k: u64, line: u64, dot: u64) -> u64 {
     let dots = (lines(region) * k + line) * 341 + dot;
     match region {
         Pal => (5 * dots + 4) / 16,
