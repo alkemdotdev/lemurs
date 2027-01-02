@@ -8,9 +8,11 @@
 
 ## Choose a scene and output
 
-Each link opens a chart. Read the median in frames/s and the range across
-10 trials of 240 frames on one Apple M3 Max. A result of 2.00× means
-twice TetaNES’s throughput for that scene and output.
+Each link opens a chart. Every run plays one game on one core of an AMD
+Ryzen Threadripper PRO 9985WX. Read the median in frames/s and the range
+across 10 trials of 240 frames. A result of 2.00× means twice TetaNES’s
+speed for that scene and output. [A machine full of games](#play-many-games-at-once)
+has its own charts.
 
 | Scene | State only | NES color codes | RGB video | RGB + 48kHz audio |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,6 +66,12 @@ output. See the [replay profiler](../replay/) for complete game timings.
 
 The charts above time one game on one core. Use `--streams` to fill the
 machine and measure throughput.
+
+![NES emulator throughput with 128 games at once on 64 cores, with RGB video and 48kHz audio.](streams/av/av.svg)
+
+The second chart leaves out [picture and sound](streams/state/state.svg). Both
+come from three trials with every other program paused. See the recorded
+times [with](streams/av/streams.json) and [without](streams/state/streams.json) output.
 
 ~~~sh
 cargo lemurs bench-nesemu --case audio --mode av --streams 1 64 128

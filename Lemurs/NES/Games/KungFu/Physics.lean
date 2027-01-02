@@ -6,6 +6,7 @@ import Lemurs.NES.Games.KungFu.Physics.Contact
 import Lemurs.NES.Games.KungFu.Physics.Display
 import Lemurs.NES.Games.KungFu.Physics.DoubleExit
 import Lemurs.NES.Games.KungFu.Physics.DoubleTrack
+import Lemurs.NES.Games.KungFu.Physics.SkipTime
 import Lemurs.NES.Games.KungFu.Physics.Geometry
 import Lemurs.NES.Games.KungFu.Physics.Jump
 import Lemurs.NES.Games.KungFu.Physics.Knife

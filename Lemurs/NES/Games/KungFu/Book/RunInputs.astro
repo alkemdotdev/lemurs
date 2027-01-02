@@ -1,11 +1,37 @@
 ---
-import {createHash} from 'node:crypto';
+import {expandInputs} from './inputs';
 import Pad from '../../../../../site/src/components/Pad.astro';
+import reverse from './Inputs/reverse.csv?raw';
 import wizard from './Inputs/wizard.csv?raw';
 import single from './Inputs/single.csv?raw';
 import double from './Inputs/double.csv?raw';
+import fastWizard from './Inputs/fast-wizard.csv?raw';
+import earlyWizard from './Inputs/early-wizard.csv?raw';
+
+import swiftWizard from './Inputs/swift-wizard.csv?raw';
+import swiftEarly from './Inputs/swift-early.csv?raw';
 
 const plans = {
+  'swift-wizard': {
+    text: swiftWizard, label:'Jump past the Wizard · 3:58.840', end:16027, start:11769,
+    stops: [[9,'Start'],[8548,'Floor 4'],[9848,'Second hit'],[11390,'Double'],[11707,'Run right'],[11769,'Jump'],[11868,'Stairs'],[14677,'Mr. X']],
+    hash:'8c98a5d0eaa142aea7554b6916017aeec56d1ad5457dde88f96f80f52b8abaf1',
+  },
+  'swift-early': {
+    text: swiftEarly, label:'Run past the Wizard · 3:58.840', end:16027, start:11704,
+    stops: [[9,'Start'],[8548,'Floor 4'],[11386,'Double'],[11704,'Run right'],[11767,'Pass'],[11862,'Stairs'],[14677,'Mr. X'],[15581,'Rescue']],
+    hash:'fd67273d6e4c30224527412b7a06487211676f46bf4e3bca7142bc157cdd1012',
+  },
+  'fast-wizard': {
+    text: fastWizard, label:'Jump past the Wizard · 3:59.206', end:16027, start:11791,
+    stops: [[9,'Start'],[8570,'Floor 4'],[9870,'Second hit'],[11412,'Double'],[11729,'Run right'],[11791,'Jump'],[11890,'Stairs'],[14699,'Mr. X']],
+    hash:'57a818c5cc6c26d2c88f80cc86469865da21692c48b6e6b4e5b536f57d949026',
+  },
+  'early-wizard': {
+    text: earlyWizard, label:'Run past the Wizard · 3:59.206', end:16027, start:11726,
+    stops: [[9,'Start'],[8570,'Floor 4'],[11408,'Double'],[11726,'Run right'],[11789,'Pass'],[11884,'Stairs'],[14699,'Mr. X'],[15603,'Rescue']],
+    hash:'a46261b7774dda3fa91cb9772a5ab7609824c3368af3c4b2e6aa80123d7f9b88',
+  },
   wizard: {
     text: wizard, label:'Wizard skip', end:17200, start:11798,
     stops: [[9,'Start'],[9789,'Turn back'],[11454,'Double'],[11798,'Turn left'],[11833,'Swap'],[12337,'Stairs'],[15205,'Mr. X'],[16109,'Rescue']],
@@ -21,31 +47,17 @@ const plans = {
     stops: [[9,'Start'],[7454,'Release'],[7533,'Jump'],[7551,'Knife'],[8422,'Floor 4'],[12939,'Mr. X'],[13843,'Rescue']],
     hash:'13f867dc0d36d704b922aebb0ade8380d63c25ccdbafeec3e117b690367d3310',
   },
+  reverse: {
+    text: reverse, label:'Turn right on floor 3 · 3:29.372', end:14234, start:7493,
+    stops: [[9,'Start'],[1996,'First stairs'],[7323,'Giant'],[7493,'Turn right'],[7515,'Third stairs'],[12906,'Mr. X'],[13070,'Exit'],[13810,'Rescue']],
+    hash:'e46655e7808ef08e9f990561997392db9ac8449c4d83b87b076144a32a2a0f49',
+  },
 } as const;
 interface Props {name:keyof typeof plans}
 const {name}:Props = Astro.props;
 const plan = plans[name];
 const filename = 'kung-fu-'+name;
-const pad = new Uint8Array(plan.end);
-const keys:Record<string,number> = {None:0,A:1,B:2,Start:8,Up:16,Down:32,Left:64,Right:128};
-let next = 1;
-const rows = plan.text.trim().split('\n').slice(1).map(line => {
-  const [a,b,n,buttons] = line.split(',');
-  const first = Number(a), last = Number(b), length = Number(n);
-  let mask = 0;
-  for(const key of buttons.split(' + ')){
-    if(!Object.hasOwn(keys,key) || (mask & keys[key])) throw new Error('Invalid button in '+line);
-    mask |= keys[key];
-  }
-  if(first!==next || !Number.isInteger(last) || last>plan.end || length!==last-first+1 || length<1 ||
-    (mask&48)===48 || (mask&192)===192 || (first<9 && mask!==0) || ((mask&8)!==0 && (first!==9 || mask!==8 || last!==9)))
-    throw new Error('Invalid '+name+' input interval '+line);
-  pad.fill(mask,first-1,last);
-  next = last+1;
-  return {first,last,length,buttons,mask};
-});
-if(next!==plan.end+1 || createHash('sha256').update(pad).digest('hex')!==plan.hash)
-  throw new Error('Input sequence changed for '+name);
+const {rows} = expandInputs(plan,name);
 const fmt = (n:number) => n.toLocaleString('en-US');
 const active=rows.find(r=>r.first<=plan.start&&plan.start<=r.last)!;
 const visible=(buttons:string)=>buttons==='None'?'No buttons':buttons;

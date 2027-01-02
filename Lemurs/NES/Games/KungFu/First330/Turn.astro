@@ -1,0 +1,73 @@
+---
+import sheet from './Turn/turn.webp?url&no-inline';
+
+const rows = [
+  [7493, 'Jump', '9 HP · x = 104 px', '9 HP · x = 104 px',
+    'Thomas still walks left in both attempts. The picture looks the same, but the jump now uses a different contact test.',
+    'Thomas approaches the left edge with a knife behind him.', 'The same approach before the new pose appears.'],
+  [7511, 'Early hit', '9 HP · Keep moving', 'Lethal hit',
+    'With Up + Right the high knife misses. With Up + Left the knife hits four frames before Thomas would reach the stairs.',
+    'Thomas faces the knife as it passes his foot.', 'Thomas faces left as the knife hits him from behind.'],
+  [7515, 'Stairs', 'Hit during climb', 'Knocked back',
+    'Only the first attempt reaches the stairs. The knife hits later in this update, so the climb continues. In the other picture Thomas is already reeling back.',
+    'Thomas reaches the left edge in midair.', 'Thomas falls backward before reaching the edge.'],
+  [7728, 'Life lost', '3 lives · Climbing', '2 lives · Restart',
+    'The game takes a life from the second attempt on this frame. The visible life counter can lag behind the change in memory.',
+    'Thomas climbs at the right side of the scrolling hall.', 'The empty hall just as the game starts a new life.'],
+] as const;
+---
+<figure class="turn" data-turn>
+  <fieldset>
+    <legend>Change only frame 7,493</legend>
+    <div class="stops">
+      {rows.map(([frame, label, pass, miss, note, left, right], i) => <>
+        <input type="radio" name="jump-turn" id={'jump-turn-'+frame} checked={i===1}/>
+        <label for={'jump-turn-'+frame}>{label}<small>{frame.toLocaleString('en-US')}</small></label>
+        <div class:list={['pair',{wide:i===3}]} data-turn-frame={frame}>
+          {([['Up + Right',pass,left],['Up + Left',miss,right]] as const).map(([button, result, alt], j) =>
+            <div class="attempt">
+              <strong>{button}</strong>
+              <div class="window">
+                <div class="crop" style={{'--x':j*256,'--y':i*240+(i===3?0:96)}}>
+                  <img src={sheet} alt={alt} width="512" height="960"/>
+                </div>
+              </div>
+              <b>{result}</b>
+            </div>)}
+          <p><strong>Frame {frame.toLocaleString('en-US')}</strong> {note}</p>
+        </div>
+      </>)}
+    </div>
+  </fieldset>
+  <figcaption>Both attempts hold Up + Right on frame 7,494 and use identical buttons afterward.
+    Labels report memory after each update. HP means health points. The first three views show
+    96 px × 96 px from x = 0 px, y = 96 px. The last shows all 256 px × 240 px.</figcaption>
+</figure>
+<style>
+  .turn{margin-inline:0;min-width:0;container-type:inline-size}
+  fieldset{padding:0;margin:0;min-width:0;border:0}
+  legend{padding:0 0 12px;font:760 clamp(22px,3vw,30px)/1.16 var(--lemurs-display)}
+  .stops,.pair{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  .stops{display:grid;background:var(--night);color:var(--cream);position:relative;font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums}
+  input{opacity:0;position:absolute;width:1px;height:1px}
+  label{text-align:center;background:#ffffff19;cursor:pointer;padding:8px 2px;font-weight:650}
+  label small{display:block;font-size:14px;font-weight:450}
+  input:checked+label{background:var(--gold);color:var(--night)}
+  input:focus-visible+label{outline:2px solid currentColor;outline-offset:-5px}
+  .pair{display:none;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));order:5}
+  input:checked+label+.pair{display:grid}
+  .attempt{text-align:center;min-width:0}
+  .attempt strong,.attempt b{display:block;padding:9px 2px}
+  .attempt b,.pair p strong{color:var(--gold)}
+  .window{display:block;container-type:inline-size;overflow:auto;background:#000}
+  .crop{--scale:1px;--w:96;--h:96;width:calc(var(--w)*var(--scale));height:calc(var(--h)*var(--scale));overflow:hidden;position:relative;margin:auto}
+  .wide .crop{--w:256;--h:240}
+  .crop img{display:block;margin:0;position:absolute;max-width:none;image-rendering:pixelated;
+    width:calc(512*var(--scale));height:calc(960*var(--scale));left:calc(-1*var(--x)*var(--scale));top:calc(-1*var(--y)*var(--scale))}
+  .pair p{grid-column:1/-1;margin:0;padding:12px 16px;font-size:16px;line-height:1.45;border-top:1px solid #fff3}
+  @container(min-width:192px){.pair:not(.wide) .crop{--scale:2px}}
+  @container(min-width:288px){.pair:not(.wide) .crop{--scale:3px}}
+  @container(min-width:384px){.pair:not(.wide) .crop{--scale:4px}}
+  @container(min-width:512px){.wide .crop{--scale:2px}}
+  @container(max-width:520px){.stops{grid-template-columns:repeat(2,minmax(0,1fr));font-size:14px}.wide{grid-template-columns:minmax(0,1fr)}}
+</style>

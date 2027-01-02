@@ -149,19 +149,29 @@ private def checkMapper (engine : Engine) (mmc3 : Bool) : IO Unit := do
         unless headless || f.colors[64*256 + 64]! == color do
           throw <| IO.userError s!"{board} frame {i}: expected color {color} at (64,64), got {f.colors[64*256 + 64]!}"
 
--- Run the same 6502 program through the reference and each Rust path.
--- Copy the CPU-visible results into zero page for the frame comparison.
+-- Run the same 6502 program through the reference and each Rust path. X counts
+-- 128 cases. Bits 7-4 hold the permission mask, bits 3-2 one of the four windows
+-- and bit 1 the half. Page 3 gets what a read and a write left behind.
 private def checkMMC6 (engine : Engine) : IO Unit := do
   let rom ← IO.ofExcept (Cartridge.legacyMMC6Image (mapperImage true))
   let boot : ByteArray := ⟨#[
-    0xa9,0x20,0x8d,0,0x80, 0xa9,0xb0,0x8d,1,0xa0, -- enable both reads and lower writes
-    0xa9,0x5a,0x8d,0,0x70, 0xad,0,0x74,0x85,0,   -- read the mirror
-    0xa9,0x80,0x8d,1,0xa0, 0xad,0,0x70,0x85,1,   -- disabled lower half drives zero
-    0x4c,0x80,0xe0]⟩                              -- existing idle loop
+    0xa9,0x20,0x8d,0,0x80, 0xa2,0, 0xa0,0,        -- enable the RAM
+    0xa9,0xf0,0x8d,1,0xa0,                        -- for each case, open both halves
+    0x8a,0x85,0x10,0x29,0x0e,0x09,0x70,0x85,0x11, -- point at one byte in one window
+    0x8a,0x09,1,0x91,0x10, 0x8a,0x8d,1,0xa0,      -- fill it, then apply the mask
+    0xb1,0x10,0x9d,0,3, 0xa9,0xaa,0x91,0x10,      -- keep what it reads, try to write
+    0xa9,0xf0,0x8d,1,0xa0, 0xb1,0x10,0x9d,1,3,    -- open both halves, keep the byte
+    0xe8,0xe8,0xd0,0xd2, 0x4c,0x80,0xe0]⟩         -- next case, then the idle loop
   withEngine engine (boot.copySlice 0 rom (16 + 0x6000) boot.size) fun advance ↦ do
     let f ← advance 1 0 0 .ram
-    unless f.ram[0]! == 0x5a && f.ram[1]! == 0 do
-      throw <| IO.userError s!"MMC6 expected 90/0, got {f.ram[0]!}/{f.ram[1]!}"
+    for case in [:128] do
+      let x := 2 * case
+      let allowed := fun bit ↦ x >>> (4 + bit + (x &&& 2)) &&& 1 == 1
+      -- With both halves closed the last address byte stays on the bus.
+      let seen := if allowed 1 then x ||| 1 else if x &&& 0xa0 != 0 then 0 else 0x70 ||| (x &&& 14)
+      let kept := if allowed 1 && allowed 0 then 0xaa else x ||| 1
+      unless f.ram[0x300 + x]!.toNat == seen && f.ram[0x301 + x]!.toNat == kept do
+        throw <| IO.userError s!"MMC6 case {x}: expected {seen}/{kept}, got {f.ram[0x300 + x]!}/{f.ram[0x301 + x]!}"
 
 def run : IO Unit := do
   for engine in [Engine.compare, .compareEventDriven] do
@@ -174,7 +184,7 @@ def run : IO Unit := do
   checkWaitLoop
   IO.println "Native and event-driven matched Lean on 192 full NROM frames and 16 mixed requests each"
   IO.println "Native and event-driven matched Lean on 12 CNROM frames and 12 MMC3 frames each"
-  IO.println "Native and event-driven matched Lean on the MMC6 RAM probe"
+  IO.println "Native and event-driven matched Lean on 128 MMC6 RAM cases"
   IO.println "Event-driven also matched Lean on 32 frames with a read-only wait loop"
 
 end Lemurs.NES.Accelerator.Check

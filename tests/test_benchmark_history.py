@@ -67,6 +67,46 @@ class HistoryExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "distinct"):
             archive.encode([row, row])
 
+    def test_a_renamed_engine_keeps_one_series(self):
+        def engine(name, digest):
+            trial = {
+                "name": name,
+                "elapsed_ns": 7,
+                "video_format": "RGBA8888",
+                "warmup": 24,
+            }
+            return {
+                "name": name,
+                "sha256": digest * 64,
+                "mode": "rgb",
+                "status": "measured",
+                "samples": [trial] * 3,
+            }
+
+        # Both Rust engines and TetaNES share one executable. One of them had
+        # another name when the archive recorded it.
+        shared = [benchmarks.NESEMU_BASELINE, "Lemurs native", "An earlier name"]
+        report = {
+            "schema": 2,
+            "workload": "ntsc-audio-v1",
+            "cpu": "test",
+            "frames": 60,
+            "rom_sha256": "c" * 64,
+            "engines": [engine(name, "a") for name in shared] + [engine("Other", "b")],
+        }
+        data = {**record(), "nesemu": report}
+        checked = {
+            k: data[k]
+            for k in ("environment", "measured_at", "toolchains", "fingerprint")
+        }
+        with patch.object(benchmarks, "history_record", return_value=checked):
+            row = archive.project(data)
+        names = {m["engine"] for m in row["measurements"] if m["mode"] == "rgb"}
+        today = benchmarks.NESEMU_ACCELERATORS | {benchmarks.NESEMU_BASELINE, "Other"}
+        self.assertEqual(names, today)
+        # The record itself stays as it was measured.
+        self.assertEqual(report["engines"][2]["name"], "An earlier name")
+
     def test_unsupported_and_incomplete_records_are_rejected(self):
         for bad in [
             {"samples_per_invocation": 8},
@@ -131,3 +171,42 @@ class HistoryExportTests(unittest.TestCase):
         with patch.object(archive, "github", side_effect=[api]) as request:
             self.assertEqual(archive.refresh({"runs": rows}), rows)
             self.assertEqual(request.call_count, 1)
+
+    def test_refresh_in_a_shallow_clone_takes_commit_titles_from_github(self):
+        content = gzip.compress(json.dumps(record()).encode())
+        sha = "2" * 40
+        asset = {
+            "name": sha + ".json.gz",
+            "id": 1,
+            "size": len(content),
+            "state": "uploaded",
+            "digest": "sha256:" + hashlib.sha256(content).hexdigest(),
+        }
+        api = json.dumps(
+            [{"tag_name": "benchmark-history-1", "assets": [asset]}]
+        ).encode()
+
+        def commits(message):
+            return json.dumps([{"sha": sha, "commit": {"message": message}}]).encode()
+
+        # Cloudflare clones only the commit it builds.
+        shallow = subprocess.CompletedProcess([], 0, stdout="3" * 40 + " Newest\n")
+        for answer, title in (
+            (commits("Example (#10)\n\nMore text"), "Example (#10)"),
+            (commits("See .local/notes"), None),
+            (b"[]", None),
+            (b"<html>", None),
+            (b'{"message": "rate limit"}', None),
+            (OSError("offline"), None),
+        ):
+            with (
+                self.subTest(answer=answer),
+                patch.object(
+                    archive, "github", side_effect=[api, content, answer]
+                ) as request,
+                patch.object(archive.subprocess, "run", return_value=shallow),
+            ):
+                rows = archive.refresh({"runs": []})
+                self.assertEqual([row["title"] for row in rows], [title])
+                self.assertEqual(rows[0]["revision"], sha)
+                self.assertEqual(request.call_count, 3)

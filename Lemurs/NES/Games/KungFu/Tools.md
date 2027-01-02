@@ -110,7 +110,7 @@ under their individual IDs.
 | Share the common opening and branches | 1 | 8 | 5,633 rows |
 
 The work counter excludes the two startup pictures per boot. The same
-counts and events held on this branch’s batched engine and the experimental
+counts and events held on this branch’s event-driven engine and the experimental
 [fast NES engine](https://github.com/alkemdotdev/lemurs/pull/96). The counts
 measure emulated work. Time depends on the cost of copying a checkpoint.
 
