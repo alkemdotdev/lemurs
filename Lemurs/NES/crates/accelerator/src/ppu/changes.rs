@@ -2,8 +2,7 @@
 //!
 //! A reader that turns the planes into RGBA needs only the pixels that changed
 //! since the last picture. If it asks, the renderer compares them on their way
-//! into the plane. Until all pixels of a row have been compared, the whole row
-//! counts as new.
+//! into the plane. Pixels that nobody has compared count as new.
 use super::{
     Video,
     catch_up::{ALL, Columns, copy_colors, store_colors},
@@ -28,17 +27,17 @@ pub struct Changes<'a> {
 /// What has been compared so far.
 #[derive(Default)]
 pub(super) struct Log {
-    pub(super) last: u64,
+    last: u64,
     /// Zero while nobody asks for changes.
     pub(super) picture: u64,
     /// Numbers that no other machine in this process hands out.
     free: Range<u64>,
     /// The new columns of each row.
     pub(super) rows: Vec<Columns>,
-    /// A row that is drawn in pieces, how many of its pixels have been compared,
+    /// A row that is drawn in pieces, how many of its pixels are behind the beam,
     /// and the new columns among them.
     row: usize,
-    compared: usize,
+    done: usize,
     new: Columns,
 }
 
@@ -55,24 +54,22 @@ impl Log {
         });
         self.rows.clear();
         self.rows.resize(240, ALL);
-        self.compared = 0;
+        (self.done, self.new) = (0, 0);
     }
 
-    /// Some pixels of a row have been compared, from left to right. Once that is
-    /// true of all of them, trust the result. A dot that the beam drew by itself
-    /// leaves a gap.
-    fn compare(&mut self, row: usize, pixels: Range<usize>, new: bool) {
-        if pixels.start == 0 || row != self.row {
-            (self.row, self.compared, self.new) = (row, 0, 0);
+    /// The next piece of a row, from left to right, and whether it has a new pixel.
+    /// The beam draws some dots by itself and tells nobody, so a gap counts as new.
+    /// So does the whole row until its last pixel has been compared.
+    fn compare(&mut self, row: usize, piece: Range<usize>, is_new: bool) {
+        if row != self.row {
+            (self.row, self.done, self.new) = (row, 0, 0);
         }
-        if pixels.start != self.compared {
-            return;
+        let end = if is_new { piece.end } else { piece.start };
+        if self.done < end {
+            self.new |= ALL << (self.done / 8) & ALL >> (31 - (end - 1) / 8);
         }
-        if new {
-            self.new |= ALL << (pixels.start / 8) & ALL >> (31 - (pixels.end - 1) / 8);
-        }
-        self.compared = pixels.end;
-        if self.compared == 256 {
+        self.done = piece.end;
+        if self.done == 256 {
             self.rows[row] = self.new;
         }
     }
@@ -85,14 +82,14 @@ impl Video {
         let here = 256 * row + x..256 * row + x + pixels.len();
         let out = &mut self.pixels[here.clone()];
         if self.tint.is_none() {
-            // Every one of them can look different now.
+            // Every one of them can look different now, so the row stays new.
             copy_colors(out, pixels);
             self.emphasis[here].fill(emphasis);
         } else if self.log.0.picture == 0 {
             copy_colors(out, pixels);
         } else {
-            let new = store_colors(out, pixels);
-            self.log.0.compare(row, x..x + pixels.len(), new);
+            let is_new = store_colors(out, pixels);
+            self.log.0.compare(row, x..x + pixels.len(), is_new);
         }
     }
 
@@ -116,7 +113,7 @@ mod tests {
     /// Some black rows and a picture of which nothing is known.
     fn video() -> Video {
         let mut video = Video {
-            pixels: vec![0; 4 * 256].into(),
+            pixels: vec![0; 5 * 256].into(),
             tint: Some(0),
             ..Video::default()
         };
@@ -125,26 +122,25 @@ mod tests {
     }
 
     #[test]
-    fn a_row_stays_new_until_each_pixel_has_been_compared() {
+    fn pixels_count_as_new_until_they_have_been_compared() {
         let mut video = video();
         let black = [0; 256];
         video.store(0, 0, &black, 0);
         // Two pieces, and one different pixel in the second.
         video.store(1, 0, &black[..100], 0);
         video.store(1, 100, &[&[7], &black[101..]].concat(), 0);
-        // A dot is missing between two pieces.
+        // A dot is missing between two pieces, and two at the left edge.
         video.store(2, 0, &black[..100], 0);
         video.store(2, 101, &black[101..], 0);
-        // The first piece belongs to another row.
-        video.store(2, 0, &black[..100], 0);
-        video.store(3, 100, &black[100..], 0);
-        let last = ALL << 12;
-        assert_eq!(video.changes().rows[..4], [0, last, ALL, ALL]);
-        // The first piece belongs to another picture.
-        video.store(3, 0, &black[..100], 0);
+        video.store(3, 2, &black[2..], 0);
+        // The last pixel is missing.
+        video.store(4, 0, &black[..255], 0);
+        let expected = [0, ALL << 12, 1 << 12, 1, ALL];
+        assert_eq!(video.changes().rows[..5], expected);
+        // The left half of the row belongs to the last picture.
         video.log.0.begin(1);
-        video.store(3, 100, &black[100..], 0);
-        assert_eq!(video.changes().rows, [ALL; 240]);
+        video.store(4, 128, &black[128..], 0);
+        assert_eq!(video.changes().rows[3..5], [ALL, 0xffff]);
     }
 
     #[test]
@@ -159,13 +155,20 @@ mod tests {
 
     #[test]
     fn no_two_pictures_share_a_number() {
-        let mut numbers = std::collections::BTreeSet::from([0]);
-        for _ in 0..3 {
+        let machine = || {
             let mut log = Log::default();
-            for _ in 0..3000 {
+            let mut next = || {
                 log.begin(log.picture);
-                assert!(numbers.insert(log.picture), "{} is taken", log.picture);
-            }
-        }
+                log.picture
+            };
+            (0..3000).map(|_| next()).collect::<Vec<_>>()
+        };
+        let numbers = std::thread::scope(|threads| {
+            let machines = [(); 3].map(|()| threads.spawn(machine));
+            machines.map(|machine| machine.join().unwrap())
+        });
+        let different = std::collections::BTreeSet::from_iter(numbers.concat());
+        assert!(!different.contains(&0));
+        assert_eq!(different.len(), 9000);
     }
 }
