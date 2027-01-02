@@ -8,7 +8,10 @@ import { parse, ELEMENT_NODE, TEXT_NODE, type ElementNode, type Node } from 'ult
 import { querySelector, querySelectorAll } from 'ultrahtml/selector';
 import { revision } from './debugger-build.ts';
 
-type Package = { name: string; version: string; targets: { name: string; kind: string[]; src_path: string }[] };
+type Package = {
+  name: string; version: string; targets: { name: string; kind: string[]; src_path: string }[];
+  dependencies: { name: string; kind: string | null }[];
+};
 type Metadata = { packages: Package[]; target_directory: string };
 export type Library = { name: string; crate: string; version: string; source: string };
 export type Member = { name: string; kind: string; anchor: string };
@@ -166,13 +169,20 @@ if (import.meta.main) {
     .map(t => ({name:pkg.name, crate:t.name, version:pkg.version, source:relative('.',t.src_path).replaceAll('\\','/')})))
     .sort((a,b)=>a.name.localeCompare(b.name, 'en'));
   if (!libraries.length || libraries.some(l => !/^(?:\w[\w-]*\/)+[\w-]+\.rs$/.test(l.source))) throw Error('Invalid Cargo library inventory');
-  // Cargo documents the crates in parallel. Rustdoc links to another crate only
-  // if its folder exists by then, so create all of them first.
-  const docRoot = join(meta.target_directory,'doc');
-  for (const lib of libraries) mkdirSync(join(docRoot,lib.crate),{recursive:true});
-  execFileSync('cargo', ['doc','--locked','--workspace','--lib','--no-deps','--quiet'],
-    {stdio:'inherit', env:{...process.env, LEMURS_RUSTDOC:'1'}});
-  const pages = pagesFor(docRoot,libraries,revision());
+  // Rustdoc links to another crate only if that crate's pages exist by then, and
+  // Cargo deletes them before it writes them again. So document each library
+  // after the ones that it uses.
+  const uses = new Map(meta.packages.map(pkg => [pkg.name, pkg.dependencies.filter(d => d.kind === null).map(d => d.name)]));
+  let waiting = libraries.map(lib => lib.name);
+  while (waiting.length) {
+    const later = waiting.filter(name => uses.get(name)!.some(used => waiting.includes(used)));
+    const ready = waiting.filter(name => !later.includes(name));
+    if (!ready.length) throw Error('Rust libraries use each other: ' + later.join(', '));
+    execFileSync('cargo', ['doc','--locked',...ready.flatMap(name => ['-p',name]),'--lib','--no-deps','--quiet'],
+      {stdio:'inherit', env:{...process.env, LEMURS_RUSTDOC:'1'}});
+    waiting = later;
+  }
+  const pages = pagesFor(join(meta.target_directory,'doc'),libraries,revision());
   const catalog: RustApi = {libraries, pages};
   const data = JSON.stringify(catalog);
   const output = 'site/src/generated/rust-api.json';
