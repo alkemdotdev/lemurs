@@ -1,4 +1,5 @@
 mod grade;
+mod history;
 mod media;
 mod movie;
 mod playback;
@@ -33,6 +34,8 @@ enum Command {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<std::ffi::OsString>,
     },
+    /// Read, filter and export checked benchmark trials.
+    History(history::HistoryArgs),
     /// Inspect, compare, optimize and verify project media.
     #[command(subcommand)]
     Media(media::Media),
@@ -177,6 +180,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 return Err("differential check failed".into());
             }
         }
+        Command::History(args) => args.run()?,
         Command::Media(command) => command.run()?,
         Command::Movie(command) => command.run()?,
         Command::Replay {

@@ -26,6 +26,7 @@ export const pageLinks = [
   ['/guide/nes-measurements/', 'Measure the NES video latch', 'Run the test cartridge and compare eight readings from your TV with two emulators.'],
   ['/guide/contribute/', 'Contribute to Lemurs', 'Check a change and get a pull request reviewed.'],
   ['/docs/', 'Lemurs reference', 'Explore the tools, clock conventions and models.'],
+  ['/docs/benchmarks/', 'Benchmark history', 'Compare commit timings and trial ranges for Lean, Rust and NES emulator workloads.'],
   ['/docs/nes-benchmarks/', 'NES emulator benchmarks', 'Compare Lemurs, BloodNES, TetaNES, QuickNES, FCEUmm, Mesen, Nestopia, Monsoon, x-nes, YANE and nes-sim with bench-nesemu.'],
   ['/docs/nes-benchmarks/patched/', 'Patched NES emulator benchmarks', 'Compare experimental builds for outputs missing from the stock NES speed tests.'],
   ['/docs/nes/', 'NES debugger', 'Run a local cartridge, step through instructions and watch RAM change.'],
