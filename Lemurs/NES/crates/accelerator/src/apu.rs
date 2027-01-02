@@ -233,6 +233,16 @@ impl Apu {
     }
 
     #[inline]
+    pub(crate) fn frame_irq(&self) -> bool {
+        self.frame_irq
+    }
+
+    /// Start like a clone, which keeps this interrupt to itself until a write to $4017.
+    pub(crate) fn mask_frame_interrupt(&mut self) {
+        self.inhibit = true;
+    }
+
+    #[inline]
     pub(crate) fn irq(&self) -> bool {
         self.frame_irq || self.dmc.pending
     }

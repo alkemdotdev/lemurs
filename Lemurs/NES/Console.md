@@ -92,6 +92,11 @@ NTSC and PAL use `nes001`. Dendy uses `famicom`, which we
 [infer from its games](Startup.lean). A board can name its own console with
 `startup` in [its description](Boards/Syntax.lean).
 
+**Why does a pirate game stay blank?** A genuine sound chip raises an interrupt in
+every picture until a program masks it. Some games were written for a clone that
+starts with it masked, and they never acknowledge it. Pass `startup := some .clone`
+to play them. In Rust, `Options::suggested` finds out by itself.
+
 ## Find the first differing instruction
 
 Run a synthetic NROM cartridge without downloading any game. The first

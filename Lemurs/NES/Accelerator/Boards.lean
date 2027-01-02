@@ -481,6 +481,7 @@ private def startup : Option Startup → String
   | none => "None"
   | some .nes001 => "Some(Startup::Nes001)"
   | some .famicom => "Some(Startup::Famicom)"
+  | some .clone => "Some(Startup::Clone)"
 
 /-- Print the functions of one board and return its row in the table. -/
 private def board (e : Entry) : StateM Printed String := do

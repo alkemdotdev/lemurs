@@ -3,6 +3,7 @@
 use crate::{
     calibration::Calibration,
     compare::{WINDOW, describe},
+    console::{PhaseName, Power},
     index::{Entry, Index},
     play::{self, Plan},
     player::Engine,
@@ -12,6 +13,7 @@ use crate::{
     selfcheck, sheet,
     sweep::{self, Selection, Workers},
     trace::Trace,
+    triage,
 };
 use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -42,6 +44,15 @@ enum Task {
     },
     /// Play every selected image on every engine. Run again to resume.
     Sweep(SweepArgs),
+    /// Keep the matches of an older sweep and play its other images again
+    /// with this build. Writes a complete new sweep. Run again to resume.
+    Recheck {
+        /// The older sweep. It may still run.
+        #[arg(long)]
+        from: PathBuf,
+        #[command(flatten)]
+        play: PlayArgs,
+    },
     /// Print the verdict counts of a sweep, without digests or names.
     Report {
         #[arg(long)]
@@ -55,6 +66,18 @@ enum Task {
         /// Write the images that need one kind of console, with file names.
         #[arg(long)]
         consoles: Option<PathBuf>,
+    },
+    /// Print the images without a match in groups, the likeliest engine
+    /// faults first. Names an example of each group by its digest.
+    Triage {
+        #[arg(long)]
+        sweep: PathBuf,
+        /// Print this many groups and count the rest.
+        #[arg(long, default_value_t = 20)]
+        top: usize,
+        /// Write every group with its images and their file names.
+        #[arg(long)]
+        private: Option<PathBuf>,
     },
     /// Draw one image on every engine as a private PNG and print where each
     /// reference differs from native playback.
@@ -98,6 +121,19 @@ enum Task {
 
 #[derive(Args)]
 struct SweepArgs {
+    #[command(flatten)]
+    play: PlayArgs,
+    /// Mapper numbers, separated by commas. Every mapper by default.
+    #[arg(long, value_delimiter = ',')]
+    mapper: Vec<u16>,
+    /// Play every nth selected image.
+    #[arg(long, default_value_t = 1)]
+    every: usize,
+}
+
+/// Where to read images and how to play them.
+#[derive(Args)]
+struct PlayArgs {
     #[arg(long)]
     index: PathBuf,
     /// Private directory for results.
@@ -106,18 +142,20 @@ struct SweepArgs {
     /// A trusted libretro library. Repeat for each reference.
     #[arg(long = "core")]
     cores: Vec<PathBuf>,
-    /// Mapper numbers, separated by commas. Every mapper by default.
-    #[arg(long, value_delimiter = ',')]
-    mapper: Vec<u16>,
-    /// Play every nth selected image.
-    #[arg(long, default_value_t = 1)]
-    every: usize,
     #[arg(long, default_value_t = 4)]
     jobs: usize,
     /// Seconds that one image may take on one engine. This is wall time, so
     /// leave room for a busy machine.
     #[arg(long, default_value_t = 120)]
     limit: u64,
+}
+
+impl PlayArgs {
+    fn open(&self) -> Result<(Index, Workers)> {
+        let index = Index::load(&self.index)?;
+        let limit = Duration::from_secs(self.limit);
+        Ok((index, Workers::prepare(&self.out, &self.cores, limit)?))
+    }
 }
 
 /// One image of an index and the engines to play it on.
@@ -183,15 +221,45 @@ struct WorkerArgs {
     /// Start the input script this many frames later.
     #[arg(long, default_value_t = 0, allow_negative_numbers = true)]
     shift: i32,
-    /// Start Lemurs as an nes001 or a famicom instead of the board's default.
+    /// Start Lemurs as an nes001 or a famicom instead of its suggestion.
     #[arg(long)]
     startup: Option<Startup>,
+    /// Start Lemurs in this phase, such as 1-get.
+    #[arg(long)]
+    phase: Option<PhaseName>,
+    /// Fill work RAM with this byte.
+    #[arg(long)]
+    ram: Option<u8>,
+    /// Plug in two standard pads instead of what the header names.
+    #[arg(long)]
+    pads: bool,
 }
 
 pub fn run() -> Result<()> {
     match Cli::parse().command {
         Task::Index { directories, out } => index(&directories, &out),
-        Task::Sweep(args) => sweep(&args),
+        Task::Sweep(args) => {
+            let (index, workers) = args.play.open()?;
+            let selection = Selection {
+                mappers: args.mapper,
+                every: args.every,
+            };
+            let PlayArgs { out, jobs, .. } = args.play;
+            sweep::sweep(&out, &index, &selection, &workers, jobs)
+        }
+        Task::Recheck { from, play } => {
+            let (index, workers) = play.open()?;
+            sweep::recheck(&from, &play.out, &index, &workers, play.jobs)
+        }
+        Task::Triage {
+            sweep,
+            top,
+            private,
+        } => {
+            let groups = triage::groups(&sweep::load(&sweep)?);
+            print!("{}", triage::table(&groups, top));
+            save(private, &groups)
+        }
         Task::Report {
             sweep,
             json,
@@ -234,16 +302,6 @@ fn index(directories: &[PathBuf], out: &Path) -> Result<()> {
     Ok(())
 }
 
-fn sweep(args: &SweepArgs) -> Result<()> {
-    let index = Index::load(&args.index)?;
-    let workers = Workers::prepare(&args.out, &args.cores, Duration::from_secs(args.limit))?;
-    let selection = Selection {
-        mappers: args.mapper.clone(),
-        every: args.every,
-    };
-    sweep::sweep(&args.out, &index, &selection, &workers, args.jobs)
-}
-
 /// Write a report to the file that an option names.
 fn save(path: Option<PathBuf>, value: &impl Serialize) -> Result<()> {
     if let Some(path) = path {
@@ -256,7 +314,7 @@ fn save(path: Option<PathBuf>, value: &impl Serialize) -> Result<()> {
 /// that the games line up.
 fn record_all(workers: &Workers, image: &Path) -> Result<Vec<(Engine, Recording, i32)>> {
     let lost = |engine: &Engine, failure| anyhow::anyhow!("{}: {failure:?}", engine.label());
-    let native = (workers.record(&Engine::Native, image, 0, None))
+    let native = (workers.record(&Engine::Native, image, 0, Power::default()))
         .map_err(|failure| lost(&Engine::Native, failure))?;
     let mut all = Vec::new();
     for engine in workers.references() {
@@ -346,7 +404,12 @@ fn work(args: WorkerArgs, ram: bool) -> Result<()> {
             _ => 0,
         },
         lead: calibration.lead.saturating_add_signed(args.shift),
-        startup: args.startup,
+        power: Power {
+            startup: args.startup,
+            phase: args.phase,
+            ram: args.ram,
+            pads: args.pads,
+        },
     };
     // The parent reads a fault from the recording, not from a trace.
     std::panic::set_hook(Box::new(|_| {}));

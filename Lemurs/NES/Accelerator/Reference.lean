@@ -70,8 +70,8 @@ private def quietFrame (s : Console.State) (pad1 pad2 : UInt8) :
 
 /-- Requests start with a tag. 0 quits. 1 boots a cartridge, given its chip, the
     ports, whether to produce sound and the sized image. Bit 0 of the ports connects
-    the second pad. Bits 1 and 2 choose the startup of an NES-001 or a Famicom, and the
-    bits above them one of six clock phases. 2 and 3 play one picture, given its rows and both pads. 2 presses reset first, so the dots
+    the second pad. Bits 1 and 2 choose the startup of an NES-001, a Famicom or a clone,
+    and the bits above them one of six clock phases. 2 and 3 play one picture, given its rows and both pads. 2 presses reset first, so the dots
     that pass during the reset belong to that picture. -/
 partial def serve (synthetic : List Boards.Entry) (input output : IO.FS.Stream)
     (state : Console.State) (sound : Bool) : IO Unit := do
@@ -84,6 +84,7 @@ partial def serve (synthetic : List Boards.Entry) (input output : IO.FS.Stream)
     let startup : Option Startup := match (setup[1]! >>> 1 &&& 3).toNat with
       | 1 => some .nes001
       | 2 => some .famicom
+      | 3 => some .clone
       | _ => none
     let board ← IO.ofExcept (Synthetic.parse synthetic rom startup)
     let profile := { FCEUX.profile with pad2Connected := setup[1]! &&& 1 != 0 }

@@ -2,7 +2,7 @@
 //! refused or out of time never becomes a match.
 use crate::{
     compare::Moment,
-    outcome::{Outcome, Run},
+    outcome::{Attempt, Outcome, Run},
     recording::Stop,
     worker::Failure,
 };
@@ -24,6 +24,9 @@ pub enum Verdict {
         pc: Option<u16>,
         reason: String,
     },
+    /// The CPU jams, and a reference shows the same pictures all along. The
+    /// program crashes there too.
+    JamsAlike { core: String, frame: u32 },
     /// The Lemurs worker ran out of time or crashed.
     Failed { failure: Failure },
     /// Lemurs plays, and no reference does.
@@ -34,6 +37,16 @@ pub enum Verdict {
     Blank,
     /// The same picture as this reference at every moment.
     Matches { core: String, offset: i32 },
+    /// No match from the usual start, and one in another power-on phase. A
+    /// console can show this. The start that Lemurs picks by default does not.
+    MatchesInPhase {
+        core: String,
+        offset: i32,
+        phase: String,
+    },
+    /// No match with the devices that the header names, and one with two
+    /// standard pads. Some references ignore the header here.
+    MatchesWithPads { core: String, offset: i32 },
     /// Two references agree at every moment. Lemurs comes close.
     Similar { core: String, score: f32 },
     /// Two references agree at every moment. Lemurs shows something else.
@@ -122,13 +135,64 @@ impl Outcome {
             .any(|(_, moments)| Relation::of(moments).matches())
     }
 
-    /// Compare the board's default console with the other one. None if
+    /// The suggested console in the usual phase matches a reference.
+    pub fn usual_matches(&self) -> bool {
+        self.matches(&self.against)
+    }
+
+    /// Any run of Lemurs matches a reference.
+    pub fn any_matches(&self) -> bool {
+        let others = self.other.iter().chain(&self.phases).chain(&self.pads);
+        self.usual_matches() || others.into_iter().any(|other| self.matches(&other.against))
+    }
+
+    /// The reference that another run of Lemurs matches.
+    fn attempt_match(&self, attempt: &Attempt) -> Option<(String, i32)> {
+        let comparable = attempt
+            .against
+            .iter()
+            .filter(|(name, _)| self.comparable(name));
+        let relations = comparable.map(|(name, moments)| (name, Relation::of(moments)));
+        let (core, relation) = relations.into_iter().find(|(_, found)| found.matches())?;
+        Some((core.clone(), relation.offset))
+    }
+
+    /// A match in the first other phase that has one, or else with two pads.
+    fn other_match(&self) -> Option<Verdict> {
+        let phase = self.phases.iter().find_map(|attempt| {
+            let (core, offset) = self.attempt_match(attempt)?;
+            let phase = attempt.phase.clone()?;
+            Some(Verdict::MatchesInPhase {
+                core,
+                offset,
+                phase,
+            })
+        });
+        phase.or_else(|| {
+            let (core, offset) = self.attempt_match(self.pads.as_ref()?)?;
+            Some(Verdict::MatchesWithPads { core, offset })
+        })
+    }
+
+    /// A jam that ends in the same pictures as on a reference.
+    fn jams_alike(&self, stop: &Stop) -> Option<Verdict> {
+        let Stop::Fault { frame, .. } = stop else {
+            return None;
+        };
+        let (core, relation) = self.closest()?;
+        relation.matches().then(|| Verdict::JamsAlike {
+            core: core.into(),
+            frame: *frame,
+        })
+    }
+
+    /// Compare the suggested console with the other one. None if
     /// Lemurs refused the image or lost a worker.
     pub fn need(&self) -> Option<Need> {
         let other = self.other.as_ref()?;
         let usual = (self.native.healthy()?, self.matches(&self.against));
         let second = (other.run.healthy()?, self.matches(&other.against));
-        let (famicom, nes001) = if other.startup == "famicom" {
+        let (famicom, nes001) = if other.startup.as_deref() == Some("famicom") {
             (second, usual)
         } else {
             (usual, second)
@@ -176,7 +240,10 @@ impl Outcome {
                     failure: failure.clone(),
                 };
             }
-            Run::Stopped { stop, .. } => return Verdict::of_stop(stop),
+            Run::Stopped { stop, .. } => {
+                return (self.jams_alike(stop).or_else(|| self.other_match()))
+                    .unwrap_or_else(|| Verdict::of_stop(stop));
+            }
             Run::Played { blank, .. } => blank,
         };
         if self.references.is_empty() {
@@ -194,6 +261,11 @@ impl Outcome {
         };
         let core = core.to_owned();
         let score = relation.score;
+        if !relation.matches()
+            && let Some(verdict) = self.other_match()
+        {
+            return verdict;
+        }
         if *blank {
             let dark = playing().filter(|blank| *blank).count();
             return match playing().count() - dark {
@@ -230,7 +302,7 @@ mod tests {
         cart,
         compare::Best,
         header::Header,
-        outcome::{OtherStartup, Pair, SelfCheck},
+        outcome::{Pair, SelfCheck},
     };
     use std::collections::BTreeMap;
 
@@ -263,6 +335,7 @@ mod tests {
         let names = ["a".to_string(), "b".to_string()];
         let [first, second] = names.clone();
         Outcome {
+            build: String::new(),
             sha256: String::new(),
             file: String::new(),
             header: Header::parse(&cart::markers()).unwrap(),
@@ -270,6 +343,9 @@ mod tests {
             native: played(false),
             event_driven: played(false),
             other: None,
+            phases: Vec::new(),
+            pads: None,
+            evidence: None,
             self_check: SelfCheck::Same,
             references: names.clone().map(|name| (name, played(false))).into(),
             start_shift: BTreeMap::new(),
@@ -339,15 +415,17 @@ mod tests {
         let need = |usual: &[f32], blank, second: &[f32], dark| {
             let mut image = outcome(usual, usual, &good);
             image.native = played(blank);
-            image.other = Some(OtherStartup {
-                startup: "famicom".into(),
+            image.other = Some(Attempt {
+                startup: Some("famicom".into()),
+                phase: None,
+                pads: false,
                 run: played(dark),
                 against: [("a".to_string(), moments(second))].into(),
             });
             let need = image.need().unwrap();
             // The answer names a console, so the default must not matter.
             image.startup = Some("famicom".into());
-            image.other.as_mut().unwrap().startup = "nes001".into();
+            image.other.as_mut().unwrap().startup = Some("nes001".into());
             (need, image.need().unwrap())
         };
         assert_eq!(need(&good, false, &good, false).0, Need::Either);
@@ -363,6 +441,69 @@ mod tests {
             (famicom, swapped),
             (Need::FamicomToMatch, Need::Nes001ToMatch)
         );
+    }
+
+    #[test]
+    fn a_match_in_another_phase_stays_apart_from_a_match() {
+        let (good, poor) = ([1.0, 1.0], [1.0, 0.1]);
+        let attempt = |phase: &str, scores: &[f32]| Attempt {
+            startup: None,
+            phase: Some(phase.into()),
+            pads: false,
+            run: played(false),
+            against: [("b".to_string(), moments(scores))].into(),
+        };
+        let mut image = outcome(&poor, &poor, &good);
+        image.phases = vec![attempt("1-put", &poor)];
+        assert!(matches!(image.verdict(), Verdict::Differs { .. }));
+        assert!(!image.any_matches());
+        image.phases.push(attempt("2-put", &good));
+        let in_phase = Verdict::MatchesInPhase {
+            core: "b".into(),
+            offset: 2,
+            phase: "2-put".into(),
+        };
+        assert_eq!(image.verdict(), in_phase);
+        assert!(image.any_matches() && !image.usual_matches());
+        // A jam or a blank screen in the usual phase gives way as well.
+        image.native = played(true);
+        assert_eq!(image.verdict(), in_phase);
+        let jam = Run::Stopped {
+            frames: 9,
+            ntsc: true,
+            stop: Stop::Fault {
+                frame: 9,
+                pc: None,
+                reason: "jam".into(),
+            },
+        };
+        image.native = jam.clone();
+        assert_eq!(image.verdict(), in_phase);
+        // A reference that freezes on the same picture crashed as well.
+        let mut image = outcome(&good, &poor, &good);
+        image.native = jam.clone();
+        let core = "a".into();
+        assert_eq!(image.verdict(), Verdict::JamsAlike { core, frame: 9 });
+        let mut image = outcome(&poor, &poor, &good);
+        image.native = jam;
+        assert!(matches!(image.verdict(), Verdict::Fault { .. }));
+        // Two pads count last, and under their own name.
+        let mut image = outcome(&poor, &poor, &good);
+        image.pads = Some(Attempt {
+            phase: None,
+            pads: true,
+            ..attempt("unused", &good)
+        });
+        let core = "b".into();
+        assert_eq!(
+            image.verdict(),
+            Verdict::MatchesWithPads { core, offset: 2 }
+        );
+        assert!(image.any_matches() && !image.usual_matches());
+        // The usual start comes first when it matches too.
+        let mut image = outcome(&good, &poor, &good);
+        image.phases = vec![attempt("2-put", &good)];
+        assert!(matches!(image.verdict(), Verdict::Matches { .. }));
     }
 
     #[test]
