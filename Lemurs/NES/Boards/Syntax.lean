@@ -264,6 +264,12 @@ def onRom (acts : List Action) : List Action := [.when (Expr.addr.atLeast 0x8000
 /-- Clear some registers. -/
 def clear (ids : List Nat) : List Action := ids.map (.set · 0)
 
+/-! No cartridge pin carries the reset signal. The clock line M2 stops while the button is
+held, though, and a diode, a resistor and a capacitor turn that into a reset for the latches.
+The wiki found this circuit in "almost any" multicart. It also gives a latch its first value.
+So a board whose games only start from bank 0 returns there on a reset, unless its page says
+otherwise. https://www.nesdev.org/wiki/Implementing_Mappers_In_Hardware -/
+
 /-- The page of a mapper number from 256 up. -/
 def wiki (mapper : Nat) : String := s!"https://www.nesdev.org/wiki/NES_2.0_Mapper_{mapper}"
 

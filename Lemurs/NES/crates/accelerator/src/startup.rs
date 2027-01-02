@@ -17,6 +17,11 @@ pub enum Startup {
 /// over 334 of them. Two pirate games take 72 in every picture and stay blank.
 const UNANSWERED: u32 = 500;
 
+/// Pictures before the reset that `Startup::suggested` presses, and after it until a
+/// program that shows nothing counts as stuck. The slowest one known leaves its mark in
+/// RAM in picture 15, and the others show something within 60 pictures.
+const WARM: (u32, u32) = (30, 120);
+
 /// How the clocks of the chips line up when the power comes on. Real consoles start
 /// in any of these phases. A program that counts idle cycles, such as one that
 /// stirs its random numbers while it waits, then takes another path.
@@ -63,6 +68,10 @@ impl Startup {
     /// stay blank. So this plays two pictures on an NES-001 and asks whether a write
     /// got lost. A program that waits for the chip runs on both.
     ///
+    /// Balloon Fight waits when the power comes on, but finds its mark in RAM after a
+    /// reset and sets up the chip at once. So this presses reset too. Most programs that
+    /// then lose a write soon repeat it. One that stays dark needs a Famicom.
+    ///
     /// Others enable interrupts and never acknowledge the one that the sound chip
     /// raises in each picture. A genuine console then runs little but their handler.
     /// They were written for a clone that keeps this interrupt masked.
@@ -72,19 +81,14 @@ impl Startup {
             ..*options
         };
         let mut machine = Machine::load_with(image, &usual)?;
-        if machine.startup() == Self::Nes001 {
-            for _ in 0..2 {
-                // A program that crashes this early has shown what it does.
-                if machine.advance([0; 2], Output::State).is_err() {
-                    break;
-                }
+        let mut startup = machine.startup();
+        // A program that crashes has shown what it does.
+        if startup == Self::Nes001 {
+            let _ = machine.draws_within(2);
+            if machine.bus.ppu.lost_write || machine.stays_dark_after_reset().unwrap_or(false) {
+                startup = Self::Famicom;
             }
         }
-        let startup = if machine.bus.ppu.lost_write {
-            Self::Famicom
-        } else {
-            machine.startup()
-        };
         let given = Options {
             startup: Some(startup),
             ..*options
@@ -95,6 +99,25 @@ impl Startup {
 }
 
 impl Machine {
+    /// Play on, press reset and tell whether a lost write keeps the screen dark.
+    fn stays_dark_after_reset(&mut self) -> Result<bool, String> {
+        let (before, after) = WARM;
+        self.draws_within(before)?;
+        self.soft_reset();
+        // The registers wait for one picture.
+        let draws = self.draws_within(2)?;
+        Ok(self.bus.ppu.lost_write && !draws && !self.draws_within(after)?)
+    }
+
+    fn draws_within(&mut self, pictures: u32) -> Result<bool, String> {
+        let mut draws = false;
+        for _ in 0..pictures {
+            self.advance([0; 2], Output::State)?;
+            draws |= self.bus.ppu.rendering();
+        }
+        Ok(draws)
+    }
+
     /// Play some pictures on the scalar engine, which shows every interrupt.
     fn drowns_in_interrupts(&mut self) -> bool {
         let Self { cpu, bus, .. } = self;
@@ -176,6 +199,19 @@ mod tests {
         let machine = Machine::load_with(&at_once(0x80), &options).unwrap();
         assert_eq!(machine.ram(), &[0; 2048]);
         assert_ne!(Machine::load(&patient).unwrap().ram(), &[0; 2048]);
+        // Wait at power-on only, as the mark in RAM tells. Then show the background.
+        // LDA $10, BNE +12, the wait, INC $10, then the two writes.
+        let marked = image(
+            &[
+                &[0xa5, 0x10, 0xd0, 12][..],
+                &wait,
+                &wait,
+                &[0xe6, 0x10],
+                &[0xa9, 0x0a, 0x8d, 1, 0x20],
+            ]
+            .concat(),
+        );
+        assert_eq!(suggest(&marked, options), Startup::Famicom);
         // Enable interrupts and wait. This handler never looks at $4015.
         let mut storm = image(&[0x58]);
         let handler = 16 + 0x100;

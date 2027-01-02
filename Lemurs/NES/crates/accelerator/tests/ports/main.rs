@@ -17,7 +17,7 @@ mod cart;
 mod program;
 
 use cart::{Run, Seen, same};
-use lemurs_nes_accelerator::{Device, Input, Machine, Output};
+use lemurs_nes_accelerator::{Device, Input, Machine, Options, Output, Startup};
 use program::Rng;
 use std::{collections::BTreeMap, fmt::Write as _, fs, path::Path, process::Command};
 
@@ -362,6 +362,43 @@ fn connected_pads_are_the_same_as_the_plain_ones() {
                 );
                 assert!(a.colors == b.colors, "{seed} {i}");
             }
+        }
+    }
+}
+
+/// A reset draws the first dots of a picture before anyone asks for it. A light gun
+/// keeps every pixel, and it once lost these.
+#[test]
+fn a_light_gun_keeps_the_dots_of_a_reset() {
+    // Make the backdrop blue, put the address back to 0 and loop.
+    let code = [
+        0xa9, 0x3f, 0x8d, 6, 0x20, 0xa9, 0, 0x8d, 6, 0x20, 0xa9, 0x21, 0x8d, 7, 0x20, 0xa9, 0,
+        0x8d, 6, 0x20, 0x8d, 6, 0x20, 0x4c, 0x17, 0x80,
+    ];
+    let mut rom = b"NES\x1a\x02\x01\0\0\0\0\0\0\0\0\0\0".to_vec();
+    rom.extend(code);
+    rom.resize(16 + 0x7ffc, 0);
+    rom.extend([0, 0x80, 0, 0x80]);
+    rom.resize(16 + 0x8000 + 0x2000, 0);
+    for startup in [Startup::Famicom, Startup::Clone] {
+        for event_driven in [false, true] {
+            let options = Options {
+                event_driven,
+                startup: Some(startup),
+                ..Options::default()
+            };
+            let mut plain = Machine::load_with(&rom, &options).unwrap();
+            let mut aimed = plain.clone();
+            aimed
+                .connect([Device::Pad, Device::Zapper, EMPTY, EMPTY])
+                .unwrap();
+            let pictures = [&mut plain, &mut aimed].map(|machine| {
+                machine.run_frame([0; 2]).unwrap();
+                machine.soft_reset();
+                machine.run_frame([0; 2]).unwrap().colors.to_vec()
+            });
+            assert_eq!(pictures[0][..21], [0x21; 21], "{startup:?}");
+            assert!(pictures[0] == pictures[1], "{startup:?}, {event_driven}");
         }
     }
 }
