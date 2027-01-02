@@ -137,3 +137,7 @@ root = "Lemurs.NES.Accelerator.Reference"
 [[lean_exe]]
 name = "bench-nesemu-lean"
 root = "benchmarks.NesEmu"
+
+[[lean_exe]]
+name = "nes-litmus"
+root = "Lemurs.NES.Litmus"

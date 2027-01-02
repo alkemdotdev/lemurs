@@ -21,3 +21,8 @@ members = [
 [workspace.dependencies]
 ariadne = "0.6"
 chumsky = { version = "0.14", default-features = false, features = ["std"] }
+
+# The engine tests play about 97,000 pictures. Level 1 makes them five times as
+# fast and keeps overflow checks and debug assertions.
+[profile.dev.package.lemurs-nes-accelerator]
+opt-level = 1
