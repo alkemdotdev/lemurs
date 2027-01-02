@@ -29,31 +29,62 @@ private structure Timed where
   machine : Console.Devices
   sound : Stream
 
--- The ordinary interface reports a sprite DMA as one long read. Our
--- cartridges only copy CPU RAM page 2 into OAM, never enable DMC, and
--- stall on the fetch of the next opcode in PRG ROM. Consequently all
--- APU transitions in that span are plain ticks. Reconstruct them locally
--- and check the final APU state. Reject other transfers.
-private def observeRead (s : Timed) (first last : Nat) (op : Console.Devices → Nat × Console.Devices) :
-    Nat × Timed := Id.run do
-  let start := s.machine.cycles
-  let initial := s.machine.apu
-  let page := s.machine.oamPage
-  let (v, dev) := op s.machine
-  if dev.cycles == start + 1 then return (v, ⟨dev, s.sound.tick dev.apu⟩)
-  if page != some 2 || first < 0x8000 || last < 0x8000 || initial.dmc.remaining != 0 ||
-       initial.enabled &&& 16 != 0 then
-    return (v, ⟨{ dev with fault := true }, s.sound⟩)
-  let mut apu := initial
-  let mut stream := s.sound
-  for _ in [start:dev.cycles] do
+/-- Repeat the audio side of `Console.transfer`, sampling every cycle. A get
+    delivers a sample byte or a sprite byte that the next put stores. `byte`
+    receives the number of earlier sample bytes and the address. -/
+private def stall (start : APU.State) (sprites : Bool) (cycles : Nat)
+    (byte : Nat → Nat → UInt8) (sound : Stream) : APU.State × Stream × Nat := Id.run do
+  let mut apu := start
+  let mut sound := sound
+  let mut left := if sprites then 256 else 0
+  let mut holding := false
+  let mut dmc := APU.fetch apu
+  let mut delay := 1
+  let mut count := 0
+  for i in [:cycles] do
+    -- The first cycle halts the CPU. The last one completes its read.
+    if 0 < i && i + 1 < cycles then
+      if dmc.isNone then
+        dmc := APU.fetch apu
+        delay := 2
+      if apu.even then
+        if dmc.isSome && delay == 0 then
+          apu := APU.supply apu (byte count (dmc.getD 0))
+          count := count + 1
+          dmc := none
+        else if left > 0 then holding := true
+      else if holding then
+        holding := false
+        left := left - 1
+      delay := delay - 1
     apu := APU.tick apu
-    stream := stream.tick apu
-  return (v, ⟨{ dev with fault := dev.fault || dev.apu != apu }, stream⟩)
+    sound := sound.tick apu
+  return (apu, sound, count)
+
+-- The ordinary interface reports a DMA stall as one long read. Only the audio
+-- clock and arriving sample bytes change the sound meanwhile, so follow those
+-- locally and check the final APU state. A CPU address at $4000–$401F can
+-- replace the sample with a port's value. Such a stall fetches at most two
+-- bytes, and the output unit still holds both. Reading $4015 on every stalled
+-- cycle also acknowledges the frame interrupt, which makes no sound.
+private def observeRead (s : Timed) (resume : Nat) (op : Console.Devices → Nat × Console.Devices) :
+    Nat × Timed :=
+  let initial := s.machine
+  let (v, dev) := op initial
+  let cycles := dev.cycles - initial.cycles
+  if cycles == 1 then (v, ⟨dev, s.sound.tick dev.apu⟩) else
+  let run := stall initial.apu initial.oamPage.isSome cycles
+  let rom := fun _ addr ↦ Cartridge.cpuRead initial.ppu.cart addr 0
+  let conflict := resume &&& 0xffe0 == 0x4000
+  let count := if conflict then (run rom s.sound).2.2 else 0
+  let port := fun n _ ↦ if n + 1 == count then dev.apu.dmc.buffer else dev.apu.dmc.shift
+  let (apu, sound, _) := run (if conflict then port else rom) s.sound
+  let heard := { apu with frameIrq := dev.apu.frameIrq, frameHold := dev.apu.frameHold }
+  (v, ⟨{ dev with fault := dev.fault || dev.apu != heard }, sound⟩)
 
 private def interface : Bus.Interface Timed where
-  read s a := observeRead s a a (Console.interface.read · a)
-  readHeld := Console.interface.readHeld.map fun read s a b => observeRead s a b (read · a b)
+  read s a := observeRead s a (Console.interface.read · a)
+  readHeld := Console.interface.readHeld.map fun read s a b => observeRead s b (read · a b)
   write s a v :=
     let dev := Console.interface.write s.machine a v
     ⟨dev, s.sound.tick dev.apu⟩
@@ -61,25 +92,38 @@ private def interface : Bus.Interface Timed where
   dma s := Console.interface.dma s.machine
   lxaMask := Console.interface.lxaMask
 
-/-- Sample the same frame as Console.runFrame with A held on controller 1.
-The sound stream contains 16-bit mono PCM in little-endian byte order. -/
-def runFrame (s : Console.State) : Except String (Console.State × ByteArray) := do
+/-- Sample the same frame as `Console.runFrame` and keep the state after an
+    error. The sound contains 16-bit mono PCM in little-endian byte order. -/
+def observeFrame (s : Console.State) (pad1 pad2 : UInt8) :
+    Console.State × ByteArray × Option String := Id.run do
   let completed := fun (p : PPU.State) => p.frame + (if p.scanline >= 240 then 1 else 0)
   let start := completed s.bus.ppu
   let cycles := s.bus.cycles
-  let initial : Timed := ⟨{ s.bus with pad1 := 1, pad2 := 0 }, init cycles⟩
-  let mut current : Bus.Machine Timed := ⟨s.cpu, initial, s.poll, s.jammed⟩
+  let mut current : Bus.Machine Timed :=
+    ⟨s.cpu, ⟨{ s.bus with pad1, pad2 }, init cycles⟩, s.poll, s.jammed⟩
+  let mut error := some "no frame boundary within 16000 instructions"
   for _ in [:16000] do
     current := ((Bus.step interface).run current).2
     let dev := current.bus.machine
-    if current.jammed then throw s!"CPU jam after {dev.cycles} cycles"
-    if dev.fault then throw s!"unsupported DMA while sampling at cycle {dev.cycles}"
+    if current.jammed then
+      error := some s!"CPU jam after {dev.cycles} cycles"
+      break
+    if dev.fault then
+      error := some s!"unsupported DMA while sampling at cycle {dev.cycles}"
+      break
     if completed dev.ppu != start then
-      let pcm := current.bus.sound.data
       let count := dev.cycles * 352 / 13125 - cycles * 352 / 13125
-      unless pcm.size == 2 * count do throw s!"expected {count} samples, got {pcm.size/2}"
-      return (⟨current.cpu, dev, current.poll, current.jammed⟩, pcm)
-  throw "no frame boundary within 16000 instructions"
+      let size := current.bus.sound.data.size
+      error := if size == 2 * count then none else some s!"expected {count} samples, got {size / 2}"
+      break
+  return (⟨current.cpu, current.bus.machine, current.poll, current.jammed⟩,
+    current.bus.sound.data, error)
+
+/-- Hold A on controller 1, as the benchmark cartridges expect. -/
+def runFrame (s : Console.State) : Except String (Console.State × ByteArray) :=
+  match observeFrame s 1 0 with
+  | (_, _, some error) => throw error
+  | (state, pcm, none) => return (state, pcm)
 
 /-- Largest absolute sample after widening, including the signed minimum. -/
 def peak (pcm : ByteArray) : Nat := Id.run do
