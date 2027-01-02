@@ -71,6 +71,36 @@ def step (p : Progress) (row : Nat) (s : Sample) : Except String Progress := do
 /-- Subtract the two visible edges before rounding at the recorded NTSC rate. -/
 def milliseconds (frames : Nat) : Nat := (frames * 59561 * 1000 + 3579546 / 2) / 3579546
 
+/-- Game A allows the five-floor run to finish after the movie ends.
+    Never add gameplay input. The upper bound includes the rescue check. -/
+def maxNeutralFrames : Nat := 1200
+
+/-- Count the first recognizable rescue picture and 40 more identical pictures. -/
+def rescuePictures : Nat := 41
+
+structure Score where
+  start_row : Nat
+  finish_frame : Nat
+  confirmation_row : Nat
+  neutral_frames : Nat
+  input_frames : Nat
+  value : Nat
+  score_ms : Nat
+  deriving Lean.ToJson
+
+/-- Only the two visible edges affect the rank. Report how far the confirmation
+    ran beyond the supplied movie, even if the finish fell inside it. -/
+def score (inputRows start finish rescue confirmed : Nat) : Except String Score := do
+  unless start > 0 && start ≤ inputRows && start < finish do
+    throw s!"expected READY during input and before the exit, got {start} to {finish}"
+  unless finish + 2 < rescue && confirmed + 1 == rescue + rescuePictures do
+    throw s!"expected {rescuePictures} rescue pictures after the exit at {finish}, got {rescue} to {confirmed}"
+  let neutral := confirmed - inputRows
+  unless neutral ≤ maxNeutralFrames do
+    throw s!"confirmation needs {neutral} released frames, limit is {maxNeutralFrames}"
+  let elapsed := finish - start
+  return ⟨start, finish, confirmed, neutral, inputRows, elapsed, milliseconds elapsed⟩
+
 #guard milliseconds (13125 - 487) == 210287
 #guard milliseconds (13147 - 487) == 210653
 

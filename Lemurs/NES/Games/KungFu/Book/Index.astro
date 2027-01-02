@@ -1,0 +1,127 @@
+---
+import { createHash } from 'node:crypto';
+import map from '../Decomp/Map.json';
+import raw from '../Decomp/Map.json?raw';
+import evidence from '../Decomp/Visits.json';
+import license from '../Decomp/GhostDog.LICENSE?raw';
+
+if (createHash('sha256').update(raw).digest('hex') !== evidence.mapSha256)
+  throw new Error('Recheck the Kung Fu instruction map before displaying visit counts');
+const kinds: Record<string,string> = {
+  code: 'Instruction', data: 'Data', audio: 'Audio data', pointers: 'Pointer table',
+  split: 'Split pointer table', padding: 'Fill', ram: 'Work RAM',
+};
+const hex = (v: number) => '$' + v.toString(16).toUpperCase().padStart(4,'0');
+const rows = map.labels.map(({address,name}) => {
+  const region = map.ranges.find(r => address >= r.start && address < r.end);
+  const visits = (evidence.visits as Record<string,number>)[address];
+  if ((region?.kind === 'code') !== (visits !== undefined)) throw new Error('Stale label ' + name);
+  return [hex(address),name,kinds[region?.kind ?? 'ram'],visits?.toLocaleString('en-US') ?? '—'];
+});
+const picks = ['Reset','UpdatePlayer','UpdateFloorScroll','CheckFloorEnd','Boss5BlockPhase'];
+const sample = picks.map(n => rows.find(r=>r[1]===n)!);
+---
+<section class="index" id="symbols" aria-label="Kung Fu symbol index">
+  <h3>US cartridge address book</h3>
+  <p>{rows.length.toLocaleString('en-US')} labels · Visits to each named instruction across {evidence.cases} replays</p>
+  <div hidden data-filter data-rows={JSON.stringify(rows)}>
+    <label for="symbol">Find a name or hexadecimal address</label>
+    <input type="search" id="symbol" placeholder="Try Boss, A696 or $0067" autocomplete="off"/>
+    <div class="suggestions">
+      {['Boss','Player','Scroll','Knife','A696'].map(label => <button type="button">{label}</button>)}
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>Address</th><th>Label</th><th>Visits</th></tr></thead>
+    <tbody>
+      {sample.map(([addr,label,kind,count]) =>
+        <tr><th scope="row">{addr}</th><td>{label}<small>{kind}</small></td><td>{count}</td></tr>
+      )}
+    </tbody>
+  </table>
+  <div hidden data-pager>
+    <button data-prev type="button">← Prev</button>
+    <span aria-live="polite"></span>
+    <button data-next type="button">Next →</button>
+  </div>
+  <p>Zero means the instruction never ran in this sample. A dash marks a label for data.
+    Visits count executions at the address, including repeated loop iterations.</p>
+</section>
+<details>
+  <summary>Where the names came from</summary>
+  <p>We adapted US labels from <a href="https://github.com/ghostdogtm/spartan_x_disassembly/tree/e415392a46b6f1b99a60e24d2a9d1f627fdc7ca0/tools/labels">GhostDog’s Japanese symbol files</a>.
+    Names are interpretations. A matched instruction address alone cannot verify one.</p>
+  <pre tabindex="0"><code>{license}</code></pre>
+</details>
+<script>
+  const root = document.getElementById('symbols')!;
+  const filters = root.querySelector<HTMLElement>('[data-filter]')!;
+  const pager = root.querySelector<HTMLElement>('[data-pager]')!;
+  const previous = pager.querySelector<HTMLButtonElement>('[data-prev]')!;
+  const next = pager.querySelector<HTMLButtonElement>('[data-next]')!;
+  const query = filters.querySelector<HTMLInputElement>('input')!;
+  const rows = JSON.parse(filters.dataset.rows!) as [string,string,string,string][];
+  let page = 0;
+  const size = 7;
+  function render() {
+    const value = query.value.toLowerCase().trim().replace(/^(\$|0x)/,'');
+    const found = rows.filter(([addr,name]) =>
+      addr.toLowerCase().slice(1).startsWith(value) || name.toLowerCase().includes(value));
+    const start = page * size, end = Math.min(found.length, start+size);
+    root.querySelector('tbody')!.replaceChildren(...found.slice(start,end).map(([addr,name,kind,n]) => {
+      const row = document.createElement('tr');
+      const th = document.createElement('th');
+      th.scope = 'row'; th.textContent = addr; row.append(th);
+      const key = row.insertCell(); key.textContent = name;
+      const sub = document.createElement('small'); sub.textContent = kind; key.append(sub);
+      row.insertCell().textContent = n;
+      return row;
+    }));
+    previous.disabled = start === 0;
+    next.disabled = end >= found.length;
+    pager.querySelector('span')!.textContent = end ? `${start+1}–${end} of ${found.length.toLocaleString('en-US')}` : 'No matches';
+  }
+  const reset = () => { page=0; render(); };
+  query.addEventListener('input', reset);
+  filters.querySelectorAll('button').forEach(button => button.addEventListener('click',()=>{
+    query.value=button.textContent!; reset(); query.focus(); query.select();
+  }));
+  previous.addEventListener('click',()=>{page--;render()});
+  next.addEventListener('click',()=>{page++;render()});
+  filters.hidden = pager.hidden = false;
+  render();
+</script>
+<style>
+  .index {background:var(--night);color:var(--cream);padding:clamp(14px,3vw,26px)}
+  h3 {color:var(--gold);font-size:clamp(22px,3vw,30px)}
+  .index p {font-size:16px;margin-top:8px}
+  .index label {font-size:16px;display:block;margin:16px 0 6px}
+  input {width:100%;background:var(--paper);color:var(--night);border:0;border-radius:2px;padding:9px 12px;font-size:17px}
+  input::placeholder {color:var(--muted)}
+  .suggestions,[data-pager] {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+  [data-pager]{justify-content:space-between;font-variant-numeric:tabular-nums;font-size:15px}
+  [data-pager][hidden] {display:none}
+  button {font-size:15px;font-weight:600;padding:6px 9px;min-height:38px;border:1px solid #ffffff70}
+  button:hover:not(:disabled) {color:var(--night);background:var(--gold)}
+  button:disabled {opacity:.53;cursor:default}
+  :focus-visible {outline-color:var(--gold)}
+  table {table-layout:fixed;font:var(--lemurs-code);font-size:16px}
+  table :global(:is(td,th)) {border-bottom:1px solid #ffffff3a;padding:9px 3px;text-align:left;vertical-align:top;font-size:inherit}
+  th:first-child {width:21%}
+  th:last-child {width:26%}
+  table :global(:is(td,th):last-child) {text-align:right}
+  table :global(td) {overflow-wrap:anywhere}
+  table :global(small) {display:block;font:400 14px var(--lemurs-book);color:var(--gold)}
+  thead {font:600 15px var(--lemurs-book)}
+  pre {white-space:pre-wrap}
+  @media(max-width:500px){
+    table {font-size:13px}
+    thead {font-size:13px}
+    table :global(small) {font-size:12px}
+    .index p {font-size:15px}
+    [data-pager] {font-size:13px}
+    button {font-size:14px;padding-inline:6px}
+    th:first-child {width:24%}
+    th:last-child {width:24%}
+  }
+</style>

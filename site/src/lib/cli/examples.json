@@ -1,0 +1,95 @@
+{
+  "lemurs": [
+    {"run": "check toy/dash", "note": "Run both Dash cases from the repository root. The expected reply is “toy/dash: 2 cases passed”."},
+    {"run": "list --json", "note": "Export the full registry of games, commands, categories and replay engines."}
+  ],
+  "lemurs list": [
+    {"run": "", "note": "Find a game ID before choosing a model or recording."},
+    {"run": "--json", "note": "Read the complete registry as JSON, including games with only a website."}
+  ],
+  "lemurs engines": [
+    {"run": "nes", "note": "Check which engine is the reference and which observations each adapter supports."}
+  ],
+  "lemurs check": [
+    {"run": "toy/dash", "note": "Check two cases with interrupts on and off. No cartridge is needed."},
+    {"run": "nes/smb1", "note": "Compare the six Super Mario Bros. opening cases with the Lean model."}
+  ],
+  "lemurs identify": [
+    {"run": "$ROM", "note": "Set ROM to your local cartridge path. Match its SHA-256 digest against the registered revision."}
+  ],
+  "lemurs movie": [
+    {"run": "inspect Lemurs/NES/crates/movie/examples/two-pads.fm2 --frame 1", "note": "Read the second row of the included two-controller example. The index starts at zero."}
+  ],
+  "lemurs movie inspect": [
+    {"run": "Lemurs/NES/crates/movie/examples/two-pads.fm2 --frame 1", "note": "Inspect a specific row without loading a cartridge."},
+    {"run": "$MOVIE --authors", "note": "Set MOVIE to a local recording to see any credits in its header."}
+  ],
+  "lemurs movie convert": [
+    {"run": "Lemurs/NES/crates/movie/examples/two-pads.fm2 two-pads.json", "note": "Write a new JSON recording, then decode it and verify both controllers. Keep the original when converting between emulator formats."}
+  ],
+  "lemurs replay": [
+    {"run": "nes/smb1 --rom $ROM --movie $MOVIE", "note": "Use the World cartridge and an original Super Mario Bros. FM2 from the run table."},
+    {"run": "nes/smb1 --rom $ROM --movie $MOVIE --engine rust --compare-with lean --headless", "note": "Compare Rust with Lean. Headless replay still checks the picture rows needed to confirm the ending."}
+  ],
+  "lemurs grade": [
+    {"run": "nes/smb1 --rom $ROM --input $MOVIE --category any", "note": "Time a Super Mario Bros. FM2 from Start through victory. The receipt reports whole frames."},
+    {"run": "nes/smb1 --rom $ROM --input $MOVIE --category warpless --engine rust --compare-with lean", "note": "Check a Warpless recording against Lean and use the whole movie for its time."}
+  ],
+  "lemurs verify": [
+    {"run": "receipt.json --rom $ROM --input $MOVIE --json", "note": "Use the receipt from a category grade, the same cartridge and the original movie to check both cold replays."}
+  ],
+  "lemurs submit": [
+    {"run": "receipt.json --rom $ROM --input $MOVIE --metadata review.toml", "note": "After collecting attribution and independent sources, preview a proposal locally. Use --out to write a new file for review."}
+  ],
+  "lemurs history": [
+    {"run": "--workload frame_ns --format csv", "note": "Export the available NES frame measurements and their comparisons as CSV."}
+  ],
+  "lemurs search": [
+    {"run": "nes/smb1 --rom $ROM --input $MOVIE --category any --from-row 3429 --to-row 3430 --port 2 --buttons A,B --budget 4", "note": "Use Elián’s Any% FM2 to test four edits on controller 2. The original wins this interval at 3,389 frames."},
+    {"run": "nes/smb1 --rom $ROM --input $MOVIE --category warps --from-row 17866 --to-row 17867 --delete-row --budget 2 --out best.fm2", "note": "Use HappyLee’s M1715 FM2. Try deleting each row in turn and save the verified winner to a new file."}
+  ],
+  "lemurs playback": [
+    {"run": "$MOVIE --rom $ROM --trace frames.json", "note": "Run an NTSC recording on the Lean console and write a new frame trace. Keep the trace on your machine."}
+  ],
+  "lemurs compare": [
+    {"run": "crates/lemurs-replay/examples/reference.json crates/lemurs-replay/examples/candidate.json --level cycle --clock cpu/reset --field pc", "note": "Compare program counters in the two sample traces. Both cycles match."},
+    {"run": "crates/lemurs-replay/examples/reference.json crates/lemurs-replay/examples/candidate.json --field ram", "note": "This check fails by design. The first RAM difference occurs at cycle 2."}
+  ],
+  "lemurs difftest": [
+    {"run": "smoke", "note": "Run the built-in CPU tests before trying a longer comparison."}
+  ],
+  "lemurs difftest smoke": [
+    {"run": "", "note": "Check one trace for each of the 256 opcodes on each of two chips."}
+  ],
+  "lemurs difftest random": [
+    {"run": "--seed 24 --programs 16 --steps 256", "note": "Reuse the seed and step count to reproduce a disagreement against TetaNES."}
+  ],
+  "lemurs difftest vectors": [
+    {"run": "--profile nes6502 --opcode 6c", "note": "Use the cached indirect jump tests for the NES CPU. Add --fetch to download missing vectors."}
+  ],
+  "lemurs difftest console": [
+    {"run": "--until-rejoin", "note": "Run the built-in video latch test without a game image. The report shows where the processors agree again after a difference."}
+  ],
+  "lemurs bench-nesemu": [
+    {"run": "--case audio --mode av --frames 60 --rounds 3", "note": "Compare video and sound on the same synthetic cartridge over three trials. The TetaNES median is 1.00×."},
+    {"run": "--case scroll --mode state --out scroll-results", "note": "Measure state-only replay and save a new report with the raw samples."}
+  ],
+  "lemurs media": [
+    {"run": "stats", "note": "Count the repository’s tracked images and audio files."}
+  ],
+  "lemurs media stats": [
+    {"run": "--base origin/main", "note": "Compare tracked file sizes to the local origin/main revision."}
+  ],
+  "lemurs media check": [
+    {"run": "", "note": "Check media credits and the decoded pixels of reference images."}
+  ],
+  "lemurs media inspect": [
+    {"run": "site/public/sunset.webp", "note": "Print the dimensions and decoded RGBA digest of the Sunset flight frame."}
+  ],
+  "lemurs media optimize": [
+    {"run": "$IMAGE output.webp", "note": "Set IMAGE to a PNG or lossless WebP. Install cwebp first. The output path must be new."}
+  ],
+  "lemurs media compare": [
+    {"run": "$IMAGE output.webp", "note": "Verify that the optimized image has the same pixels as the original, including transparent ones."}
+  ]
+}

@@ -99,3 +99,52 @@ damage. Only load trusted local checkpoints.
 
 Try the [NES controller example](../../../NES/crates/lemurs-tetanes/README.md#search-for-three-taps)
 to compare the number of emulated frames and resume across processes.
+
+## Run a batch of proposed inputs from one checkpoint
+
+Use [the batch runner](src/batch.rs) when you already have the schedules.
+A tree shares matching prefixes. A directed acyclic graph (DAG) can also
+share a suffix after two branches return to the same state at the same step.
+
+Here, the machine remembers only its last input. Both requests reach 0
+on step 2. The DAG steps through the final 7 once and returns both answers.
+
+```rust
+use lemurs_search::batch::Engine;
+
+let runner = Engine::new(2)?;
+let requests = [vec![1, 0, 7], vec![2, 0, 7], vec![1], vec![]];
+let step = |state: &mut u8, &action: &u8| {
+    *state = action;
+    Ok::<_, String>(())
+};
+let result = runner.dag(3, &requests, step, |state| Ok(*state))?;
+assert_eq!(result.outputs, [7, 7, 1, 3]);
+assert_eq!(result.stats.steps, 5);
+assert_eq!(result.stats.merges, 1);
+# Ok::<(), String>(())
+```
+
+- A request’s position in the input slice is its output position. Keep the
+  original paths to recover inputs after a join. Empty paths, duplicates
+  and requests that end inside a longer path each keep their own slot.
+- A clone must isolate mutable state. Include the clock, rules, score
+  history and any observation that matters later. If collecting an item
+  affects the score, store that fact even after the item disappears.
+  A hash only finds candidates. Equality decides whether to join them.
+- Both callbacks must be deterministic and keep their effects in state.
+  An error aborts the batch. For a fixed traversal, the runner chooses
+  errors in traversal order regardless of which worker finishes first.
+  Record an ordinary missed finish as a value if other branches should run.
+- Use `tree` for opaque states or inputs that stay different. It runs each
+  shared stretch on one worker until the next split or terminal. By default
+  `dag` compares parallel states after every step. Use `with_join_backoff`
+  to double the interval after each round with no joins, up to a cap.
+  A new fork or a successful join resets it to one step. A longer interval
+  can miss a chance to share work but never changes
+  the equality test. A lone branch runs to the next split or terminal.
+
+The live frontier holds at most one state per request. Terminal results
+occupy additional space, so return a small summary if checkpoints are large.
+See the [NES controller tests](../../../NES/crates/accelerator/tests/fork_search.rs)
+for two pads, reset, a hidden latch, score history and resumed video.
