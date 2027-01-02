@@ -1,11 +1,14 @@
-//! CPU-visible projection of Lemurs.NES.APU for NTSC replay.
+//! CPU-visible projection of Lemurs.NES.APU.
 //! Length counters, IRQ and sample DMA affect the CPU. The mixer, envelope
 //! levels, waveform phases and sample contents feed only the audio output.
 
 mod advance;
 mod audio;
 mod divider;
+use crate::region::Region;
 use audio::Audio;
+pub(crate) use audio::Pulse;
+pub(crate) use divider::Divider;
 
 const HALF: u8 = 1;
 const RAISE: u8 = 2;
@@ -14,6 +17,31 @@ const PULSE: u8 = 8;
 const QUARTER: u8 = 16;
 
 include!(concat!(env!("OUT_DIR"), "/apu_generated.rs"));
+
+/// What the top five bits of a fourth channel register load.
+pub(crate) fn length(value: u8) -> u8 {
+    LENGTHS[usize::from(value >> 3)]
+}
+
+/// The pulse half of the mixer for two levels with this sum.
+pub(crate) fn pulse_mix(sum: u8) -> i32 {
+    PULSE_MIX[usize::from(sum)].into()
+}
+
+/// What one region's sound chip does differently, from Lean.
+#[derive(Debug, PartialEq, Eq)]
+struct Sound {
+    dmc_periods: [u16; 16],
+    noise_periods: [u16; 16],
+    dmc_start_timer: u16,
+    frame_irq_step: u16,
+    /// The phases that do more than count, in both modes.
+    sequence_steps: [&'static [u16]; 2],
+    /// Each CPU cycle adds the first number of parts to the 48 kHz sample clock. A
+    /// sample is due at every multiple of the second.
+    cycle_parts: u32,
+    sample_parts: u32,
+}
 
 /// Sample fetch timing survives even when the sample byte is inaudible.
 #[cfg_attr(test, derive(Debug))]
@@ -37,10 +65,10 @@ struct Dmc {
 }
 
 impl Dmc {
-    fn new() -> Self {
+    fn new(sound: &Sound) -> Self {
         Self {
-            period: PERIODS[0],
-            timer: DMC_START_TIMER,
+            period: sound.dmc_periods[0],
+            timer: sound.dmc_start_timer,
             bits: 8,
             start: 0xc000,
             address: 0xc000,
@@ -107,6 +135,8 @@ impl Dmc {
 #[cfg_attr(test, derive(Debug))]
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Apu {
+    sound: &'static Sound,
+    region: Region,
     pub(crate) even: bool,
     phase: u16,
     five_step: bool,
@@ -124,8 +154,16 @@ pub(crate) struct Apu {
 }
 
 impl Apu {
-    pub(crate) fn new(get_first: bool) -> Self {
+    #[cfg(test)]
+    fn new(get_first: bool) -> Self {
+        Self::for_region(Region::Ntsc, get_first)
+    }
+
+    pub(crate) fn for_region(region: Region, get_first: bool) -> Self {
+        let sound = &SOUNDS[region as usize];
         let mut s = Self {
+            sound,
+            region,
             even: true,
             phase: 0,
             five_step: false,
@@ -138,7 +176,7 @@ impl Apu {
             halted: [false; 4],
             enabled: 0,
             channel_write: None,
-            dmc: Dmc::new(),
+            dmc: Dmc::new(sound),
             audio: None,
         };
         if !get_first {
@@ -148,12 +186,20 @@ impl Apu {
     }
 
     pub(crate) fn enable_audio(&mut self) {
-        self.audio = Some(Box::new(Audio::new(self.even)));
+        self.audio = Some(Box::new(Audio::new(self.region, self.even)));
     }
 
     pub(crate) fn begin_frame(&mut self) {
         if let Some(audio) = &mut self.audio {
             audio.samples.clear();
+        }
+    }
+
+    /// Add a source on the cartridge to the samples of the last `cycles`. The source
+    /// moves on by the given cycles and returns its level then.
+    pub(crate) fn mix_in(&mut self, cycles: u32, source: impl FnMut(u32) -> i32) {
+        if let Some(audio) = &mut self.audio {
+            audio.mix_in(cycles, source);
         }
     }
 
@@ -182,7 +228,7 @@ impl Apu {
             size: self.dmc.size,
             loop_sample: self.dmc.loop_sample,
             irq_enabled: self.dmc.irq_enabled,
-            ..Dmc::new()
+            ..Dmc::new(self.sound)
         };
     }
 
@@ -237,7 +283,7 @@ impl Apu {
         match addr {
             0x4000..=0x400f => self.channel_write = Some((addr, value)),
             0x4010 => {
-                d.period = PERIODS[usize::from(value & 15)];
+                d.period = self.sound.dmc_periods[usize::from(value & 15)];
                 d.irq_enabled = value & 0x80 != 0;
                 d.loop_sample = value & 0x40 != 0;
                 d.pending &= d.irq_enabled;
@@ -269,8 +315,18 @@ impl Apu {
         }
     }
 
+    /// What the sequencer does on this cycle besides counting.
+    #[inline(always)]
+    fn events(&self) -> u8 {
+        if self.region == Region::Pal {
+            events_2a07(self.phase, self.five_step)
+        } else {
+            events_2a03(self.phase, self.five_step)
+        }
+    }
+
     pub(crate) fn read_status(&mut self, open_bus: u8) -> u8 {
-        let pulse = events(self.phase, self.five_step) & PULSE != 0;
+        let pulse = self.events() & PULSE != 0;
         let status = self.frame_irq || self.frame_hold || pulse;
         self.frame_irq = false;
         self.frame_hold = self.even && status;
@@ -296,7 +352,7 @@ impl Apu {
     // Specialize the ordinary CPU path without waveform work. The triangle
     // timer sees the old length, while the sample sees the updated lengths.
     fn clock<const SOUND: bool>(&mut self) {
-        let flags = events(self.phase, self.five_step);
+        let flags = self.events();
         let reset = self.reset_delay == 1;
         let half = flags & HALF != 0 || (reset && self.next_five_step);
         if SOUND && let Some(audio) = &mut self.audio {
@@ -386,7 +442,7 @@ mod tests {
             assert_eq!((a.even, a.phase), (even, u16::from(!even)));
             assert!(a.five_step && !a.irq());
             assert_eq!(a.read_status(0), 0);
-            assert_eq!((a.dmc.timer, a.dmc.period), (timer, PERIODS[15]));
+            assert_eq!((a.dmc.timer, a.dmc.period), (timer, 54));
             assert_eq!((a.dmc.start, a.dmc.size), (0xc080, 65));
             assert!(a.dmc.irq_enabled && a.dmc.loop_sample);
             assert_eq!(a.fetch(), None);
@@ -404,7 +460,7 @@ mod tests {
             s.tick();
             assert!(s.even);
             assert_eq!(s.phase, 4);
-            assert_eq!(s.dmc.timer, DMC_START_TIMER - 4);
+            assert_eq!(s.dmc.timer, s.sound.dmc_start_timer - 4);
             assert_eq!(s.fetch(), Some(0xc000));
             s.supply(0x55);
             s.tick();
@@ -473,7 +529,8 @@ mod tests {
         s.tick();
         assert!(s.dmc.full);
         assert_eq!(s.fetch(), None);
-        advance(&mut s, 8 * usize::from(PERIODS[0]));
+        let byte = 8 * usize::from(s.sound.dmc_periods[0]);
+        advance(&mut s, byte);
         assert_eq!(s.fetch(), Some(0x8000));
         s.write(0x4010, 0xc0);
         s.write(0x4012, 1);

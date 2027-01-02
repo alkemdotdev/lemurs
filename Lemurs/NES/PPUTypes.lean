@@ -1,9 +1,9 @@
 import Lemurs.NES.Cartridge
 import Lemurs.NES.PPUPixelTypes
 
-/-! State shared by the CPU interface and rendering circuits of an NTSC 2C02.
-The position names the last dot reached. `cycles` counts actual dots, including
-blanking and excluding the missing dot on odd rendered frames. -/
+/-! State shared by the CPU interface and rendering circuits of a 2C02, a 2C07 or
+a UA6538. The position names the last dot reached. `cycles` counts actual dots,
+including blanking and excluding the missing dot on odd rendered frames. -/
 namespace Lemurs.NES.PPU
 
 /-- Approximate 600ms at the NTSC dot clock. -/
@@ -23,6 +23,7 @@ structure LatchRetention where
 
 structure State where
   cart : Cartridge.State
+  region : Region := .ntsc
   frame : Nat := 0
   odd : Bool := false
   scanline : Nat := 0
@@ -58,9 +59,27 @@ structure State where
   oam : ByteArray := ByteArray.mk (Array.replicate 256 0)
   palette : ByteArray := ByteArray.mk (Array.replicate 32 0)
 
+/-- Whether an odd picture with rendering on is one dot short. Neither the chips
+of the other regions nor the RGB chips skip a dot. -/
+@[inline] def State.skipsDot (s : State) : Bool := s.region.skipsDot && s.cart.video.skipsDot
+
+/-- Keep the rows from `first` up to `stop`, which the beam has yet to draw. The caller
+    may choose them a few dots into a picture, when part of a border has passed. -/
+def selectRows (s : State) (first stop : Nat) : State :=
+  let border := fun i ↦ s.region.isBorder (i % 256) (first + i / 256)
+  let blank : ByteArray := ⟨Array.replicate ((stop - first) * 256) 0⟩
+  let framebuffer := if s.region == .ntsc then blank
+    else ⟨(Array.range blank.size).map fun i ↦ if border i then Region.borderColor else 0⟩
+  { s with pixels := { s.pixels with firstRow := first, framebuffer, emphasis := blank } }
+
 @[inline] def rendering (s : State) : Bool := s.mask &&& 0x18 != 0
 
-@[inline] def renderLine (s : State) : Bool := s.scanline < 240 || s.scanline == 261
+@[inline] def renderLine (s : State) : Bool :=
+  s.scanline < 240 || s.scanline == s.region.preRenderLine
+
+/-- The PPU itself moves through sprite memory and ignores the CPU's writes. -/
+@[inline] def usesSprites (s : State) : Bool :=
+  (rendering s && renderLine s) || s.region.refreshes s.scanline
 
 /-- Present the external address lines even for a fetch whose data will be discarded. -/
 @[inline] def observe (s : State) (addr : Nat) : State :=

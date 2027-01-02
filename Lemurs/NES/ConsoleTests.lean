@@ -164,7 +164,7 @@ private def stall (first : Bool) : Nat :=
 
 #guard stall true == 514 && stall false == 513
 #guard (powerWith {} {dot := 2}).bus.ppu.dot == 23
-#guard (powerWith {mapper := 4} {dot := 2}).bus.ppu.cart.m2Phase == 2
+#guard (powerWith (Cartridge.blank 4) {dot := 2}).bus.ppu.cart.parts.a12.m2Phase == 2
 
 -- The seven reset clocks invert the first half-cycle. Check the DMC
 -- divider and the sequencer through two expiries in each alignment.

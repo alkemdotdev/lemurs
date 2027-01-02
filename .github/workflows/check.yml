@@ -122,6 +122,11 @@ jobs:
           mkdir "$RUNNER_TEMP/nes-source"
           lake exe nes-codegen "$RUNNER_TEMP/nes-source"
           diff -qr Lemurs/NES/crates/accelerator/wasm "$RUNNER_TEMP/nes-source"
+      - name: Compare the table of mapper numbers with the boards
+        if: needs.plan.outputs.full != 'false'
+        run: |
+          set -o pipefail
+          lake env lean --run Lemurs/NES/Boards/SupportTable.lean | diff -u Lemurs/NES/Boards/Support.md -
       - name: Audit Lean axioms and replay the shared imports in a fresh kernel
         run: lake env lean --run infra/ProofAudit.lean
       - name: Check the Lean index and the Dash documentation
@@ -253,6 +258,41 @@ jobs:
       - name: Check the NTSC audio clock against individual CPU cycles
         run: lake exe bench-nesemu-lean check-audio
 
+  boards:
+    name: NES cartridge boards, PAL consoles and devices
+    needs: plan
+    if: needs.plan.outputs.full != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: true
+      - name: Play random programs on every board
+        run: |
+          lake build nes-reference nes-playback
+          cargo run --release --quiet --locked -p lemurs-nes-accelerator --example board-fuzz -- \
+            --seeds 1 --frames 8 --lean 9
+      - name: Play random cartridges on PAL and Dendy consoles
+        run: |
+          for region in pal dendy; do
+            cargo run --release --quiet --locked -p lemurs-nes-accelerator --example engine-fuzz -- \
+              --region "$region" --cases 128 --lean 32
+          done
+      # NES 2.0 assigns no mapper number from 3584 up, so random boards use those.
+      - name: Play random programs on boards that nobody built
+        env:
+          LEMURS_SYNTHETIC: "1:200"
+        run: |
+          cargo run --release --quiet --locked -p lemurs-nes-accelerator --example board-fuzz -- \
+            --from 3584 --seeds 2 --frames 8
+
   bench:
     name: NES and Lean measurements
     needs: plan
@@ -344,7 +384,7 @@ jobs:
   # that it asked for passed. A job may be skipped only where the plan says so.
   check:
     name: check
-    needs: [plan, media, lean, rust, nes, bench]
+    needs: [plan, media, lean, rust, nes, boards, bench]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -358,7 +398,8 @@ jobs:
             .plan.outputs as $plan |
             def wanted($keys): any($keys[]; $plan[.] != "false");
             {plan: true, media: wanted(["core", "media"]), lean: wanted(["core"]),
-             rust: wanted(["core"]), nes: wanted(["full"]), bench: wanted(["full"])} as $wanted |
+             rust: wanted(["core"]), nes: wanted(["full"]), boards: wanted(["full"]),
+             bench: wanted(["full"])} as $wanted |
             keys == ($wanted | keys) and
             all(to_entries[]; .value.result == "success" or
               (.value.result == "skipped" and ($wanted[.key] | not)))

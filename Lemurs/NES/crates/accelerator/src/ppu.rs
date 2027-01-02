@@ -1,14 +1,18 @@
-//! Dot-for-dot NTSC renderer following PPU.lean and PPURender.lean.
+//! Dot-for-dot renderer following PPU.lean and PPURender.lean.
 //! Present the address pins before any data transfer or mirroring. Even
 //! a discarded read can clock MMC3, including when output is disabled.
-use crate::board::Board;
+//! Lines carry their NTSC numbers in every region. See `beam`.
+use crate::{board::Board, startup::Startup};
 
+mod beam;
 mod catch_up;
 mod cpu;
 mod horizon;
 mod sprites;
 #[cfg(test)]
 mod tests;
+
+use beam::Beam;
 
 include!(concat!(env!("OUT_DIR"), "/ppu_generated.rs"));
 
@@ -26,6 +30,22 @@ struct Video {
     tint: Option<u8>,
 }
 
+impl Video {
+    /// Copy the rows that both hold.
+    fn take_rows(&mut self, other: &Self) {
+        let end = (self.first + self.height).min(other.first + other.height);
+        for row in self.first.max(other.first)..end {
+            let bytes = |video: &Self| {
+                let at = usize::from(row - video.first) * 256;
+                at..at + 256
+            };
+            let (to, from) = (bytes(self), bytes(other));
+            self.pixels[to.clone()].copy_from_slice(&other.pixels[from.clone()]);
+            self.emphasis[to].copy_from_slice(&other.emphasis[from]);
+        }
+    }
+}
+
 #[cfg_attr(test, derive(Debug))]
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Ppu {
@@ -36,12 +56,25 @@ pub(crate) struct Ppu {
     pub(crate) status: u8,
     pub(crate) latch: u8,
     video: Video,
+    /// The lines on which a reset drew before the caller chose rows, or nothing.
+    head: Video,
+    beam: &'static Beam,
+    /// The line that holds the extra blank lines of this region, and its length.
+    long_line: u16,
+    long_line_dots: u16,
+    /// What that adds to the places after line 240 and after line 260.
+    extra_dots: [u32; 2],
+    /// The dot of that line on which a refresh of sprite memory begins.
+    refresh_from: u16,
 
     // Reset restarts the odd-dot phase without rewinding the frame count.
     odd: bool,
     ctrl: u8,
     mask: u8,
     warming: bool,
+    /// The warm-up swallowed a write that asked for something. A zero asks for what
+    /// the chip does anyway.
+    pub(crate) lost_write: bool,
     suppress: bool,
     low_at: u64,
     bit5_at: u64,
@@ -104,7 +137,14 @@ impl Ppu {
     }
 
     pub(crate) fn from_board(board: Board) -> Self {
+        let beam = &BEAMS[board.region() as usize];
+        let (long_line, long_line_dots) = beam.long_line();
         Self {
+            beam,
+            long_line,
+            long_line_dots,
+            extra_dots: beam.extra_dots(),
+            refresh_from: beam.refresh_from(),
             scanline: 0,
             dot: 0,
             frame: 0,
@@ -112,10 +152,12 @@ impl Ppu {
             status: 0,
             latch: 0,
             video: Video::default(),
+            head: Video::default(),
             odd: false,
             ctrl: 0,
             mask: 0,
-            warming: true,
+            warming: board.startup() == Startup::Nes001,
+            lost_write: false,
             suppress: false,
             low_at: 0,
             bit5_at: 0,
@@ -150,7 +192,8 @@ impl Ppu {
         }
     }
 
-    /// PPU.softReset preserves v, OAM, palette, bus charge and elapsed time.
+    /// PPU.softReset preserves v, OAM, palette, bus charge and elapsed time. The
+    /// cartridge has its own reset.
     pub(crate) fn soft_reset(&mut self) {
         self.scanline = 0;
         self.dot = 0;
@@ -192,13 +235,49 @@ impl Ppu {
             self.video.emphasis = vec![0; size].into_boxed_slice();
             self.video.tint = Some(0);
         }
+        if self.scanline < 240 && self.board.startup() == Startup::Famicom {
+            // A reset goes on in the middle of a picture, for example after a jam.
+            // Show only what the beam still draws.
+            self.video.pixels.fill(0);
+            self.video.emphasis.fill(0);
+            self.video.tint = Some(0);
+        }
         self.video.first = first;
         self.video.height = height;
+        let head = std::mem::take(&mut self.head);
+        if self.scanline < 240 {
+            self.video.take_rows(&head);
+        }
         let tint = self.mask >> 5;
         if self.video.tint != Some(tint) {
             let differ = (self.video.emphasis.iter()).fold(0, |bits, byte| bits | (byte ^ tint));
             self.video.tint = (differ == 0).then_some(tint);
         }
+    }
+
+    /// Draw the next dots aside, before the caller chooses the rows of the picture. A
+    /// reset takes fewer dots than a line, so they touch two lines at most.
+    pub(crate) fn begin_head(&mut self) {
+        let first = if self.scanline < 240 {
+            self.scanline
+        } else {
+            0
+        };
+        let height = (240 - first).min(2);
+        let blank = || vec![0; usize::from(height) * 256].into_boxed_slice();
+        let head = Video {
+            first,
+            height,
+            pixels: blank(),
+            emphasis: blank(),
+            tint: None,
+        };
+        self.head = std::mem::replace(&mut self.video, head);
+    }
+
+    /// Go back to the rows of the last picture and keep the line for the next one.
+    pub(crate) fn end_head(&mut self) {
+        std::mem::swap(&mut self.video, &mut self.head);
     }
 
     pub(crate) fn prepare_video(&mut self) {
@@ -234,6 +313,12 @@ impl Ppu {
     #[inline]
     fn read(&self, addr: u16) -> u8 {
         self.board.ppu_read(addr)
+    }
+
+    /// Complete a read, which a mapper chip can follow.
+    #[inline]
+    fn fetch(&mut self, addr: u16) -> u8 {
+        self.board.ppu_fetch(addr)
     }
 
     // The renderer owns the PPU bus during active scanlines, even when
@@ -295,18 +380,31 @@ impl Ppu {
             v
         } else {
             let v = self.drive(self.buffer);
-            self.buffer = self.read(addr);
+            self.buffer = self.fetch(addr);
             v
         };
         self.increment();
         value
     }
 
+    /// Bits that always read as one in $2002, or zero.
+    #[inline]
+    pub(crate) fn signature(&self) -> u8 {
+        self.board.video.wiring().signature
+    }
+
     pub(crate) fn cpu_read(&mut self, addr: u16) -> u8 {
         match addr & 7 {
             2 => {
                 self.suppress |= self.scanline == 241 && self.dot == 0;
-                self.latch = (self.status & 0xe0) | (self.open_bus() & 31);
+                let signature = self.signature();
+                let low = if signature == 0 {
+                    self.open_bus() & 31
+                } else {
+                    self.low_at = self.cycles;
+                    signature
+                };
+                self.latch = (self.status & 0xe0) | low;
                 self.bit5_at = self.cycles;
                 self.high_at = self.cycles;
                 self.status &= 0x60;
@@ -330,17 +428,19 @@ impl Ppu {
         self.drive(value);
         let b = u16::from(value);
         match addr & 7 {
-            0 | 1 | 5 | 6 if self.warming => {}
+            0 | 1 | 5 | 6 if self.warming => self.lost_write |= value != 0,
             0 => {
                 self.ctrl = value;
                 self.t = (self.t & 0x73ff) | ((b & 3) << 10);
             }
             1 => {
-                self.pending_mask = value;
+                // Keep red, green and blue in the same order in every region.
+                let emphasis = self.beam.emphasis[usize::from(value >> 5)];
+                self.pending_mask = value & 0x1f | emphasis << 5;
                 self.mask_at = self.cycles + 2;
             }
             3 => self.oam_addr = value,
-            4 if self.rendering() && self.render_line() => {
+            4 if self.uses_sprites() => {
                 self.oam_addr = self.oam_addr.wrapping_add(4) & 0xfc;
             }
             4 => {
@@ -410,7 +510,7 @@ impl Ppu {
                 self.present_fetch(self.background_addr(phase));
             }
         } else if clock {
-            let data = self.read(self.fetch_addr);
+            let data = self.fetch(self.fetch_addr);
             match phase {
                 2 => self.tile = data,
                 4 => {
@@ -455,7 +555,7 @@ impl Ppu {
         } else {
             0
         };
-        let early = self.dot == 1 && self.scanline == 0 && !self.odd;
+        let early = self.dot == 1 && self.follows_short_picture();
         let enabled = self.mask & 16 != 0 && (!left || self.mask & 4 != 0);
         let sp = self.sprites.pixel_and_shift(early, enabled);
         let mixed = MIX[(usize::from(sp) << 4) | usize::from(bg)];
@@ -491,9 +591,12 @@ impl Ppu {
             match self.dot {
                 0 => {
                     self.sprite_idle();
-                    // On a short frame, the final dummy nametable address
-                    // replaces the idle pattern address. Do not latch it.
-                    if self.scanline != 261 && (self.scanline != 0 || self.odd) {
+                    if self.follows_short_picture() {
+                        // On a short frame, the final dummy nametable read
+                        // replaces the idle pattern address.
+                        self.fetch(self.fetch_addr);
+                    } else if self.scanline != 261 {
+                        // Do not latch the idle address.
                         self.board.observe(self.background_addr(5), self.cycles);
                     }
                 }
@@ -517,7 +620,9 @@ impl Ppu {
                     } else if self.dot & 1 != 0 {
                         self.present_fetch(self.background_addr(1));
                     } else {
-                        self.tile = self.read(self.fetch_addr);
+                        // Nobody uses this byte, but an MMC5 finds the end of
+                        // the line by it.
+                        self.tile = self.fetch(self.fetch_addr);
                     }
                 }
             }
@@ -560,19 +665,25 @@ impl Ppu {
     fn refill<const VIDEO: bool>(&mut self, bg_clock: bool) {
         if !self.render_line() || !self.rendering() {
             let a = self.v & 0x3fff;
-            self.buffer = self.read(if a >= 0x3f00 { a - 0x1000 } else { a });
+            self.buffer = self.fetch(if a >= 0x3f00 { a - 0x1000 } else { a });
             self.increment();
             if self.render_line() {
                 self.render_tick::<VIDEO>(bg_clock);
             }
             return;
         }
+        // A coincident data dot and refill sample one bus transfer, so both see
+        // the mapping from before the renderer's fetch.
         let old = self.fetch_addr;
+        let shared = (self.dot & 1 == 0 && self.dot != 0).then(|| self.read(old));
         self.render_tick::<VIDEO>(bg_clock);
         if self.dot & 1 != 0 {
             self.fetch_addr = (self.fetch_addr & 0x3f00) | u16::from(self.read(old));
         }
-        self.buffer = self.read(self.fetch_addr);
+        self.buffer = match shared {
+            Some(byte) => byte,
+            None => self.fetch(self.fetch_addr),
+        };
         if !(bg_clock && self.background_fetch() && self.dot & 7 == 0) {
             self.v = inc_x(self.v);
         }
@@ -588,16 +699,10 @@ impl Ppu {
     pub(crate) fn tick<const VIDEO: bool>(&mut self) {
         self.cycles += 1;
         self.dot += 1;
-        if self.dot == 341
-            || (self.dot == 340 && self.scanline == 261 && self.odd && self.rendering())
+        if self.dot >= 341
+            || (self.dot == 340 && self.scanline == 261 && self.ends_short() && self.rendering())
         {
-            self.dot = 0;
-            self.scanline += 1;
-            if self.scanline == 262 {
-                self.scanline = 0;
-                self.frame += 1;
-                self.odd = !self.odd;
-            }
+            self.end_line();
         } else if self.dot == 1 {
             if self.scanline == 241 {
                 if !self.suppress {

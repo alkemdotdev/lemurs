@@ -1,4 +1,5 @@
-use super::{Apu, FRAME_IRQ_STEP, PERIODS};
+use super::Apu;
+use crate::region::Region;
 
 #[test]
 fn long_waits_match_individual_ticks() {
@@ -9,15 +10,21 @@ fn long_waits_match_individual_ticks() {
         seed ^= seed << 5;
         seed
     };
-    for case in 0..512 {
-        let mut scalar = Apu::new(next() & 1 == 0);
+    for case in 0..1024 {
+        let region = if case < 512 {
+            Region::Ntsc
+        } else {
+            Region::Pal
+        };
+        let mut scalar = Apu::for_region(region, next() & 1 == 0);
         scalar.inhibit = true;
         scalar.five_step = next() & 1 == 0;
-        let period = if scalar.five_step { 37282 } else { 29830 };
+        let steps = scalar.sound.sequence_steps[usize::from(scalar.five_step)];
+        let period = u32::from(steps.last().unwrap() + 1);
         scalar.phase = (next() % period) as u16;
         scalar.dmc.timer = (next() % 428 + 1) as u16;
         scalar.dmc.bits = (next() % 8 + 1) as u8;
-        scalar.dmc.period = PERIODS[case % PERIODS.len()];
+        scalar.dmc.period = scalar.sound.dmc_periods[case % 16];
 
         let ticks = 1 + next() % 27_360;
         let mut event_driven = scalar.clone();
@@ -60,7 +67,7 @@ fn predictions_count_to_the_cycle_that_the_cpu_could_notice() {
     let near: [fn(&mut Apu, u16); 4] = [
         |a, cycles| {
             a.inhibit = false;
-            a.phase = FRAME_IRQ_STEP + 1 - cycles;
+            a.phase = a.sound.frame_irq_step + 1 - cycles;
         },
         |a, cycles| {
             a.dmc.remaining = 1;

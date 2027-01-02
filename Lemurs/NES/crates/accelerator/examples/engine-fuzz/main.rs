@@ -13,7 +13,7 @@ mod reduce;
 use case::{Case, Plan, Step};
 use engines::Mismatch;
 use lean::Lean;
-use lemurs_nes_accelerator::{Machine, Mmc3Chip, Output};
+use lemurs_nes_accelerator::{Machine, Mmc3Chip, Options, Output, Phase, Region, Startup};
 use std::{
     fmt::Write,
     path::PathBuf,
@@ -34,12 +34,14 @@ Play random cartridges on the scalar and event-driven NES engines and compare th
   --frames N  Pictures per cartridge, 48 by default.
   --jobs N    Worker threads, 4 by default.
   --mapper M  Use only nrom, cnrom, mmc3 or mmc6 boards.
+  --region R  Play on an ntsc, pal or dendy console, ntsc by default.
+  --startup S Start and reset like an nes001 or a famicom. The region has a default.
   --audio     Compare PCM in every case instead of half of them.
   --lean N    Also play every Nth seed on the Lean console.
   --reduce    Shrink a failing case before printing it.
   --out DIR   Save a failing cartridge and its report.";
 
-struct Options {
+struct Settings {
     seed: u64,
     cases: u64,
     jobs: u64,
@@ -49,7 +51,7 @@ struct Options {
     plan: Plan,
 }
 
-impl Options {
+impl Settings {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, String> {
         fn value<T: FromStr>(name: &str, text: Option<String>) -> Result<T, String> {
             let text = text.ok_or_else(|| format!("{name} needs a value"))?;
@@ -67,6 +69,8 @@ impl Options {
                 frames: 48,
                 sound: false,
                 mapper: None,
+                region: Region::Ntsc,
+                startup: None,
             },
         };
         while let Some(name) = args.next() {
@@ -76,6 +80,8 @@ impl Options {
                 "--frames" => options.plan.frames = value(&name, args.next())?,
                 "--jobs" => options.jobs = value(&name, args.next())?,
                 "--mapper" => options.plan.mapper = Some(value(&name, args.next())?),
+                "--region" => options.plan.region = value(&name, args.next())?,
+                "--startup" => options.plan.startup = Some(value(&name, args.next())?),
                 "--audio" => options.plan.sound = true,
                 "--lean" => options.lean = value(&name, args.next())?,
                 "--reduce" => options.reduce = true,
@@ -99,8 +105,9 @@ impl Options {
 
 /// Find the first mismatch, between the Rust engines first.
 fn check(case: &Case, lean: Option<&mut Lean>) -> Option<Mismatch> {
-    engines::compare(case).or_else(|| {
-        lean?.compare(case).unwrap_or_else(|error| {
+    let script = case.script();
+    engines::compare(&script).or_else(|| {
+        lean?.compare(&script).unwrap_or_else(|error| {
             let detail = format!("the Lean worker stopped: {error}");
             Some(Mismatch { picture: 0, detail })
         })
@@ -108,7 +115,7 @@ fn check(case: &Case, lean: Option<&mut Lean>) -> Option<Mismatch> {
 }
 
 fn main() -> ExitCode {
-    let options = match Options::parse(std::env::args().skip(1)) {
+    let options = match Settings::parse(std::env::args().skip(1)) {
         Ok(options) => options,
         Err(message) => {
             eprintln!("{message}");
@@ -134,7 +141,7 @@ fn main() -> ExitCode {
 
 /// Play the cases until one fails. Workers finish what they started, so the
 /// answer is the lowest failing seed in every run.
-fn campaign(options: &Options) -> Option<(u64, Mismatch)> {
+fn campaign(options: &Settings) -> Option<(u64, Mismatch)> {
     let start = Instant::now();
     let next = AtomicU64::new(0);
     let on_lean = AtomicU64::new(0);
@@ -196,7 +203,7 @@ fn grouped(count: u64) -> String {
     String::from_utf8(groups.join(&b',')).expect("digits and commas")
 }
 
-fn report(options: &Options, seed: u64, mismatch: Mismatch) {
+fn report(options: &Settings, seed: u64, mismatch: Mismatch) {
     let case = Case::new(seed, &options.plan);
     let mut text = format!(
         "Seed {seed} differs on picture {}.\n  {}\n",
@@ -206,7 +213,7 @@ fn report(options: &Options, seed: u64, mismatch: Mismatch) {
     let mut shown = case.clone();
     shown.steps.truncate(mismatch.picture + 1);
     if options.reduce {
-        let on_lean = options.on_lean(seed) && engines::compare(&case).is_none();
+        let on_lean = options.on_lean(seed) && engines::compare(&case.script()).is_none();
         let checker = |_| {
             let mut lean = on_lean.then(|| Lean::start().expect("nes-reference"));
             move |case: &Case| check(case, lean.as_mut())
@@ -246,11 +253,18 @@ fn report(options: &Options, seed: u64, mismatch: Mismatch) {
 }
 
 /// The options that lead straight to this case.
-fn repeat(options: &Options, seed: u64) -> String {
+fn repeat(options: &Settings, seed: u64) -> String {
     let mut text = format!("--seed {seed} --cases 1 --frames {}", options.plan.frames);
     if let Some(mapper) = options.plan.mapper {
         write!(text, " --mapper {}", format!("{mapper:?}").to_lowercase()).unwrap();
     }
+    if options.plan.region != Region::Ntsc {
+        write!(text, " --region {:?}", options.plan.region).unwrap();
+    }
+    if let Some(startup) = options.plan.startup {
+        write!(text, " --startup {startup:?}").unwrap();
+    }
+    text.make_ascii_lowercase();
     if options.plan.sound {
         text += " --audio";
     }

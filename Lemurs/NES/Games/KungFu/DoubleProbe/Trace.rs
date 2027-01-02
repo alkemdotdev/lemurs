@@ -349,7 +349,7 @@ fn replay(rom: &[u8], pads: &[u8], trial: Trial) -> Result<(), String> {
             {
                 check.visit(trial, row, traced.cpu.pc, &prior, traced.ram())?;
             }
-            let Machine { cpu, bus } = &mut traced;
+            let Machine { cpu, bus, .. } = &mut traced;
             let enters = !interrupt && cpu.pc == 0xa706;
             let old = cpu.p;
             bus.begin(interrupt);

@@ -26,7 +26,7 @@ impl Random {
     fn wait(&mut self, apu: &Apu) -> u32 {
         let d = &apu.dmc;
         let byte_end = u32::from(d.timer) + u32::from(d.bits - 1) * u32::from(d.period);
-        let steps = SEQUENCE_STEPS[usize::from(apu.five_step)];
+        let steps = apu.sound.sequence_steps[usize::from(apu.five_step)];
         let step = steps.iter().find(|&&step| step >= apu.phase).unwrap() - apu.phase;
         let most = [1, 4, 40, 500, 3000, 9000, 45_000][self.below(7) as usize];
         let cycles = match self.below(6) {
@@ -84,8 +84,8 @@ fn classify(apu: &Apu, cycles: u32, seen: &mut BTreeMap<&str, u32>) {
     note("stop too late to cancel a fetch", d.finishing);
     note("odd start", !apu.even);
     note("even start", apu.even);
-    note("four-step sequence", !apu.five_step && cycles > 29_830);
-    note("five-step sequence", apu.five_step && cycles > 37_282);
+    note("four-step sequence", !apu.five_step && cycles > 33_254);
+    note("five-step sequence", apu.five_step && cycles > 41_566);
     note(
         "interrupt",
         apu.cycles_to_irq().is_some_and(|at| at <= cycles),
@@ -107,9 +107,15 @@ fn classify(apu: &Apu, cycles: u32, seen: &mut BTreeMap<&str, u32>) {
 #[test]
 fn any_split_of_a_wait_equals_single_ticks() {
     let mut seen = BTreeMap::new();
-    for seed in 1..=600 {
+    for seed in 1..=900 {
         let mut r = Random::new(seed);
-        let mut scalar = Apu::new(seed % 2 == 0);
+        // The first 600 seeds stay on NTSC.
+        let region = match seed {
+            ..=600 => Region::Ntsc,
+            601..=800 => Region::Pal,
+            _ => Region::Dendy,
+        };
+        let mut scalar = Apu::for_region(region, seed % 2 == 0);
         if seed % 4 != 0 {
             scalar.enable_audio();
         }
@@ -162,8 +168,15 @@ fn any_split_of_a_wait_equals_single_ticks() {
 /// distance. Check that in every state of the sequencer and the sample unit.
 #[test]
 fn every_tick_brings_a_predicted_event_one_cycle_closer() {
-    let idle = Apu::new(true);
-    for (five_step, steps) in [false, true].into_iter().zip(SEQUENCE_STEPS) {
+    for region in Region::ALL {
+        check_predicted_events(region);
+    }
+}
+
+fn check_predicted_events(region: Region) {
+    let idle = Apu::for_region(region, true);
+    let sound = idle.sound;
+    for (five_step, steps) in [false, true].into_iter().zip(sound.sequence_steps) {
         for phase in 0..=*steps.last().unwrap() {
             // Each mask, requested mode and restart in flight.
             for rest in 0..20 {
@@ -200,11 +213,11 @@ fn every_tick_brings_a_predicted_event_one_cycle_closer() {
             remaining: u16::from(request == 1),
             finishing: request == 2,
             timer: digit(428) as u16 + 1,
-            period: PERIODS[digit(16) as usize],
+            period: sound.dmc_periods[digit(16) as usize],
             bits: digit(8) as u8 + 1,
             load_delay: digit(5) as u8,
             abort_delay: digit(5) as u8,
-            ..Dmc::new()
+            ..Dmc::new(sound)
         };
         apu.dmc = dmc;
         let before = apu.cycles_to_halt();

@@ -5,13 +5,11 @@
 //! $2002. A result of `n` means that the next `n - 1` ticks change nothing and
 //! that tick `n` may.
 use super::{Ppu, catch_up::SpritesByLine};
-use crate::board::Mmc3;
+use crate::board::A12Counter;
 
 mod status;
 
 const LINE: u32 = 341;
-/// Leaving this dot of the pre-render line decides whether it is the last one.
-const DECISION: u32 = 261 * LINE + 339;
 /// The first sprite pattern address of a line.
 const FIRST_UNIT: u16 = 261;
 
@@ -30,14 +28,16 @@ impl Ppu {
     /// Dots until the beam next arrives at `dot` of `line`. This counts a
     /// $2001 write that has yet to take effect.
     pub(crate) fn dots_to(&self, line: u32, dot: u32) -> u32 {
-        let here = u32::from(self.scanline) * LINE + u32::from(self.dot);
-        let there = line * LINE + dot;
+        let here = self.place();
+        let there = self.place_of(line, dot);
         if there > here {
             return there - here;
         }
         // An odd picture is one dot shorter if rendering is on at the decision.
-        let short = self.odd && here <= DECISION && {
-            let decision = self.cycles + u64::from(DECISION - here);
+        // That falls on the way out of dot 339 of the pre-render line.
+        let end = self.picture_dots();
+        let short = self.ends_short() && here <= end - 2 && {
+            let decision = self.cycles + u64::from(end - 2 - here);
             let pending = self.mask_at > self.cycles && self.mask_at <= decision;
             let mask = if pending {
                 self.pending_mask
@@ -46,7 +46,7 @@ impl Ppu {
             };
             mask & 0x18 != 0
         };
-        262 * LINE - here + there - u32::from(short)
+        end - here + there - u32::from(short)
     }
 
     /// Dots until the NMI line changes. It is high while $2000 enables it and
@@ -70,6 +70,9 @@ impl Ppu {
     /// tall sprites it stops at the sprite fetches of the current line, whose
     /// pattern tables are still unknown. It never looks past the picture.
     pub(crate) fn dots_to_mapper_irq(&self) -> Option<u32> {
+        if self.board.lockstep() {
+            return Some(1);
+        }
         let mut counter = self.board.armed_counter()?;
         if self.dots_before_effect() != u32::MAX {
             return Some(1);
@@ -127,7 +130,7 @@ impl Ppu {
     fn line_after(&self, this: &LineAhead) -> Option<LineAhead> {
         // After an odd pre-render line the picture starts without an idle
         // address, and one dot early unless rendering began on that very dot.
-        let odd = this.number == 261 && self.odd;
+        let odd = this.number == 261 && self.ends_short();
         let short = odd && (self.scanline, self.dot) != (261, 340);
         let number = if this.number == 261 {
             0
@@ -151,7 +154,7 @@ impl Ppu {
 
     /// The cycle on which a line may raise the interrupt. Follow A12 address
     /// by address and stop before the first one that is not certain.
-    fn irq_on_line(&self, counter: &mut Mmc3, line: &LineAhead) -> Option<u64> {
+    fn irq_on_line(&self, counter: &mut A12Counter, line: &LineAhead) -> Option<u64> {
         if line.from == 0 {
             counter.drive(self.ctrl & 16 != 0, line.start);
             if counter.irq() {
@@ -173,14 +176,16 @@ impl Ppu {
     }
 
     /// The cycle on which a later line of the picture raises the interrupt.
-    /// Each of them clocks the counter at the same few tiles.
-    fn irq_on_later_lines(&self, counter: &Mmc3, line: &LineAhead) -> Option<u64> {
+    /// Most chips count the same few tiles on each of them.
+    fn irq_on_later_lines(&self, counter: &A12Counter, line: &LineAhead) -> Option<u64> {
         let mut left = counter.clocks_to_irq()?;
+        let mut counter = counter.clone();
         let mut number = line.number + 1;
         let tall = self.ctrl & 0x20 != 0;
-        if !tall {
+        let small = self.pattern_tables(self.tables_of(0));
+        if !tall && counter.repeats(small) {
             // Small sprites clock every line alike, once or not at all.
-            if self.pattern_tables(self.tables_of(0)).clocks() == 0 {
+            if counter.clocks_on_line(small).tiles == 0 {
                 return None;
             }
             number += (left - 1) as u16;
@@ -190,15 +195,16 @@ impl Ppu {
         while number < 240 {
             let next = usize::from(number) + 1;
             let found = sprites.as_ref().map_or(0, |by_line| by_line[next]);
-            let mut clocks = self.pattern_tables(self.tables_of(found)).clocks();
-            if clocks.count_ones() >= left {
+            let mut clocks = counter.clocks_on_line(self.pattern_tables(self.tables_of(found)));
+            if clocks.tiles.count_ones() >= left {
                 for _ in 1..left {
-                    clocks &= clocks - 1;
+                    clocks.tiles &= clocks.tiles - 1;
                 }
                 let start = line.start + u64::from(LINE) * u64::from(number - line.number);
-                return Some(start + u64::from(8 * clocks.trailing_zeros() + 5));
+                let dot = 8 * clocks.tiles.trailing_zeros() + u32::from(clocks.dot);
+                return Some(start + u64::from(dot));
             }
-            left -= clocks.count_ones();
+            left -= clocks.tiles.count_ones();
             number += 1;
         }
         None

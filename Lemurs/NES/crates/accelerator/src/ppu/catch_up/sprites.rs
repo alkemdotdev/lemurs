@@ -224,15 +224,16 @@ impl Ppu {
             self.v = (self.v & 0x041f) | (self.t & 0x7be0);
         }
         let height = self.sprite_height();
+        let line = self.beam.fetched_line(self.scanline);
         let p = &mut self.sprites;
         let (mut x, mut lo, mut hi, mut flags) = (p.x, p.lo, p.hi, p.flags);
         for unit in first..end {
             let bytes = p.secondary.as_chunks::<4>().0[usize::from(unit & 7)];
             [p.y, p.tile, p.attr, _] = bytes;
             // Dot 261 presents the low plane of the first unit.
-            let address = p.pattern_address(self.scanline, self.ctrl, 261);
+            let address = p.pattern_address(line, self.ctrl, 261);
             let mut planes = [0; 2];
-            if (self.scanline & 255).wrapping_sub(u16::from(p.y)) < height {
+            if (line & 255).wrapping_sub(u16::from(p.y)) < height {
                 let plane = |address| {
                     let bits = self.board.ppu_read(address);
                     if p.attr & 0x40 == 0 {
@@ -261,15 +262,15 @@ impl Ppu {
     /// $2004 stores its byte. A transfer that ends by then needs no clock
     /// between its bytes.
     pub(crate) fn dots_sprites_rest(&self) -> u32 {
-        if self.dots_before_effect() != u32::MAX {
-            0
-        } else if !self.rendering() {
-            u32::MAX
-        } else if (240..261).contains(&self.scanline) {
+        if self.dots_before_effect() != u32::MAX || self.uses_sprites() {
+            return 0;
+        }
+        let rendered = if self.rendering() {
             self.dots_to(261, 0) - 1
         } else {
-            0
-        }
+            u32::MAX
+        };
+        rendered.min(self.dots_to_refresh())
     }
 
     /// Store up to a page like as many writes to $2004. The last one happens

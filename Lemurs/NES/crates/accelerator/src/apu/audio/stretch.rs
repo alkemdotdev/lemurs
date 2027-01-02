@@ -3,17 +3,53 @@
 //! volume is fixed and a channel's level depends only on how often its
 //! divider has clocked. Write down each change of level at the first 48kHz
 //! sample that hears it. One pass over the samples then adds them up.
-use super::{Audio, CYCLE_PARTS, Dac, Noise, Pulse, SAMPLE_PARTS, Triangle};
-use crate::apu::{DUTY, Dmc, PULSE_MIX, TND_MIX, TRIANGLE, divider::Divider};
+use super::{Audio, Dac, Noise, Pulse, Triangle};
+use crate::{
+    apu::{DUTY, Dmc, PULSE_MIX, SOUNDS, TND_MIX, TRIANGLE, divider::Divider},
+    region::Region,
+};
 
-/// The most samples in one stretch. A quarter frame has 200.
+/// The most samples in one stretch. A quarter frame has 200, or 240 on PAL.
 const SAMPLES: usize = 256;
-/// The most CPU cycles that fit, wherever the sample clock starts.
-pub(in crate::apu) const LONGEST_STRETCH: u32 = SAMPLES as u32 * SAMPLE_PARTS / CYCLE_PARTS;
+/// The most CPU cycles that fit, wherever the sample clock starts. PAL has the
+/// longest cycles.
+pub(in crate::apu) const LONGEST_STRETCH: u32 = {
+    let pal = &SOUNDS[Region::Pal as usize];
+    SAMPLES as u32 * pal.sample_parts / pal.cycle_parts
+};
+
+/// Parts of the sample clock in a cycle and in a sample. They are constants in the
+/// loops below, which divide by them.
+const fn cycle_parts(region: Region) -> u32 {
+    SOUNDS[region as usize].cycle_parts
+}
+const fn sample_parts(region: Region) -> u32 {
+    SOUNDS[region as usize].sample_parts
+}
 
 impl Audio {
     /// Equal to that many rounds of `tick` and `sample`.
     pub(in crate::apu) fn advance(&mut self, cycles: u32, even: bool, lengths: [u8; 4], dmc: &Dmc) {
+        use Region::{Dendy, Ntsc, Pal};
+        match self.region {
+            Ntsc => self
+                .play::<{ cycle_parts(Ntsc) }, { sample_parts(Ntsc) }>(cycles, even, lengths, dmc),
+            Pal => {
+                self.play::<{ cycle_parts(Pal) }, { sample_parts(Pal) }>(cycles, even, lengths, dmc)
+            }
+            Dendy => self.play::<{ cycle_parts(Dendy) }, { sample_parts(Dendy) }>(
+                cycles, even, lengths, dmc,
+            ),
+        }
+    }
+
+    fn play<const CYCLE_PARTS: u32, const SAMPLE_PARTS: u32>(
+        &mut self,
+        cycles: u32,
+        even: bool,
+        lengths: [u8; 4],
+        dmc: &Dmc,
+    ) {
         debug_assert!(cycles <= LONGEST_STRETCH);
         // Either gate stops the triangle's steps but not its divider.
         let moving = self.triangle.linear != 0 && lengths[2] != 0;
@@ -23,7 +59,7 @@ impl Audio {
         let samples = (parts / SAMPLE_PARTS) as usize;
         if samples != 0 {
             let mut changes = [0; SAMPLES];
-            let mut mixer = Mixer {
+            let mut mixer = Mixer::<CYCLE_PARTS, SAMPLE_PARTS> {
                 phase: self.phase,
                 changes: &mut changes[..samples],
             };
@@ -53,7 +89,7 @@ impl Audio {
 
 /// How the level of the whole chip changes at each sample of a stretch. One
 /// word holds every channel, placed like the indices of the two mixer tables.
-struct Mixer<'a> {
+struct Mixer<'a, const CYCLE_PARTS: u32, const SAMPLE_PARTS: u32> {
     /// The sample clock at the start of the stretch.
     phase: u32,
     changes: &'a mut [u32],
@@ -64,7 +100,7 @@ const NOISE_PLACE: u32 = 4;
 const DMC_PLACE: u32 = 8;
 const PULSE_PLACE: u32 = 16;
 
-impl Mixer<'_> {
+impl<const CYCLE_PARTS: u32, const SAMPLE_PARTS: u32> Mixer<'_, CYCLE_PARTS, SAMPLE_PARTS> {
     /// Add a channel that keeps its level.
     fn hold(&mut self, place: u32, level: u8) {
         self.changes[0] = self.changes[0].wrapping_add(u32::from(level) << place);
@@ -82,7 +118,7 @@ impl Mixer<'_> {
         let every = divider.every * CYCLE_PARTS;
         if every < SAMPLE_PARTS {
             // Many clocks pass between two samples.
-            let mut clocks = Clocks::new(divider, self.phase);
+            let mut clocks = Clocks::new::<CYCLE_PARTS, SAMPLE_PARTS>(divider, self.phase);
             for change in &mut *self.changes {
                 hear(change, clocks.next_sample());
             }
@@ -117,13 +153,13 @@ struct Clocks {
     per_sample: i64,
 }
 
-const FRACTION_BITS: u32 = 44;
+const FRACTION_BITS: u32 = 48;
 
 impl Clocks {
     /// Measure the divider in parts of the sample clock, then divide by its period
     /// through a reciprocal. Accelerator/ApuStretch.lean proves both steps, as
     /// long as dividend times divisor stays below 2^FRACTION_BITS.
-    fn new(divider: Divider, phase: u32) -> Self {
+    fn new<const CYCLE_PARTS: u32, const SAMPLE_PARTS: u32>(divider: Divider, phase: u32) -> Self {
         let cycle = i64::from(CYCLE_PARTS);
         let (first, every) = (i64::from(divider.first), i64::from(divider.every));
         let reciprocal = (1 << FRACTION_BITS) / (cycle * every) + 1;
@@ -161,7 +197,7 @@ impl Pulse {
         every_other(self.timer, self.period + 1, even)
     }
 
-    fn play(&self, volume: u8, even: bool, mixer: &mut Mixer) {
+    fn play<const C: u32, const S: u32>(&self, volume: u8, even: bool, mixer: &mut Mixer<C, S>) {
         if volume != 0 {
             let duty = DUTY[usize::from(self.envelope.control >> 6)];
             let wave = duty.rotate_right(u32::from(self.phase));
@@ -171,7 +207,7 @@ impl Pulse {
         }
     }
 
-    fn run(&mut self, cycles: u32, even: bool) {
+    pub(crate) fn run(&mut self, cycles: u32, even: bool) {
         let (clocks, left) = self.divider(even).run(cycles);
         self.timer = halve(left, even ^ !cycles.is_multiple_of(2));
         self.phase = (u32::from(self.phase) + clocks) as u8 & 7;
@@ -186,7 +222,7 @@ impl Triangle {
         }
     }
 
-    fn play(&self, moving: bool, mixer: &mut Mixer) {
+    fn play<const C: u32, const S: u32>(&self, moving: bool, mixer: &mut Mixer<C, S>) {
         if moving {
             let phase = u32::from(self.phase);
             mixer.add(TRIANGLE_PLACE, self.divider(), |clocks| {
@@ -211,7 +247,7 @@ impl Noise {
         every_other(self.timer, self.period / 2, even)
     }
 
-    fn play(&self, volume: u8, even: bool, mixer: &mut Mixer) {
+    fn play<const C: u32, const S: u32>(&self, volume: u8, even: bool, mixer: &mut Mixer<C, S>) {
         if volume != 0 {
             let mut shift = ShiftRegister::new(self);
             mixer.add(NOISE_PLACE, self.divider(even), |clocks| {

@@ -1,126 +1,231 @@
-//! Validate the whole board before allocating its chips. The cartridge
-//! catalog checks file identities separately and does not choose a mapper.
+//! Read an iNES or NES 2.0 header. Mirrors `Cartridge.header` and
+//! `Cartridge.parseWith` in Lean. https://www.nesdev.org/wiki/NES_2.0
+use super::table::{self, Pins, Wiring};
+use crate::{region::Region, video_chip::VideoChip};
+
+#[cfg(test)]
+mod tests;
+
+/// An image cut into its chips, with the board that its header names.
 pub(super) struct Header<'a> {
-    pub mapper: u8,
-    pub submapper: u8,
-    pub vertical: bool,
-    pub four_screen: bool,
+    pub wiring: &'static Wiring,
+    pub region: Region,
+    pub pins: Pins,
     pub trainer: Option<&'a [u8]>,
     pub prg: &'a [u8],
     pub chr: &'a [u8],
+    /// Another ROM after the patterns.
+    pub extra: &'a [u8],
     pub chr_ram: usize,
-    pub wram: usize,
+    pub work: usize,
+    pub video: VideoChip,
+    /// The expansion device that byte 15 names, or zero.
+    #[allow(dead_code, reason = "only the Vs. System looks at it so far")]
+    pub device: u8,
 }
 
-fn rom_bytes(unit: usize, low: u8, high: u8) -> Result<usize, String> {
+/// No dump comes close. Slots hold offsets of 32 bits.
+const LARGEST: usize = 1 << 28;
+
+/// The size that a header names. A damaged one can name up to 7 * 2^63 bytes.
+fn rom_bytes(unit: u128, low: u8, high: u8) -> u128 {
     if high == 15 {
-        let power = 1usize.checked_shl(u32::from(low >> 2));
-        return power
-            .and_then(|n| n.checked_mul(usize::from(2 * (low & 3) + 1)))
-            .ok_or_else(|| "NES 2.0 ROM size overflow".into());
+        u128::from(2 * (low & 3) + 1) << (low >> 2)
+    } else {
+        unit * u128::from(u16::from_le_bytes([low, high]))
     }
-    Ok(unit * usize::from(u16::from_le_bytes([low, high])))
 }
 
-fn ram_bytes(value: u8) -> Result<usize, String> {
-    let lo = value & 15;
-    let hi = value >> 4;
-    if lo != 0 && hi != 0 {
-        return Err("separate volatile and nonvolatile RAM chips are unsupported".into());
-    }
-    Ok(if value == 0 { 0 } else { 64 << (lo | hi) })
+/// Volatile and battery-backed chips together.
+fn ram_bytes(value: u8) -> usize {
+    let size = |shift| if shift == 0 { 0 } else { 64usize << shift };
+    size(value & 15) + size(value >> 4)
+}
+
+/// Consoles of the extended list, from 3 up, that need chips of their own.
+const EXTENDED: [&str; 10] = [
+    "a famiclone with decimal mode",
+    "an EPSM sound module",
+    "a VT01",
+    "a VT02",
+    "a VT03",
+    "a VT09",
+    "a VT32",
+    "a VT369",
+    "a UM6578",
+    "a Famicom Network System",
+];
+
+/// Whether an image is for a Vs. System, and the picture processor of its
+/// console. An old header cannot name the chip of a Vs. System, so it gets a 2C03.
+/// Mapper 99 is the mainboard of a Vs. System whatever an old header says.
+fn console(nes2: bool, mapper: u16, kind: u8, detail: u8) -> Result<(bool, VideoChip), String> {
+    Ok(match kind {
+        0 if mapper == 99 && !nes2 => (true, VideoChip::Rgb2C03),
+        0 => (false, VideoChip::Composite),
+        1 if !nes2 => (true, VideoChip::Rgb2C03),
+        1 => {
+            let chip = VideoChip::of_vs(detail & 15)
+                .ok_or_else(|| format!("unknown Vs. System video chip {}", detail & 15))?;
+            match detail >> 4 {
+                0 => (true, chip),
+                5 | 6 => return Err("a Vs. DualSystem needs two consoles".into()),
+                n => return Err(format!("unsupported Vs. System protection {n}")),
+            }
+        }
+        2 => (false, VideoChip::Rgb2C03),
+        _ if !nes2 => {
+            return Err("an old header names a Vs. System and a PlayChoice-10 at once".into());
+        }
+        _ => {
+            let n = detail & 15;
+            let name = usize::from(n).checked_sub(3).and_then(|i| EXTENDED.get(i));
+            let name = name.unwrap_or(&"reserved");
+            return Err(format!("unsupported console type {n}, {name}"));
+        }
+    })
 }
 
 impl<'a> Header<'a> {
-    pub fn parse(image: &'a [u8]) -> Result<Self, String> {
-        let (h, data) = image.split_at_checked(16).ok_or("truncated iNES header")?;
+    /// Old headers mean NTSC. A given region replaces the one in any header.
+    pub fn parse(image: &'a [u8], region: Option<Region>) -> Result<Self, String> {
+        let (h, data) = image.split_at_checked(16).ok_or_else(|| {
+            let size = image.len();
+            format!("expected a header of 16 bytes, found a file of {size} bytes")
+        })?;
+        if h.starts_with(b"UNIF") {
+            return Err("UNIF is unsupported, so convert the file to NES 2.0".into());
+        }
         if !h.starts_with(b"NES\x1a") {
-            return Err("missing iNES signature".into());
+            let found = format!("{:02x} {:02x} {:02x} {:02x}", h[0], h[1], h[2], h[3]);
+            return Err(format!(
+                "expected an iNES file that starts with 4e 45 53 1a, found {found}"
+            ));
         }
-        let nes2 = h[7] & 12 == 8;
-        if h[7] & 3 != 0 {
-            return Err("expected a standard NES or Famicom".into());
+        // Letters in bytes 7 to 15 can look like NES 2.0. They set bits of bytes
+        // 12 and 14 that NES 2.0 leaves clear.
+        let nes2 = h[7] & 12 == 8 && (h[12] | h[14]) & 0xfc == 0;
+        // A tool that signed bytes 12 to 15 also overwrote byte 7.
+        let archaic = !nes2 && (h[7] & 12 != 0 || h[12..] != [0; 4]);
+        let h7 = if archaic { 0 } else { h[7] };
+        if !nes2 && region.is_none() && !archaic && h[9] & 1 != 0 {
+            return Err("an old header asks for PAL, so name a region".into());
         }
-        let mapper = (h[6] >> 4) | (h[7] & 0xf0);
-        let submapper = if nes2 { h[8] >> 4 } else { 0 };
-        if nes2 {
-            if !matches!(h[12], 0 | 2) || h[13] != 0 || h[14] != 0 || h[15] >= 64 {
-                return Err("unsupported NES 2.0 timing, console or auxiliary ROM".into());
-            }
-            if h[8] & 15 != 0 {
-                return Err("unsupported extended mapper".into());
-            }
-            if (h[6] & 2 != 0) != (h[10] >= 16 || h[11] >= 16) {
-                return Err("inconsistent NES 2.0 battery flag".into());
-            }
-        } else if h[7] & 12 != 0 || h[9] & 1 != 0 || h[12..] != [0; 4] {
-            return Err("expected an unambiguous NTSC iNES header".into());
-        }
-        let sizes = if nes2 { h[9] } else { 0 };
-        let prg_size = rom_bytes(16384, h[4], sizes & 15)?;
-        let chr_size = rom_bytes(8192, h[5], sizes >> 4)?;
-        let (wram, chr_ram) = if nes2 {
-            (ram_bytes(h[10])?, ram_bytes(h[11])?)
+        let named = if nes2 {
+            Region::from_timing(h[12])
         } else {
-            // Compatibility profile: absent legacy size means 8 KiB.
+            Region::Ntsc
+        };
+        let extended = if nes2 { u16::from(h[8] & 15) << 8 } else { 0 };
+        let mapper = u16::from(h[6] >> 4 | h7 & 0xf0) | extended;
+        // Old images of Magic Card games mean submapper 1, and so do those of mapper
+        // 191 with 256 KiB of patterns.
+        let submapper = if nes2 {
+            h[8] >> 4
+        } else {
+            u8::from(mapper == 6 || mapper == 191 && h[5] == 32)
+        };
+        let (arcade, video) = console(nes2, mapper, h7 & 3, h[13])?;
+        let device = if nes2 { h[15] & 127 } else { 0 };
+        let wiring = table::find(mapper, submapper)
+            .ok_or_else(|| format!("unsupported mapper {mapper}.{submapper}"))?;
+        let extra = nes2 && h[14] & 3 != 0 && h7 & 3 != 2;
+        if extra && !wiring.extra_rom {
+            let board = wiring.name;
+            return Err(format!(
+                "{board} has no use for the extra ROM that byte 14 of the header announces"
+            ));
+        }
+
+        let sizes = if nes2 { h[9] } else { 0 };
+        let prg_size = rom_bytes(16384, h[4], sizes & 15);
+        let chr_size = rom_bytes(8192, h[5], sizes >> 4);
+        let trainer_size = if h[6] & 4 != 0 { 512 } else { 0 };
+        if image.len() > LARGEST {
+            let size = image.len();
+            return Err(format!("expected at most {LARGEST} bytes, found {size}"));
+        }
+        let end = 16 + trainer_size as u128 + prg_size + chr_size;
+        if end > image.len() as u128 {
+            return Err(format!(
+                "the header asks for {prg_size} bytes of PRG ROM and {chr_size} bytes of CHR ROM, \
+                 so expected {end} bytes in the file, found {}",
+                image.len()
+            ));
+        }
+        // Both fit in the file from here on.
+        let (prg_size, chr_size) = (prg_size as usize, chr_size as usize);
+        if extra && end == image.len() as u128 {
+            return Err(
+                "byte 14 of the header announces another ROM, but the file ends after CHR ROM"
+                    .into(),
+            );
+        }
+        if prg_size == 0 {
+            return Err("the header names no PRG ROM".into());
+        }
+        if prg_size % 2048 != 0 {
+            return Err(format!(
+                "expected a multiple of 2048 bytes of PRG ROM, found {prg_size}"
+            ));
+        }
+        if chr_size % 1024 != 0 {
+            return Err(format!(
+                "expected a multiple of 1024 bytes of CHR ROM, found {chr_size}"
+            ));
+        }
+        let (work, chr_ram) = if nes2 {
+            (ram_bytes(h[10]), ram_bytes(h[11]))
+        } else {
+            // An old header that names no size means the usual chips of this board.
             (
-                usize::from(h[8].max(1)) * 8192,
-                if chr_size == 0 { 8192 } else { 0 },
+                if (archaic || h[8] == 0) && arcade {
+                    2048
+                } else if archaic || h[8] == 0 {
+                    wiring.legacy_work
+                } else {
+                    usize::from(h[8]) * 8192
+                },
+                if chr_size == 0 {
+                    wiring.legacy_patterns.max(wiring.legacy_chr_ram)
+                } else {
+                    wiring.legacy_chr_ram
+                },
             )
         };
-        let trainer_size = if h[6] & 4 != 0 { 512 } else { 0 };
-        if wram > 8192 || wram < trainer_size {
-            return Err("unsupported work RAM size for this cartridge".into());
-        }
-        let (prg_min, prg_max, chr_max) = match (mapper, submapper) {
-            (0, 0) => {
-                // Keep NROM headers strict. Only the 16 KiB test board has CHR RAM.
-                if h[6] > 1
-                    || (nes2 && h[8..12] != [0; 4])
-                    || (!nes2 && h[9..] != [0; 7])
-                    || !matches!((h[4], h[5], nes2), (1 | 2, 1, _) | (1, 0, false))
-                {
-                    return Err("expected NROM with CHR ROM or iNES NROM-128 with CHR RAM".into());
-                }
-                (16384, 32768, 8192)
-            }
-            (3, 0..=2) => (16384, 32768, 2097152),
-            (4, 1) if wram != 1024 || h[6] & 8 != 0 => {
-                return Err("MMC6 requires 1 KiB of work RAM and two-screen mirroring".into());
-            }
-            (4, 0..=2 | 4) => (32768, 524288, 262144),
-            _ => return Err(format!("unsupported mapper {mapper}.{submapper}")),
-        };
-        if !prg_size.is_power_of_two() || !(prg_min..=prg_max).contains(&prg_size) {
-            return Err("unsupported PRG ROM size".into());
-        }
-        let chr_chip = chr_size.max(chr_ram);
-        if (chr_size == 0) == (chr_ram == 0)
-            || !chr_chip.is_power_of_two()
-            || !(8192..=chr_max).contains(&chr_chip)
-        {
-            return Err("expected one addressable CHR ROM or CHR RAM".into());
-        }
-        let needed = trainer_size + prg_size + chr_size;
-        let trailing = data
-            .len()
-            .checked_sub(needed)
-            .ok_or("truncated trainer, PRG ROM or CHR ROM")?;
-        if trailing != 0 && (mapper == 0 || nes2 || !matches!(trailing, 127 | 128)) {
-            return Err("unexpected data after CHR".into());
+        let chr_ram = chr_ram.max(wiring.always_patterns);
+        if chr_size + chr_ram == 0 && wiring.needs_patterns {
+            let board = wiring.name;
+            return Err(format!(
+                "{board} needs CHR ROM or CHR RAM, and the header names neither"
+            ));
         }
         let (trainer, payload) = data.split_at(trainer_size);
         let (prg, chr) = payload.split_at(prg_size);
+        let region = region.unwrap_or(named);
         Ok(Self {
-            mapper,
-            submapper,
-            vertical: h[6] & 1 != 0,
-            four_screen: h[6] & 8 != 0,
-            trainer: (!trainer.is_empty()).then_some(trainer),
+            wiring,
+            region,
+            pins: Pins {
+                vertical: h[6] & 1 != 0,
+                battery: h[6] & 2 != 0,
+                four_screen: h[6] & 8 != 0 || arcade,
+                chr_rom: chr_size != 0,
+                trainer: trainer_size != 0,
+                switches: 0,
+                arcade,
+                crossed: arcade && device == 5,
+            },
+            trainer: (trainer_size != 0).then_some(trainer),
             prg,
             chr: &chr[..chr_size],
+            // The title of an old image and the instructions of a PlayChoice-10 game
+            // also follow the patterns. The engines skip them.
+            extra: if extra { &chr[chr_size..] } else { &[] },
             chr_ram,
-            wram,
+            work,
+            video,
+            device,
         })
     }
 }

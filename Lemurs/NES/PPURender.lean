@@ -1,7 +1,7 @@
 import Lemurs.NES.PPUSprites
 
 /-!
-NTSC background fetches, scroll transfers and visible pixel selection.
+Background fetches, scroll transfers and visible pixel selection.
 See https://www.nesdev.org/wiki/PPU_signals,
 https://www.nesdev.org/wiki/PPU_rendering and
 https://www.nesdev.org/wiki/PPU_scrolling.
@@ -70,14 +70,23 @@ private def outputPixel (s : State) (index : Nat) : State :=
   -- Nat.shiftLeft_eq: a fixed stride avoids allocating a big integer per pixel.
   let i := (s.scanline - s.pixels.firstRow) * 256 + (s.dot - 1)
   if i ≥ s.pixels.framebuffer.size then s else
-  { s with pixels := putPixel s.pixels i color (s.mask >>> 5) }
+  match s.region with
+  | .ntsc => { s with pixels := putPixel s.pixels i color (s.mask >>> 5) }
+  | region =>
+    if region.isBorder (s.dot - 1) s.scanline then
+      { s with pixels := putPixel s.pixels i Region.borderColor 0 }
+    else { s with pixels := putPixel s.pixels i color (region.emphasis s.mask) }
+
+/-- The top line follows a picture that lost a dot, if anything had been rendered. -/
+@[inline] private def afterShort (s : State) : Bool :=
+  s.scanline == 0 && !s.odd && s.skipsDot
 
 private def visiblePixel (s : State) : State :=
   let p := s.pixels
   let left := s.dot <= 8
   let bg := if s.mask &&& 8 == 0 || (left && s.mask &&& 2 == 0) then 0
     else backgroundPixel p s.fineX
-  let early := s.dot == 1 && s.scanline == 0 && !s.odd
+  let early := s.dot == 1 && afterShort s
   let sp := if s.mask &&& 16 == 0 || (left && s.mask &&& 4 == 0) then 0
     else spritePixel p early
   let hit := sp &&& 0x40 != 0 && bg != 0 && s.dot != 256
@@ -103,14 +112,15 @@ def renderTick (s : State) (bgClock : Bool := rendering s) : State :=
     else s
   else if s.dot == 0 then
     let s := spriteIdle s
+    if s.scanline == s.region.preRenderLine then s
     -- On short frames the final dummy nametable read replaces the idle dot.
-    if s.scanline == 261 || (s.scanline == 0 && !s.odd) then s
+    else if afterShort s then { s with cart := (Cartridge.ppuFetch s.cart s.pixels.fetchAddr).2 }
     else observe s (backgroundAddress s 5)
   else if s.dot <= 256 then
     let s := if s.scanline < 240 then visiblePixel s else s
     backgroundTick (evalSpriteTick s) bgClock
   else if s.dot <= 320 then
-    let s := if s.scanline == 261 && s.dot >= 280 && s.dot <= 304 then
+    let s := if s.scanline == s.region.preRenderLine && s.dot >= 280 && s.dot <= 304 then
         { s with v := (s.v &&& 0x041f) ||| (s.t &&& 0x7be0) }
       else s
     -- bgClock samples rendering before the mask change on this dot.
@@ -121,6 +131,9 @@ def renderTick (s : State) (bgClock : Bool := rendering s) : State :=
     else if s.dot &&& 1 != 0 then
       let addr := backgroundAddress s 1
       observe { s with pixels := { s.pixels with fetchAddr := addr } } addr
-    else { s with pixels := { s.pixels with tile := Cartridge.ppuRead s.cart s.pixels.fetchAddr } }
+    else
+      -- Nobody uses this byte, but an MMC5 finds the end of the line by it.
+      let (tile, cart) := Cartridge.ppuFetch s.cart s.pixels.fetchAddr
+      { s with cart, pixels := { s.pixels with tile } }
 
 end Lemurs.NES.PPU

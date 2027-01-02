@@ -76,7 +76,7 @@ pub(crate) fn run() -> Result<(), Box<dyn std::error::Error>> {
     out.write_all(&rom[16..16 + 32768])?;
     out.write_all(machine.ram())?;
     for (i, pad) in [0, 0].into_iter().chain(pads).enumerate() {
-        let Machine { cpu, bus } = &mut machine;
+        let Machine { cpu, bus, .. } = &mut machine;
         bus.apu.begin_frame();
         bus.pads = [pad, 0];
         let target = bus.completed() + 1;

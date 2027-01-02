@@ -113,7 +113,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut ranges = vec![IndexRange::default(); 32768];
     for (i, pad) in [0, 0].into_iter().chain(pads).enumerate() {
         let row = i as i32 - 1;
-        let Machine { cpu, bus } = &mut machine;
+        let Machine { cpu, bus, .. } = &mut machine;
         bus.apu.begin_frame();
         bus.pads = [pad, 0];
         let target = bus.completed() + 1;

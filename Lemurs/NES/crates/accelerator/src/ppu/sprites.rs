@@ -203,7 +203,7 @@ impl Ppu {
             if self.dot == 1 {
                 let src = usize::from(self.oam_addr >> 3);
                 let dst = usize::from(self.frozen_oam_row);
-                if src != dst {
+                if src != dst && self.beam.corrupts_sprites {
                     self.oam.copy_within(src * 8..src * 8 + 8, dst * 8);
                     p.secondary[dst] = p.secondary[src];
                 }
@@ -248,18 +248,27 @@ impl Ppu {
             let addr = if phase < 4 {
                 0x2000 | (self.v & 0xf00) | (old_v & 255)
             } else {
-                p.pattern_address(self.scanline, self.ctrl, self.dot)
+                let line = self.beam.fetched_line(self.scanline);
+                p.pattern_address(line, self.ctrl, self.dot)
             };
             self.present_fetch(addr);
-        } else if phase >= 4 && was_rendering {
+        } else if phase < 4 {
+            // The PPU reads the name table twice here and drops both bytes.
+            if was_rendering && self.board.watches_fetches() {
+                self.fetch(self.fetch_addr);
+            }
+        } else if was_rendering {
             let height = if self.ctrl & 0x20 == 0 { 8 } else { 16 };
-            let in_range = (self.scanline & 255).wrapping_sub(u16::from(p.y)) < height;
+            let line = self.beam.fetched_line(self.scanline) & 255;
+            let in_range = line.wrapping_sub(u16::from(p.y)) < height;
             let reflect = p.attr & 0x40 != 0;
-            let bits = if in_range {
-                self.read(self.fetch_addr)
+            // Even an empty slot reads pattern bytes and can switch an MMC2 bank.
+            let bits = if in_range || self.board.watches_fetches() {
+                self.fetch(self.fetch_addr)
             } else {
                 0
             };
+            let bits = if in_range { bits } else { 0 };
             let bits = if reflect { bits.reverse_bits() } else { bits };
             let plane = if phase == 5 {
                 &mut self.sprites.lo

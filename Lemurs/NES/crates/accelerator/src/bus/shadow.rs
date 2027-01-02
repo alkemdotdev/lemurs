@@ -6,7 +6,10 @@
 //! `boundary` then steps the twin to the same CPU cycle. On the way, `dot`
 //! compares each copy when the twin reaches the same dot.
 use super::{Cycles, Devices};
-use crate::{Machine, Mmc3Chip, Output, cpu::Cpu, ppu::Ppu};
+use crate::{
+    BoardInfo, Machine, Mmc3Chip, Options, Output, Phase, Region, Startup, boards, cpu::Cpu,
+    ppu::Ppu,
+};
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -16,7 +19,9 @@ use std::{
 #[allow(dead_code)] // The listing serves the release fuzzer.
 #[path = "../../examples/engine-fuzz/case/mod.rs"]
 mod case;
-use case::{Case, Plan};
+use case::{Case, Plan, PowerOn, Script, Step, board::Loader, rng::Rng};
+#[path = "../../examples/board-fuzz/program.rs"]
+mod program;
 
 struct Twin {
     machine: Machine,
@@ -46,8 +51,9 @@ fn sampled(clock: u64, share: u64) -> bool {
 
 /// The event-driven PPU just caught up. Call this after any delayed advance.
 pub(crate) fn video(ppu: &Ppu) {
-    // A copy includes the cartridge, so keep one in eight.
-    if sampled(ppu.cycles, 32) && watching() {
+    // A copy includes the cartridge, so keep one in eight. The clock of a mapper
+    // chip may still be late here. `boundary` compares those boards.
+    if sampled(ppu.cycles, 32) && !ppu.board.ticks() && watching() {
         COPIES.with_borrow_mut(|copies| copies.push_back(ppu.clone()));
         NEXT.set(NEXT.get().min(ppu.cycles));
     }
@@ -58,10 +64,10 @@ pub(super) fn dot(bus: &Devices) {
     while !bus.event_driven && bus.ppu.cycles == NEXT.get() {
         COPIES.with_borrow_mut(|copies| {
             let mut copy = copies.pop_front().unwrap();
-            if copy.board.wram.is_empty() {
+            if copy.board.ram().is_empty() {
                 // The calm executor held cartridge RAM at that moment. The
                 // comparison at the next boundary includes it again.
-                copy.board.wram.clone_from(&bus.ppu.board.wram);
+                copy.board.put_ram(bus.ppu.board.ram().into());
             }
             NEXT.set(copies.front().map_or(u64::MAX, |next| next.cycles));
             CHECKED.set(CHECKED.get() + 1);
@@ -103,7 +109,7 @@ pub(crate) fn boundary<const VIDEO: bool>(cpu: &Cpu, bus: &mut Devices) {
 impl Twin {
     /// One scalar instruction or interrupt, as in `Machine::execute`.
     fn step<const VIDEO: bool>(&mut self) -> Result<(), String> {
-        let Machine { cpu, bus } = &mut self.machine;
+        let Machine { cpu, bus, .. } = &mut self.machine;
         let old = cpu.p;
         let interrupt = bus.interrupt();
         bus.begin(interrupt);
@@ -148,18 +154,17 @@ fn same<T: Debug + PartialEq>(label: &str, scalar: &T, event_driven: &T) {
 }
 
 /// Play a case with a twin and return how often their states were compared.
-fn play(seed: u64, case: &Case) -> [u64; 2] {
-    let rom = case.rom();
+fn play(name: &str, script: &Script) -> [u64; 2] {
     let [mut event_driven, machine] =
-        [true, false].map(|event_driven| case.loader.load(&rom, event_driven).unwrap());
+        [true, false].map(|event_driven| script.load(event_driven).unwrap());
     let mut twin = Twin {
         machine,
         label: String::new(),
         boundaries: 0,
     };
     let mut stuck = false;
-    for (i, step) in case.steps.iter().enumerate() {
-        twin.label = format!("seed {seed}, picture {i}");
+    for (i, step) in script.steps.iter().enumerate() {
+        twin.label = format!("{name}, picture {i}");
         if step.reset || stuck {
             event_driven.soft_reset();
             twin.machine.soft_reset();
@@ -190,6 +195,9 @@ fn play(seed: u64, case: &Case) -> [u64; 2] {
         }
         // The engine catches up once more before it returns a picture.
         dot(&twin.machine.bus);
+        if !stuck && !matches!(step.output, Output::State) {
+            twin.machine.bus.ppu.draw_border();
+        }
         assert_eq!(event_driven.cpu, twin.machine.cpu, "{}", twin.label);
         twin.compare::<false>(&event_driven.bus);
         assert_eq!(NEXT.get(), u64::MAX, "{}: a state had no match", twin.label);
@@ -206,22 +214,79 @@ fn setting(name: &str, default: u64) -> u64 {
 fn delayed_devices_match_a_scalar_twin_whenever_they_catch_up() {
     let first = setting("SHADOW_SEED", 1);
     let cases = setting("SHADOW_CASES", 24);
-    let plan = Plan {
-        frames: setting("SHADOW_FRAMES", 12) as usize,
-        sound: false,
-        mapper: None,
-    };
-    let mut checked = [0; 2];
-    for seed in first..first + cases {
-        let counts = play(seed, &Case::new(seed, &plan));
-        for (total, count) in checked.iter_mut().zip(counts) {
-            *total += count;
+    // A Dendy starts like a Famicom by itself.
+    let consoles = [
+        (Region::Ntsc, None),
+        (Region::Ntsc, Some(Startup::Famicom)),
+        (Region::Pal, None),
+        (Region::Dendy, None),
+    ];
+    for (region, startup) in consoles {
+        let plan = Plan {
+            frames: setting("SHADOW_FRAMES", 12) as usize,
+            sound: false,
+            mapper: None,
+            region,
+            startup,
+        };
+        let mut checked = [0; 2];
+        for seed in first..first + cases {
+            let name = format!("seed {seed}, {region:?}");
+            let counts = play(&name, &Case::new(seed, &plan).script());
+            for (total, count) in checked.iter_mut().zip(counts) {
+                *total += count;
+            }
+        }
+        let [states, boundaries] = checked;
+        println!(
+            "{region:?}: {boundaries} instruction boundaries and {states} earlier states matched"
+        );
+        assert!(
+            states > cases,
+            "the event-driven engine rarely delayed video"
+        );
+    }
+}
+
+/// Real boards, and more programs for boards that nobody built, which start at mapper
+/// 3584. Set SHADOW_SEED for other programs.
+#[test]
+fn delayed_devices_match_a_scalar_twin_on_every_board() {
+    let first = setting("SHADOW_SEED", 1);
+    let mut boundaries = 0;
+    for board in boards() {
+        let programs = if board.mapper < 0xe00 { 1 } else { 6 };
+        for seed in first..first + programs {
+            boundaries += play_on(&board, seed);
         }
     }
-    let [states, boundaries] = checked;
-    println!("{boundaries} instruction boundaries and {states} earlier states matched");
-    assert!(
-        states > cases,
-        "the event-driven engine rarely delayed video"
-    );
+    println!("{boundaries} instruction boundaries");
+}
+
+/// The seed also picks the region and the clock phase of the console.
+fn play_on(board: &BoardInfo, seed: u64) -> u64 {
+    let rng = &mut Rng::new(seed << 32 | u64::from(board.mapper));
+    let mut rom = program::image(rng, board, board.submappers[0]);
+    rom[12] = rng.pick(&[0, 0, 1, 3]);
+    let steps = [Output::State, Output::State, Output::Full, Output::Full];
+    let steps = steps.map(|output| Step {
+        reset: false,
+        pads: [rng.byte(), rng.byte()],
+        output,
+    });
+    let script = Script {
+        rom,
+        loader: rng.pick(&[Loader::Plain, Loader::Sound]),
+        power: PowerOn {
+            startup: None,
+            phase: case::phase(rng),
+        },
+        steps: steps.into(),
+    };
+    // In lockstep nothing is ever late.
+    if script.load(true).unwrap().bus.ppu.board.lockstep() {
+        return 0;
+    }
+    let name = format!("{} {}, seed {seed}", board.mapper, board.name);
+    play(&name, &script)[1]
 }
