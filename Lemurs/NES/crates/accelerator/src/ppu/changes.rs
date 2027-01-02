@@ -78,6 +78,7 @@ impl Log {
 impl Video {
     /// Store finished pixels of a row from `x` on, and the emphasis that all of
     /// them have.
+    #[inline(always)]
     pub(super) fn store(&mut self, row: usize, x: usize, pixels: &[u8], emphasis: u8) {
         let here = 256 * row + x..256 * row + x + pixels.len();
         let out = &mut self.pixels[here.clone()];

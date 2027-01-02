@@ -313,7 +313,7 @@ fn both_sides_of_a_split_can_stay_still() {
 fn a_band_grows_down_to_the_last_line() {
     let mut pair = Pair::new(busy(false));
     for _ in 0..2 {
-        pair.change(Ppu::prepare_video);
+        pair.change(Ppu::prepare_changes);
         pair.run::<true>((235, 300), "above the split");
         pair.change(|p| p.palette[0] ^= 16);
         pair.finish("below the split");
