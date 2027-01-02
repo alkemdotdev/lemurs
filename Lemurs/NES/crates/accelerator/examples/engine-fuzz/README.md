@@ -95,8 +95,13 @@ comparing one with the other cannot reveal them.
 | The first picture after a reset | Draws the 21 dots that pass during the reset | Keep the pixels of an older picture there |
 | Another picture after a jam, without a reset | Reports the jam again | Continue behind the stuck opcode |
 
-The fuzzer forgives those 21 dots and always resets after a jam. It has not met
-the lost NMI in random programs.
+The fuzzer forgives those 21 dots and always resets after a jam. Random programs
+meet the lost NMI now and then. This one does:
+
+```sh
+cargo run --release --locked -p lemurs-nes-accelerator --example engine-fuzz -- \
+  --seed 901329 --cases 1 --frames 24 --lean 1
+```
 
 ## Check the fuzzer
 
@@ -106,12 +111,13 @@ running length counters and a pattern switch that waits for the next line.
 The fuzzer found 135 of them. It needed at most 100 cases of 48 pictures for
 122 faults and 628 cases for the slowest.
 
-No program can reveal the other three:
+It missed three:
 
-- **A page-crossing branch forgets an accepted IRQ.** Nothing can lower the
-  line inside a branch.
-- **A stalled branch repeats the wrong address.** Reading program memory has
-  no side effect.
+- **A page-crossing branch forgets an accepted IRQ.** Only a branch whose dummy
+  read hits `$4015` can lower the line in time. Random programs did not build
+  one. AccuracyCoin has one in its interrupt flag latency test and fails.
+- **A stalled branch repeats the wrong address.** No program can notice,
+  because reading program memory has no side effect.
 - **A wait forgets a pending `$4017` write.** The write lands before the engine
   recognizes a loop. An engine that opens a window sooner can break this rule,
   and the programs then reach it.
