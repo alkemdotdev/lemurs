@@ -152,16 +152,7 @@ pub(super) fn draw(title: &str, subtitle: &str, report: &Report, data: &Comparis
     )
     .unwrap();
     let footer = untimed_rows(&mut body, data, bottom);
-    let h = footer + 76;
-    let title_size = if title.chars().count() > 47 { 30 } else { 34 };
-    let subtitle_size = if subtitle.chars().count() > 68 {
-        20
-    } else {
-        22
-    };
-    let title = xml(title);
-    let subtitle = xml(subtitle);
-    let host = xml(&setup(report));
+    let host = setup(report);
     let (heading, guide) = if report.rounds == 1 {
         ("Speed", "Each dot shows the measured speed.")
     } else {
@@ -170,10 +161,62 @@ pub(super) fn draw(title: &str, subtitle: &str, report: &Report, data: &Comparis
             "The dot marks the median. The range covers the slowest to fastest trial.",
         )
     };
+    sheet(&Sheet {
+        title,
+        subtitle,
+        about: &format!("{guide} Equal distances show equal speed ratios."),
+        columns: &format!(
+            r#"<text x="34" y="161">Emulator</text>
+<text x="864" y="161" text-anchor="end">vs. TetaNES</text>
+<text x="1086" y="161" text-anchor="end">{heading}</text>"#
+        ),
+        body: &body,
+        footer,
+        host: &host,
+        note: &format!("Log scale · {guide}"),
+    })
+}
+
+/// The frame that every chart shares. The title sits on a dark sleeve, the data
+/// on warm paper and the host in a dark footer.
+pub(super) struct Sheet<'a> {
+    pub title: &'a str,
+    pub subtitle: &'a str,
+    /// Ends the description for readers who cannot see the chart.
+    pub about: &'a str,
+    pub columns: &'a str,
+    pub body: &'a str,
+    /// Where the footer starts.
+    pub footer: usize,
+    pub host: &'a str,
+    pub note: &'a str,
+}
+
+pub(super) fn sheet(sheet: &Sheet<'_>) -> String {
+    let Sheet {
+        about,
+        columns,
+        body,
+        footer,
+        note,
+        ..
+    } = *sheet;
+    let h = footer + 76;
+    let title_size = if sheet.title.chars().count() > 47 {
+        30
+    } else {
+        34
+    };
+    let subtitle_size = if sheet.subtitle.chars().count() > 68 {
+        20
+    } else {
+        22
+    };
+    let (title, subtitle, host) = (xml(sheet.title), xml(sheet.subtitle), xml(sheet.host));
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="{h}" viewBox="0 0 1120 {h}" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
 <title id="title">{title}</title>
-<desc id="desc">{subtitle}. {host}. {guide} Equal distances show equal speed ratios.</desc>
+<desc id="desc">{subtitle}. {host}. {about}</desc>
 <rect width="1120" height="{h}" fill="#d7bf9e"/>
 <path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/>
 <g fill="#f0d6ad">
@@ -186,15 +229,13 @@ pub(super) fn draw(title: &str, subtitle: &str, report: &Report, data: &Comparis
 <path d="M0 128H949Q1040 128 1040 37V0" stroke="#793f49"/>
 <path d="M0 133H949Q1045 133 1045 37V0" stroke="#425f65"/></g>
 <g font-weight="700">
-<text x="34" y="161">Emulator</text>
-<text x="864" y="161" text-anchor="end">vs. TetaNES</text>
-<text x="1086" y="161" text-anchor="end">{heading}</text>
+{columns}
 </g>
 {body}
 <g transform="translate(0,{footer})">
 <rect width="1120" height="76" fill="#322826"/>
 <text x="34" y="32" fill="#f0d6ad" font-weight="700">{host}</text>
-<text x="34" y="58" fill="#f0d6ad" font-size="17">Log scale · {guide}</text>
+<text x="34" y="58" fill="#f0d6ad" font-size="17">{note}</text>
 </g>
 </svg>
 "##
