@@ -1,7 +1,7 @@
 /-!
-NTSC NROM, CNROM, PxROM (MMC2) and TxROM (Sharp and NEC MMC3).
+NTSC NROM, CNROM, PxROM (MMC2), TxROM (Sharp and NEC MMC3) and HKROM (MMC6).
 The PPU presents addresses with `observe` separately from transferring data.
-The profile starts with zero RAM, linear MMC3 CHR slots and enabled WRAM. Save files
+The profile starts with zero RAM, linear MMC3 CHR slots and enabled WRAM except on MMC6. Save files
 and battery persistence across power cycles are outside the machine state.
 
 * https://www.nesdev.org/wiki/INES
@@ -10,6 +10,7 @@ and battery persistence across power cycles are outside the machine state.
 * https://www.nesdev.org/wiki/NROM
 * https://www.nesdev.org/wiki/CNROM
 * https://www.nesdev.org/wiki/MMC2
+* https://www.nesdev.org/wiki/MMC6
 * https://www.nesdev.org/wiki/MMC3#IRQ_Specifics
 * https://forums.nesdev.org/viewtopic.php?p=310935#p310935
 -/
@@ -86,11 +87,37 @@ private def prgOffset (c : State) (addr : Nat) : Nat :=
       else count - 2
     ((bank % count) <<< 13) + (addr &&& 0x1fff)
 
+private def isMMC6 (c : State) : Bool := c.mapper == 4 && c.submapper == 1
+
+-- A9 selects the half. A10 and A11 are unconnected on the internal RAM.
+private def mmc6Permissions (c : State) (offset : Nat) : UInt8 :=
+  if offset < 512 then c.ramControl >>> 4 else c.ramControl >>> 6
+
+private def mmc6Read (c : State) (offset : Nat) (openBus : UInt8) : UInt8 :=
+  if c.ramControl &&& 0xa0 == 0 then openBus
+  else if mmc6Permissions c offset &&& 2 == 0 then 0
+  else c.wram[offset]!
+
 def cpuRead (c : State) (addr : Nat) (openBus : UInt8) : UInt8 :=
   if addr >= 0x8000 && addr <= 0xffff then c.prg[prgOffset c addr]!
+  else if isMMC6 c then
+    if addr < 0x7000 || addr >= 0x8000 then openBus else mmc6Read c (addr % 1024) openBus
   else if addr >= 0x6000 && addr < 0x8000 && c.ramControl &&& 0x80 != 0 && !c.wram.isEmpty then
     c.wram[(addr - 0x6000) % c.wram.size]!
   else openBus
+
+/-- Every 1 KiB window gives the same read, including a disabled half
+and the open bus when neither half is enabled. -/
+theorem mmc6_read_mirror (c : State) (mapper : c.mapper = 4) (sub : c.submapper = 1)
+    (bus : UInt8) (offset : Fin 1024) (window : Fin 4) :
+    cpuRead c (0x7000 + window.val * 1024 + offset.val) bus =
+      cpuRead c (0x7000 + offset.val) bus := by
+  have read (n : Nat) (lo : 0x7000 ≤ n) (hi : n < 0x8000) :
+      cpuRead c n bus = mmc6Read c (n % 1024) bus := by
+    simp [cpuRead, isMMC6, mapper, sub, Nat.not_lt.mpr lo, Nat.not_le.mpr hi]
+  rw [read _ (by omega) (by omega), read _ (by omega) (by omega)]
+  congr 1
+  omega
 
 private def writeMMC2 (c : State) (addr : Nat) (v : UInt8) : State :=
   let m := c.mmc2
@@ -107,17 +134,24 @@ private def writeMMC2 (c : State) (addr : Nat) (v : UInt8) : State :=
 def cpuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
   if addr < 0x6000 || addr > 0xffff then c
   else if addr < 0x8000 then
-    if c.wram.isEmpty || c.ramControl &&& 0xc0 != 0x80 then c
+    if isMMC6 c then
+      if addr < 0x7000 || mmc6Permissions c (addr % 1024) &&& 3 != 3 then c
+      else { c with wram := c.wram.set! (addr % 1024) v }
+    else if c.wram.isEmpty || c.ramControl &&& 0xc0 != 0x80 then c
     else { c with wram := c.wram.set! ((addr - 0x6000) % c.wram.size) v }
   else if c.mapper == 3 then
     { c with chrBank := if c.conflicts then v &&& cpuRead c addr 0 else v }
   else if c.mapper == 9 then writeMMC2 c addr v
   else if c.mapper != 4 then c
   else match addr &&& 0xe001 with
-    | 0x8000 => { c with select := v }
+    -- MMC6 holds the permission register clear while bank select bit 5 is low.
+    | 0x8000 =>
+      let control := if isMMC6 c && v &&& 0x20 == 0 then 0 else c.ramControl
+      { c with select := v, ramControl := control }
     | 0x8001 => { c with banks := c.banks.set! (c.select.toNat &&& 7) v }
     | 0xa000 => if c.fourScreen || c.submapper == 2 then c else { c with vertical := v &&& 1 == 0 }
-    | 0xa001 => { c with ramControl := v }
+    | 0xa001 =>
+      if isMMC6 c && c.select &&& 0x20 == 0 then c else { c with ramControl := v }
     | 0xc000 => { c with latch := v }
     | 0xc001 =>
       -- Every write sets the high bits, including during the inhibit window.
@@ -239,7 +273,7 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
   let mapper := (b 6 >>> 4) ||| (b 7 &&& 240) ||| (if nes2 then (b 8 &&& 15) <<< 8 else 0)
   let submapper := if nes2 then b 8 >>> 4 else 0
   unless (mapper == 0 && submapper == 0) || (mapper == 3 && submapper <= 2) ||
-      (mapper == 4 && (submapper == 0 || submapper == 2 || submapper == 4)) ||
+      (mapper == 4 && (submapper <= 2 || submapper == 4)) ||
       (mapper == 9 && submapper == 0) do
     throw s!"unsupported mapper {mapper}.{submapper}"
   let hi := if nes2 then b 9 else 0
@@ -258,6 +292,9 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
     pure (if b 8 == 0 && noDefault then 0 else max 1 (b 8) * 8192)
   let chrRamSize ← if nes2 then ramBytes (b 11) else pure (if chrSize == 0 then 8192 else 0)
   if wramSize > 8192 || (trainer && wramSize < 512) then throw "unsupported WRAM size"
+  let mmc6 := mapper == 4 && submapper == 1
+  if mmc6 && (wramSize != 1024 || b 6 &&& 8 != 0) then
+    throw "MMC6 requires 1 KiB of work RAM and two-screen mirroring"
   if mapper == 9 && (chrSize == 0 || b 6 &&& 8 != 0) then
     throw "MMC2 requires CHR ROM and switchable two-screen mirroring"
   let (prgMin, prgMax, chrMax) := match mapper with
@@ -272,6 +309,7 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
   let ram := zeros wramSize
   let fourScreen := b 6 &&& 8 != 0
   return {
+    ramControl := if mmc6 then 0 else 0x80
     mapper, submapper, fourScreen, vertical := b 6 &&& 1 != 0
     chip := if mapper == 4 && submapper == 4 then .necBC else .sharpBC
     prg := rom.extract prgStart chrStart
@@ -283,5 +321,17 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
   }
 
 def parse (rom : ByteArray) : Except String State := parseWith .boardDefault rom
+
+/-- Explicit opt-in for a known legacy HKROM board. Return an in-memory NES 2.0
+image for either engine. Preserve the payload and omit any trailing iNES title. -/
+def legacyMMC6Image (rom : ByteArray) : Except String ByteArray := do
+  let c ← parse rom
+  if c.mapper != 4 || rom[7]! != 0 || c.fourScreen then
+    throw "expected a legacy iNES mapper 4 image with two-screen mirroring"
+  let start := if rom[6]! &&& 4 != 0 then 528 else 16
+  let image := rom.extract 0 (start + c.prg.size + (if c.chrRam then 0 else c.chr.size))
+  let image := ((image.set! 7 8).set! 8 0x10).set! 9 0
+  let image := image.set! 10 (if rom[6]! &&& 2 != 0 then 0x40 else 4)
+  return image.set! 11 (if c.chrRam then 7 else 0)
 
 end Lemurs.NES.Cartridge

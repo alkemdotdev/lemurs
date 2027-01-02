@@ -1,9 +1,9 @@
 //! Secondary OAM, pattern fetches and the eight byte-wide sprite lanes of PPUSprites.lean.
 use super::Ppu;
 
-mod batch;
+mod catch_up;
 #[cfg(test)]
-mod batch_tests;
+mod catch_up_tests;
 
 #[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 #[derive(Clone)]

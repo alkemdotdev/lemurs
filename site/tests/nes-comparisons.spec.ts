@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
 const url='/docs/nes-benchmarks/';
-const engines=['lean','native','batched','tetanes','bloodnes','quicknes','fceumm','mesen','nestopia','x-nes','monsoon','yane','nes-sim'];
+const engines=['lean','native','event-driven','tetanes','bloodnes','quicknes','fceumm','mesen','nestopia','x-nes','monsoon','yane','nes-sim'];
 
 test('the static NES table separates failures from missing verdicts for every engine',async ({browser,baseURL})=>{
   const page=await browser.newPage({baseURL,javaScriptEnabled:false,viewport:{width:320,height:900}});
@@ -104,13 +104,13 @@ test('a screen match explains a missing RAM verdict without counting it as a pas
 
 test('all three Lemurs engines have 231 complete hardware verdicts', async ({page})=>{
   await page.goto(url+'#checks');
-  for(const name of ['lean','native','batched']){
+  for(const name of ['lean','native','event-driven']){
     for (const [group,n] of [['suite',68],['sprites',16],['coin',147]] as const) {
       const cell=page.locator('a[data-engine="'+name+'"][data-suite="'+group+'"]');
       await expect(cell.locator('.numbers > *')).toHaveText([String(n),'0','0']);
     }
   }
-  await page.locator('a[data-engine="batched"][data-suite="suite"]').click();
+  await page.locator('a[data-engine="event-driven"][data-suite="suite"]').click();
   const details=page.locator('#nes-comparison');
   const search=details.getByRole('searchbox');
   await search.fill('mmc3');

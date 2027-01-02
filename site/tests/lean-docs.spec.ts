@@ -146,3 +146,30 @@ test('every indexed source file and declaration is available without scripts', a
   }
   await page.close();
 });
+
+test('Enter selects an exact Lean declaration before a longer name', async ({page}) => {
+  const name = 'Lemurs.NES.Console.runFrame';
+  await page.goto('/docs/lean/');
+  const query = page.getByRole('searchbox', { name: 'Search all Lean modules and declarations' });
+  for (const text of [name, 'Console.runFrame', 'console.runframe']) {
+    await query.fill(text);
+    await expect(page.locator('.results a').first()).toHaveText(name);
+    await expect(page.locator('.results a')).toHaveCount(2);
+  }
+  await query.press('Enter');
+  await expect(page.locator('pre .block:target')).toHaveAttribute('id', name);
+  await page.goto('/docs/lean/Lemurs/NES/Console/');
+  const outline = page.locator('.outline');
+  if (!await outline.evaluate(node => node.hasAttribute('open'))) await outline.locator(':scope > summary').click();
+  const local = page.getByLabel('Find a declaration');
+  await local.fill('runFrame');
+  const hits = outline.locator('ol li[data-decl]:not([hidden])');
+  await expect(hits.first()).toHaveAttribute('data-decl', name);
+  await local.fill('runFrameOr');
+  await expect(hits.first()).toHaveAttribute('data-decl', name+'OrJam');
+  await local.clear();
+  await expect(hits.first()).toHaveAttribute('data-decl', 'Lemurs.NES.Console.Devices');
+  await local.fill('runFrame');
+  await local.press('Enter');
+  await expect(page.locator('pre .block:target')).toHaveAttribute('id', name);
+});

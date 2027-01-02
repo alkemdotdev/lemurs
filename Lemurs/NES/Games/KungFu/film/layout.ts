@@ -113,7 +113,7 @@ export const layout = `<div id="kung-film">
     <details class="sources"><summary>Recording, timing and credit</summary>
       <p>This tool-assisted run builds on eien86 and Phil’s <a href="https://tasvideos.org/6908M">6908M</a>. The <a href="https://www.speedrun.com/api/v1/categories/5dw54ndg">Game A board</a> excludes movies. Our visible cues approximate the human timing rule.</p>
       <p>NTSC USA · 1 player · Game A · 3,579,546/59,561 frames per second. Frame 1 means the first completed movie row after two neutral Lemurs startup pictures. Both ports stay idle after row 13,091. We kept 14,256 frames including the ending. Each comparison starts from power-on. Only the listed buttons change.</p>
-      <p>Images use the Lemurs batched NES renderer and TetaNES 1.0.0 Pixellate palette. Each native frame is 256 px × 240 px. Close-ups use a 128 px × 96 px crop from y = 100 px. The horizontal origin appears beside the frame number. The film is silent. The complete controller recordings and memory traces stay private.</p>
+      <p>Images use the Lemurs event-driven NES renderer and TetaNES 1.0.0 Pixellate palette. Each native frame is 256 px × 240 px. Close-ups use a 128 px × 96 px crop from y = 100 px. The horizontal origin appears beside the frame number. The film is silent. The complete controller recordings and memory traces stay private.</p>
     </details>
   </div>
 </div>`;

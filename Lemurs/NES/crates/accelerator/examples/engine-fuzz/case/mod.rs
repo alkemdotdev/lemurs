@@ -61,7 +61,7 @@ impl Case {
         let board = Board::new(rng, plan.mapper);
         let loader = board.loader(rng, plan.sound);
         let half = match board.mapper {
-            Mapper::Mmc3 => 0xc000,
+            Mapper::Mmc3 | Mapper::Mmc6 => 0xc000,
             _ => rng.pick(&[0x8000, 0xc000]),
         };
         let mut program = tables::filler(rng, board.program);
@@ -179,7 +179,7 @@ impl Code<'_> {
     /// Code that runs from RAM, sometimes rewriting itself.
     fn ram_routines(&mut self) {
         for (i, runs_at) in [0x0400, 0x0500, 0x6100].into_iter().enumerate() {
-            if self.rng.one_in(2) || (runs_at >= 0x6000 && self.env.board.work_ram == 0) {
+            if self.rng.one_in(2) || (runs_at >= 0x6000 && !self.env.board.has_open_ram()) {
                 continue;
             }
             let entry = self.new_label();
@@ -273,7 +273,7 @@ impl Code<'_> {
         });
         // On MMC3 this handler splits the screen.
         let length = match self.env.board.mapper {
-            Mapper::Mmc3 => self.rng.pick(&[0, 1, 1, 2, 3]),
+            Mapper::Mmc3 | Mapper::Mmc6 => self.rng.pick(&[0, 1, 1, 2, 3]),
             _ => self.rng.pick(&[0, 0, 0, 1, 2, 3]),
         };
         let save = !self.rng.one_in(6);
