@@ -28,7 +28,7 @@ const number=(n:number)=>n.toLocaleString('en-US');
       <p>We measured {number(measured*rounds)} trials across {measured} combinations. Each untimed row explains why the engine or its adapter could not provide that output. A muted speaker can still cost CPU time. We count state-only playback only when the core skips drawing and mixing.</p>
       <p>Lean advances the hardware one CPU cycle at a time. Lemurs native runs the model’s CPU instructions in Rust. Lemurs batched draws stable scanlines together and skips repeated waits while devices are idle. All three Lemurs modes generate 48kHz mono samples when you request audio.</p>
       <p>For raw color codes we call QuickNES, FCEUmm and Nestopia directly. FCEUmm and Nestopia also use that path for RGB without audio. Both paths use the same compiled core. The <a href={source+'direct/README.md'}>adapter checks</a> show how we verified each output.</p>
-      <p>These are synthetic cartridges. See <a href="/nes/smb1/runs/">Super Mario Bros. recordings</a> for game times.</p>
+      <p>These are synthetic cartridges. See <a href="/nes/games/smb1/runs/">Super Mario Bros. recordings</a> for game times.</p>
     </details>
     <section class="chapter" id="checks">
       <h2>NES correctness checks</h2>
