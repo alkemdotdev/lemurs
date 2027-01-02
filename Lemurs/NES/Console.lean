@@ -297,19 +297,6 @@ def setPanel (s : State) (coin1 coin2 service : Bool) : State :=
 def setSwitches (s : State) (switches : UInt8) : State :=
   onCart s (Cartridge.withSwitches · switches.toUInt32)
 
-/-- The beam of a Famicom goes on while the player holds the button, and an NMI that the
-    program left on can strike right after it lets go. Nobody can aim for the few cycles
-    before the program turns it off. Let go at the top of the next picture, where the
-    power switch starts as well. -/
-private def holdReset (s : Devices) : Devices := Id.run do
-  let mut bus := s
-  -- A picture takes at most 35,464 cycles.
-  for _ in [:36000] do
-    if bus.ppu.frame != s.ppu.frame then return bus
-    bus := (readOne bus 0).2
-  return bus
-
-/-- Press reset. An NES-001 restarts its PPU too, so the button decides the phase. -/
 def softReset (s : State) : State :=
   let ppu := s.bus.ppu
   let ppu := if ppu.cart.startup == .nes001 then PPU.softReset ppu else ppu
@@ -318,7 +305,6 @@ def softReset (s : State) : State :=
     oamPage := none
     dma := none
     ppu := { ppu with cart := Cartridge.softReset ppu.cart } }
-  let bus := if ppu.cart.startup == .nes001 then bus else holdReset bus
   ((Bus.reset interface).run { s with bus }).2
 
 def step (s : State) : State := ((Bus.step interface).run s).2

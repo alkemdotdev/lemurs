@@ -14,8 +14,8 @@ masking it and never acknowledge it, so a genuine console only runs their handle
 
 No header says which one a game expects, so the usual console of a region is only a
 default. `Startup::suggested` in the accelerator finds programs that need another one.
-It looks for a write that the blocked registers lost, at power-on or after a reset, and for
-a frame interrupt that nobody acknowledges.
+It looks for a write that the blocked registers lost, and for a frame interrupt that
+nobody acknowledges.
 
 * https://www.nesdev.org/wiki/PPU_power_up_state#Famicom
 * https://www.nesdev.org/wiki/NES_2.0_Mapper_263, where several versions of a pirate

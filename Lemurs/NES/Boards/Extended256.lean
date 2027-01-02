@@ -127,9 +127,9 @@ def board (submapper : Nat) : Board :=
       ⟨0x6000, 13, ram⟩ :: prgSlots (prgBank w)
     ppu := (List.range 8).map (chrWindow w)
     names := w.names
-    -- $A000 holds 0, whatever mirroring the header names. A reset clears the MMC3 part too.
+    -- $A000 holds 0, whatever mirroring the header names.
     power := (mmc3 2).power ++ [set 9 1]
-    reset := MMC3.restart ++ set 9 1 :: clear [11, 12, 13, 14, 15, 16]
+    reset := clear [11, 12, 13, 14, 15, 16]
     write := MMC3.write ++ [when ((addr >>> 12).is base) configure] }
 
 end AA6023

@@ -251,9 +251,8 @@ def waixing8025 (w : Wires) : Board where
   cpu := work w ++ prgSlots (Waixing8025.prgBank w)
   ppu := (List.range 8).map (patterns w)
   names := pickNames (configures w) (arranged (r 9)) (switchedNames (r 9 |>.bit 0).not)
-  power := MMC3.power ++ first ++ if w.ramControl then [] else detect .chrRam 25
-  -- The page lists a first value for each register. Inferred: a reset restores it.
-  reset := MMC3.restart ++ first ++ clear [11, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+  power := MMC3.power ++ [set 9 0, set 12 0xfe, set 13 0xff, set 14 0xff, set 15 0xff] ++
+    if w.ramControl then [set 10 0] else detect .chrRam 25
   write := outerWrite w ++
     (if w.register4800 then [when ((addr >>> 11).is 9) [set 24 data]] else []) ++
     onRom (set 11 data :: cases (addr &&& 0xe003) [
@@ -261,9 +260,6 @@ def waixing8025 (w : Wires) : Board where
       (0xa001, MMC3.setRam), (0xc000, MMC3.counter 0), (0xc001, MMC3.counter 1),
       (0xe000, MMC3.counter 2), (0xe001, MMC3.counter 3)])
   parts := [.a12Counter]
-where
-  first : List Action := [set 9 0, set 12 0xfe, set 13 0xff, set 14 0xff, set 15 0xff] ++
-    if w.ramControl then [set 10 0] else []
 
 /-! ## Nanjing and Waixing boards with registers at $5000 -/
 
@@ -408,8 +404,6 @@ def hengge (sixteen : Bool) : Board where
     else [chr 0 13 0]
   names := if sixteen then wiredNames else switchedNames ((r 0).bit 5).not
   write := onRom [set 0 data]
-  -- Inferred: five of its games only start from bank 0.
-  reset := clear [0]
   -- One cartridge has a speech chip here, which stays silent and always ready.
   read := [{ condition := (addr >>> 12).is 5, value := .openBus ||| 0x80 }]
   presented := if sixteen then [when (rises 13) [set 1 (addr.bits 8 2)]] else []
@@ -422,8 +416,6 @@ def bnromWithRam : Board where
   cpu := [workRam, prg 0x8000 15 (r 0)]
   names := wiredNames
   write := onRom [set 0 data]
-  -- Inferred: two of its games only start from bank 0.
-  reset := clear [0]
   read := [{ condition := (addr >>> 12).is 5, value := .openBus ||| 0x40 }]
 
 /-- Four registers at $4800: the mode, two program bank numbers and the RAM bank.
@@ -441,8 +433,6 @@ def waixingFS305 (submapper : Nat) : Board where
   names := switchedNames ((r 0).bit 0).not
   write := [when (.addrIn 0x4800 0x4803) [.setAt 0 addr 4 data]] ++
     if submapper == 3 then [when (.addrIn 0x6000 0x7fff) [set 4 (data.bit 0)]] else []
-  -- Inferred: one of its games only starts from bank 0.
-  reset := clear [0, 1, 2, 3, 4]
   read := match submapper with
     | 1 => [{ condition := (addr >>> 12).is 5, value := .openBus &&& 0xfe }]
     | 2 => [{ condition := (addr >>> 12).is 5, value := .openBus ||| 0x40 }]

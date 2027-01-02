@@ -78,8 +78,6 @@ private def coolboy (submapper : Nat) (accesses : List (Nat × UInt8)) (prg : Na
   [0x50, 0x51, 0x52, 0x53]
 #guard prgBanks (coolboy 0 [(0x6000, 0x45), (0x6001, 0x80), (0x6003, 0x80)]).softReset
   == [0, 1, 0x3e, 0x3f]
--- So does the MMC3 part. Otherwise bank 5 would stay at $C000.
-#guard prgBanks (coolboy 0 [(0x8000, 0x46), (0x8001, 5)]).softReset == [0, 1, 0x3e, 0x3f]
 -- The weird mode shows bank 0 instead of the fixed banks and half of each 2 KiB.
 #guard prgBanks (coolboy 0 [(0x6003, 0x40), (0x8000, 6), (0x8001, 9)]) == [9, 1, 0, 0]
 #guard chrBanks (coolboy 0 [(0x6003, 0x40), (0x8000, 0), (0x8001, 9)]) == [9, 0, 2, 0, 4, 5, 6, 7]

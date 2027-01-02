@@ -27,7 +27,6 @@ roots = [
   "Lemurs.NES.Boards.Microwire",
   "Lemurs.NES.Boards.MulticartsA",
   "Lemurs.NES.Boards.MulticartsB",
-  "Lemurs.NES.Boards.MulticartsC",
   "Lemurs.NES.Boards.NamcoTaitoSunsoft",
   "Lemurs.NES.Boards.Nintendo",
   "Lemurs.NES.Boards.TengenSachen",

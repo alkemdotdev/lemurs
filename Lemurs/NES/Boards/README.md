@@ -51,24 +51,10 @@ Registers hold 32 bits. Arithmetic wraps. A comparison gives 0 or 1. Windows
 depend only on registers and header wires, so the engines rebuild a map only
 when such a register changes. `Boards.lean` rejects any other window.
 
-## Decide what a reset does
-
-No cartridge pin carries the reset button. An MMC1 or a plain latch keeps its
-banks, so a game puts a start address in every bank that can be there.
-
-The clock line M2 stops while the button is held. Most cartridges with many games
-turn that into a reset with [three cheap parts][m2], and the same circuit gives
-the latch its first value. Use `reset := clear [0]` when the page says so. When
-the page is silent, look at the program. If its other banks hold no start address,
-the circuit has to be there. Write “inferred” next to it.
-
-[m2]: https://www.nesdev.org/wiki/Implementing_Mappers_In_Hardware
-
 ## Add a board
 
 1. Read its page on the [NESdev wiki](https://www.nesdev.org/wiki/Mapper).
    Put the link in `source`. Never choose behavior by game name or digest.
-   If the page names no registers, see [how we filled such gaps](Evidence.md).
 2. Write the description in the file of its family, and its entry in the list.
 3. Add `#guard` lines in the family’s test file. [Probe.lean](Probe.lean)
    plugs in a tagged image and tells you which bank answers at an address.

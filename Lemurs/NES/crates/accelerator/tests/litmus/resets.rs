@@ -1,9 +1,9 @@
 //! Soft resets, jams and the scene that the picture groups share.
 use crate::asm::Asm;
-use crate::cart::{Cart, Scenario, play, same};
+use crate::cart::{Cart, Scenario};
 use crate::interrupts::{park, prologue, vblank};
 use crate::run;
-use lemurs_nes_accelerator::{Machine, Options, Startup};
+use lemurs_nes_accelerator::Machine;
 
 /// Load 32 distinct colors, two different nametables and a zero scroll position.
 pub fn scene(a: &mut Asm) {
@@ -25,27 +25,8 @@ pub fn scene(a: &mut Asm) {
     a.poke(0x2005, 0).poke(0x2005, 0);
 }
 
-/// Show one tint for some pictures, press reset and write nothing from then on. A
-/// Famicom keeps the tint, and the reset has drawn part of its first line.
-fn untouched() -> Scenario {
-    let mut cart = Cart::new();
-    let mut a = Asm::boot(0x8000);
-    a.i(&[0xa5, 0x10]).rel(0xf0, "first").abs(0x4c, "park");
-    a.label("first");
-    prologue(&mut a, true);
-    a.i(&[0xe6, 0x10]);
-    a.until(29_800);
-    scene(&mut a);
-    a.poke(0x2001, 0xea);
-    park(&mut a);
-    cart.place(a);
-    let mut s = Scenario::new("reset-untouched", &cart, 8);
-    s.script[4].reset = true;
-    s
-}
-
 pub fn soft_resets() -> Vec<Scenario> {
-    let mut all = vec![untouched()];
+    let mut all = vec![];
     for (name, mask) in [
         ("background", 0x0au8),
         ("grey", 0x0b),
@@ -86,24 +67,6 @@ fn jams() -> Vec<Scenario> {
 #[test]
 fn a_soft_reset_restarts_the_picture() {
     run("soft-resets", soft_resets());
-}
-
-/// No header selects an NTSC Famicom. Without the border of a PAL picture all of its
-/// pixels share the tint, and the event-driven engine then leaves that plane alone.
-#[test]
-fn an_ntsc_famicom_keeps_its_tint_through_a_reset() {
-    let s = untouched();
-    let [scalar, event_driven] = [false, true].map(|event_driven| {
-        let options = Options {
-            event_driven,
-            startup: Some(Startup::Famicom),
-            ..Options::default()
-        };
-        play(Machine::load_with(&s.rom, &options).unwrap(), &s.script)
-    });
-    let tint = &scalar[4].as_ref().unwrap().emphasis;
-    assert!(tint.iter().all(|&bits| bits == 7));
-    same(&s.name, &scalar, &event_driven).unwrap();
 }
 
 /// Rendering is off after a reset, so the first row shows one color. The reset

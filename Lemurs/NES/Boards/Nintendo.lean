@@ -56,9 +56,6 @@ def power : List Action :=
   [set 1 2, set 2 4, set 3 5, set 4 6, set 5 7, set 7 1,
    set 9 (.pin .vertical), set 10 0x80]
 
-/-- For a clone that clears its registers on a reset. Nintendo's chip has no such input. -/
-def restart : List Action := clear [0, 6, 8] ++ power ++ [.send .a12Counter 2 0]
-
 /-- The program bank in one of the four 8 KiB windows. -/
 def prgBank : Nat → Expr := swapSlots ((r 8).bit 6) (r 6) (r 7) (lastPrg 13 1) (lastPrg 13)
 /-- The same number on the chip's program lines. The fixed banks set all of them, whatever the

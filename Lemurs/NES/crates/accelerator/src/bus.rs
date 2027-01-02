@@ -278,29 +278,10 @@ impl Devices {
         self.ppu.board.soft_reset();
         self.apu.soft_reset();
         self.oam = None;
-        if self.ppu.board.startup() == Startup::Nes001 {
-            self.ppu.begin_head();
-        } else {
-            self.hold_reset();
-        }
         self.poll = Poll {
             line: self.poll.line,
             ..Poll::default()
         };
-    }
-
-    /// The beam of a Famicom goes on while the player holds the button. Let go at the
-    /// top of the next picture. See `holdReset` in Console.lean.
-    fn hold_reset(&mut self) {
-        let frame = self.ppu.frame;
-        // Nobody asked for the rest of this picture, for example after a jam.
-        while self.ppu.scanline < 240 {
-            self.read_cycle::<false, false>(0, 0, Read::Cpu);
-        }
-        self.ppu.begin_head();
-        while self.ppu.frame == frame {
-            self.read_cycle::<true, false>(0, 0, Read::Cpu);
-        }
     }
 
     #[inline]

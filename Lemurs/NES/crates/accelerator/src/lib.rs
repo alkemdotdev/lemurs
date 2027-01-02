@@ -349,18 +349,27 @@ impl Machine {
             .is_some_and(|ports| ports.watch_beam())
     }
 
-    /// Press reset between frames. A Famicom's video chip keeps running, and the button
-    /// comes up at the top of the next picture. Preserve memory, CPU registers and the
-    /// clocks, then perform the seven real reset reads using the current PC and stack
-    /// pointer. A reset never selects a new boot profile.
+    /// Press reset between frames. A Famicom's video chip keeps running. Preserve
+    /// memory, CPU registers and the clocks, then perform the seven real reset
+    /// reads using the current PC
+    /// and stack pointer. A reset never selects a new boot profile.
     pub fn soft_reset(&mut self) {
         self.stuck = None;
-        // It draws the first dots of a picture before anyone has chosen the rows.
         self.bus.soft_reset();
         self.bus.begin(true);
+        // The reset draws its first dots before anyone has chosen the rows. A light
+        // gun keeps all of them and sees these dots too.
+        let watched = self.watches_beam();
+        if watched {
+            self.bus.ppu.prepare_video();
+        } else {
+            self.bus.ppu.begin_head();
+        }
         self.cpu.reset(&mut Cycles::<true>(&mut self.bus));
         self.bus.sense();
-        self.bus.ppu.end_head();
+        if !watched {
+            self.bus.ppu.end_head();
+        }
         // A reset never starts a transfer, so it cannot report a DMA fault.
         let _ = self.bus.end(self.cpu.p, self.cpu.p);
     }

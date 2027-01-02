@@ -228,11 +228,7 @@ def tick (s : State) : State :=
   if s.channelWrite == 0 then s else latchChannel s blocked
 
 /-- Keep the programmed DMC registers and frame mode. The DAC retains only bit 0.
-See https://www.nesdev.org/wiki/CPU_power_up_state for revision-dependent behavior.
-
-The bits that halt the length counters survive as well. They have no reset line in
-[the circuit traced from the chip](https://github.com/emu-russia/breaks/blob/701aeae3/HDL/APU/env.v).
-So a program that waits for a counter after a reset has to clear its bit first. -/
+See https://www.nesdev.org/wiki/CPU_power_up_state for revision-dependent behavior. -/
 def softReset (s : State) : State :=
   let s := setEnabled s 0
   let d := s.dmc

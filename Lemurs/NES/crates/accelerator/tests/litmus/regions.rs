@@ -129,8 +129,7 @@ fn every_picture_raises_one_interrupt() {
 
 /// Turn on the interrupt once, a moment after power-on. The video chip of a
 /// front-loading console is not listening yet. Then press reset. A Dendy keeps
-/// both the setting and the beam, and loses the interrupt that comes while the
-/// button is down.
+/// both the setting and the beam.
 #[test]
 fn only_a_front_loading_console_ignores_an_early_write() {
     for region in Region::ALL {
@@ -153,7 +152,7 @@ fn only_a_front_loading_console_ignores_an_early_write() {
         let listens = region == Dendy;
         // A picture ends before its own interrupt.
         assert_eq!(count(4), if listens { 4 } else { 0 }, "{region:?}");
-        assert_eq!(count(8), if listens { 7 } else { 0 }, "{region:?}");
+        assert_eq!(count(8), if listens { 8 } else { 0 }, "{region:?}");
         // The reset restarts the picture of a front-loading console.
         let [before, after] = [4, 5].map(|i| pictures[i].as_ref().unwrap().cycles);
         let picture = after - before;
@@ -320,7 +319,7 @@ fn other_groups_match_on_every_console() {
             ("voices", sound::voices(), 5),
         ];
         if region == Dendy {
-            // The video chip draws on to the next picture, so no old pixels stay behind.
+            // The video chip draws on through a reset, so no old pixels stay behind.
             let some = resets::soft_resets().into_iter().map(|s| on(region, s));
             run("dendy-soft-resets", some.collect());
         }

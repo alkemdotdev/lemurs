@@ -12,7 +12,6 @@ import Lemurs.NES.Boards.TengenSachen
 import Lemurs.NES.Boards.ChineseASIC
 import Lemurs.NES.Boards.MulticartsA
 import Lemurs.NES.Boards.MulticartsB
-import Lemurs.NES.Boards.MulticartsC
 import Lemurs.NES.Boards.Extended256
 import Lemurs.NES.Boards.Extended343
 import Lemurs.NES.Boards.Extended423
@@ -24,7 +23,7 @@ import Lemurs.NES.Boards.Remaining
 namespace Lemurs.NES.Boards
 
 def all : List Entry :=
-  Nintendo.boards ++ Discrete.boards ++ Homebrew.boards ++ MMC3Licensed.boards ++ MMC3Clones.boards ++ Konami.boards ++ BandaiIremJaleco.boards ++ NamcoTaitoSunsoft.boards ++ MMC5.boards ++ TengenSachen.boards ++ ChineseASIC.boards ++ MulticartsA.boards ++ MulticartsB.boards ++ MulticartsC.boards ++ Extended256.boards ++ Extended343.boards ++ Extended423.boards ++ Extended512.boards ++ DiskAndArcade.boards ++ Remaining.boards
+  Nintendo.boards ++ Discrete.boards ++ Homebrew.boards ++ MMC3Licensed.boards ++ MMC3Clones.boards ++ Konami.boards ++ BandaiIremJaleco.boards ++ NamcoTaitoSunsoft.boards ++ MMC5.boards ++ TengenSachen.boards ++ ChineseASIC.boards ++ MulticartsA.boards ++ MulticartsB.boards ++ Extended256.boards ++ Extended343.boards ++ Extended423.boards ++ Extended512.boards ++ DiskAndArcade.boards ++ Remaining.boards
 
 def find (mapper submapper : Nat) : Option Board :=
   (all.find? fun e ↦ e.mapper == mapper && e.submappers.contains submapper).map (·.board)
