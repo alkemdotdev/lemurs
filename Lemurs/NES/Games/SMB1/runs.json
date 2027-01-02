@@ -51,38 +51,6 @@
       "note": "The Warpless publication rounds 18:36.777 to 18:36.78."
     }
   ],
-  "metrics": [
-    {
-      "id": "any",
-      "category": "Any%",
-      "version": "NTSC",
-      "label": "Start to victory",
-      "clock": "elapsed",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Reach the ending by any route, including glitches and arbitrary code execution (ACE). Count from the first Start press through the frame when the game enters victory mode in World 8. The closing prompt confirms the finish later."
-    },
-    {
-      "id": "warps",
-      "category": "Any% (no ACE)",
-      "version": "NTSC",
-      "label": "Movie time",
-      "clock": "movie",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Reach the axe in World 8-4 without arbitrary code execution. Warp Zones and other glitches are allowed."
-    },
-    {
-      "id": "warpless",
-      "category": "Warpless",
-      "version": "NTSC",
-      "label": "Movie time",
-      "clock": "movie",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Clear all 32 stages in order and reach the axe in World 8-4 without using Warp Zones."
-    }
-  ],
   "runs": [
     {
       "id": "elian",

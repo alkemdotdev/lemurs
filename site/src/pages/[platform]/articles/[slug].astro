@@ -1,0 +1,21 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import Site from '../../../layouts/Site.astro';
+import Intro from '../../../components/Intro.astro';
+import { platformPages } from '../../../lib/platforms';
+
+export function getStaticPaths() {
+  return platformPages.flatMap(p => p.articles.map(article => ({
+    params: {platform: p.slug, slug: article.key},
+    props: {platform: p, article},
+  })));
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { platform, article: { title, summary, Body } } = Astro.props;
+---
+<Site {title} description={summary}>
+  <article class="wrap page article">
+    <Intro {title} {summary} back={platform.href} label={platform.title}/>
+    <div class="prose"><Body/></div>
+  </article>
+</Site>

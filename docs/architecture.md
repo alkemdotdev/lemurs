@@ -27,16 +27,67 @@ is unclear, expand the checks.
 
 ![A route change affects one game. A shared controller change also affects the other games using it.](contributing/ownership.svg)
 
+## Register a game
+
+Core maintainers admit a platform in [platforms.toml](../Lemurs/platforms.toml).
+Platform maintainers bind each game slug to one folder. The [NES roster](../Lemurs/NES/platform.toml)
+gives Super Mario Bros. its stable ID, `nes/smb1`.
+
+```toml
+[games.smb1]
+manifest = "Games/SMB1/game.toml"
+```
+
+The [game manifest](../Lemurs/NES/Games/SMB1/game.toml) supplies the title,
+commands, categories, article order, links and project credits. Keep the
+cartridge digests in the named revision and the individual runs in
+`runs.json`. A game can start with a page or a model. Add grading when you
+can reproduce a finish from a cold start.
+
+| Command | What it reads |
+| --- | --- |
+| `cargo lemurs list --json` | All approved platforms and games, including games with only a page |
+| `cargo lemurs engines nes` | The reference, available engine IDs, aliases and observations |
+| `cargo lemurs check nes/smb1` | The six opening cases and their Lake executable |
+
+Use lowercase letters, digits and single hyphens in slugs. Changing a display
+name preserves the public ID. When you specify `site.category_order`, list
+every category exactly once. Otherwise the site sorts by slug.
+
+### Grade a movie
+
+```sh
+cargo lemurs grade nes/smb1 --category any --rom "$SMB1_ROM" --input "$MOVIE" \
+  --engine lemurs-nes-rust --compare-with lean --headless
+```
+
+The CLI resolves `categories.any.grader` to `graders.full-game`. A Lake runner
+names an executable. A Cargo runner sets `runner = "cargo"`, `package` and
+`target` to select a workspace binary. Both receive the image, `--candidate`
+movie, `--category` key and selected replay options as separate arguments.
+
+Use `lemurs-nes-lean` for the reference. The Rust engine accepts `rust` and
+`native`. Use `fast` for `lemurs-nes-rust-fast`. Its old name `batched`
+still works. The NES adapter compares
+either Rust path against Lean. A difference stops grading before the CLI
+prints a score. Headless SMB1 replay still reads rows 144–167 to confirm the
+ending. A RAM-only adapter cannot supply that evidence.
+
+The CLI checks the receipt against the input hashes, revision, rule version,
+clock, rank direction, score unit and selected engine. SMB1 ranks whole
+frames and shows milliseconds. Preserve the receipt and recording together.
+Review route eligibility before accepting a result.
+
 ## Choose the game checks
 
-[CI](../.github/workflows/check.yml) uses `cargo lemurs list` to discover
-registered games. [The selector](../infra/game_checks.py) compares the
+[CI](../.github/workflows/check.yml) uses `cargo lemurs list --json` to select
+registered games with a check command. [The selector](../infra/game_checks.py) compares the
 pull request base or the previous push revision with the checked-out commit.
 
 | Change | Games checked by the selector |
 | --- | --- |
 | Edits inside one isolated registered game | That game |
-| Shared files, several games, an unregistered game or a manifest edit | All registered games |
+| Shared files, several games or a manifest edit | All registered games |
 | New, removed or renamed files | All registered games |
 | Missing history, uncertain imports or incomplete Cargo metadata | All registered games |
 
@@ -53,7 +104,7 @@ Omit `--base` to check every registered game. An empty registry or a failed
 game check exits with an error.
 
 The selector only changes the explicit `cargo lemurs check <id>` calls.
-The Dash working-directory check, benchmarks, workspace tests, website,
+Tracked manifests missing from the registry fail CI. Benchmarks, workspace tests, the website,
 NES diagnostics and World 1-1 build and figure checks still run. Public CI
 needs no commercial game image.
 

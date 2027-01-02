@@ -60,6 +60,10 @@ cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" --category any
   to check either Rust engine against Lean. Use `--engine native` or
   `--engine fast` to run that engine alone. With `--headless`, the
   grader still checks the rows that show the ending.
+- Check `rule_version`, `revision`, `timing` and `clock_id` against the category in
+  [game.toml](game.toml). The grader checks these rules before replay and reads
+  baseline recordings from [runs.json](runs.json). It ranks frames and the
+  site displays time in milliseconds.
 - Read `value` in frames, `victory_row` and `comparison` in the JSON receipt.
   For example, grading Elián’s movie under `any` gives `3389`, `3430` and `tie`.
   A shorter file with the same victory row gets `shorter_input`. A movie
