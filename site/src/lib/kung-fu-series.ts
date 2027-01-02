@@ -1,6 +1,13 @@
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { z } from 'astro/zod';
 
+export const gameA = {
+  href: '/blog/kung-fu-329/',
+  date: '2027-01-02',
+  title: 'Kung Fu — All five bosses in 3:29.372',
+  summary: 'We beat the Giant earlier and turned right in midair to cut 22 frames from our previous Game A tool-assisted speedrun.',
+};
+
 export const wizardTime = {
   href: '/blog/kung-fu-wizard-time/',
   title: 'Kung Fu — Skip the Wizard and finish in 3:58.840',

@@ -1,0 +1,7 @@
+[[source]]
+credit = "Lemurs gameplay captures · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "First330/Turn/README.md · Two power-on replays of floor 3, changing only frame 7,493. Native pictures 7,493, 7,511, 7,515 and 7,728."
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"turn.webp" = { width = 512, height = 960, rgba_sha256 = "a1f5e7ca274bce9a60223d022c049cd200640cc330e00c31db31e81ca131aaa2" }
