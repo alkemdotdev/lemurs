@@ -1,6 +1,6 @@
 # NES mapper numbers that Lemurs runs
 
-**TL;DR** Lean and both Rust engines run 496 mapper numbers with the submappers listed here.
+**TL;DR** Lean and both Rust engines run 504 mapper numbers with the submappers listed here.
 
 An [NES 2.0 header](https://www.nesdev.org/wiki/NES_2.0) names a mapper and a submapper.
 An old iNES header means submapper 0. Each link opens the page that the board follows.
@@ -161,6 +161,7 @@ names no registers, [these notes](Evidence.md) say what we know instead.
 | 85 | 1 | [VRC7](https://www.nesdev.org/wiki/VRC7) | its page | interrupt |
 | 85 | 2 | [VRC7](https://www.nesdev.org/wiki/VRC7) | its page | interrupt, sound |
 | 86 | 0 | [Jaleco JF-13](https://www.nesdev.org/wiki/INES_Mapper_086) | its page |  |
+| 86 | 1 | [LH12](https://forums.nesdev.org/viewtopic.php?t=762&start=60) | its page |  |
 | 87 | 0 | [Jaleco J87](https://www.nesdev.org/wiki/INES_Mapper_087) | its page |  |
 | 88 | 0 | [NAMCOT-3433](https://www.nesdev.org/wiki/INES_Mapper_088) | its page |  |
 | 89 | 0 | [Sunsoft-2 on Sunsoft-3](https://www.nesdev.org/wiki/INES_Mapper_089) | its page | bus conflicts |
@@ -455,6 +456,7 @@ names no registers, [these notes](Evidence.md) say what we know instead.
 | 326 | 0 | [Contra (bootleg)](https://www.nesdev.org/wiki/NES_2.0_Mapper_326) | its page |  |
 | 327 | 0 | [10-24-C-A1](https://www.nesdev.org/wiki/NES_2.0_Mapper_327) | its page | interrupt |
 | 328 | 0 | [RT-01](https://www.nesdev.org/wiki/NES_2.0_Mapper_328) | its page | readable registers |
+| 329 | 0 | [Keyboard Transformer](https://www.nesdev.org/wiki/NES_2.0_Mapper_329) | its page | interrupt, readable registers |
 | 330 | 0 | [Sangokushi II (bootleg)](https://www.nesdev.org/wiki/NES_2.0_Mapper_330) | its page | interrupt |
 | 331 | 0 | [12-IN-1 (NS03)](https://www.nesdev.org/wiki/NES_2.0_Mapper_331) | its page |  |
 | 332 | 0 | [WS](https://www.nesdev.org/wiki/NES_2.0_Mapper_332) | its page | reset |
@@ -486,6 +488,7 @@ names no registers, [these notes](Evidence.md) say what we know instead.
 | 353 | 0 | [81-03-05-C](https://www.nesdev.org/wiki/NES_2.0_Mapper_353) | its page | interrupt, reset |
 | 354 | 0 | [250-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_354) | its page | reset |
 | 354 | 1 | [250-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_354) | its page | reset |
+| 355 | 0 | [3D-BLOCK](https://www.nesdev.org/wiki/NES_2.0_Mapper_355) | its page | interrupt, sound |
 | 356 | 0 | [JY-208](https://www.nesdev.org/wiki/NES_2.0_Mapper_356) | its page | interrupt, reset |
 | 357 | 0 | [Bit Corp. 4602](https://www.nesdev.org/wiki/NES_2.0_Mapper_357) | its page | interrupt, reset |
 | 358 | 0 | [YY860606C](https://www.nesdev.org/wiki/NES_2.0_Mapper_358) | its page | interrupt, readable registers, reset |
@@ -541,6 +544,7 @@ names no registers, [these notes](Evidence.md) say what we know instead.
 | 402 | 0 | [J-2282](https://www.nesdev.org/wiki/NES_2.0_Mapper_402) | its page | reset |
 | 403 | 0 | [89433](https://www.nesdev.org/wiki/NES_2.0_Mapper_403) | its page | reset |
 | 404 | 0 | [JY012005](https://www.nesdev.org/wiki/NES_2.0_Mapper_404) | its page | reset |
+| 405 | 0 | [UM6578](https://www.nesdev.org/wiki/NES_2.0_Mapper_405) | its page | sound, readable registers, reset |
 | 406 | 0 | [Haradius Zero](https://www.nesdev.org/wiki/NES_2.0_Mapper_406) | its page | interrupt |
 | 406 | 1 | [Haradius Zero](https://www.nesdev.org/wiki/NES_2.0_Mapper_406) | its page | interrupt |
 | 409 | 0 | [retroUSB DPCMcart](https://www.nesdev.org/wiki/NES_2.0_Mapper_409) | its page |  |
@@ -666,6 +670,7 @@ names no registers, [these notes](Evidence.md) say what we know instead.
 | 556 | 0 | [JY-215 7-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_556) | its page | interrupt, reset |
 | 557 | 0 | [NTDEC 2718](https://www.nesdev.org/wiki/NES_2.0_Mapper_557) | its program |  |
 | 558 | 0 | [Yancheng YC-03-09](https://www.nesdev.org/wiki/NES_2.0_Mapper_558) | its page | readable registers, reset |
+| 559 | 0 | [Subor Sangokushi II](https://www.nesdev.org/wiki/NES_2.0_Mapper_544) | several emulators | interrupt |
 | 560 | 0 | [C/E BASIC](https://www.nesdev.org/wiki/NES_2.0_Mapper_560) | its page | reset |
 | 560 | 1 | [C/E BASIC](https://www.nesdev.org/wiki/NES_2.0_Mapper_560) | its page | reset |
 | 561 | 0 | [Super Game Doctor](https://www.nesdev.org/wiki/NES_2.0_Mapper_561) | its page | interrupt |
@@ -684,6 +689,10 @@ names no registers, [these notes](Evidence.md) say what we know instead.
 | 562 | 5 | [Turbo Game Doctor](https://www.nesdev.org/wiki/NES_2.0_Mapper_562) | its page | interrupt, readable registers |
 | 562 | 6 | [Turbo Game Doctor](https://www.nesdev.org/wiki/NES_2.0_Mapper_562) | its page | interrupt, readable registers |
 | 562 | 7 | [Turbo Game Doctor](https://www.nesdev.org/wiki/NES_2.0_Mapper_562) | its page | interrupt, readable registers |
+| 564 | 0 | [NTDEC 22-in-1](https://www.nesdev.org/wiki/Mapper) | one emulator | reset |
 | 594 | 0 | [Rinco Talkman](https://www.nesdev.org/wiki/NES_2.0_Mapper_594) | its page | interrupt, readable registers |
 | 595 | 0 | [NES-4MROM-512](https://www.nesdev.org/wiki/NES_2.0_Mapper_595) | its page |  |
+| 600 | 0 | [UM6578 (ABL)](https://www.nesdev.org/wiki/NES_2.0_Mapper_600) | its page | sound, readable registers, reset |
+| 601 | 0 | [UM6578 (dreamGEAR)](https://www.nesdev.org/wiki/NES_2.0_Mapper_601) | its page | sound, readable registers, reset |
+| 602 | 0 | [Subor SB-2000](https://www.nesdev.org/wiki/NES_2.0_Mapper_602) | its page | readable registers, reset |
 | 682 | 0 | [Rainbow](https://github.com/BrokeStudio/rainbow-net/blob/master/NES/mapper-doc.md) | its page | interrupt, sound, readable registers, reset |

@@ -29,7 +29,7 @@ def sangokushi : Board :=
   let slot := (group - 11) * 2 + port.bit 1
   let high := fun (old : Expr) ↦ old.withBits 4 4 (data >>> 4)
   { vrc4 pins with
-    name := "Subor Sangokushi II", source := wiki 544
+    name := "Subor Sangokushi II", source := wiki 544, evidence := .emulators
     cpu := workRam :: prgSlots fun i ↦ [VRC24.prgBank 0, r 1, r 33, lastPrg 13].getD i 0
     names := (List.range 4).map fun i ↦ page (r (34 + i))
     power := [set 33 (lastPrg 13 1)]
@@ -54,6 +54,7 @@ def ntdec22 : Board :=
   let lines : Expr := .pick ((r 0).bit 3) 0x17 0x13
   { name := "NTDEC 22-in-1"
     source := assigned
+    evidence := .oneEmulator
     cpu := [prg 0x8000 15 (r 0 &&& 0xf)]
     names := pickNames game (single ((r 0).bit 4)) (pickNames ((r 0).bit 4) stacked sideBySide)
     write := onRom [when game [set 0 ((r 0 &&& (lines ^^^ 0xff)) ||| (data &&& lines))] [set 0 data]]
