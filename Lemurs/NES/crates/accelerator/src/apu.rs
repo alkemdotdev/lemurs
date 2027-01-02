@@ -16,8 +16,8 @@ const QUARTER: u8 = 16;
 include!(concat!(env!("OUT_DIR"), "/apu_generated.rs"));
 
 /// Sample fetch timing survives even when the sample byte is inaudible.
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
-#[derive(Clone, Copy)]
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct Dmc {
     period: u16,
     timer: u16,
@@ -104,8 +104,8 @@ impl Dmc {
     }
 }
 
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
-#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Apu {
     pub(crate) even: bool,
     phase: u16,

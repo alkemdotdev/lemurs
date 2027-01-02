@@ -31,14 +31,12 @@ impl<T: Default> Clone for Shortcut<T> {
     }
 }
 
-#[cfg(test)]
 impl<T> PartialEq for Shortcut<T> {
     fn eq(&self, _: &Self) -> bool {
         true
     }
 }
 
-#[cfg(test)]
 impl<T> Eq for Shortcut<T> {}
 
 #[cfg(test)]

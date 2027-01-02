@@ -12,6 +12,7 @@ mod ppu;
 pub use board::Mmc3Chip;
 use bus::{Cycles, Deferred, Devices};
 use cpu::{Bus, Cpu};
+use std::hash::{Hash, Hasher};
 
 pub const AREA: usize = 256 * 240;
 
@@ -43,10 +44,26 @@ pub enum Output {
 
 /// Clone at a completed instruction boundary to branch an input search.
 /// The fork owns all CPU, bus, video, clock and controller state.
-#[derive(Clone)]
+///
+/// Equality compares the whole machine, including cartridge contents,
+/// pending transfers and retained output. Only the discardable painted-tile
+/// cache is ignored. A search must compare its own rule and score history too.
+#[derive(Clone, PartialEq, Eq)]
 pub struct Machine {
     cpu: Cpu,
     bus: Devices,
+}
+
+// Pick candidate buckets without hashing the cartridge or video planes.
+// Hash matches can hide different latches, interrupts or even different games.
+// Always compare the complete machines before sharing their continuations.
+impl Hash for Machine {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.cpu.hash(state);
+        self.bus.cycles.hash(state);
+        self.bus.pads.hash(state);
+        self.ram().hash(state);
+    }
 }
 
 impl Machine {

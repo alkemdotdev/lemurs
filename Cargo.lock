@@ -560,6 +560,9 @@ dependencies = [
 [[package]]
 name = "lemurs-nes-accelerator"
 version = "0.1.0"
+dependencies = [
+ "lemurs-search",
+]
 
 [[package]]
 name = "lemurs-nes-cartridge"
@@ -613,6 +616,7 @@ dependencies = [
  "lemurs-nes-cartridge",
  "lemurs-nes-movie",
  "lemurs-nes-tetanes",
+ "lemurs-search",
  "serde_json",
  "sha2",
 ]
@@ -661,6 +665,7 @@ dependencies = [
 name = "lemurs-search"
 version = "0.1.0"
 dependencies = [
+ "rayon",
  "serde",
  "serde_json",
  "sha2",
