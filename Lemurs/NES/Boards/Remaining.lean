@@ -15,11 +15,14 @@ These numbers have a page but no board. 1.6 stands for submapper 6 of mapper 1.
 
 | Why | Numbers |
 | --- | --- |
-| The page names no registers | 124, 169, 175, 214, 217, 257.1, 259, 275 to 280, 316 to 318, 329, 343, 420, 421, 428, 440, 442, 459, 462, 463, 469, 472, 476, 479, 531, 546 |
+| The page names no registers | 124, 169, 257.1, 275, 276, 278, 279, 316 to 318, 329, 440, 442, 469, 479 |
+| The page names no registers, and other emulators disagree | 277, 343, 420 |
 | The page leaves some of them open | 84 (interrupt and name tables), 313.4 (where the games start), 468 (outer banks) |
 | Another console | 1.6, 256.11 to 256.15, 405, 407, 408, 419, 423 to 427, 436, 600 to 602 |
 | A microcontroller watches the whole address bus, which a board cannot see | 355 |
-| No finished or separate hardware | 98, 181, 186, 220, 311, 532 |
+| No finished or separate hardware | 98, 186, 220, 311 |
+
+[Evidence.md](Evidence.md) says more about these and about the boards of `MulticartsC.lean`.
 -/
 namespace Lemurs.NES.Boards
 open Syntax

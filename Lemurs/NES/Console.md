@@ -92,6 +92,17 @@ NTSC and PAL use `nes001`. Dendy uses `famicom`, which we
 [infer from its games](Startup.lean). A board can name its own console with
 `startup` in [its description](Boards/Syntax.lean).
 
+On a Famicom, an NMI that the program left on could strike right after the reset.
+Nobody can aim for that moment, so the button comes up at the top of the next
+picture. The clock line M2 stops while the button is held, and most cartridges
+with many games use that to [clear their bank registers][m2].
+
+**Which console does a game need?** In Rust, `Options::suggested` plays 32 pictures
+and presses reset. A game that loses a write to the blocked registers and then
+stays dark gets a Famicom. Balloon Fight for the Famicom only does so after a reset.
+
+[m2]: https://www.nesdev.org/wiki/Implementing_Mappers_In_Hardware
+
 **Why does a pirate game stay blank?** A genuine sound chip raises an interrupt in
 every picture until a program masks it. Some games were written for a clone that
 starts with it masked, and they never acknowledge it. Pass `startup := some .clone`

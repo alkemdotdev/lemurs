@@ -171,10 +171,22 @@ structure Reply where
   actions : List Action := []
   deriving Repr, Inhabited
 
+/-- What a description rests on. A match with one emulator is a good guess and no more. -/
+inductive Evidence where
+  /-- The linked page, or somebody who traced the board, names the registers. -/
+  | page
+  /-- The program of a cartridge shows them, because the page does not. -/
+  | program
+  /-- Two or more emulators agree, and no document names the registers. -/
+  | emulators
+  | oneEmulator
+  deriving BEq, DecidableEq, Repr, Inhabited
+
 structure Board where
   name : String
   /-- The page that describes the board. -/
   source : String
+  evidence : Evidence := .page
   /-- Windows from $4800 to $FFFF. -/
   cpu : List Window
   /-- Windows from $0000 to $1FFF. -/
@@ -263,6 +275,12 @@ def onRom (acts : List Action) : List Action := [.when (Expr.addr.atLeast 0x8000
 
 /-- Clear some registers. -/
 def clear (ids : List Nat) : List Action := ids.map (.set · 0)
+
+/-! No cartridge pin carries the reset signal. The clock line M2 stops while the button is
+held, though, and a diode, a resistor and a capacitor turn that into a reset for the latches.
+The wiki found this circuit in "almost any" multicart. It also gives a latch its first value.
+So a board whose games only start from bank 0 returns there on a reset, unless its page says
+otherwise. https://www.nesdev.org/wiki/Implementing_Mappers_In_Hardware -/
 
 /-- The page of a mapper number from 256 up. -/
 def wiki (mapper : Nat) : String := s!"https://www.nesdev.org/wiki/NES_2.0_Mapper_{mapper}"
