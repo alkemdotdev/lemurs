@@ -59,8 +59,8 @@ keeps a blocker between Thomas and the stairs at x = 1,712 px.
 Use the [3:30.287 input](Decomp/Coverage.md) with P1 digest beginning
 `24e620e4`. Keep the first 9,788 movie frames unchanged. Hold Left for
 235 frames, through frame 10,023. Release every button for 1,390 frames.
-Hold Right from frame 11,414. In the Lemurs batched emulator, Thomas
-waits at x = 1,188 px while the Wizard stops at x = 1,279 px.
+Hold Right from frame 11,414. In the event-driven Lemurs emulator,
+Thomas waits at x = 1,188 px while the Wizard stops at x = 1,279 px.
 
 On frame 11,471, Thomas stands at x = 1,239 px. The Wizard
 [creates the double](Decomp/Source/kungfu.s#L9423) at x = 1,199 px.
