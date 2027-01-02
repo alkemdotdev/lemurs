@@ -141,3 +141,14 @@ impl Namco163Sound {
         self.gain * heard.iter().map(|&x| i32::from(x)).sum::<i32>() / i32::from(active)
     }
 }
+
+crate::state::state!(Namco163Sound {
+    ram,
+    address,
+    steps,
+    halted,
+    wait,
+    channel,
+    outputs,
+    gain
+});

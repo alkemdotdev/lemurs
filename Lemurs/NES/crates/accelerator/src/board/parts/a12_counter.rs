@@ -154,3 +154,9 @@ impl A12Counter {
         }
     }
 }
+
+// The board and the caller decide the chip, the region decides the ratio.
+crate::state::state!(A12Counter {
+    latch, counter, reload, reload_blocked, enabled, pending, a12, low_since, m2_phase, falls;
+    chip, ratio,
+});

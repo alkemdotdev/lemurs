@@ -767,6 +767,92 @@ impl<const VIDEO: bool> Bus for Cycles<'_, VIDEO> {
     }
 }
 
+crate::state::state!(Poll {
+    line,
+    pending,
+    nmi,
+    irq,
+    previous_irq
+});
+
+impl crate::state::State for AddressSpace {
+    fn pass(&mut self, tape: &mut impl crate::state::Tape) {
+        tape.bytes(&mut self.bytes[..2048]);
+    }
+}
+
+impl crate::state::State for Devices {
+    fn pass(&mut self, tape: &mut impl crate::state::Tape) {
+        let Self {
+            ratio: _,
+            ppu,
+            event_driven: _,
+            cycles,
+            video_until: _,
+            sound_until: _,
+            owed_dots,
+            owed_cycles,
+            fourth_dots,
+            left: _,
+            status: _,
+            memory,
+            pads,
+            pad2_connected: _,
+            ports,
+            panel,
+            fault,
+            apu,
+            poll,
+            entry,
+            op,
+            cycle,
+            irq,
+            nmi,
+            open,
+            internal,
+            latched,
+            reading,
+            strobe,
+            out,
+            oam,
+        } = self;
+        ppu.pass(tape);
+        apu.pass(tape);
+        memory.pass(tape);
+        poll.pass(tape);
+        (
+            ((cycles, fourth_dots), (owed_dots, owed_cycles)),
+            (pads, panel),
+        )
+            .pass(tape);
+        (
+            ((fault, entry), (op, cycle)),
+            ((irq, nmi), (open, internal)),
+        )
+            .pass(tape);
+        ((latched, reading), ((strobe, out), oam)).pass(tape);
+        if let Some(ports) = ports {
+            ports.pass(tape);
+        }
+    }
+}
+
+impl Devices {
+    pub(crate) fn restored(&mut self) {
+        (self.video_until, self.sound_until, self.left) = (0, 0, 0);
+        self.status = Status::default();
+        self.memory.windows = [None; 16];
+        self.memory.copied = None;
+        self.ppu.restored();
+    }
+
+    /// The parts of a state that not every machine of one game has.
+    pub(crate) fn shape(&self) -> u32 {
+        let plugs = self.ports.as_ref().map_or(0, |ports| ports.shape());
+        plugs << 4 | u32::from(self.apu.has_audio()) << 2 | self.ppu.board.changed_roms()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

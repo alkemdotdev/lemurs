@@ -299,6 +299,12 @@ impl Ppu {
         (self.video.height != 0).then_some((&self.video.pixels, &self.video.emphasis))
     }
 
+    /// The one emphasis of the whole plane, if nothing changed it on the way.
+    /// A border has none.
+    pub(crate) fn tint(&self) -> Option<u8> {
+        (self.video.tint).filter(|&tint| tint == 0 || !self.beam.has_border)
+    }
+
     #[inline]
     pub(crate) fn nmi(&self) -> bool {
         self.ctrl & self.status & 0x80 != 0
@@ -740,5 +746,24 @@ impl Ppu {
         if self.cycles == self.addr_at {
             self.apply_address();
         }
+    }
+}
+
+// The next picture replaces `video` and `head`. The region decides the beam.
+crate::state::state!(Ppu {
+    scanline, dot, frame, cycles, status, latch, odd, ctrl, mask, warming, lost_write, suppress,
+    low_at, bit5_at, high_at, v, t, fine_x, second_write, pending_addr, addr_at, pending_mask,
+    mask_at, buffer, refill_at, oam_addr, oam_data, frozen_oam_row, oam, sprites, hit_pending,
+    fetch_addr, tile, tile_attr, pattern, bg_lo, bg_hi, attr_lo, attr_hi, palette, board;
+    video, head, beam, long_line, long_line_dots, extra_dots, refresh_from, painted,
+});
+
+impl Ppu {
+    /// Forget what belongs to the time before a state was loaded.
+    pub(crate) fn restored(&mut self) {
+        self.painted = catch_up::Shortcut(None);
+        self.video.tint = None;
+        self.head = Video::default();
+        self.board.restored();
     }
 }
