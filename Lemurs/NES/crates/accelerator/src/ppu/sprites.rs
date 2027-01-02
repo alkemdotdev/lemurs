@@ -202,12 +202,11 @@ impl Ppu {
         if self.scanline == 261 {
             if self.dot == 1 {
                 let src = usize::from(self.oam_addr >> 3);
-                let dst = usize::from(self.frozen_oam_row);
+                let dst = usize::from(p.addr);
                 if src != dst && self.beam.corrupts_sprites {
                     self.oam.copy_within(src * 8..src * 8 + 8, dst * 8);
                     p.secondary[dst] = p.secondary[src];
                 }
-                self.frozen_oam_row = 0;
             }
         } else if self.dot <= 64 {
             if self.dot == 1 {

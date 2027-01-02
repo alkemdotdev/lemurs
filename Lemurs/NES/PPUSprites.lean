@@ -63,16 +63,27 @@ private def evaluate (s : State) : State :=
 
 /-- Each OAM row has eight primary bytes and one secondary byte. When the
 pre-render line switches row selects after the bit lines are driven, the source
-row overwrites the selected destination, usually row zero. -/
+row overwrites the selected destination. The address of primary OAM selects the
+source and the one of secondary OAM the destination. That one is zero unless the
+program stopped drawing in the middle of a line and did not resume in this picture.
+On some alignments of the clocks a row also changes at the moment when drawing stops
+or resumes. This model leaves that out.
+
+* https://www.nesdev.org/wiki/Errata describes all three cases under "Sprites".
+* https://www.nesdev.org/wiki/PPU_signals tells how the address moves. Its step on dot 321
+  opens the window in which a program can stop "without setting up the conditions for OAM
+  corruption later on".
+* https://www.nesdev.org/wiki/User:Fiskbit tested when a program stops. At about dots 0 to 125
+  and 254 to 318 it loses one row at the next start, and dots 319 to 340 are safe. -/
 private def refreshRow (s : State) : State :=
   let src := s.oamAddr >>> 3
-  let dst := s.frozenOamRow
-  if src == dst || !s.region.corruptsSprites then { s with frozenOamRow := 0 }
+  let dst := s.pixels.oam2Addr
+  if src == dst || !s.region.corruptsSprites then s
   else
     let oam := s.oam.copySlice (src * 8) s.oam (dst * 8) 8
     let sec := s.pixels.secondary
     let secondary := sec.set! dst sec[src]!
-    { s with oam, frozenOamRow := 0, pixels := { s.pixels with secondary } }
+    { s with oam, pixels := { s.pixels with secondary } }
 
 /-- The secondary address counter holds after wrapping. Three strobes per
 rendered line reset it. Missing a strobe can leave the fetches reading one byte. -/

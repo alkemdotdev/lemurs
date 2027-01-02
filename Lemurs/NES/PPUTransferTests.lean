@@ -50,6 +50,55 @@ private def tiles : State :=
   let next := tick (tick (cpuWrite s 0x2006 0x99))
   next.v == 0x2b99 && next.pixels.fetchAddr == 0x2b33 && (tick next).pixels.tile == 0xec
 
+-- The renderer latches the tile number, but it takes the pattern table and fine Y from the
+-- registers when it fetches a pattern. Changing them in between mixes an old tile with a new
+-- table or row. https://www.nesdev.org/wiki/PPU_signals
+#guard
+  let s := tick (tick tiles)
+  let table := (3 : Nat).repeat tick (cpuWrite s 0x2000 0x10)
+  let row := (3 : Nat).repeat tick (cpuWrite { s with t := 0x3021, w := true } 0x2006 0x21)
+  [s.pixels.tile.toNat, table.pixels.fetchAddr, row.pixels.fetchAddr] == [8, 0x1080, 0x0083]
+
+/-- The second write to $2006 takes effect two dots after it. -/
+private def moveWhileDrawing (dot v target : Nat) : State :=
+  tick (tick (cpuWrite { tiles with dot, v, t := target, w := true } 0x2006 target.toUInt8))
+
+-- The renderer steps coarse X on every eighth dot, here from $05 to $06 and from $1f into the next
+-- name table. Meeting that step, the lines of coarse X and its name table bit carry only the ones
+-- that both values have. One dot earlier or later the copy is clean.
+#guard [5, 6, 7].map (fun dot ↦ (moveWhileDrawing dot 0x2005 0x3513).v) == [0x3513, 0x3102, 0x3513]
+#guard (moveWhileDrawing 6 0x2005 0x3513).t == 0x3102
+#guard (moveWhileDrawing 6 0x201f 0x3513).v == 0x3500
+-- Dot 256 also steps the vertical half, from fine Y 2 to 3.
+#guard (moveWhileDrawing 254 0x2005 0x7513).v == 0x3002
+-- No step, no conflict.
+#guard (moveWhileDrawing 262 0x2005 0x3513).v == 0x3513
+#guard (tick (tick (cpuWrite { tiles with mask := 0, dot := 6, v := 0x2005, t := 0x3513, w := true }
+  0x2006 0x13))).v == 0x3513
+
+/-- Write $2007 just after dot `dot` of a line that draws, and let the transfer finish. -/
+private def storeWhileDrawing (dot v : Nat) : State :=
+  (5 : Nat).repeat tick (cpuWrite { tiles with dot, v } 0x2007 0x77)
+
+-- The strobe falls into the fetch that runs four dots later. From dot 1 on, the PPU fetches a name,
+-- an attribute and the two planes of a pattern, two dots each. After dot 8 it is the next tile's turn.
+private def storedAt (dot : Nat) : List Nat :=
+  let s := storeWhileDrawing dot 0x2155
+  [0x2155, 0x23d5, 0x0002, 0x000a, 0x2156].filter (Cartridge.ppuRead s.cart · == 0x77)
+#guard [1, 2, 3, 4, 5, 6, 7, 8].map storedAt ==
+  [[0x0002], [0x0002], [0x000a], [0x000a], [0x2156], [0x2156], [0x23d5], [0x23d5]]
+-- The palette is not on that bus, wherever `v` points.
+#guard [1, 2, 3, 4, 5, 6, 7, 8].all fun dot ↦
+  (storeWhileDrawing dot 0x3f09).palette == tiles.palette
+-- The same write in blanking goes where `v` points, at once.
+#guard (cpuWrite { tiles with mask := 0, v := 0x3f09 } 0x2007 0x77).palette[9]! == 0x37
+-- If the chip stops drawing before the strobe, `v` is back on the bus.
+#guard
+  let s := { cpuWrite { tiles with dot := 3, v := 0x3f09 } 0x2007 0x77 with mask := 0 }
+  ((5 : Nat).repeat tick s).palette[9]! == 0x37 && ((5 : Nat).repeat tick s).v == 0x3f0a
+-- `v` takes the odd step of a read.
+#guard ((5 : Nat).repeat tick (cpuWrite { tiles with dot := 3 } 0x2007 0x77)).v == 0x1001
+
 -- When a normal horizontal increment and a PPUDATA increment coincide, one
 -- carry reaches coarse X. The independent fine Y counter also advances.
 #guard

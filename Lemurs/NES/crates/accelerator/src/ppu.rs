@@ -98,9 +98,10 @@ pub(crate) struct Ppu {
     mask_at: u64,
     buffer: u8,
     refill_at: u64,
+    /// The transfer at `refill_at` stores this byte instead of filling `buffer`.
+    storing: Option<u8>,
     oam_addr: u8,
     oam_data: u8,
-    frozen_oam_row: u8,
     oam: [u8; 256],
     sprites: sprites::Units,
 
@@ -181,9 +182,9 @@ impl Ppu {
             mask_at: 0,
             buffer: 0,
             refill_at: 0,
+            storing: None,
             oam_addr: 0,
             oam_data: 0,
-            frozen_oam_row: 0,
             oam: [0; 256],
             sprites: sprites::Units::new(),
             hit_pending: false,
@@ -214,12 +215,12 @@ impl Ppu {
         self.mask = 0;
         self.status &= 0x80;
         self.suppress = false;
-        self.frozen_oam_row = 0;
         self.t = 0;
         self.fine_x = 0;
         self.second_write = false;
         self.buffer = 0;
         self.refill_at = 0;
+        self.storing = None;
         self.addr_at = 0;
         self.mask_at = 0;
         self.sprites = sprites::Units::new();
@@ -406,6 +407,7 @@ impl Ppu {
     fn read_data(&mut self) -> u8 {
         if self.rendering() && self.render_line() {
             self.refill_at = self.cycles + 5;
+            self.storing = None;
             return self.drive(self.buffer);
         }
         let addr = self.v & 0x3fff;
@@ -424,6 +426,15 @@ impl Ppu {
         };
         self.increment();
         value
+    }
+
+    /// Store a byte where `v` points. Only blanking puts `v` on the bus.
+    fn store(&mut self, value: u8) {
+        match self.v & 0x3fff {
+            a @ 0x3f00..=0x3fff => self.palette[palette_index(a)] = value & 63,
+            a => self.board.ppu_write(a, value),
+        }
+        self.increment();
     }
 
     /// Bits that always read as one in $2002, or zero.
@@ -509,16 +520,15 @@ impl Ppu {
                 }
                 self.second_write = !self.second_write;
             }
-            7 => {
-                match self.v & 0x3fff {
-                    a @ 0x3f00..=0x3fff => self.palette[palette_index(a)] = value & 63,
-                    a => self.board.ppu_write(a, value),
-                }
-                if self.scanline < 240 && self.rendering() {
+            7 if self.rendering() && self.render_line() => {
+                // The transfer takes as long as a read.
+                self.refill_at = self.cycles + 5;
+                self.storing = Some(value);
+                if self.scanline < 240 {
                     self.board.note_late_write();
                 }
-                self.increment();
             }
+            7 => self.store(value),
             _ => {}
         }
     }
@@ -673,12 +683,10 @@ impl Ppu {
 
     #[cold]
     fn apply_mask(&mut self) {
-        if self.rendering() && self.pending_mask & 0x18 == 0 {
-            self.frozen_oam_row = if self.render_line() && self.dot <= 64 {
-                ((self.dot >> 1) & 31) as u8
-            } else {
-                0
-            };
+        if self.rendering() && self.pending_mask & 0x18 == 0 && self.render_line() && self.dot <= 64
+        {
+            // The step of an even dot in the clearing phase still completes.
+            self.sprites.addr = ((self.dot >> 1) & 31) as u8;
         }
         if (self.mask ^ self.pending_mask) >> 5 != 0 {
             self.video.tint = None;
@@ -687,9 +695,29 @@ impl Ppu {
         self.present_v();
     }
 
+    /// Copy `t` to `v`. `copyAddress` in PPU.lean tells what happens if the renderer
+    /// steps `v` on the same dot.
+    fn copy_address(&mut self) {
+        let stepped = self.v;
+        self.v = self.pending_addr;
+        if self.rendering()
+            && self.render_line()
+            && self.background_fetch()
+            && self.dot.is_multiple_of(8)
+        {
+            let kept = if self.dot == 256 {
+                stepped
+            } else {
+                stepped | 0x7be0
+            };
+            self.v &= kept;
+            self.t &= kept;
+        }
+    }
+
     #[cold]
     fn apply_address(&mut self) {
-        self.v = self.pending_addr;
+        self.copy_address();
         if self.rendering() && self.render_line() && self.dot & 1 != 0 && self.fetch_addr >= 0x2000
         {
             let high = if self.dot & 7 == 3 && self.background_fetch() {
@@ -703,8 +731,37 @@ impl Ppu {
         }
     }
 
+    /// $2007 steps both halves of `v` at once while the chip draws. A step that the
+    /// renderer takes on the same dot counts only once.
+    fn step_both(&mut self, bg_clock: bool) {
+        if !(bg_clock && self.background_fetch() && self.dot & 7 == 0) {
+            self.v = inc_x(self.v);
+        }
+        if !(bg_clock && self.dot == 256) {
+            self.v = inc_y(self.v);
+        }
+    }
+
+    /// Finish a write that began while the chip drew. The byte lands in the fetch that is
+    /// under way and never reaches the palette. `finishStore` in PPU.lean gives the sources.
+    fn finish_store<const VIDEO: bool>(&mut self, value: u8, bg_clock: bool) {
+        if self.render_line() && self.rendering() {
+            self.board.ppu_write(self.fetch_addr, value);
+            self.render_tick::<VIDEO>(bg_clock);
+            self.step_both(bg_clock);
+        } else {
+            self.store(value);
+            if self.render_line() {
+                self.render_tick::<VIDEO>(bg_clock);
+            }
+        }
+    }
+
     #[cold]
     fn refill<const VIDEO: bool>(&mut self, bg_clock: bool) {
+        if let Some(value) = self.storing.take() {
+            return self.finish_store::<VIDEO>(value, bg_clock);
+        }
         if !self.render_line() || !self.rendering() {
             let a = self.v & 0x3fff;
             self.buffer = self.fetch(if a >= 0x3f00 { a - 0x1000 } else { a });
@@ -726,12 +783,7 @@ impl Ppu {
             Some(byte) => byte,
             None => self.fetch(self.fetch_addr),
         };
-        if !(bg_clock && self.background_fetch() && self.dot & 7 == 0) {
-            self.v = inc_x(self.v);
-        }
-        if !(bg_clock && self.dot == 256) {
-            self.v = inc_y(self.v);
-        }
+        self.step_both(bg_clock);
     }
 
     /// Events occur at the new position, before a same-dot CPU access.
@@ -777,7 +829,7 @@ impl Ppu {
 crate::state::state!(Ppu {
     scanline, dot, frame, cycles, status, latch, odd, ctrl, mask, warming, lost_write, suppress,
     low_at, bit5_at, high_at, v, t, fine_x, second_write, pending_addr, addr_at, pending_mask,
-    mask_at, buffer, refill_at, oam_addr, oam_data, frozen_oam_row, oam, sprites, hit_pending,
+    mask_at, buffer, refill_at, storing, oam_addr, oam_data, oam, sprites, hit_pending,
     fetch_addr, tile, tile_attr, pattern, bg_lo, bg_hi, attr_lo, attr_hi, palette, board;
     video, head, beam, long_line, long_line_dots, extra_dots, refresh_from, painted,
 });

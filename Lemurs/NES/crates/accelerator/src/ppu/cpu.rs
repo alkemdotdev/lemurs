@@ -3,10 +3,12 @@ use super::{DECAY_DOTS, Ppu};
 
 impl Ppu {
     /// Whether this write changes nothing but the last byte on the bus. Many
-    /// programs repeat the value that $2000 already holds.
+    /// programs repeat the value that $2000 already holds. An address that is still on its
+    /// way can change `t`, so the write then counts.
     pub(crate) fn only_drives_bus(&self, addr: u16, value: u8) -> bool {
         addr & 7 == 0
             && !self.warming
+            && self.addr_at <= self.cycles
             && self.ctrl == value
             && self.t & 0x0c00 == u16::from(value & 3) << 10
     }

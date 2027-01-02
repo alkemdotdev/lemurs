@@ -128,6 +128,11 @@ private def jyTimer (mode : UInt8) : State :=
 #guard stepsToIrq (jyTimer 0x47) (·.cpuWrite 0x2003 0) == some 16
 #guard [0x45, 0x46, 0x47].map (fun m ↦ cyclesToIrq (jyTimer m)) == [none, none, none]
 #guard stepsToIrq (jyTimer 0x44) (a12Rise · 0) == none
+-- Measured on the chip with PPU reads as the clock. $105 reads pass without an interrupt and the
+-- next one raises it, in both directions. https://forums.nesdev.org/viewtopic.php?t=19017
+#guard [(0x82, 1, 5), (0x42, 0xfe, 0xfa)].map (fun (mode, counter, prescaler) ↦
+    stepsToIrq (jy 90 [(0xc006, 0), (0xc002, 0), (0xc003, 0), (0xc001, mode), (0xc005, counter),
+      (0xc004, prescaler)]) (fetch · 0x2000)) == [some 0x106, some 0x106]
 -- Disabling acknowledges.
 #guard ((jyTimer 0x44).tick.tick.tick.tick.tick.tick.tick.tick.tick.tick.tick.tick.tick.tick.tick.tick
   |> fun s ↦ [s.irq, (s.cpuWrite 0xc002 0).irq]) == [true, false]
