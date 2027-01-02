@@ -30,7 +30,7 @@ private def raw : ByteArray := ⟨#[1,0,0,0,8,0,0,1,2,0,4,8]⟩
   let a : Listing := {id := "first", metric := "any", replay := some ref, elapsedFrames := some 6}
   let b : Listing := {id := "second", metric := "warps", replay := some ref, movieFrames := some 8}
   let slower := {ref with inputSha256 := "old", finishes := #[9,9], movieRows := 9}
-  let catalog : Catalog := ⟨#[⟨"any","NTSC","elapsed","ms"⟩,⟨"warps","NTSC","movie","ms"⟩],
+  let catalog : Catalog := ⟨#[⟨"any",.elapsed⟩,⟨"warps",.movie⟩],
     #[a,b,{a with id := "old", replay := some slower, elapsedFrames := some 7}]⟩
   return (reviewed catalog "any" "reused").toOption.any (·.id == "first") &&
     (reviewed catalog "warps" "reused").toOption.any (·.id == "second") &&

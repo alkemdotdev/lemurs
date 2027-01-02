@@ -1,0 +1,40 @@
+---
+interface Props {
+  title: string;
+  subtitle: string;
+  legend: string;
+  name: string;
+  choices: { value: string; label: string }[];
+  selected: string;
+}
+const { title, subtitle, legend, name, choices, selected } = Astro.props;
+---
+<figure aria-labelledby={name + '-title'}>
+  <div class="probe">
+    <h2 id={name + '-title'}>{title}</h2>
+    <p>{subtitle}</p>
+    <fieldset>
+      <legend>{legend}</legend>
+      {choices.map(choice => <label>
+        <input type="radio" {name} value={choice.value} checked={choice.value === selected} />
+        {choice.label}
+      </label>)}
+    </fieldset>
+    <div aria-live="polite"><slot/></div>
+  </div>
+  <figcaption><slot name="caption"/></figcaption>
+</figure>
+
+<style>
+  .probe { background:var(--night); color:var(--cream); padding:clamp(16px,4vw,32px); border-radius:6px; box-shadow:4px 5px var(--shadow) }
+  .probe h2 { color:inherit; font-size:clamp(23px,4vw,31px); text-shadow:none; margin:0 0 6px }
+  .probe :global(p), fieldset { font-size:16px; font-variant-numeric:tabular-nums }
+  fieldset { display:flex; gap:8px; flex-wrap:wrap; padding:0; margin:21px 0; border:none; min-width:0 }
+  legend { margin-bottom:7px; padding:0; font-weight:650 }
+  label { display:flex; align-items:center; gap:8px; min-height:44px; padding:5px 12px; border:1px solid var(--gold); border-radius:4px; cursor:pointer }
+  label:has(:checked) { background:var(--cream); color:var(--night) }
+  label:has(:focus-visible) { outline:3px solid var(--gold); outline-offset:3px }
+  input { accent-color:var(--red); margin:0; height:16px; width:16px; outline:none }
+  figcaption { margin-top:18px }
+  @media(max-width:540px) { label { flex:1 0 100% } }
+</style>

@@ -1,5 +1,11 @@
-id = "toy/dash"
-target = "dash-model"
+display_name = "Dash"
+summary = "When can Dash skip drawing a pixel and still move correctly? Read the Lean proof and try the two-step counterexample."
+
+[site]
+page = "/docs/lean/dash/"
+
+[commands]
+check = "dash-model"
 
 [[cases]]
 request = { version = 1, irq = false, inputs = [true, true] }

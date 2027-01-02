@@ -1,3 +1,4 @@
+import Lemurs.NES.Games.SMB1.Catalog
 import Lemurs.NES.Games.SMB1.Search
 import Lemurs.NES.Games.SMB1.ReplayIO
 import Lemurs.Core.Fixture
@@ -312,9 +313,7 @@ private def replayMovie (image movie : String) (category : Option String) (engin
   let bytes ← IO.FS.withFile movie .read fun file ↦ file.read (limit + 1).toUSize
   unless bytes.size ≤ limit do throw <| IO.userError "FM2 exceeds 128 MiB"
   let sha ← Lemurs.Fixture.sha256 bytes
-  let text ← IO.FS.readFile "Lemurs/NES/Games/SMB1/runs.json"
-  let json ← IO.ofExcept (Lean.Json.parse text)
-  let runs ← IO.ofExcept (Lean.fromJson? (α := FullGame.Catalog) json)
+  let runs ← FullGame.loadCatalog
   if let some plan := search then
     let some metric := category | throw <| IO.userError "search requires a category"
     let (connected, rows) ← decodeMovie bytes

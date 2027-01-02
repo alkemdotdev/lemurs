@@ -2,7 +2,7 @@
 
 **TL;DR** Release B on frame 12,959 and Thomas misses the final kick and loses a life.
 
-[Open the replay](https://lemurs.alkem.dev/games/nes/kungfu/articles/fights/#watch).
+[Open the replay](https://lemurs.alkem.dev/nes/kungfu/articles/fights/#watch).
 The pictures and comparisons come with the site. You can watch without a
 cartridge or movie file.
 
@@ -32,7 +32,7 @@ cartridge or movie file.
 ## Run the viewer locally
 
 After [site setup](../../../../../site/README.md), run `npm run dev` in
-`site/`. Open `/games/nes/kungfu/articles/fights/#watch` on the address
+`site/`. Open `/nes/kungfu/articles/fights/#watch` on the address
 the server prints. The normal `npm run build` includes the same replay.
 Neither command needs a capture job or special environment variables.
 
