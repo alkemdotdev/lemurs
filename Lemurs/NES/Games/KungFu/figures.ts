@@ -14,10 +14,10 @@ const skim = splits.Skim;
 
 // The chart, archive and in-game events must describe the same measurements.
 assert.deepEqual(Object.keys(splits).sort(), catalog.runs.map(r => r.id).sort());
-assert.equal(catalog.metrics[0].clock, 'edges');
 const seen = new Set<string>();
 for (const [id, row] of Object.entries(splits)) {
   const run = catalog.runs.find(r => r.id === id)!;
+  assert.equal(run.metric, 'game-a', id);
   assert.equal(row.ready.length, 5, id);
   assert.equal(row.stairs.length, 5, id);
   assert.equal(row.boss.length, 5, id);

@@ -1,6 +1,6 @@
 ---
 name: lemurs-pr
-description: "Draft or review a Lemurs pull request with before and after evidence, visual checks, failure diagnoses and linked notes."
+description: "Draw Ember-style figures and draft or review a Lemurs pull request with before and after evidence, visual checks, failure diagnoses and linked notes."
 ---
 
 # Write a Lemurs pull request
@@ -8,6 +8,61 @@ description: "Draft or review a Lemurs pull request with before and after eviden
 Read the diff and the results. Lead with what someone can do or conclude.
 Skip the file list and the commit diary. Discuss code organization when it
 changes ownership, dependencies or how someone uses a library.
+
+## Draw figures in the Ember style by default
+
+Charts and diagrams in a pull request look like the site and like
+bench-nesemu’s charts. Use [`infra/figures.py`](../../../infra/figures.py)
+before you write the text. Redraw a plotting library’s default chart or a
+figure from another project’s kit.
+
+Choose a custom look when the user asks for one or the figure has a specific
+reason, such as matching a screen it explains. Say why in one line.
+
+![NES replay speed on three scenes, in the Ember style.](../../../docs/contributing/ember-bars.svg)
+
+![Switchback, the first hazard, before and after waiting one racing tick.](../../../docs/contributing/ember-flow.svg)
+
+Put measured data into a short script outside the repository and run it
+from the root with `uv run --with "fonttools[woff]" --with pillow FILE`.
+
+```python
+import sys; sys.path.insert(0, "infra")
+import figures
+
+figures.bars("out/speed.svg", "Super Mario Bros. Any% replay time",
+             "NTSC NES · Full video · Same movie",
+             [("Any%", 8.725, 5.015)], unit="s", form="{:.3f}".format,
+             names=("Lemurs native", "Lemurs batched"),
+             setup="Apple M3 Max · Median of 4 runs · 6,056 frames")
+```
+
+| To show | Call |
+| --- | --- |
+| The same cases before and after | `bars` |
+| Many programs or steps against one baseline | `ranking` |
+| What happens step by step | `flow` |
+| What happens on each cycle, dot or frame | `lanes` |
+| A whole divided to scale | `parts` |
+| Captures side by side, enlarged by a whole number | `pictures` |
+
+| Color | Meaning |
+| --- | --- |
+| Ink `#30221f` | Before the change |
+| Teal `#34565b` | After the change |
+| Orange `#b46233` | Other programs |
+| Brick tint | The step that fails or costs time |
+
+Write the host, trials and frames in `setup`. For anything the kit cannot
+draw, start from its `Sheet`, which draws the sleeve, paper and footer.
+Keep a raw capture free of decoration. A short Mermaid graph can stay.
+
+Check the draft while its figures are still local files. The check lists
+custom looks and leaves the decision to you. Then open each figure.
+
+```sh
+python3 infra/figures.py check BODY.md
+```
 
 ## Decide what belongs in the open
 
@@ -200,6 +255,9 @@ mention a unique ID and its own return link, as in the tunnel example.
 
 - Read the PR title and the changed headings without the surrounding
   paragraphs. Apply [Start with the answer](../../../AGENTS.md#start-with-the-answer).
+- Run `python3 infra/figures.py check BODY.md`. Open every figure beside
+  the [example](../../../docs/contributing/ember-bars.svg). Redraw a chart or
+  diagram that looks different without a reason.
 - Close all notes and hide the diff. Can you match each major change in
   Results to a diagnosis, fix and decisive check in Approach? Can you see
   every claimed visual change? Fill those gaps before requesting review.

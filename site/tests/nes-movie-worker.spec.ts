@@ -27,7 +27,7 @@ function cartridge() {
 test('the movie worker seeks both pads, cancels work and uses neutral input after the last row', async ({ page }) => {
   const scripts = (await readdir('dist/_astro')).filter(name => /^movie-worker-[\w-]+\.js$/.test(name));
   expect(scripts).toHaveLength(1);
-  await page.goto('/games/nes/smb1/');
+  await page.goto('/nes/smb1/');
   const result = await page.evaluate(async ({ url, bytes }) => {
     const worker = new Worker(url, { type: 'module' });
     const rom = Uint8Array.from(bytes);

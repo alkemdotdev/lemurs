@@ -1,0 +1,238 @@
+---
+import Site from '../../../layouts/Site.astro';
+import Icon from '../../../components/Icon.astro';
+import registry from '../../../generated/registry.json';
+import { gameDirectory } from '../../../lib/game-pages';
+import { repo } from '../../../lib/library';
+import { modules, moduleName, readModule, type LeanModule } from '../../../lib/lean-reference';
+
+export function getStaticPaths() {
+  return modules.map(file => ({ params: { module: file.path.slice(0, -5) }, props: { file } }));
+}
+
+interface Props { file: LeanModule }
+const { file } = Astro.props;
+const { github, imports, importedBy, entries, groups } = await readModule(file, repo);
+const path = file.path.split('/');
+const filename = path.pop()!;
+const parents = new Map<string,string>();
+for (const [slug, platform] of Object.entries(registry.platforms)) {
+  if ('site' in platform) parents.set(platform.directory,'/' + slug + '/');
+}
+for (const game of gameDirectory) parents.set(game.raw.directory, game.href);
+function parentLink(index: number) {
+  const prefix = path.slice(0,index+1).join('/');
+  return parents.get(prefix) ?? '/docs/lean/?q=' + encodeURIComponent(prefix);
+}
+const title = moduleName(file.path) + ' in Lean';
+const description = 'Read ' + file.path + ' and follow links to the definitions and proofs it uses.';
+function shortName(name: string) {
+  const parts = name.split('.');
+  let suffix = parts.pop()!;
+  while (parts.length && entries.some(other => other.name !== name && other.name.endsWith('.' + suffix))) {
+    suffix = parts.pop() + '.' + suffix;
+  }
+  return suffix;
+}
+const links = [['Imports', imports], ['Imported by', importedBy]] as const;
+---
+<Site {title} {description}>
+  <article class="wrap reference">
+    <header>
+      <div>
+        <p><a href="/docs/lean/">Lean reference</a>{path.map((part,i) => <> / <a href={parentLink(i)}>{part}</a></>)}</p>
+        <h1>{filename}</h1>
+      </div>
+      <div class="tools">
+        <button type="button" hidden data-copy aria-live="polite">Copy file</button>
+        <a href={github}>GitHub <Icon name="external" size={17}/></a>
+      </div>
+    </header>
+
+    <div class="reader">
+      <nav aria-label="Lean source">
+        <details class="outline">
+          <summary>In this file</summary>
+          <div class="list">
+            {links.map(([label, items]) => items.length > 0 && (
+              <details>
+                <summary>{label} ({items.length})</summary>
+                <ul>{items.map(({ name, href }) => <li><a href={href}>{name}</a></li>)}</ul>
+              </details>
+            ))}
+            {entries.length > 0 && <>
+              <label hidden><Icon name="search" size={17}/>
+                <input type="search" placeholder="Find a declaration" aria-label="Find a declaration" autocomplete="off"/>
+              </label>
+              <ol>
+                {entries.map(d => (
+                  <li data-decl={d.name} data-kind={d.kind}>
+                    <a class="jump" href={d.href} aria-label={shortName(d.name)} title={d.kind + ' ' + d.name}>
+                      <code>{shortName(d.name)}</code><span>{d.line}</span>
+                    </a>
+                    <details class="relations">
+                      <summary aria-label={'References for ' + d.name} title="Show references"></summary>
+                      <div>
+                        <a class="exact" href={d.github} title="View these lines on GitHub">{d.kind} {d.name}<Icon name="external" size={15}/></a>
+                        {(['Uses', 'Used by'] as const).map(label => {
+                          const items = label === 'Uses' ? d.uses : d.usedBy;
+                          return items.length > 0 && <>
+                            <strong>{label}</strong>
+                            <ul>{items.map(({ name, href }) => <li><a href={href}>{name}</a></li>)}</ul>
+                          </>;
+                        })}
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+              <p role="status" hidden>No matching declarations.</p>
+            </>}
+          </div>
+        </details>
+      </nav>
+
+      <pre aria-label={filename + ' source'} tabindex="0"><code>{groups.map(({ name, rows }) => (
+        <span class="block" id={name} tabindex={name ? -1 : undefined}>{rows.map(({ number, pieces, newline }) => (
+          <span class="line" id={'L' + number}><a class="number" href={'#L' + number} tabindex="-1" data-line={number} aria-label={'Line ' + number}></a>{pieces.map(({ value, href, title, color }) =>
+            href ? <a {href} {title}>{value}</a> : <span style={{color}}>{value}</span>
+          )}{newline ? '\n' : ''}</span>
+        ))}</span>
+      ))}</code></pre>
+    </div>
+    <footer><a href="/docs/lean/">Lean reference</a><a href="#main">Back to top</a></footer>
+  </article>
+</Site>
+
+<script>
+  const outline = document.querySelector<HTMLDetailsElement>('.outline')!;
+  outline.parentElement!.classList.add('interactive');
+  const narrow = matchMedia('(max-width: 850px)');
+  const layout = () => outline.open = !narrow.matches;
+  layout();
+  narrow.addEventListener('change', layout);
+  outline.addEventListener('click', event => {
+    if (narrow.matches && (event.target as Element).closest('a')) outline.open = false;
+  });
+  const items = Array.from(outline.querySelectorAll<HTMLElement>('[data-decl]'));
+  const input = outline.querySelector('input');
+  if (input) {
+    input.closest('label')!.hidden = false;
+    input.addEventListener('input', () => {
+      const words = input.value.trim().toLowerCase().split(/\s+/);
+      for (const item of items) {
+        const text = (item.dataset.kind + ' ' + item.dataset.decl).toLowerCase();
+        item.hidden = !words.every(word => text.includes(word));
+      }
+      outline.querySelector<HTMLElement>('[role="status"]')!.hidden = items.some(item => !item.hidden);
+    });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') items.find(item => !item.hidden)?.querySelector('a')?.click();
+    });
+  }
+  function markDeclaration() {
+    const id = document.querySelector(':target')?.closest('.block')?.id;
+    for (const item of items) {
+      const link = item.querySelector('a')!;
+      if (id && item.dataset.decl === id) {
+        link.setAttribute('aria-current', 'location');
+        // Reveal deep links in the sidebar without scrolling the source.
+        const panel = outline.querySelector('.list')!;
+        const y = link.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+        if (y < 0 || y + link.offsetHeight > panel.clientHeight) panel.scrollTop += y - panel.clientHeight / 2;
+      } else link.removeAttribute('aria-current');
+    }
+  }
+  window.addEventListener('hashchange', markDeclaration);
+  markDeclaration();
+
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy]')!;
+  if (navigator.clipboard) {
+    copy.hidden = false;
+    let timer: number;
+    copy.addEventListener('click', async () => {
+      const code = document.querySelector('pre code')!;
+      try {
+        await navigator.clipboard.writeText(code.textContent!);
+        copy.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        copy.textContent = 'Selected';
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => copy.textContent = 'Copy file', 1800);
+    });
+  }
+</script>
+
+<style>
+  .reference { padding-top: clamp(21px, 3vw, 36px); }
+  header, footer, .tools, .tools a, .exact { display:flex; align-items:center; gap:4px; }
+  header, footer { justify-content:space-between; flex-wrap:wrap; font-size:16px; }
+  header { align-items:end; margin-bottom:22px; }
+  header p { color:var(--muted); overflow-wrap:anywhere; }
+  header h1 { font-size:clamp(30px, 4vw, 48px); margin-top:6px; overflow-wrap:anywhere; }
+  .tools { gap:22px; }
+  .tools button, .tools a, footer a { min-height:44px; display:inline-flex; align-items:center; }
+  .tools button { text-decoration:underline; text-underline-offset:.2em; color:var(--red); }
+  footer { margin-top:16px; }
+  .reader { display:grid; grid-template-columns:clamp(210px,21vw,260px) minmax(0,1fr); gap:24px; }
+  nav { position:sticky; top:14px; align-self:start; background:var(--paper); font-size:15px; line-height:1.4; z-index:1; }
+  details, details[open] > :last-child { margin:0; padding:0; }
+  .outline { border-top:2px solid var(--ink); }
+  .outline > summary { color:var(--ink); font-size:18px; }
+  .list { max-height:calc(100dvh - 80px); overflow:auto; overscroll-behavior:contain; }
+  .list :focus-visible { outline-offset:-3px; }
+  ul, ol { list-style:none; padding:0; }
+  ul { border-left:var(--line); }
+  ul li a, .exact { padding:4px 8px; color:var(--red); font:var(--lemurs-code); font-size:13px; overflow-wrap:anywhere; }
+  ul li a { display:block; }
+  label { display:flex; align-items:center; gap:8px; border:var(--line); padding-left:10px; margin:6px 1px 10px; border-radius:4px; }
+  label:focus-within { outline:2px solid var(--smoke); }
+  input { border:none; outline:none; min-width:0; width:100%; padding:9px 5px 9px 0; background:transparent; font-size:16px; }
+  input::placeholder { color:var(--muted); }
+  ol > li { position:relative; }
+  .jump { display:flex; justify-content:space-between; align-items:baseline; text-decoration:none; color:inherit; gap:5px; padding:7px 34px 7px 9px; border-left:3px solid transparent; }
+  .jump code { overflow-wrap:anywhere; }
+  .jump span { color:var(--muted); font:var(--lemurs-code); font-size:12px; }
+  .jump[aria-current], .jump:hover { color:var(--red); background:var(--cream); border-color:var(--brick); }
+  .relations { border:0; }
+  .relations summary { position:absolute; display:grid; place-items:center; top:0; right:0; width:32px; height:34px; padding:0; list-style:none; }
+  .relations summary::-webkit-details-marker { display:none; }
+  .relations summary::before { content:'+'; font-size:19px; font-weight:500; }
+  .relations[open] summary::before { content:'−'; }
+  .relations[open] > div { padding:6px 10px 12px; background:var(--cream); }
+  .relations strong { display:block; margin-top:7px; }
+  pre { padding:18px 0; overflow:visible; box-shadow:0 4px 0 var(--shadow); }
+  pre, pre code { font:var(--lemurs-code); font-size:15px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .block,.line { display:block; }
+  .block:target, .line:target { background:#41342a; box-shadow:inset 3px 0 var(--gold); }
+  .block:focus { outline:none; }
+  .line { position:relative; padding-inline:4.2em 1.2em; }
+  .line a { color:#9ed3d5; text-decoration-color:#567577; }
+  .line a[href^="https:"] { color:#f5c379; text-decoration:none; }
+  .line .number { position:absolute; inset:0 auto auto 0; width:3.2em; text-align:right; color:#b6a18f; text-decoration:none; user-select:none; }
+  .number::before { content:attr(data-line); }
+  .line a:hover,.line a:focus-visible { color:white; text-decoration:underline; }
+  @media (max-width:850px) {
+    header { margin-bottom:8px; }
+    .reader { display:block; }
+    nav { position:static; }
+    nav.interactive { position:sticky; top:0; }
+    .outline > summary { font-size:16px; }
+    .list { max-height:50dvh; padding-bottom:8px; }
+    .line, .block { scroll-margin-top:62px; }
+    .jump { padding:12px 44px 12px 9px; }
+    .relations summary { height:44px; width:44px; }
+    .reference { width:calc(100% - 32px); }
+  }
+  @media (max-width:600px) {
+    pre, pre code { font-size:13px; line-height:1.6; }
+    .line { padding-inline:3.1em .6em; }
+    .line .number { width:2.5em; }
+  }
+</style>

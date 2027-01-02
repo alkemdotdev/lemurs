@@ -1,7 +1,7 @@
-import Lemurs.NES.Games.SMB1.FullGame
+import Lemurs.NES.Games.SMB1.Catalog
 
-/-! Exercise one already-built stage executable against two synthetic
-    identities. Only the manifest changes between the first two calls. -/
+/-! Check full-game rules against the reviewed run ledger and exercise the
+    stage executable with two synthetic cartridge identities. -/
 
 private def manifest (bytes : ByteArray) : IO String := do
   let file ← Lemurs.Fixture.sha256 bytes
@@ -13,15 +13,31 @@ open Lemurs.NES.Games.SMB1
 
 /-- Check the same catalog that local full-game grading reads, without a ROM. -/
 private def checkCatalog : IO Unit := do
-  let source ← IO.FS.readFile "Lemurs/NES/Games/SMB1/runs.json"
-  let json ← IO.ofExcept (Lean.Json.parse source)
-  let catalog ← IO.ofExcept (Lean.fromJson? (α := FullGame.Catalog) json)
+  let catalog ← FullGame.loadCatalog
   for metric in catalog.metrics do
     let best ← IO.ofExcept (FullGame.leader catalog metric.id)
     IO.println s!"{metric.id}: {best.id}, {best.frames} frames"
 
+/-- Change a single field on the actual Any% rule and require the
+    grader to identify the conflicting field before emulation. -/
+private def checkRuleConflicts : IO Unit := do
+  let some (.table _ categories) := (← FullGame.loadManifest).find? `categories
+    | throw <| IO.userError "missing categories"
+  let some (.table _ any) := categories.find? `any
+    | throw <| IO.userError "missing categories.any"
+  let reject := fun (key : Lean.Name) (value : Lake.Toml.Value) => do
+    match FullGame.Metric.fromToml "any" (any.insert key value) with
+    | .ok _ => throw <| IO.userError s!"accepted a conflicting {key}"
+    | .error why =>
+      unless why.contains key.toString do throw <| IO.userError s!"expected {key}, got {why}"
+  reject `rule_version (.integer .missing 2)
+  for (key, value) in [(`clock,"movie"), (`timing,"PAL"), (`score_unit,"ms"),
+      (`direction,"max"), (`revision,"other"), (`grader,"stage")] do
+    reject key (.string .missing value)
+
 def main : IO Unit := do
   checkCatalog
+  checkRuleConflicts
   let exe := (← IO.currentDir) / ".lake/build/bin/smb1-stage"
   IO.FS.withTempDir fun root => do
     let game := root / "Lemurs/NES/Games/SMB1"
