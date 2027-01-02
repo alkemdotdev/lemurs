@@ -193,6 +193,8 @@ def run (rom rows : ByteArray) (gameSha sha metric : String) (catalog : Catalog)
   return (Lean.toJson result).mergeObj <| Lean.Json.mkObj [
     ("game", "nes/smb1"), ("version", 1), ("game_sha256",gameSha), ("input_sha256",sha),
     ("category",metric), ("recording",target.id), ("engine","lean"), ("headless",true),
+    ("rule_version",Lean.toJson ruleVersion), ("revision",revisionId),
+    ("timing",videoStandard), ("clock_id",target.clock.id),
     ("clock",clockLabel target.clock), ("profile",profileLabel rows), ("unit","frames"),
     ("input_frames",Lean.toJson ref.movieRows), ("pad2_connected",Lean.toJson connected),
     ("port",Lean.toJson (plan.actions[0]?.bind fun e ↦ if e.port == 0 then none else some e.port)),

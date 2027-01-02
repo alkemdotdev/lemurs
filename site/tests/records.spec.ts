@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { checkGame } from '../scripts/check-records';
-import { clock, formatResult, readRecords } from '../src/lib/records';
+import { catalogs, checkGame } from '../scripts/check-records';
+import { clock, formatResult, readRecords, withCategories } from '../src/lib/records';
 
 const url = 'https://example.org/';
 const metric = { id: 'any', category: 'Any', version: 'NTSC', label: 'Movie time',
@@ -194,4 +194,81 @@ test('an accepted category keeps the same rules and cartridge', () => {
     const changed = { ...cartridge, [field]: field === 'mapper' ? 4 : 'f'.repeat(64) };
     expect(() => checkGame(before, { ...before, cartridge: changed })).toThrow('Cartridge changed ' + field);
   }
+});
+
+const category = {
+  display_name: 'Any', timing: 'NTSC', rule_version: 1, revision: 'world', grader: 'finish',
+  label: 'Movie time', clock: 'movie', unit: 'ms', score_unit: 'frames', direction: 'min', rule: 'Finish the game.',
+};
+const { metrics: _legacyMetrics, ...ledger } = movie().runs;
+
+test('category order affects display only and must contain each slug once', () => {
+  const categories = { warpless: { ...category, display_name: 'Warpless' }, any: category };
+  const reorder = (category_order?: string[]) => withCategories(ledger, { categories, site: { category_order } });
+  expect(reorder().metrics.map(m => m.id)).toEqual(['any', 'warpless']);
+  expect(reorder(['warpless', 'any']).metrics.map(m => m.id)).toEqual(['warpless', 'any']);
+  for (const order of [['warpless'], ['any', 'any'], ['any', 'unknown']]) {
+    expect(() => reorder(order)).toThrow(/category_order/);
+  }
+  expect(() => withCategories(movie().runs, { categories })).toThrow(/metrics/);
+});
+
+const folder = 'Lemurs/Test/Games/Example';
+function registered() {
+  return new Map([
+    ['Lemurs/platforms.toml', '[platforms.test]\nmanifest = "Test/platform.toml"'],
+    ['Lemurs/Test/platform.toml', '[games.example]\nmanifest = "Games/Example/game.toml"'],
+    [folder + '/game.toml', '[revisions]\nworld = "cart.json"\nother = "cart.json"\n[categories.any]\n'
+      + Object.entries(category).map(([key, value]) => key + ' = ' + JSON.stringify(value)).join('\n')],
+    [folder + '/runs.json', JSON.stringify(ledger)],
+    [folder + '/cart.json', JSON.stringify(cartridge)],
+  ]);
+}
+
+function load(files: Map<string, string>) {
+  return catalogs(new Map(Array.from(files, ([path, content]) => [path, () => content]))).get(folder);
+}
+
+test('migrate a reviewed ledger and protect its rules even with identical runs.json', () => {
+  const legacy = load(new Map([
+    [folder + '/cartridge.json', JSON.stringify(cartridge)],
+    [folder + '/runs.json', JSON.stringify(movie().runs)],
+  ]));
+  const before = load(registered());
+  expect(before?.id).toBe('test/example');
+  expect(() => checkGame(legacy, before)).not.toThrow();
+  for (const [from, to, message] of [
+    ['Finish the game.', 'Finish one stage.', 'changed rule'],
+    ['clock = "movie"', 'clock = "elapsed"', 'wrong clock'],
+    ['rule_version = 1', 'rule_version = 2', 'changed rule_version'],
+    ['revision = "world"', 'revision = "other"', 'changed revision'],
+    ['grader = "finish"', 'grader = "partial"', 'changed grader'],
+    ['score_unit = "frames"', 'score_unit = "ms"', 'changed score_unit'],
+    ['categories.any', 'categories.other', 'unknown metric'],
+  ]) {
+    const files = registered();
+    const path = folder + '/game.toml';
+    files.set(path, files.get(path)!.replace(from, to));
+    expect(() => checkGame(before, load(files))).toThrow(message);
+  }
+  const ungraded = registered();
+  const file = folder + '/game.toml';
+  ungraded.set(file, ungraded.get(file)!.replace('grader = "finish"', '').replace('score_unit = "frames"', ''));
+  expect(() => checkGame(load(ungraded), before)).not.toThrow();
+  const swapped = registered();
+  swapped.set(folder + '/cart.json', JSON.stringify({ ...cartridge, file_sha256: 'b'.repeat(64) }));
+  expect(() => checkGame(before, load(swapped))).toThrow('Cartridge changed file_sha256');
+});
+
+test('a platform or game rename cannot silently transfer a reviewed record', () => {
+  const before = load(registered());
+  for (const [path, slug] of [['Lemurs/platforms.toml', 'platforms.test'], ['Lemurs/Test/platform.toml', 'games.example']]) {
+    const files = registered();
+    files.set(path, files.get(path)!.replace(slug, slug + '-other'));
+    expect(() => checkGame(before, load(files))).toThrow(/Reassigned game test\/example/);
+  }
+  expect(() => load(registered().set('Lemurs/Test/platform.toml', ''))).toThrow(/Unregistered/);
+  const removed = registered();
+  removed.delete(folder + '/runs.json');
+  expect(() => checkGame(before, load(removed))).toThrow(/missing reviewed replay/);
 });

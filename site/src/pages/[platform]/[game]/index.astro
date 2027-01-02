@@ -1,9 +1,9 @@
 ---
 import type { InferGetStaticPropsType } from 'astro';
-import Site from '../../../../layouts/Site.astro';
-import Icon from '../../../../components/Icon.astro';
-import { gamePages } from '../../../../lib/game-pages';
-import { shortDate } from '../../../../lib/records';
+import Site from '../../../layouts/Site.astro';
+import Icon from '../../../components/Icon.astro';
+import { gamePages } from '../../../lib/game-pages';
+import { shortDate } from '../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.map(game => ({ params: game.params, props: { game } }));
@@ -28,11 +28,13 @@ const total = ledger?.results.length ?? 0;
     }
   </script>}
   <article class:list={["wrap overview", {featured:!!Feature}]}>
-    {Feature ? <Feature {ledger} {href}/> : <>
+    {Feature ? <Feature {...game}/> : <>
     <header>
       {Cover && <div class="sleeve"><Cover/></div>}
       <div class="meta">
-        <a href="/games/">Games</a> <span>›</span> {game.params.platform.toUpperCase()} · {game.publisher} · {game.year}
+        <a href="/games/">Games</a> <span>›</span>
+        {game.platformHref ? <a href={game.platformHref}>{game.params.platform.toUpperCase()}</a>
+          : game.params.platform.toUpperCase()} · {game.publisher} · {game.year}
       </div>
       <h1>{title}</h1>
       <p><strong>TL;DR</strong> {summary}</p>
@@ -100,8 +102,11 @@ const total = ledger?.results.length ?? 0;
         </table>
       </section>}
     </div>
-    {Object.keys(game.links).length > 0 && <nav aria-label={title + ' resources'}>
+    {(Object.keys(game.links).length > 0 || game.credits.length > 0) && <nav aria-label={title + ' resources'}>
       {Object.entries(game.links).map(([label, link]) => <a href={link}>{label}<Icon name="external" size={16}/></a>)}
+      {game.credits.map(({ role, name, source }) => source
+        ? <a href={source}>{role} · {name}<Icon name="external" size={16}/></a>
+        : <span>{role} · {name}</span>)}
     </nav>}
   </article>
 </Site>
