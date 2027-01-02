@@ -358,6 +358,16 @@ private def bike (accesses : List (Nat × UInt8)) : State :=
 -- The counter runs on and lets go of the pin after another 1,024 CPU cycles.
 #guard ((List.range 2048).foldl (fun s _ ↦ s.tick) (bike [])).irq == false
 
+-- A reset takes the chip back to its first banks and stops the counter.
+#guard let s := w176 2 (mmc3Banks ++ [(0x8000, 0xc6), (0x5ff0, 0x44), (0x5ff1, 9), (0xa001, 0xe1)])
+  (prgBanks s != [0, 1, 62, 63], prgBanks s.softReset) == (true, [0, 1, 62, 63])
+#guard prgBanks (w176 1 [(0x5ff3, 2), (0x8000, 9), (0x8001, 3)]).softReset == [0, 1, 254, 255]
+#guard stepsToIrq (w176 0 [(0xc000, 3), (0xc001, 0), (0xe001, 0)]).softReset (a12Rise · 0) == none
+-- So do three boards with 32 KiB banks.
+#guard [(177, 0x8000), (241, 0x8000), (178, 0x4801)].map (fun (m, a) ↦
+  let s := latched m 0 a 3 { ramOnly with work := 32 }
+  (bank32 s == 0, bank32 s.softReset == 0)) == List.replicate 3 (false, true)
+
 -- Mapper 177: two RAM bits, a mirroring bit and five bank bits.
 private def hengge32 : Image := { ramOnly with work := 32 }
 #guard bank32 (latched 177 0 0x8000 0x93 hengge32) == 0x13

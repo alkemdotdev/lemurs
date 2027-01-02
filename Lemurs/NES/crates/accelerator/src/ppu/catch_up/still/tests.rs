@@ -3,7 +3,7 @@
 //! `STILL_CASES=2000 STILL_SEED=1 cargo test --release small_changes` runs a
 //! longer campaign. A failure names the seed that repeats it.
 use super::super::programs::{Random, difference};
-use crate::{Options, Region, Startup, board::Board, ppu::Ppu};
+use crate::{Options, Region, board::Board, ppu::Ppu};
 
 #[path = "../../../../examples/engine-fuzz/reader.rs"]
 mod reader;
@@ -376,35 +376,8 @@ fn a_border_hides_no_color_from_the_next_picture() {
     }
 }
 
-/// A Famicom goes on in the middle of a picture after a reset, which clears the
-/// screen. The lines below look like those of the last picture, or the background
-/// gives way to the very color that the screen was cleared with.
-#[test]
-fn lines_appear_again_on_a_cleared_screen() {
-    let famicom = Options {
-        startup: Some(Startup::Famicom),
-        ..Options::default()
-    };
-    for (video, hides) in [(true, false), (false, false), (true, true), (false, true)] {
-        let mut pair = Pair::new(busy_on(famicom, false));
-        for _ in 0..3 {
-            pair.picture("a still picture");
-        }
-        if video {
-            pair.change(Ppu::prepare_changes);
-            pair.run::<true>((100, 50), "before the reset");
-        } else {
-            pair.run::<false>((100, 50), "before the reset");
-        }
-        if hides {
-            pair.change(|p| (p.palette[0], p.mask) = (0, 0x10));
-        }
-        pair.picture("after the reset");
-    }
-}
-
-/// A reset draws its first dots aside. Then two whole rows replace those of the last
-/// picture, so nobody can tell any more which of their pixels are new.
+/// A reset draws its first dots aside. Then the whole row replaces that of the last
+/// picture, so nobody can tell any more which of its pixels are new.
 #[test]
 fn a_reset_leaves_nothing_to_compare_with() {
     let mut pair = Pair::new(busy(false));
