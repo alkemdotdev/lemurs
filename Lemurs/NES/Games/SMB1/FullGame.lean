@@ -239,6 +239,13 @@ structure Receipt where
   start_to_victory_ns : Nat
   deriving Lean.ToJson
 
+/-- Display the Start-to-victory dots in whole milliseconds. For complete
+    movies use the NTSC movie clock, rounded once to the nearest millisecond.
+    The ranked score remains an exact frame count on both clocks. -/
+def scoreMilliseconds (elapsed : Bool) (dots frames : Nat) : Nat :=
+  if elapsed then dots * 35200 / 189000000
+  else (frames * 59561 * 1000 + 3579546 / 2) / 3579546
+
 /-- Keep the standard grade fields alongside the observations that explain
     the score. A candidate needs independent review before publication. -/
 def grade (b : Leader) (r : Receipt) : Lean.Json :=
@@ -246,6 +253,10 @@ def grade (b : Leader) (r : Receipt) : Lean.Json :=
     ("game", "nes/smb1"), ("version", 1), ("category", r.metric),
     ("unit", "frames"), ("objective", "minimize"), ("value", Lean.toJson r.value_frames),
     ("input_frames", Lean.toJson r.movie_rows), ("finish_frame", Lean.toJson r.victory_row),
+    ("score_ms", Lean.toJson (scoreMilliseconds (r.clock_id == "elapsed")
+      r.start_to_victory_ppu_dots r.value_frames)),
+    ("prompt_row", Lean.toJson (FCEUX.movieRow r.prompt_picture)),
+    ("confirmation_row", Lean.toJson (FCEUX.movieRow (r.prompt_picture + 1))),
     ("baseline", b.id), ("baseline_frames", Lean.toJson b.frames),
     ("baseline_victory_row", Lean.toJson b.victory),
     ("ranked_frame_delta", Lean.toJson (Int.ofNat r.value_frames - Int.ofNat b.frames)),
