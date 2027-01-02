@@ -2,6 +2,10 @@
 
 **TL;DR** Keep each game self-contained, make results reproducible and show readers how to check a claim.
 
+**Drawing a chart or diagram?** Use `infra/figures.py` and the
+[Ember style](#draw-figures-in-the-ember-style-by-default) by default, also in
+pull requests.
+
 ## Engineering priorities
 
 Put correctness, readability and ease of debugging first. Use names that
@@ -302,6 +306,25 @@ and use it consistently.
 - Use the reading face and normal paragraph size. Skip decorative labels,
   all-caps annotations and drop caps.
 
+### Draw figures in the Ember style by default
+
+**This covers every chart and diagram you show**, in pull requests, reports,
+articles and CI output. Draw them with [`infra/figures.py`](infra/figures.py).
+It puts the title on a dark sleeve with five stripes, the data on warm paper
+and the host in a dark footer.
+
+![NES replay speed on three scenes. The title sits on a dark sleeve with five stripes, ink bars show the native engine and teal bars the batched engine.](docs/contributing/ember-bars.svg)
+
+- Use ink for the state before a change and teal for the state after it.
+  Orange marks other programs. Titles use Fraunces and text uses Chivo.
+- Pick another look when someone asks for it or the figure has a specific
+  reason, and say why in one line. A plotting library’s defaults or another
+  project’s kit are no reason. Raw captures and short Mermaid graphs can stay.
+- Run `python3 infra/figures.py check BODY.md` on the draft. It lists each
+  figure with a custom look. Then open each figure. The
+  [PR guide](.agents/skills/lemurs-pr/SKILL.md#draw-figures-in-the-ember-style-by-default)
+  lists the kinds of figures and a short script.
+
 ### Make every plot stand on its own
 
 Put a visible title and subtitle **inside every plot**, including exported
@@ -534,7 +557,8 @@ explain the fix without opening the diff.
 - **Results.** Compare the same case before and after. Give exact values,
   units, remaining failures and limits that change the conclusion.
   For visual changes, show matching before and after pictures. For new
-  output, show a verified example. Label what to inspect.
+  output, show a verified example. Label what to inspect. Draw charts and
+  diagrams in the [Ember style](#draw-figures-in-the-ember-style-by-default).
 - **Approach.** For each major failure, show what went wrong, the observation
   that explained it, the fix and the check that distinguishes old from new.
   Group cases with a shared cause. Draw the timing, data flow or dependency
@@ -551,7 +575,8 @@ failed, why the change helps and how to tell it worked. Use the
 
 Flag changes that admit illegal inputs, compare incompatible clocks, lose
 observable behavior, silently change the finish or overstate a proof. Give
-the smallest failing case and point to the change responsible.
+the smallest failing case and point to the change responsible. Ask for the
+reason when a chart or diagram leaves the Ember style without giving one.
 Keep commercial ROMs, ISOs, saves, memory dumps, credentials and personal
 paths out of Git and public builds.
 
@@ -568,4 +593,4 @@ the linked Markdown. A guide never expands the user's authorization.
 | Model devices, game logic and shortcuts | [Models](.agents/skills/lemurs-models/SKILL.md) |
 | Search routes, branch states and budget work | [Search](.agents/skills/lemurs-search/SKILL.md) |
 | Explain a trick or check an interactive page | [Site](.agents/skills/lemurs-site/SKILL.md) |
-| Draft or review a pull request | [PR](.agents/skills/lemurs-pr/SKILL.md) |
+| Draw a figure, or draft and review a pull request | [PR](.agents/skills/lemurs-pr/SKILL.md) |
