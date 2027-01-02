@@ -4,6 +4,8 @@ import Lemurs.NES.Games.KungFu.Physics.Geometry
 import Lemurs.NES.Games.KungFu.Route.Survey
 import Lemurs.NES.Games.KungFu.Route.Second
 import Lemurs.NES.Games.KungFu.Route.GiantGround
+import Lemurs.NES.Games.KungFu.Route.Boomerang
+import Lemurs.NES.Games.KungFu.Route.AttackWindows
 import Lemurs.NES.Games.KungFu.Physics.Contact
 
 open Lean Lemurs.NES.Games.KungFu.Bonus

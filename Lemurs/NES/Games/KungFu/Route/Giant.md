@@ -1,6 +1,9 @@
-# Kung Fu · Thomas must reach the floor 3 stairs by frame 7,518 to save 11 frames
+# Kung Fu · The ordinary floor 3 bonus requires the stairs by frame 7,518 for an 11-frame gain
 
-**TL;DR** After the second hit on frame 7,315, both the jump-kick and ground-attack models rule out stair entry before frame 7,519, one frame past the deadline for an earlier floor 4 load.
+**TL;DR** After the second hit on frame 7,315, both the jump-kick and ground-attack models rule out stair entry before frame 7,519, one frame past the deadline for an earlier floor 4 load with an ordinary bonus.
+
+The [midair knife hit](EarlyGiant.md) changes the climb. It enters the stairs on
+frame 7,551 and loads floor 4 on frame 8,422, outside the ordinary model.
 
 | Frame 7,315 | Frame 7,343 | Frame 7,360 |
 | --- | --- | --- |
