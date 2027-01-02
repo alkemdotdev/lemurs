@@ -1,0 +1,29 @@
+# NTSC, PAL and Dendy consoles. Rules and sources are in programs.toml.
+
+# PAL sound unit tests by Shay Green (blargg). No license stated.
+# Mirror github.com/christopherpow/nes-test-roms at 95d8f621.
+5e4a07738703232dfefce6a26f12da304f333008c60224b27e7fbadf4a7cdc0c  pal-apu/01.len_ctr.nes
+ac5537885469a85e733df1a7a6a0a76a76f157f080c60d04f1128902a45423d4  pal-apu/02.len_table.nes
+e0c04111c61d0fc671990c5c3ac6cb7f57082ad687b5e11d380277c7d75e56d1  pal-apu/03.irq_flag.nes
+dc85b14f7ece5e7bd4010b831f5b796debfdf338837c8a29a1d221de8c63776d  pal-apu/04.clock_jitter.nes
+04896f081373f5ab6ce83ce115c5fc0ff823acf831f1499d7d406f4a651e7cbc  pal-apu/05.len_timing_mode0.nes
+454b1b6339bd2ea27e3f4e8a8de7e2d95e3afc26940a88255e24a033d42d5a05  pal-apu/06.len_timing_mode1.nes
+c91aa1fc7bcb2638f3b07996270eb38c67e8b0fefa1a0db02a34b2e2ffd883c7  pal-apu/07.irq_flag_timing.nes
+dee9e8fac623327b04e8160456362cc1fe4ca0b2c8e3f45eedcb6851ebb00aae  pal-apu/08.irq_timing.nes
+c41238ed0e7f4044c21fcd14c99b9e4516611adbee5c5f139d3bb95bebebcec9  pal-apu/10.len_halt_timing.nes
+1e94a9c0d829378f93b460c2c5f875418490401afd50c30cd05ea22113819909  pal-apu/11.len_reload_timing.nes
+
+# 240p Test Suite 0.23 by Damian Yerrick. GPL-2.0-or-later.
+# Release v0.23 of github.com/pinobatch/240p-test-mini. One image, played on three consoles.
+04f01d7372f66ea2befe325b9bd655a9fcc395a31fa46d9466286bb8f9d2e62e  clock-rate/ntsc.nes
+04f01d7372f66ea2befe325b9bd655a9fcc395a31fa46d9466286bb8f9d2e62e  clock-rate/pal.nes
+04f01d7372f66ea2befe325b9bd655a9fcc395a31fa46d9466286bb8f9d2e62e  clock-rate/dendy.nes
+
+# NMI sync demos by Shay Green (blargg). No license stated.
+# Mirror github.com/christopherpow/nes-test-roms at 95d8f621.
+6f630cf1b37fea5c34d62800855a5384e8bacd578aba3131752f1fb777b4638a  nmi-sync/demo_ntsc.nes
+8848fb7f7a20c9acb58a4cdeae2d04a9fd4a33159524cec1f77c802d36861851  nmi-sync/demo_pal.nes
+
+# PAL chroma phase. GNU All-Permissive license.
+# From little-things-nes v20.10 by Damian Yerrick, github.com/pinobatch/little-things-nes.
+8fd0d1591df10b247307074756acedaf7e8fb6fa668eea2b9b9b0ecec27cdaa1  palphase/palphase.nes

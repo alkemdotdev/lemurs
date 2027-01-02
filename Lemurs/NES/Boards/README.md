@@ -83,6 +83,8 @@ lake env lean --run Lemurs/NES/Boards/SupportTable.lean > Lemurs/NES/Boards/Supp
 | [Random accesses](../crates/accelerator/src/board/vectors.rs) | Lean and Rust after every access, on four sets of chips | A mistake in the description itself |
 | [Board fuzzer](../crates/accelerator/examples/board-fuzz/) | Whole pictures on Lean and both Rust engines | The same |
 | [Twin test](../crates/accelerator/src/bus/shadow.rs) | The complete state of both Rust engines, on every board and on [boards that nobody built](../Accelerator/Synthetic.lean) | What both engines get wrong alike |
+| [Board probe](../../../infra/nes_probe.py) | Banks, mirroring, RAM, registers and interrupts with other emulators, without an image | A mistake that all of them share |
+| [Compatibility sweep](../crates/compat/) | Our pictures with other emulators on your own images | Behavior that no image uses |
 
 [`nes-codegen`](../Accelerator/Boards.lean) prints each description as a few
 Rust functions. The random accesses and the fuzzer show that the printed code
