@@ -4,6 +4,8 @@ import Lemurs.NES.Games.KungFu.Physics.Bytes
 import Lemurs.NES.Games.KungFu.Physics.Camera
 import Lemurs.NES.Games.KungFu.Physics.Contact
 import Lemurs.NES.Games.KungFu.Physics.Display
+import Lemurs.NES.Games.KungFu.Physics.DoubleExit
+import Lemurs.NES.Games.KungFu.Physics.DoubleTrack
 import Lemurs.NES.Games.KungFu.Physics.Geometry
 import Lemurs.NES.Games.KungFu.Physics.Jump
 import Lemurs.NES.Games.KungFu.Physics.Knife
