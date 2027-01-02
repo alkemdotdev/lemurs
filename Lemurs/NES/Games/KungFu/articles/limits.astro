@@ -1,0 +1,115 @@
+---
+import Frame from '../Book/Frame.astro';
+import proof from '../Route/Fights.lean?raw';
+
+export const summary = 'Four low punches against the Wizard and a counter from Mr. X raise the minimum for this route from 12,418 frames to 12,468 frames.';
+
+const scenes = [
+  {title:'The Wizard', frame:9860, alt:'Thomas crouches to punch the Wizard on floor 4.', readout:'23 HP left', note:'Second low punch'},
+  {title:'Mr. X', frame:12933, alt:'Thomas crouches as Mr. X kicks on floor 5.', readout:'10 frames without walking', note:'Grounded hit'},
+];
+const cases = [
+  [false,false,'Free passage','Thomas can pass both bosses at full speed. This gives us a starting point even if that route turns out to be impossible.'],
+  [true,false,'Wizard only','Include the opening stop and the four punches. The bonus clock absorbs part of the delay.'],
+  [false,true,'Mr. X only','Keep four separate delays on floor 5. The clock stops before the health bonus, so every lost step costs time.'],
+  [true,true,'Both fights','Keep the four punches and the four delays on floor 5. Thomas still gets free passage through the first three floors.'],
+] as const;
+const fmt=(n:number)=> n.toLocaleString('en-US')+' frames';
+const statement=proof.split('\n\n').find(b=>b.includes('theorem two_fights '))?.split('theorem two_fights ')[1]?.split(' := by')[0];
+if (!statement) throw new Error('Missing two_fights statement');
+const ref='/docs/lean/Lemurs/NES/Games/KungFu/Route/';
+---
+<figure>
+  <div class="duel">
+    {scenes.map(s=><div>
+      <strong>{s.title}</strong>
+      <Frame frame={s.frame} alt={s.alt} crop={[72,108,120,88]}/>
+      <p>{s.note}<br/><b>{s.readout}</b></p>
+    </div>)}
+  </div>
+  <figcaption>Open either picture to replay the fight. Both crops show 120 px × 88 px from x = 72 px, y = 108 px. The frame numbers count controller rows from 1.</figcaption>
+</figure>
+
+<h2>Choose which fights Thomas has to take</h2>
+<p>Our fastest replay takes <strong>12,638 frames</strong>. Let Thomas move at top speed between fights and give him the fastest ordinary bonus each time. Select the fights he still has to perform.</p>
+<fieldset>
+  <legend>Required fight sequences</legend>
+  {cases.map(([wizard,x,label,explanation],i)=>{
+    const fourth=wizard?3035:3002, fifth=x?1427:1410;
+    const total=8006+fourth+fifth;
+    return <>
+      <input type="radio" name="limits" id={'limit-'+i} checked={i===3}/>
+      <label for={'limit-'+i}>{label}</label>
+      <div class="result">
+        <div><strong>{fmt(total)}</strong> minimum in this model</div>
+        <dl>
+          <dt>Floors 1–3</dt><dd>{fmt(8006)}</dd>
+          <dt>Floor 4</dt><dd>{fmt(fourth)}</dd>
+          <dt>Floor 5</dt><dd>{fmt(fifth)}</dd>
+          <dt>Gap to our run</dt><dd>{fmt(12638-total)}</dd>
+        </dl>
+        <p>{explanation}</p>
+      </div>
+    </>;
+  })}
+</fieldset>
+<p>The gap is the most time this model leaves open. An input sequence that reaches the minimum may not exist. A route that changes the fights can fall outside the proof.</p>
+
+<h2>Four punches stop Thomas for at least 42 updates</h2>
+<p>The Wizard starts with 48 health points. A low punch takes 13. The game counts just one hit per punch, and an enemy with zero health can survive. Watch the Wizard recover 1 health point between the first two hits.</p>
+<ol class="hits">
+  {[[9844,35],[9845,36],[9860,23],[9878,10],[9888,-3]].map(([frame,hp])=>
+    <li><a href={'../fights/?scene=full&frame='+frame+'#watch'}>Frame {frame.toLocaleString('en-US')}</a>
+      <strong>{hp<0?'Knockout':hp+' HP'}</strong></li>)}
+</ol>
+<p>Health points (HP) come from memory after the update. The picture can show an earlier count.</p>
+<p>Thomas stands at x = 1,506 px for 62 updates in the replay. The <a href={ref+'Wizard/#Lemurs.NES.Games.KungFu.Route.Wizard.minimum'}>attack model</a> allows him to act sooner. One way to reach its limit uses 4 updates to start, 7 for each punch, 2 between punches and 4 to walk again. That adds up to <strong>42 stopped walks</strong>. It even allows a jump that lands immediately.</p>
+<h3>Two punches can connect just 8 frames apart</h3>
+<p>In a second run, Thomas took a fireball hit and delayed the third punch. The last two punches became active on frames 9,879 and 9,888. They connected on frames 9,880 and 9,888. The first hit landed on the second active update. The next landed on the first.</p>
+<p>That beats a proposed 10-frame gap between hits. It still costs Thomas <a href={ref+'Wizard/#Lemurs.NES.Games.KungFu.Route.Wizard.eight_apart'}>71 stopped walks</a> across the whole fight. The Wizard falls on the same frame in both runs, and the fireball route loads floor 5 on frame 11,512, <strong>11 frames later</strong>. Counting stopped walks keeps the proof valid for both sequences.</p>
+
+<h2>One more stop moves the load by 11 frames</h2>
+<p>When READY disappears, the game tries to walk using a direction saved on the previous update. It has none. That first stop shifts the earliest stair entry from 1,450 frames after READY to 1,451 frames. Thomas misses the <a href="../bonus/">11-frame update</a>. The minimum for floor 4 goes from 3,024 frames to 3,035 frames. That puts it 33 frames above free passage.</p>
+
+<h2>Mr. X adds 17 frames under four conditions</h2>
+<p>The final floor ends before the bonus. On this route the following delays occur at separate times.</p>
+<ul>
+  <li>The first movement check has no saved direction. Thomas loses 1 step.</li>
+  <li>Thomas hits from x = 285 px with a walking fraction of 96/256. Mr. X holds x = 263 px for 8 walk checks. Thomas loses at least 4 steps of progress.</li>
+  <li>A counter hits Thomas on the ground and stops movement for 10 updates.</li>
+  <li>Thomas lands after the knockout with his direction cleared. He loses another 2 steps.</li>
+</ul>
+<p>A different position at first contact, a moving boss or a jump over the counter can break these assumptions. That makes each one a target for the search.</p>
+<h3>Frame 12,930 is already too late for this opening</h3>
+<p>We kept the first 12,929 input rows and tried all 36 legal button combinations on each of the next 3 frames. All <strong>46,656 sequences</strong> left Thomas at x = 274 px, with a walking fraction of 160/256 and 10 updates of recovery ahead.</p>
+<p>Even with a clear path after recovery, the <a href={ref+'MrX/#Lemurs.NES.Games.KungFu.Route.MrX.deadline'}>earliest ordinary finish</a> is frame 13,117. To finish under 3:30.000 after starting on frame 487, we need frame 13,107 or earlier. We have to change an earlier input or find a way around the recovery rule.</p>
+<details>
+  <summary>Read the two-fight lower bound in Lean</summary>
+  <p><code>Fourth</code> requires the Wizard sequence. <code>Fifth</code> places the separate Mr. X delays in order. The other floors only have to obey the movement limit.</p>
+  <pre><code>{'theorem two_fights '+statement}</code></pre>
+  <a href={ref+'Fights/#Lemurs.NES.Games.KungFu.Route.Loss.two_fights'}>Inspect the assumptions and proof</a>
+</details>
+<style>
+  .duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(4px,2vw,18px)}
+  .duel>div{text-align:center;background:var(--night);color:var(--cream);padding-block:10px}
+  .duel strong{display:block;margin-bottom:6px}
+  .duel p{margin:4px 0 0;font-size:clamp(.82rem,2vw,1rem);line-height:1.4}
+  .duel b{color:var(--gold)}
+  fieldset{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;margin:1rem 0;padding:0;border:0;gap:3px}
+  legend{font-weight:700;padding:0 0 .5em}
+  input{position:absolute;opacity:0;width:1px;height:1px}
+  label{display:grid;place-items:center;text-align:center;cursor:pointer;padding:9px 2px;min-height:44px;background:color-mix(in srgb,currentColor 11%,transparent);font-weight:700;font-size:.92rem}
+  input:checked+label{background:var(--night);color:var(--cream);box-shadow:inset 0 4px var(--gold)}
+  input:focus-visible+label{outline:3px solid currentColor;outline-offset:-6px}
+  .result{grid-column:1/-1;order:4;padding:clamp(14px,3vw,24px);display:none;background:var(--night);color:var(--cream);font-variant-numeric:tabular-nums}
+  input:checked+label+.result{display:block}
+  .result strong{display:block;color:var(--gold);font-size:clamp(1.75rem,5vw,2.5rem);line-height:1.15}
+  .result p{margin:0}
+  .result dl{display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+  .result dd{margin:0;text-align:right}
+  .result :is(dt,dd):last-of-type{border-top:1px solid #ffffff60;padding-top:6px;font-weight:bold}
+  .hits{padding:0;list-style:none}
+  .hits li{display:flex;justify-content:space-between;padding:.3em 0;gap:8px;border-bottom:1px solid currentColor}
+  details pre{max-width:100%;overflow:auto}
+  @media(max-width:620px){fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

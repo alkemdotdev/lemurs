@@ -94,6 +94,7 @@ test('article links name the move or result and supply the page title', async ({
     'Aim for the floor 3 stairs by frame 7,507',
     'Mr. X stops Thomas from 18 pixels away',
     'One more pixel starts the stairs',
+    'How the Wizard and Mr. X cost 50 frames on one route',
   ]);
   for (const { label, href } of items) {
     await page.goto(href);
@@ -286,6 +287,7 @@ test('display run descriptions in links, menus, the player and search', async ({
     'articles/giant/',
     'articles/spacing/',
     'articles/camera/',
+    'articles/limits/',
   ]) {
     await page.goto(home + slug);
     await expect(page.locator('main')).not.toContainText(names);

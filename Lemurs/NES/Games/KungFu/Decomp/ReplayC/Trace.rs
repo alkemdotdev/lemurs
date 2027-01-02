@@ -37,7 +37,9 @@ impl cpu::Bus for Trace<'_> {
     }
 
     fn read_held(&mut self, first: u16, corrected: u16) -> bool {
-        let (stall, value) = self.bus.0.read_held_cycle::<false>(first, corrected);
+        // The CPU observes the internal data latch, including a resumed read.
+        let stall = self.bus.read_held(first, corrected);
+        let value = self.bus.0.internal;
         assert!(self.held.is_none());
         self.held = Some([self.raw[0] & 15, corrected as u8, (corrected >> 8) as u8]);
         self.raw[0] |= PROVISIONAL | if stall { STALLED } else { 0 };
@@ -70,23 +72,24 @@ pub(crate) fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut pads = Vec::new();
     input.read_to_end(&mut pads)?;
     let mut out = std::io::BufWriter::with_capacity(1 << 20, std::io::stdout().lock());
-    let Machine { mut cpu, mut bus } = Machine::load(&rom)?;
+    let mut machine = Machine::load(&rom)?;
     out.write_all(&rom[16..16 + 32768])?;
-    out.write_all(&bus.ram)?;
+    out.write_all(machine.ram())?;
     for (i, pad) in [0, 0].into_iter().chain(pads).enumerate() {
+        let Machine { cpu, bus } = &mut machine;
         bus.apu.begin_frame();
         bus.pads = [pad, 0];
         let target = bus.completed() + 1;
         for _ in 0..16000 {
-            let old = cpu;
+            let old = *cpu;
             let entry = bus.interrupt();
             bus.begin(entry);
             let mut trace = Trace {
-                bus: Cycles(&mut bus),
+                bus: Cycles(bus),
                 raw: [0; 33],
                 held: None,
             };
-            trace.raw[..9].copy_from_slice(&header(cpu, if entry { INTERRUPT } else { 0 }));
+            trace.raw[..9].copy_from_slice(&header(*cpu, if entry { INTERRUPT } else { 0 }));
             if entry {
                 cpu.interrupt(&mut trace)?;
             } else {
@@ -97,7 +100,8 @@ pub(crate) fn run() -> Result<(), Box<dyn std::error::Error>> {
             if let Some(held) = trace.held {
                 out.write_all(&held)?;
             }
-            bus.end(old.p, cpu.p);
+            // Both bus versions set fault on DMA failure. Check that flag below.
+            let _ = bus.end(old.p, cpu.p);
             if bus.fault {
                 return Err(format!("picture {}: DMA failed", i + 1).into());
             }
@@ -109,11 +113,14 @@ pub(crate) fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Err(format!("picture {}: missing frame boundary", i + 1).into());
         }
         bus.flush::<false>();
-        out.write_all(&header(cpu, FRAME))?;
-        out.write_all(&bus.ram)?;
+        out.write_all(&header(*cpu, FRAME))?;
+        out.write_all(machine.ram())?;
     }
-    out.write_all(&header(cpu, 0))?;
+    out.write_all(&header(machine.cpu, 0))?;
     out.flush()?;
-    eprintln!("scalar cycles including reset and DMA: {}", bus.cycles);
+    eprintln!(
+        "scalar cycles including reset and DMA: {}",
+        machine.bus.cycles
+    );
     Ok(())
 }

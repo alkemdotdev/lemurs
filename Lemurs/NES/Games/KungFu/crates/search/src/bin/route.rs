@@ -188,7 +188,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .and_then(|e| e.to_str())
         .unwrap_or("");
     let (startup, pads) = decode(format, &bytes)?;
-    let mut machine = Machine::load_batched(&rom)?;
+    let mut machine = Machine::load_with_ports(&rom, true, true)?;
     let mut previous = None;
     for _ in 0..startup {
         previous = Some(Sample::read(machine.advance([0, 0], Output::State)?.ram));

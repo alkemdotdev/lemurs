@@ -11,6 +11,8 @@ import Lemurs.NES.Games.KungFu.Physics.Modes
 import Lemurs.NES.Games.KungFu.Physics.Progress
 import Lemurs.NES.Games.KungFu.Physics.Score
 import Lemurs.NES.Games.KungFu.Physics.Spawns
+import Lemurs.NES.Games.KungFu.Physics.StairGate
+import Lemurs.NES.Games.KungFu.Physics.WizardClock
 
 /-! Conditional models of Kung Fu 1P Game A on the NTSC NES. See Physics.md for
 the trace checks and the assumptions that separate each model from a full replay. -/
