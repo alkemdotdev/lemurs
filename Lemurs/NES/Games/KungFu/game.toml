@@ -10,6 +10,9 @@ page = "overview"
 check = "kungfu-model"
 replay = "nes-kungfu"
 
+[replay]
+engines = true
+
 [revisions]
 usa = "cartridge.json"
 
