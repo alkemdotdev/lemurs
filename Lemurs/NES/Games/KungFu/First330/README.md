@@ -11,7 +11,7 @@ frame 13,843. Counts include lag and use 3,579,546 / 59,561 frames per second.
 
 ## Replay the 3:29.372 turn on floor 3
 
-[Play the new run](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/?frame=7493#reverse-jump).
+[Play the new run](https://lemurs.alkem.dev/nes/games/kungfu/articles/kungfu-tas-gamea-3m29s372ms/?frame=7493#reverse-jump).
 The [second input](../Book/Inputs/reverse.csv) uses the same player with
 a separate clock, controller schedule and [sheet index](reverse/index.json).
 It opens on the hit at frame 7,515. The visible finish is frame 13,070.

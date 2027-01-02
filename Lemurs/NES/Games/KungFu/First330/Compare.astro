@@ -1,0 +1,91 @@
+---
+import sheet from './Compare/pair.webp?url&no-inline';
+import floors from './Compare/moments.json';
+
+const tabs = [
+  [['Staff falls','6908M beats the staff fighter first. Thomas still faces him in the Lemurs run.'],
+   ['First climb','6908M enters the stairs with 47 HP. Thomas has resumed walking in the Lemurs run.'],
+   ['Knife hits','The later jump puts Thomas on the stairs before the lethal hit. He keeps all three lives.']],
+  [['Boomerang','The low boomerang takes the last 12 HP in the Lemurs run. Thomas survives at zero.'],
+   ['Knockout','Both attempts beat the thrower at the same point on the floor clock.'],
+   ['Stairs','Both enter together. Counting zero HP takes less time than counting 12 HP.']],
+  [['Giant falls','Both runs have beaten the Giant. Thomas has 27 HP in 6908M and 21 HP in the Lemurs run.'],
+   ['First climb','6908M takes the stairs. The second knife is closing in on Thomas in the Lemurs run.'],
+   ['Knife hits','Thomas reaches the stairs 10 frames later in the Lemurs run. The knife hits while he is airborne.']],
+  [['Fourth punch','Both knock out the Wizard at the same point on the floor clock. The final fireball leaves Thomas with 1 HP in the Lemurs run.'],
+   ['First climb','Thomas reaches the stairs with 2 HP in 6908M. He is still 3 px from the edge in the Lemurs run.'],
+   ['Stairs','The Lemurs run enters 3 frames later with 1 HP. Its bonus ends sooner.']],
+  [['Approach','Thomas is 4 px farther left in the Lemurs run. The two recordings take different approaches.'],
+   ['Mr. X falls','Both beat Mr. X 1,301 frames after READY clears. Thomas has one more health point in the Lemurs run.'],
+   ['Finish','The exit clears after 1,465 frames in both attempts. The 220-frame lead came from the first four floors.']],
+] as const;
+const fmt=(n:number)=>n.toLocaleString('en-US');
+const starts=[2,2,2,2,1];
+---
+<figure data-floor-compare>
+  <fieldset>
+    <legend>Compare the runs from the start of each floor</legend>
+    <div class="floors">
+      {floors.map((floor,i)=><>
+        <input type="radio" name="matched-floor" id={'matched-floor-'+(i+1)} checked={i===0}/>
+        <label for={'matched-floor-'+(i+1)}>Floor {i+1}</label>
+        <div class="panel" data-compare-floor={i+1}>
+          {floor.map(({elapsed,pair},j)=>{
+            const key='elapsed-'+(i+1)+'-'+elapsed;
+            const [label,note]=tabs[i][j];
+            return <>
+              <input type="radio" id={key} name={'matched-event-'+i} checked={starts[i]===j}/>
+              <label for={key}>{label}<small>+{fmt(elapsed)} frames</small></label>
+              <div class="pair" data-elapsed={elapsed}>
+                {pair.map(({frame,hp,lives},k)=>
+                  <div class="attempt">
+                    <strong>{k===0?'eien86 and Phil · 6908M':'Lemurs · 3:29.372'}</strong>
+                    <div class="window">
+                      <div class="crop" style={{'--x':256*k,'--y':240*(3*i+j)}}>
+                        <img src={sheet} width="512" height="3600" alt={label+' on floor '+(i+1)+' in '+(k===0?'6908M':'the Lemurs run')}/>
+                      </div>
+                    </div>
+                    <b>Frame {fmt(frame)}</b>
+                    <span>{hp===255?'Lethal hit':hp+' HP'} · {lives} lives</span>
+                  </div>)}
+                <p>{note}</p>
+              </div>
+            </>;
+          })}
+        </div>
+      </>)}
+    </div>
+  </fieldset>
+  <figcaption>Each floor starts at the first picture without READY. The buttons show elapsed frames since that picture.
+    The labels below each picture count from movie frame 1. Health points (HP) and lives come from memory after that update.
+    A lethal hit sets the health byte to 255. The picture can lag behind the change.</figcaption>
+</figure>
+<style>
+  figure{container-type:inline-size;margin-inline:0;min-width:0}
+  fieldset{border:0;min-width:0;padding:0;margin:0}
+  legend{padding:0 0 12px;font:760 clamp(23px,3vw,30px)/1.16 var(--lemurs-display)}
+  .floors,.panel,.pair{position:relative;gap:3px;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .floors{display:grid;background:var(--night);color:var(--cream);font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums}
+  input{position:absolute;opacity:0;width:1px;height:1px}
+  label{display:grid;align-content:center;min-height:44px;cursor:pointer;text-align:center;background:#ffffff1c;font-weight:650;padding:7px 2px}
+  small{display:block;font-size:14px;font-weight:450}
+  input:checked+label{color:var(--night);background:var(--gold)}
+  input:focus-visible+label{outline:2px solid currentColor;outline-offset:-4px}
+  .panel,.pair{display:none;grid-column:1/-1;order:6}
+  .panel{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+  input:checked+label+.panel,input:checked+label+.pair{display:grid}
+  .attempt{min-width:0;text-align:center}
+  .attempt strong,.attempt b,.attempt span{display:block}
+  .attempt strong{padding:10px 2px}
+  .attempt b{color:var(--gold);margin-top:7px}
+  .attempt span{padding-bottom:8px}
+  .window{container-type:inline-size;overflow:auto;background:#000}
+  .crop{--s:1px;position:relative;margin:auto;overflow:hidden;width:calc(256 * var(--s));height:calc(240 * var(--s))}
+  .crop img{display:block;position:absolute;max-width:none;margin:0;image-rendering:pixelated;
+    width:calc(512 * var(--s));height:calc(3600 * var(--s));
+    left:calc(-1 * var(--x) * var(--s));top:calc(-1 * var(--y) * var(--s))}
+  .pair p{margin:0;grid-column:1/-1;font-size:16px;line-height:1.4;padding:12px 16px;border-top:1px solid #fff3}
+  @container(min-width:512px){.crop{--s:2px}}
+  @container(max-width:530px){.pair{grid-template-columns:minmax(0,1fr)}.floors{font-size:14px}small{font-size:12px}}
+</style>

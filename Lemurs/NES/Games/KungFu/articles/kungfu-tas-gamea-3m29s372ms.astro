@@ -1,0 +1,11 @@
+---
+import GameA from '../GameA.astro';
+import cover from '../First330/kung-fu-329.webp?url&no-inline';
+import {gameA} from '../../../../../site/src/lib/kung-fu-series';
+
+export const title=gameA.title;
+export const summary=gameA.summary;
+export const published=gameA.date;
+export const image=cover;
+---
+<GameA/>

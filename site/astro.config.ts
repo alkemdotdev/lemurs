@@ -19,7 +19,16 @@ export default defineConfig({
   }],
   image: { service: { entrypoint: 'astro/assets/services/sharp', config: { webp: { smartSubsample: true } } } },
   trailingSlash: 'always',
-  vite: { server: { fs: { allow: [
+  vite: {
+    // Keep KaTeX's CSS and metrics, but only ship the WOFF2 version of each font.
+    plugins: [{
+      name:'lemurs-katex-woff2', enforce:'pre',
+      transform(css,id) {
+        if (!id.endsWith('/katex/dist/katex-swap.css')) return;
+        return css.replace(/,\s*url\([^)]*\.(?:woff|ttf)\) format\("[^"]+"\)/g,'');
+      },
+    }],
+    server: { fs: { allow: [
     '.', '../benchmarks/nesemu', '../Lemurs/NES/Instruments/Latch',
     ...Object.values(registry.platforms).flatMap(p => [
       ...('site' in p ? ['../' + p.directory + '/articles', '../' + p.directory + '/Hardware.astro'] : []),
