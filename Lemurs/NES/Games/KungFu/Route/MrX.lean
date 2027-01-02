@@ -19,7 +19,7 @@ def allowed (boss : Int) (p : Walker) (motion : Option Direction) : Prop :=
 theorem geometry (player boss : UInt16) (f : UInt8) :
     allowed boss.toNat ⟨player.toNat, f⟩ (some .left) ↔
       Physics.Geometry.blocks .left player boss 7 = false := by
-  simp [allowed, Physics.Geometry.blocks, limit, UInt16.lt_iff_toNat_lt]
+  simp [allowed, Physics.Geometry.blocks, show limit 7 = 18 by decide, UInt16.lt_iff_toNat_lt]
   omega
 
 /-- Mr. X holds the same world coordinate *before* each of these scans.

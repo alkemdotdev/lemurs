@@ -344,7 +344,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         {
             return Err("movie row count or startup profile mismatch".into());
         }
-        let mut machine = Machine::load_batched(&rom)?;
+        let mut machine = Machine::load_with_ports(&rom, true, true)?;
         for _ in 0..startup {
             machine.advance([0, 0], Output::State)?;
         }

@@ -46,7 +46,7 @@ fn run(rom: &[u8], pads: &[u8]) -> Result<(), String> {
     if digest != PREFIX {
         return Err(format!("expected prefix {PREFIX}, saw {digest}"));
     }
-    let mut m = Machine::load_batched(rom)?;
+    let mut m = Machine::load_with_ports(rom, true, true)?;
     for _ in 0..STARTUP_PICTURES {
         advance(&mut m, 0)?;
     }
