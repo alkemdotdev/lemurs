@@ -1,0 +1,163 @@
+---
+import Site from '../../../../layouts/Site.astro';
+import Icon from '../../../../components/Icon.astro';
+import { byPath, cratePages, href, index, libraries, pages, root } from '../../../../lib/rust-api';
+const title = 'Rust API';
+const description = 'Find the Rust types and functions that read movies, run emulators and compare results.';
+const groups = [
+  ['Shared libraries', (name: string) => !name.startsWith('lemurs-nes-') && name !== 'bench-nesemu'],
+  ['NES libraries', (name: string) => name.startsWith('lemurs-nes-') || name === 'bench-nesemu'],
+] as const;
+const movie = byPath.get('lemurs_nes_movie')!;
+const example = movie.body.match(/<pre class="rust rust-example-rendered"><code>([\s\S]*?)<\/code><\/pre>/)?.[1];
+if (!example) throw Error('Missing the tested FM2 example in lemurs_nes_movie');
+const kinds = [...new Set(index.map(i => i.kind))].sort();
+const listings = libraries.map(lib => ({
+  ...lib, page: byPath.get(lib.crate)!, count: pages.filter(p => p.crate === lib.crate && p.kind !== 'crate').length,
+}));
+---
+<Site {title} {description}>
+  <article class="wrap api">
+    <header>
+      <a class="back" href="/docs/">← Docs</a>
+      <h1>{title}</h1>
+      <p><strong>TL;DR</strong> {description}</p>
+    </header>
+    <div class="query" hidden>
+      <label>
+        <Icon name="search" size={22}/>
+        <input type="search" aria-label="Search the Rust API" placeholder="Search the Rust API" autocomplete="off"/>
+      </label>
+      <select aria-label="Filter by Rust item kind">
+        <option value="">All kinds</option>
+        {kinds.map(k => <option value={k}>{k}</option>)}
+      </select>
+      <span role="status" aria-live="polite"></span>
+    </div>
+    <ul class="results" hidden></ul>
+    <div class="browse">
+      <section class="example">
+        <div>
+          <h2>Read both controllers</h2>
+          <p><a href={href(byPath.get('lemurs_nes_movie::fm2::decode')!)}>Decode an FM2 movie</a>, read the first input row and check that converting to JSON preserves both controllers.</p>
+          <a href={movie.source.split('/src/lib.rs')[0].replace('github.com/alkemdotdev/lemurs/blob/', 'raw.githubusercontent.com/alkemdotdev/lemurs/') + '/examples/two-pads.fm2'}>Download the sample FM2 <Icon name="external" size={15}/></a>
+        </div>
+        <div class="snippet">
+          <div><a href={href(movie)}>lemurs_nes_movie</a><button type="button" hidden data-copy aria-live="polite">Copy</button></div>
+          <pre tabindex="0" aria-label="Read the first frame of a two-controller FM2 recording"><code set:html={example}/></pre>
+        </div>
+      </section>
+      {groups.map(([label,accept])=>(
+        <section class="libraries">
+          <h2>{label}</h2>
+          <div class="grid">{listings.filter(lib=>accept(lib.name)).map(({page,name,count})=>(
+            <a href={href(page)}>
+              <code>{name}</code><span>{count} {count === 1 ? 'item' : 'items'} <Icon name="arrow" size={19}/></span>
+              <p>{page.summary.split('. ')[0].replace(/\.$/,'')}.</p>
+            </a>
+          ))}</div>
+        </section>
+      ))}
+    </div>
+    <footer>
+      <a href="/docs/cli/">CLI reference</a>
+      <a href="/docs/rust/">Run a Dash check</a>
+      <a href={root+'index.json'} download="lemurs-rust-api.json">Download the API index (JSON)</a>
+    </footer>
+    <script id="rust-index" type="application/json" data-crates={cratePages.length} set:html={JSON.stringify(index).replaceAll('<','\\u003c')}/>
+  </article>
+</Site>
+<script>
+  import { enableRustCopy } from '../../../../scripts/rust-copy';
+  const data = document.querySelector<HTMLElement>('#rust-index')!;
+  const items = JSON.parse(data.textContent!) as Array<{path:string;kind:string;href:string}>;
+  const query = document.querySelector<HTMLElement>('.query')!;
+  const input = query.querySelector('input')!;
+  const filter = query.querySelector('select')!;
+  const status = query.querySelector('[role="status"]')!;
+  const results = document.querySelector<HTMLUListElement>('.results')!;
+  const browse = document.querySelector<HTMLElement>('.browse')!;
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy]')!;
+  enableRustCopy(copy,()=>document.querySelector('.snippet pre code')!.textContent!);
+  function render() {
+    const term = input.value.trim().toLowerCase().replaceAll('-', '_');
+    const terms = term.split(/\s+/);
+    const rows = items.filter(item => (!filter.value || item.kind === filter.value) &&
+      terms.every(q => item.path.toLowerCase().includes(q)));
+    const rank = (p:string) => p === term ? 0 : p.endsWith('::'+term) ? 1 : p.startsWith(term) ? 2 : 3;
+    if (term) rows.sort((a,b)=>rank(a.path.toLowerCase())-rank(b.path.toLowerCase()));
+    const active = !!(term || filter.value);
+    browse.hidden = active;
+    results.hidden = !active;
+    status.textContent = !active ? data.dataset.crates+' crates · '+items.length+' entries'
+      : rows.length ? rows.length+' '+(rows.length===1?'match':'matches') : 'No matches. Try “Workspace” or clear the filter.';
+    results.replaceChildren();
+    if (!active) return;
+    for (const item of rows){
+      const li=document.createElement('li');
+      const link=document.createElement('a');
+      const label=document.createElement('span');
+      link.href=item.href;
+      link.textContent=item.path;
+      label.textContent=item.kind;
+      li.append(link,label);
+      results.append(li);
+    }
+  }
+  function load() {
+    const params=new URLSearchParams(location.search);
+    input.value=params.get('q') ?? '';
+    filter.value=params.get('kind') ?? '';
+    render();
+  }
+  function change(){
+    const url = new URL(location.href);
+    for (const [key,value] of [['q',input.value],['kind',filter.value]]) {
+      if (value) url.searchParams.set(key,value); else url.searchParams.delete(key);
+    }
+    history.replaceState(null,'',url);
+    render();
+  }
+  input.addEventListener('input',change);
+  filter.addEventListener('change',change);
+  input.addEventListener('keydown', e=>{if(e.key==='Enter') results.querySelector('a')?.click()});
+  window.addEventListener('popstate',load);
+  query.hidden=false;
+  load();
+</script>
+<style>
+.api{padding-top:24px}
+.back{margin-bottom:10px}
+header p{margin-top:16px}
+.query,.query label,.snippet>div,footer,.grid a span{display:flex;align-items:center;gap:12px}
+.query,footer{flex-wrap:wrap}
+.query{margin:24px 0;gap:14px}
+.query label,.query select{border:2px solid var(--ink);border-radius:5px;padding:12px 15px;background:#fce2b536}
+.query label{flex:1 1 380px;min-width:0}
+.query input{width:100%;min-width:0;border:0;background:none}
+.query input::placeholder{color:var(--muted)}
+.query span,.query select,footer,.grid a span{font-size:16px}
+.query select{align-self:stretch}
+.example{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);align-items:center;gap:30px;margin-top:28px}
+.example p{margin:16px 0}
+.example a :global(svg){display:inline;vertical-align:middle}
+h2{font-size:clamp(28px,3vw,38px)}
+.snippet{background:var(--night);color:var(--cream);border-radius:6px;box-shadow:4px 5px var(--shadow)}
+.snippet>div{justify-content:space-between;padding:12px 18px;border-bottom:1px solid #d7bf9e55;font-size:16px}
+.snippet a,.snippet button{color:#ffcc7b;text-decoration:underline;text-underline-offset:3px}
+.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px 18px}
+.snippet pre code,.grid code,.results :global(a){font:var(--lemurs-code);font-size:15px;line-height:1.65}
+.snippet :global(.kw),.snippet :global(.macro){color:#fca186}
+.snippet :global(.string),.snippet :global(.number){color:#98cbd1}
+.libraries{margin-top:42px}
+.grid{margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+.grid a,.results :global(li){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px 12px;border-top:var(--line);padding:18px 0;overflow-wrap:anywhere}
+.grid :is(a,p){text-decoration:none;color:var(--ink)}
+.grid a code,.results :global(a){color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.grid a:hover code{ text-decoration-thickness:2px }
+.grid a span{gap:6px;color:var(--red)}
+.grid p{grid-column:1/-1;font-size:17px}
+.results{padding:0;list-style:none}
+footer{gap:12px 28px;border-top:2px solid var(--ink);margin-top:28px;padding-top:20px}
+@media(max-width:850px){.example,.grid{grid-template-columns:1fr}.query input{font-size:16px}.snippet pre code,.grid code,.results :global(a){font-size:13px}.grid a span{font-size:14px}}
+</style>

@@ -1,0 +1,153 @@
+---
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+
+export const chapter = {
+  title: 'The fourth life appears while the score still reads 49,920',
+  summary: 'On floor 3, Thomas earns a life at 50,000 points, a score the screen skips entirely.',
+  frame: 8268,
+  alt: 'Above the empty stairs, the green score reads 049920 and the head icon has a 3 beside it.',
+};
+
+// Combine the eight 10-point credits to show the net change across one frame.
+const before = '0049920';
+const credit = '0000080';
+const places = ['Millions', 'Hundred-thousands', 'Ten-thousands', 'Thousands', 'Hundreds', 'Tens', 'Ones'];
+let carry = 0;
+const digits = Array.from(places.keys()).reverse().map(i => {
+  const incoming = carry;
+  const sum = Number(before[i]) + Number(credit[i]) + incoming;
+  carry = i > 0 && sum >= 10 ? 1 : 0;
+  return {
+    i, address: '$053' + i, place: places[i], incoming,
+    sum, digit: sum - 10 * carry, outgoing: carry,
+  };
+}).reverse();
+if (digits.map(d => d.digit).join('') !== '0050000')
+  throw new Error('The column sums disagree with the live score on frame 8,267');
+---
+<Scenes title="Watch the number beside Thomas’s head" selected={1} items={[
+  { label: 'Life earned', frame: 8267, box: [119, 55, 26, 10],
+    alt: 'The player score reads 049920. The head icon still shows 2 reserves.',
+    caption: 'The game has just raised Thomas’s total from 3 lives to 4 lives. The screen still shows 2 in reserve.' },
+  { label: 'Reserve appears', frame: chapter.frame, box: [119, 55, 26, 10], alt: chapter.alt,
+    caption: 'The 3 beside the head counts spare lives. Add the life in play and Thomas has 4 lives. Check the score at the top left.' },
+  { label: 'Score changes', frame: 8269, box: [31, 23, 50, 10],
+    alt: 'The score jumps to 050080 with 3 reserves still showing.',
+    caption: 'The score jumps by 160 points in one redraw. The counter passes straight from 49,920 points to 50,080 points.' },
+]} />
+
+<p>
+  We replayed the <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a>{' '}
+  in QuickNES and read memory after each frame, counting from frame 1 at power-on.
+  On frame 8,266 the live score holds 49,920 points. The next 8 ticks of time
+  pay 10 points each. On frame 8,267 the score reaches exactly 50,000 points,
+  the life count at <code>$5C</code> rises to 4 and the game marks the award as collected.
+</p>
+<p>
+  Each picture shows the writes the game prepared one frame earlier.
+  On frame 8,267 the game queues a 3 for the reserve counter at video
+  address <code>$20F1</code>. The score gets its turn on frame 8,268.
+  By then another 80 points have come in. Step forward once from{' '}
+  <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=8268#watch">frame 8,268</a>
+  {' '}to see all six digits arrive together.
+</p>
+
+<h2>Three carries turn a 4 into a 5</h2>
+<p>
+  The NES game stores the score in <strong>unpacked decimal</strong>.
+  Each digit gets a whole byte. The screen copies the last six bytes,
+  leaving the millions place out of sight. Pick a column to follow the
+  addition from right to left.
+</p>
+<fieldset>
+  <legend>Adding 80 points on frame 8,267</legend>
+  <div class="addition">
+    <div class="keys" aria-hidden="true">
+      <span>Carry</span><span>Before</span><span>Bonus</span><span>After</span>
+    </div>
+    {digits.map(({ i, address, place, incoming, sum, digit, outgoing }) => <>
+      <input type="radio" name="score-column" checked={i === 2} id={'digit-' + i}
+        aria-label={place + ' at ' + address} aria-describedby={'sum-' + i} />
+      <label for={'digit-' + i} aria-hidden="true">
+        <span>{incoming ? '1' : ''}</span>
+        <span>{before[i]}</span>
+        <span>{credit[i]}</span>
+        <strong>{digit}</strong>
+      </label>
+      <div class="result" id={'sum-' + i}>
+        <strong>{place} · {address}</strong>
+        {before[i]} + {credit[i]} + {incoming} = {sum}.{' '}
+        {outgoing ? 'Write 0 and carry 1 to the left.' : 'Write ' + digit + '.'}
+        {i === 2 && ' The game tests this 5 for the extra life.'}
+        {i === 0 && ' The screen omits this byte.'}
+      </div>
+    </>)}
+  </div>
+</fieldset>
+<p>
+  This combines the 8 payments into one sum. Start in the tens column.
+  Adding 8 to 2 gives 10, so write 0 and carry 1. Each of the next two
+  columns holds a 9 and passes the carry along. It stops at
+  {' '}<code>$0532</code>, the ten-thousands place.
+</p>
+<p>
+  The routine at <code>$CBA4</code> adds in binary and tries subtracting 10.
+  If that needs a borrow, it keeps the original sum. Otherwise it keeps
+  the difference and carries 1. Two digits and a carry can total at most 19,
+  so one subtraction suffices. The leftmost byte keeps the raw sum.
+</p>
+<p>
+  In Lean, <code>nes_column</code> checks this step using the NES processor
+  model. <code>visible_add</code> gives the six digits available to copy.
+  Applying the arithmetic to the game assumes valid decimal digits and
+  no overflow in the high byte. The proof says nothing about when the screen refreshes.
+</p>
+<Lean file="Physics/Score.lean" names={['nesColumn', 'nes_column', 'cascade', 'cascade_eq', 'visible_add']}
+  title="Check the carry and the six visible digits in Lean" />
+
+<h2>Why the rule needs an upper bound</h2>
+<p>
+  The life check at <code>$CCE8</code> reads just that one digit.
+  Outside demo mode, if player 1’s flag at <code>$052D</code> is clear
+  and the digit is at least 5, Thomas gets a life and the flag flips to 1.
+  On frame 8,268 the digit still reads 5. The flag prevents a fifth life.
+</p>
+<p>
+  Try a counterexample in the model. Give Thomas 3 lives and a clear flag
+  in each test. At 99,999 points the digit is 9 and he gets a fourth life.
+  At 100,000 points the digit is 0 and he keeps 3 lives.
+  These are independent inputs to the rule. We haven’t shown that a player
+  can reach 100,000 points with the flag clear.
+</p>
+<Lean file="Physics/Score.lean" names={['Stock', 'extraLife', 'first_award', 'once']}
+  title="Read the one-digit test and the bound in Lean" expanded />
+<p>
+  That’s why <code>first_award</code> assumes <code>score &lt; 100000</code>.
+  Below that bound the familiar 50,000-point threshold works for a fresh
+  player. Once the flag is set, even losing a life and retrying the floor
+  leaves it set in the one-player model. Thomas never dies in this run.
+</p>
+<Lean file="Physics/Score.lean" names={['retry', 'retry_preserves_award']}
+  title="Check which part of the award survives a retry" />
+
+<style>
+  fieldset {border:0;min-width:0;margin-inline:0;padding:0}
+  legend {padding:0;margin-bottom:10px;font:var(--lemurs-section);font-size:clamp(21px,3vw,27px)}
+  .addition {display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr));position:relative;
+    background:var(--night);color:var(--cream);padding:12px clamp(8px,2vw,22px) 0}
+  .keys,label {display:grid;grid-template-rows:repeat(4,2.2rem);align-items:stretch}
+  .keys {font-size:16px;padding-right:6px}
+  .keys span,label>* {display:grid;align-items:center}
+  label {cursor:pointer;text-align:center;font:var(--lemurs-code);font-size:23px}
+  label>:first-child {color:var(--gold);font-size:17px}
+  label>:last-child,.keys>:last-child {border-top:1px solid currentColor}
+  label:first-of-type {border-right:1px dashed currentColor}
+  input {position:absolute;opacity:0;width:1px;height:1px}
+  input:checked + label {background:var(--gold);color:var(--night)}
+  input:checked + label>:first-child {color:inherit}
+  input:focus-visible + label,label:hover {outline:2px solid var(--cream);outline-offset:-2px}
+  .result {display:none;grid-column:1/-1;order:1;padding:14px 4px 18px;line-height:1.45;font-size:17px}
+  .result strong {display:block;color:var(--gold)}
+  input:checked + label + .result {display:block}
+</style>

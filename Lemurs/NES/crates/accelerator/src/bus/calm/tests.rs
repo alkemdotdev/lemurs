@@ -458,3 +458,75 @@ fn a_loop_that_only_pushes_runs_every_lap() {
     });
     assert_eq!(counted, expected);
 }
+
+/// Each picture starts with an NMI that reads the A button. With A the program goes
+/// one random way through the registers, without it another. Both ways then leave
+/// the same registers and memory and wait for the next picture.
+fn two_ways(r: &mut Random) -> Vec<u8> {
+    const STEPS: [&[u8]; 11] = [
+        &[0x2c, 2, 0x20],              // BIT $2002
+        &[0xad, 2, 0x20],              // LDA $2002
+        &[0xa9, 0x80, 0x8d, 0, 0x20],  // LDA #$80, STA $2000
+        &[0xa9, 0x1e, 0x8d, 1, 0x20],  // LDA #$1E, STA $2001
+        &[0xa9, 0, 0x8d, 3, 0x20],     // LDA #0, STA $2003
+        &[0xad, 0x15, 0x40],           // LDA $4015
+        &[0xa9, 0, 0x8d, 0x10, 0x40],  // LDA #0, STA $4010
+        &[0xa9, 0, 0x8d, 0x15, 0x40],  // LDA #0, STA $4015
+        &[0xe6, 0x20, 0xc6, 0x20],     // INC $20, DEC $20
+        &[0xa2, 90, 0xca, 0xd0, 0xfd], // LDX #90, DEX, BNE
+        &[0xea],                       // NOP
+    ];
+    let mut code = vec![0x78, 0xa2, 0xff, 0x9a, 0xa9, 0x40, 0x8d, 0x17, 0x40];
+    code.extend([0x2c, 2, 0x20, 0x10, 0xfb].repeat(2)); // BIT $2002, BPL
+    code.extend([0xa9, 0x1e, 0x8d, 1, 0x20, 0xa9, 0x80, 0x8d, 0, 0x20]);
+    let end = 0x8000 + code.len() as u16;
+    code.extend([0x4c, end as u8, (end >> 8) as u8]);
+    let mut way = || -> Vec<u8> {
+        (0..2 + r.below(12))
+            .flat_map(|_| STEPS[r.below(11) as usize])
+            .copied()
+            .collect()
+    };
+    let (pressed, released) = (way(), way());
+    // LDA #1, STA $4016, LDA #0, STA $4016, LDA $4016, AND #1, BEQ
+    let mut handler = vec![0xa9, 1, 0x8d, 0x16, 0x40, 0xa9, 0, 0x8d, 0x16, 0x40];
+    handler.extend([0xad, 0x16, 0x40, 0x29, 1, 0xf0, pressed.len() as u8 + 3]);
+    handler.extend(&pressed);
+    let join = 0x9000 + (handler.len() + 3 + released.len()) as u16;
+    handler.extend([0x4c, join as u8, (join >> 8) as u8]);
+    handler.extend(&released);
+    handler.extend([0xa9, 0x80, 0x8d, 0, 0x20, 0xa2, 0, 0xa9, 0, 0x40]); // and RTI
+    let mut image = vec![0; 40_976];
+    image[..6].copy_from_slice(b"NES\x1a\x02\x01");
+    image[16..16 + code.len()].copy_from_slice(&code);
+    image[16 + 0x1000..][..handler.len()].copy_from_slice(&handler);
+    image[16 + 0x7ffa..16 + 0x8000].copy_from_slice(&[0, 0x90, 0, 0x80, 0, 0x90]);
+    image
+}
+
+#[test]
+fn two_ways_meet_at_the_same_picture_on_both_engines() {
+    let mut met = 0;
+    for seed in 1..=60u32 {
+        let image = two_ways(&mut Random(seed.wrapping_mul(0x9e37_79b9) | 1));
+        let load = [Machine::load, Machine::load_event_driven];
+        let [scalar, event_driven] = load.map(|load| {
+            let step = |machine: &mut Machine, pad| {
+                machine.advance([pad, 0], Output::State).unwrap();
+            };
+            let mut a = load(&image).unwrap();
+            (0..4).for_each(|_| step(&mut a, 0));
+            let mut b = a.clone();
+            step(&mut a, 1);
+            [(); 4].map(|()| {
+                step(&mut b, 0);
+                let equal = a == b;
+                step(&mut a, 0);
+                equal
+            })
+        });
+        assert_eq!(scalar, event_driven, "seed {seed}");
+        met += usize::from(scalar[3]);
+    }
+    assert!(met > 10, "only {met} of 60 pairs met");
+}

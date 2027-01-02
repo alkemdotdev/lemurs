@@ -1,6 +1,8 @@
 //! Search one-based Game A input windows. Only the full replay can award a finish.
 #![forbid(unsafe_code)]
 
+#[path = "search/grid.rs"]
+mod grid;
 #[path = "search/schedules.rs"]
 mod schedules;
 
@@ -9,7 +11,7 @@ use lemurs_nes_kungfu_search::{STARTUP_PICTURES, load};
 use schedules::{Edit, Plan, Study};
 use std::{env, fs::OpenOptions, io::Write, path::Path};
 
-const USAGE: &str = "search ROM MOVIE (knife | staff | buttons FRAME THROUGH | pulse FIRST LAST THROUGH COUNT SEED) [--trials FIRST_ID LAST_ID | --save ID NEW.pads]\nsearch ROM MOVIE splice FLOOR DONOR NEW.pads";
+const USAGE: &str = "search ROM MOVIE (knife | staff | buttons FRAME THROUGH | approach FRAME AT DEADLINE THROUGH | pulse FIRST LAST THROUGH COUNT SEED) [--trials FIRST_ID LAST_ID | --save ID NEW.pads]\nsearch ROM MOVIE splice FLOOR DONOR NEW.pads\nsearch ROM MOVIE grid THROUGH ROW:MASK,MASK,... [ROW:all ...] [--by DEADLINE] [--cold] [--save ID FILE.pads]";
 type Ram = [u8; 2048];
 
 fn step(machine: &mut Machine, row: usize, pad: u8) -> Result<&Ram, String> {
@@ -93,6 +95,53 @@ struct Observation {
     last: usize,
 }
 
+fn active_third_floor(ram: &Ram) -> bool {
+    (ram[0x50], ram[0x51], ram[0x5f]) == (1, 2, 2)
+}
+
+// Route.lean, inTime .left. This assumes the remaining path respects the
+// model's speed limit. Zero means we did not apply the bound.
+fn approach(ram: &Ram, id: usize, at: usize, deadline: usize) -> (usize, bool) {
+    let x = usize::from(u16::from_le_bytes([ram[0xd4], ram[0xe5]]));
+    if !active_third_floor(ram) || ram[0x4a6] > 48 || !(80..=1712).contains(&x) {
+        return (0, false);
+    }
+    // The step attempts x = 79 before clamping to 80. Use the walking
+    // fraction, not the automatic stair actor's fraction at $049D.
+    let distance = 256 * (x - 79) - usize::from(ram[0x49e]);
+    let earliest = at + distance.div_ceil(288);
+    (earliest, id != 0 && earliest > deadline)
+}
+
+#[test]
+fn approach_counts_the_last_fraction_and_preserves_the_control() {
+    let mut ram = [0; 2048];
+    ram[0x50] = 1;
+    ram[0x51] = 2;
+    ram[0x5f] = 2;
+    [ram[0xd4], ram[0xe5]] = 299_u16.to_le_bytes();
+    ram[0x49e] = 224;
+    assert_eq!(approach(&ram, 1, 7312, 7507), (7507, false));
+    assert_eq!(approach(&ram, 1, 7313, 7507), (7508, true));
+    assert_eq!(approach(&ram, 0, 7313, 7507), (7508, false));
+    [ram[0xd4], ram[0xe5]] = 81_u16.to_le_bytes();
+    assert_eq!(approach(&ram, 1, 100, 101), (101, false));
+    ram[0x49e] = 223;
+    assert_eq!(approach(&ram, 1, 100, 101), (102, true));
+    for (offset, value) in [
+        (0x50, 0),
+        (0x51, 3),
+        (0x5f, 3),
+        (0x4a6, 49),
+        (0xd4, 79),
+        (0xe5, 7),
+    ] {
+        let mut outside = ram;
+        outside[offset] = value;
+        assert_eq!(approach(&outside, 1, 100, 101), (0, false));
+    }
+}
+
 fn probe(
     mut machine: Machine,
     initial: &Ram,
@@ -104,6 +153,8 @@ fn probe(
     let mut sample = *initial;
     let mut mode = initial[0x51];
     let mut lives = initial[0x5c];
+    let mut earliest = 0;
+    let mut cut = false;
     for row in plan.first..=plan.through {
         // A movie may end during the jump. Continue with a neutral controller.
         let pad = pads.get(row - 1).copied().unwrap_or(0);
@@ -133,6 +184,15 @@ fn probe(
         if plan.study == Study::Staff && (result.stairs != 0 || ram[0x23] > 1) {
             break;
         }
+        if let Study::Approach { at, deadline } = plan.study
+            && row == at
+            && result.stairs == 0
+        {
+            (earliest, cut) = approach(ram, id, at, deadline);
+            if cut {
+                break;
+            }
+        }
     }
 
     let x = i32::from(u16::from_le_bytes([sample[0xd4], sample[0xe5]])) * 8
@@ -146,8 +206,13 @@ fn probe(
         duration,
         mask,
     } = plan.edits[id];
+    let extra = if matches!(plan.study, Study::Approach { .. }) {
+        format!(",{earliest},{}", u8::from(cut))
+    } else {
+        String::new()
+    };
     println!(
-        "{id},{reverse},{start},{duration},{mask},{},{},{},{},{},{},{},{x},{timer},{}",
+        "{id},{reverse},{start},{duration},{mask},{},{},{},{},{},{},{},{x},{timer},{}{extra}",
         result.stairs,
         result.load,
         result.loss,
@@ -180,6 +245,11 @@ fn run(args: &[String]) -> Result<(), String> {
     };
     let image = Path::new(rom);
     let (rom, seed) = load(image, Path::new(movie))?;
+    if let [op, args @ ..] = rest
+        && op == "grid"
+    {
+        return grid::run(&rom, &seed, args);
+    }
     if let [op, floor, donor, path] = rest
         && op == "splice"
     {
@@ -220,7 +290,9 @@ fn run(args: &[String]) -> Result<(), String> {
     }
 
     let (root, before) = checkpoint(&rom, &seed[..plan.first - 1])?;
+    let filtering = matches!(plan.study, Study::Approach { .. });
     if before[0x51] != 2
+        || (filtering && !active_third_floor(&before))
         || (plan.study == Study::Staff && before[0x5f] != 0)
         || (plan.study == Study::Knife && (before[0x5f], before[0x4a6], before[0x5c]) != (2, 1, 3))
     {
@@ -229,8 +301,13 @@ fn run(args: &[String]) -> Result<(), String> {
             plan.first, before[0x51], before[0x5f], before[0x4a6], before[0x5c]
         ));
     }
+    let extra = if filtering {
+        ",earliest_stairs,cut"
+    } else {
+        ""
+    };
     println!(
-        "id,reverse,start,duration,mask,stairs,load,loss,last,hp,phase,fraction,x_eighths,timer,thrower"
+        "id,reverse,start,duration,mask,stairs,load,loss,last,hp,phase,fraction,x_eighths,timer,thrower{extra}"
     );
     let mut original_load = 0;
     for id in std::iter::once(0).chain(a..=b) {

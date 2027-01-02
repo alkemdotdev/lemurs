@@ -484,3 +484,13 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../../infra/cli_reference.rs"]
+mod cli_reference;
+
+#[test]
+fn cli_reference_matches_the_parser() {
+    use clap::CommandFactory;
+    cli_reference::check(Args::command(), "lemurs bench-nesemu");
+}

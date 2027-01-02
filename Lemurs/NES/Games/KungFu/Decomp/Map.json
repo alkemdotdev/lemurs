@@ -1,0 +1,4475 @@
+{
+ "ranges": [
+  {
+   "start": 32768,
+   "end": 32854,
+   "kind": "pointers"
+  },
+  {
+   "start": 32854,
+   "end": 33012,
+   "kind": "split"
+  },
+  {
+   "start": 33012,
+   "end": 33016,
+   "kind": "data"
+  },
+  {
+   "start": 33016,
+   "end": 33026,
+   "kind": "pointers"
+  },
+  {
+   "start": 33026,
+   "end": 33086,
+   "kind": "data"
+  },
+  {
+   "start": 33086,
+   "end": 33106,
+   "kind": "pointers"
+  },
+  {
+   "start": 33106,
+   "end": 33368,
+   "kind": "data"
+  },
+  {
+   "start": 33368,
+   "end": 33819,
+   "kind": "code"
+  },
+  {
+   "start": 33819,
+   "end": 33831,
+   "kind": "data"
+  },
+  {
+   "start": 33831,
+   "end": 35978,
+   "kind": "code"
+  },
+  {
+   "start": 35978,
+   "end": 36033,
+   "kind": "data"
+  },
+  {
+   "start": 36033,
+   "end": 36914,
+   "kind": "code"
+  },
+  {
+   "start": 36914,
+   "end": 39689,
+   "kind": "data"
+  },
+  {
+   "start": 39689,
+   "end": 39717,
+   "kind": "pointers"
+  },
+  {
+   "start": 39717,
+   "end": 39777,
+   "kind": "data"
+  },
+  {
+   "start": 39777,
+   "end": 39787,
+   "kind": "pointers"
+  },
+  {
+   "start": 39787,
+   "end": 39854,
+   "kind": "data"
+  },
+  {
+   "start": 39854,
+   "end": 40152,
+   "kind": "pointers"
+  },
+  {
+   "start": 40152,
+   "end": 41314,
+   "kind": "data"
+  },
+  {
+   "start": 41314,
+   "end": 41328,
+   "kind": "pointers"
+  },
+  {
+   "start": 41328,
+   "end": 41708,
+   "kind": "data"
+  },
+  {
+   "start": 41708,
+   "end": 41718,
+   "kind": "split"
+  },
+  {
+   "start": 41718,
+   "end": 42114,
+   "kind": "data"
+  },
+  {
+   "start": 42114,
+   "end": 46797,
+   "kind": "code"
+  },
+  {
+   "start": 46797,
+   "end": 46868,
+   "kind": "data"
+  },
+  {
+   "start": 46868,
+   "end": 47983,
+   "kind": "code"
+  },
+  {
+   "start": 47983,
+   "end": 47989,
+   "kind": "padding"
+  },
+  {
+   "start": 47989,
+   "end": 48331,
+   "kind": "data"
+  },
+  {
+   "start": 48331,
+   "end": 48367,
+   "kind": "split"
+  },
+  {
+   "start": 48367,
+   "end": 48522,
+   "kind": "data"
+  },
+  {
+   "start": 48522,
+   "end": 48532,
+   "kind": "split"
+  },
+  {
+   "start": 48532,
+   "end": 48580,
+   "kind": "data"
+  },
+  {
+   "start": 48580,
+   "end": 52701,
+   "kind": "code"
+  },
+  {
+   "start": 52701,
+   "end": 52716,
+   "kind": "padding"
+  },
+  {
+   "start": 52716,
+   "end": 52937,
+   "kind": "data"
+  },
+  {
+   "start": 52937,
+   "end": 52953,
+   "kind": "pointers"
+  },
+  {
+   "start": 52953,
+   "end": 53068,
+   "kind": "data"
+  },
+  {
+   "start": 53068,
+   "end": 53078,
+   "kind": "split"
+  },
+  {
+   "start": 53078,
+   "end": 53110,
+   "kind": "data"
+  },
+  {
+   "start": 53110,
+   "end": 53120,
+   "kind": "split"
+  },
+  {
+   "start": 53120,
+   "end": 53152,
+   "kind": "data"
+  },
+  {
+   "start": 53152,
+   "end": 54150,
+   "kind": "code"
+  },
+  {
+   "start": 54150,
+   "end": 54154,
+   "kind": "data"
+  },
+  {
+   "start": 54154,
+   "end": 56039,
+   "kind": "code"
+  },
+  {
+   "start": 56039,
+   "end": 56042,
+   "kind": "padding"
+  },
+  {
+   "start": 56042,
+   "end": 56136,
+   "kind": "code"
+  },
+  {
+   "start": 56136,
+   "end": 56320,
+   "kind": "data"
+  },
+  {
+   "start": 56320,
+   "end": 63537,
+   "kind": "audio"
+  },
+  {
+   "start": 63537,
+   "end": 63617,
+   "kind": "code"
+  },
+  {
+   "start": 63617,
+   "end": 63623,
+   "kind": "audio"
+  },
+  {
+   "start": 63623,
+   "end": 63873,
+   "kind": "code"
+  },
+  {
+   "start": 63873,
+   "end": 63929,
+   "kind": "audio"
+  },
+  {
+   "start": 63929,
+   "end": 64054,
+   "kind": "code"
+  },
+  {
+   "start": 64054,
+   "end": 64138,
+   "kind": "audio"
+  },
+  {
+   "start": 64138,
+   "end": 64745,
+   "kind": "code"
+  },
+  {
+   "start": 64745,
+   "end": 65530,
+   "kind": "audio"
+  },
+  {
+   "start": 65530,
+   "end": 65536,
+   "kind": "pointers"
+  }
+ ],
+ "labels": [
+  {
+   "address": 16,
+   "name": "ppuCtrlShadow"
+  },
+  {
+   "address": 17,
+   "name": "ppuMaskShadow"
+  },
+  {
+   "address": 18,
+   "name": "scrollX"
+  },
+  {
+   "address": 19,
+   "name": "scrollY"
+  },
+  {
+   "address": 20,
+   "name": "joypads"
+  },
+  {
+   "address": 24,
+   "name": "rngState"
+  },
+  {
+   "address": 32,
+   "name": "timerTick"
+  },
+  {
+   "address": 33,
+   "name": "timersFast"
+  },
+  {
+   "address": 35,
+   "name": "actionLockTimer"
+  },
+  {
+   "address": 36,
+   "name": "walkCarryTimer"
+  },
+  {
+   "address": 37,
+   "name": "boss4CastTimer"
+  },
+  {
+   "address": 42,
+   "name": "scrollTimer"
+  },
+  {
+   "address": 43,
+   "name": "objActTimer"
+  },
+  {
+   "address": 50,
+   "name": "bossHitWindow"
+  },
+  {
+   "address": 51,
+   "name": "spawnGapTimer"
+  },
+  {
+   "address": 53,
+   "name": "timersSlow"
+  },
+  {
+   "address": 54,
+   "name": "modeWaitTimer"
+  },
+  {
+   "address": 55,
+   "name": "floorStartTimer"
+  },
+  {
+   "address": 56,
+   "name": "sceneTimer"
+  },
+  {
+   "address": 59,
+   "name": "scrollActiveTimer"
+  },
+  {
+   "address": 60,
+   "name": "bossWaitTimer"
+  },
+  {
+   "address": 61,
+   "name": "floor2DropTimer"
+  },
+  {
+   "address": 62,
+   "name": "bossHealTimer"
+  },
+  {
+   "address": 63,
+   "name": "objSlowTimer"
+  },
+  {
+   "address": 71,
+   "name": "floorMarkerTimer"
+  },
+  {
+   "address": 73,
+   "name": "frameCounter"
+  },
+  {
+   "address": 74,
+   "name": "groupWait"
+  },
+  {
+   "address": 75,
+   "name": "sprLenA"
+  },
+  {
+   "address": 76,
+   "name": "sprLenB"
+  },
+  {
+   "address": 77,
+   "name": "sprLenC"
+  },
+  {
+   "address": 78,
+   "name": "oamIndex"
+  },
+  {
+   "address": 79,
+   "name": "modeStep"
+  },
+  {
+   "address": 80,
+   "name": "displayOn"
+  },
+  {
+   "address": 81,
+   "name": "gameMode"
+  },
+  {
+   "address": 82,
+   "name": "ppuJob"
+  },
+  {
+   "address": 83,
+   "name": "gameB"
+  },
+  {
+   "address": 84,
+   "name": "gameSelect"
+  },
+  {
+   "address": 85,
+   "name": "currentPlayer"
+  },
+  {
+   "address": 86,
+   "name": "defeatCount"
+  },
+  {
+   "address": 88,
+   "name": "playerFloor"
+  },
+  {
+   "address": 90,
+   "name": "floorEvent"
+  },
+  {
+   "address": 92,
+   "name": "lives"
+  },
+  {
+   "address": 94,
+   "name": "curDefeatCount"
+  },
+  {
+   "address": 95,
+   "name": "floor"
+  },
+  {
+   "address": 96,
+   "name": "floorClearStep"
+  },
+  {
+   "address": 97,
+   "name": "scrollNametable"
+  },
+  {
+   "address": 98,
+   "name": "playerEdgeXHi"
+  },
+  {
+   "address": 99,
+   "name": "ppuCtrlExtra"
+  },
+  {
+   "address": 100,
+   "name": "playerEdgeX"
+  },
+  {
+   "address": 101,
+   "name": "scrollPage"
+  },
+  {
+   "address": 102,
+   "name": "scrollMoved"
+  },
+  {
+   "address": 103,
+   "name": "playerWalk"
+  },
+  {
+   "address": 104,
+   "name": "playerPose"
+  },
+  {
+   "address": 105,
+   "name": "playerAction"
+  },
+  {
+   "address": 106,
+   "name": "playerInput"
+  },
+  {
+   "address": 107,
+   "name": "hardRules"
+  },
+  {
+   "address": 108,
+   "name": "timerMode"
+  },
+  {
+   "address": 109,
+   "name": "titleClearUnused"
+  },
+  {
+   "address": 110,
+   "name": "lastStep"
+  },
+  {
+   "address": 111,
+   "name": "scriptInitDone"
+  },
+  {
+   "address": 112,
+   "name": "hudToggle"
+  },
+  {
+   "address": 113,
+   "name": "floorBanner"
+  },
+  {
+   "address": 114,
+   "name": "lastWalk"
+  },
+  {
+   "address": 115,
+   "name": "spawnStepFine"
+  },
+  {
+   "address": 116,
+   "name": "spawnStep"
+  },
+  {
+   "address": 117,
+   "name": "spawnLeft"
+  },
+  {
+   "address": 118,
+   "name": "spawnDelaySet"
+  },
+  {
+   "address": 119,
+   "name": "spawnSides"
+  },
+  {
+   "address": 120,
+   "name": "floor2ObjCount"
+  },
+  {
+   "address": 121,
+   "name": "floorMarkerBlink"
+  },
+  {
+   "address": 122,
+   "name": "bossStep"
+  },
+  {
+   "address": 123,
+   "name": "bossPhase"
+  },
+  {
+   "address": 124,
+   "name": "bossAttacksLeft"
+  },
+  {
+   "address": 125,
+   "name": "boss4Trick"
+  },
+  {
+   "address": 126,
+   "name": "bossActive"
+  },
+  {
+   "address": 127,
+   "name": "boss5JumpStep"
+  },
+  {
+   "address": 128,
+   "name": "objState"
+  },
+  {
+   "address": 135,
+   "name": "objType"
+  },
+  {
+   "address": 142,
+   "name": "objX"
+  },
+  {
+   "address": 159,
+   "name": "objXHi"
+  },
+  {
+   "address": 176,
+   "name": "objY"
+  },
+  {
+   "address": 183,
+   "name": "objPose"
+  },
+  {
+   "address": 190,
+   "name": "difficulty"
+  },
+  {
+   "address": 192,
+   "name": "objFacing"
+  },
+  {
+   "address": 199,
+   "name": "objStep"
+  },
+  {
+   "address": 206,
+   "name": "objWorldX"
+  },
+  {
+   "address": 223,
+   "name": "objWorldXHi"
+  },
+  {
+   "address": 240,
+   "name": "musicSq2Pos"
+  },
+  {
+   "address": 241,
+   "name": "sq1SfxPlaying"
+  },
+  {
+   "address": 242,
+   "name": "sq2SfxPlaying"
+  },
+  {
+   "address": 243,
+   "name": "pausedSong"
+  },
+  {
+   "address": 244,
+   "name": "musicSq1Pos"
+  },
+  {
+   "address": 245,
+   "name": "musicPlaying"
+  },
+  {
+   "address": 246,
+   "name": "sq1SfxTimer"
+  },
+  {
+   "address": 247,
+   "name": "noteLenOffset"
+  },
+  {
+   "address": 248,
+   "name": "musicTriPos"
+  },
+  {
+   "address": 249,
+   "name": "musicData"
+  },
+  {
+   "address": 251,
+   "name": "musicQueue"
+  },
+  {
+   "address": 252,
+   "name": "noiseSfxQueue"
+  },
+  {
+   "address": 253,
+   "name": "dmcSfxQueue"
+  },
+  {
+   "address": 254,
+   "name": "sq2SfxQueue"
+  },
+  {
+   "address": 255,
+   "name": "sq1SfxQueue"
+  },
+  {
+   "address": 512,
+   "name": "oamBuffer"
+  },
+  {
+   "address": 768,
+   "name": "ppuBufLen"
+  },
+  {
+   "address": 769,
+   "name": "ppuBuffer"
+  },
+  {
+   "address": 863,
+   "name": "metaColumnX"
+  },
+  {
+   "address": 870,
+   "name": "paused"
+  },
+  {
+   "address": 871,
+   "name": "pauseDelay"
+  },
+  {
+   "address": 872,
+   "name": "timeOver"
+  },
+  {
+   "address": 873,
+   "name": "startHeld"
+  },
+  {
+   "address": 874,
+   "name": "lastUpButton"
+  },
+  {
+   "address": 875,
+   "name": "attackLatch"
+  },
+  {
+   "address": 877,
+   "name": "curSlot"
+  },
+  {
+   "address": 878,
+   "name": "lastPlayerPose"
+  },
+  {
+   "address": 879,
+   "name": "lastPlayerAction"
+  },
+  {
+   "address": 882,
+   "name": "floorGoesRight"
+  },
+  {
+   "address": 883,
+   "name": "grabbers"
+  },
+  {
+   "address": 885,
+   "name": "grabberSlots"
+  },
+  {
+   "address": 887,
+   "name": "grabTimer"
+  },
+  {
+   "address": 888,
+   "name": "shakeOffCount"
+  },
+  {
+   "address": 889,
+   "name": "attackKind"
+  },
+  {
+   "address": 890,
+   "name": "hitDamage"
+  },
+  {
+   "address": 891,
+   "name": "floorGoesRightCopy"
+  },
+  {
+   "address": 892,
+   "name": "liveEnemies"
+  },
+  {
+   "address": 893,
+   "name": "drawIndex"
+  },
+  {
+   "address": 894,
+   "name": "throwerTimer"
+  },
+  {
+   "address": 896,
+   "name": "throwerSides"
+  },
+  {
+   "address": 897,
+   "name": "throwsPerTurn"
+  },
+  {
+   "address": 898,
+   "name": "throwerTurnDelay"
+  },
+  {
+   "address": 899,
+   "name": "lowThrowChance"
+  },
+  {
+   "address": 900,
+   "name": "plaqueColumn"
+  },
+  {
+   "address": 901,
+   "name": "plaqueDrawn"
+  },
+  {
+   "address": 902,
+   "name": "multiHitCount"
+  },
+  {
+   "address": 903,
+   "name": "spawnSlot"
+  },
+  {
+   "address": 904,
+   "name": "playerLost"
+  },
+  {
+   "address": 906,
+   "name": "walkPoseTime"
+  },
+  {
+   "address": 907,
+   "name": "walkSpeedFrac"
+  },
+  {
+   "address": 908,
+   "name": "boss5Alert"
+  },
+  {
+   "address": 909,
+   "name": "playerKnockedOut"
+  },
+  {
+   "address": 911,
+   "name": "playerFrameChanged"
+  },
+  {
+   "address": 912,
+   "name": "floorTime"
+  },
+  {
+   "address": 916,
+   "name": "hopUnused"
+  },
+  {
+   "address": 920,
+   "name": "boss4PieceX"
+  },
+  {
+   "address": 921,
+   "name": "boss4PieceY"
+  },
+  {
+   "address": 922,
+   "name": "bossHitAgain"
+  },
+  {
+   "address": 923,
+   "name": "boss4DoubleOn"
+  },
+  {
+   "address": 924,
+   "name": "boss4DoubleSlot"
+  },
+  {
+   "address": 925,
+   "name": "boss4InRange"
+  },
+  {
+   "address": 926,
+   "name": "boss4DoubleCastStep"
+  },
+  {
+   "address": 927,
+   "name": "boss4DoubleDist"
+  },
+  {
+   "address": 928,
+   "name": "endingStep"
+  },
+  {
+   "address": 929,
+   "name": "endingAnim"
+  },
+  {
+   "address": 930,
+   "name": "popupTimer"
+  },
+  {
+   "address": 938,
+   "name": "throwerDelay"
+  },
+  {
+   "address": 939,
+   "name": "timerFrac"
+  },
+  {
+   "address": 940,
+   "name": "shakeLastInput"
+  },
+  {
+   "address": 941,
+   "name": "knifeFracX"
+  },
+  {
+   "address": 945,
+   "name": "killCount"
+  },
+  {
+   "address": 946,
+   "name": "bigHealthBonus"
+  },
+  {
+   "address": 962,
+   "name": "drawOrder"
+  },
+  {
+   "address": 969,
+   "name": "sparkAttr"
+  },
+  {
+   "address": 973,
+   "name": "demoInputIndex"
+  },
+  {
+   "address": 975,
+   "name": "floor4EventsOn"
+  },
+  {
+   "address": 976,
+   "name": "knifeY"
+  },
+  {
+   "address": 980,
+   "name": "knifeX"
+  },
+  {
+   "address": 984,
+   "name": "sparkState"
+  },
+  {
+   "address": 988,
+   "name": "sparkY"
+  },
+  {
+   "address": 992,
+   "name": "sparkX"
+  },
+  {
+   "address": 996,
+   "name": "throwerHold"
+  },
+  {
+   "address": 1000,
+   "name": "knifeThrowStep"
+  },
+  {
+   "address": 1004,
+   "name": "knifeState"
+  },
+  {
+   "address": 1008,
+   "name": "knifeThrowCount"
+  },
+  {
+   "address": 1012,
+   "name": "throwerTurnedBack"
+  },
+  {
+   "address": 1016,
+   "name": "boomerangState"
+  },
+  {
+   "address": 1018,
+   "name": "boomerangFracX"
+  },
+  {
+   "address": 1020,
+   "name": "burstWobble"
+  },
+  {
+   "address": 1024,
+   "name": "boomerangX"
+  },
+  {
+   "address": 1026,
+   "name": "boomerangXHi"
+  },
+  {
+   "address": 1028,
+   "name": "boomerangY"
+  },
+  {
+   "address": 1030,
+   "name": "boomerangKind"
+  },
+  {
+   "address": 1032,
+   "name": "boomerangSpeed"
+  },
+  {
+   "address": 1034,
+   "name": "boomerangFrame"
+  },
+  {
+   "address": 1036,
+   "name": "boomerangArcStep"
+  },
+  {
+   "address": 1038,
+   "name": "boomerangLive"
+  },
+  {
+   "address": 1040,
+   "name": "hopState"
+  },
+  {
+   "address": 1044,
+   "name": "hopStep"
+  },
+  {
+   "address": 1048,
+   "name": "hopStartY"
+  },
+  {
+   "address": 1052,
+   "name": "hopRise"
+  },
+  {
+   "address": 1056,
+   "name": "bossAttackWait"
+  },
+  {
+   "address": 1057,
+   "name": "fragmentY"
+  },
+  {
+   "address": 1060,
+   "name": "fragmentSpeedX"
+  },
+  {
+   "address": 1063,
+   "name": "fragmentSpeedY"
+  },
+  {
+   "address": 1066,
+   "name": "fragmentFracX"
+  },
+  {
+   "address": 1069,
+   "name": "fragmentFracY"
+  },
+  {
+   "address": 1072,
+   "name": "fragmentActive"
+  },
+  {
+   "address": 1075,
+   "name": "knifeAttr"
+  },
+  {
+   "address": 1079,
+   "name": "effectTile"
+  },
+  {
+   "address": 1082,
+   "name": "effectTimer"
+  },
+  {
+   "address": 1085,
+   "name": "effectY"
+  },
+  {
+   "address": 1088,
+   "name": "flyerPointWait"
+  },
+  {
+   "address": 1092,
+   "name": "flyerMode"
+  },
+  {
+   "address": 1098,
+   "name": "flyerWaveDir"
+  },
+  {
+   "address": 1104,
+   "name": "flyerPointY"
+  },
+  {
+   "address": 1108,
+   "name": "flyerPattern"
+  },
+  {
+   "address": 1114,
+   "name": "flyerDiveStep"
+  },
+  {
+   "address": 1120,
+   "name": "flyerDiveDir"
+  },
+  {
+   "address": 1126,
+   "name": "flyerWavePhase"
+  },
+  {
+   "address": 1132,
+   "name": "flyerWaveFrac"
+  },
+  {
+   "address": 1138,
+   "name": "flyerState"
+  },
+  {
+   "address": 1144,
+   "name": "objSubStep"
+  },
+  {
+   "address": 1152,
+   "name": "objSubY"
+  },
+  {
+   "address": 1158,
+   "name": "objFallStep"
+  },
+  {
+   "address": 1166,
+   "name": "hurryOn"
+  },
+  {
+   "address": 1167,
+   "name": "bossDmcSfx"
+  },
+  {
+   "address": 1168,
+   "name": "objWasHit"
+  },
+  {
+   "address": 1174,
+   "name": "playerHit"
+  },
+  {
+   "address": 1176,
+   "name": "objSubX"
+  },
+  {
+   "address": 1184,
+   "name": "objHealth"
+  },
+  {
+   "address": 1189,
+   "name": "bossHealth"
+  },
+  {
+   "address": 1190,
+   "name": "playerHealth"
+  },
+  {
+   "address": 1192,
+   "name": "objHitFacing"
+  },
+  {
+   "address": 1200,
+   "name": "objHitPlayer"
+  },
+  {
+   "address": 1205,
+   "name": "hitThisFrame"
+  },
+  {
+   "address": 1206,
+   "name": "attackLanded"
+  },
+  {
+   "address": 1208,
+   "name": "objMode"
+  },
+  {
+   "address": 1216,
+   "name": "popupPoints"
+  },
+  {
+   "address": 1223,
+   "name": "popupX"
+  },
+  {
+   "address": 1230,
+   "name": "popupY"
+  },
+  {
+   "address": 1237,
+   "name": "objPointsStep"
+  },
+  {
+   "address": 1244,
+   "name": "objDistance"
+  },
+  {
+   "address": 1251,
+   "name": "objDistanceHi"
+  },
+  {
+   "address": 1258,
+   "name": "objLeftOfPlayer"
+  },
+  {
+   "address": 1270,
+   "name": "missileTargetX"
+  },
+  {
+   "address": 1275,
+   "name": "missileTargetXHi"
+  },
+  {
+   "address": 1280,
+   "name": "scoreP1"
+  },
+  {
+   "address": 1287,
+   "name": "scoreP2"
+  },
+  {
+   "address": 1296,
+   "name": "topScores"
+  },
+  {
+   "address": 1310,
+   "name": "warmBootSig"
+  },
+  {
+   "address": 1312,
+   "name": "scoreAdd"
+  },
+  {
+   "address": 1319,
+   "name": "scoreCarryDummy"
+  },
+  {
+   "address": 1320,
+   "name": "scorePpuHi"
+  },
+  {
+   "address": 1321,
+   "name": "scorePpuLo"
+  },
+  {
+   "address": 1322,
+   "name": "topScorePpuHi"
+  },
+  {
+   "address": 1323,
+   "name": "topScorePpuLo"
+  },
+  {
+   "address": 1325,
+   "name": "extraLifeGiven"
+  },
+  {
+   "address": 1327,
+   "name": "oamFillByte"
+  },
+  {
+   "address": 1328,
+   "name": "score"
+  },
+  {
+   "address": 1335,
+   "name": "demoMode"
+  },
+  {
+   "address": 1336,
+   "name": "gameStartedUnused"
+  },
+  {
+   "address": 1337,
+   "name": "demoInputTime"
+  },
+  {
+   "address": 1339,
+   "name": "modeFlag"
+  },
+  {
+   "address": 1340,
+   "name": "startMusicPlayed"
+  },
+  {
+   "address": 1536,
+   "name": "sprListA"
+  },
+  {
+   "address": 1744,
+   "name": "sprListB"
+  },
+  {
+   "address": 1840,
+   "name": "sprListC"
+  },
+  {
+   "address": 1984,
+   "name": "sq2NoteLen"
+  },
+  {
+   "address": 1986,
+   "name": "sq2NoteTimer"
+  },
+  {
+   "address": 1987,
+   "name": "sq1EnvStep"
+  },
+  {
+   "address": 1990,
+   "name": "sq1NoteTimer"
+  },
+  {
+   "address": 1992,
+   "name": "triNoteLen"
+  },
+  {
+   "address": 1994,
+   "name": "triNoteTimer"
+  },
+  {
+   "address": 2008,
+   "name": "noiseSfxPlaying"
+  },
+  {
+   "address": 2009,
+   "name": "dmcSfxPlaying"
+  },
+  {
+   "address": 2010,
+   "name": "dmcSfxTimer"
+  },
+  {
+   "address": 2012,
+   "name": "musicNoisePos"
+  },
+  {
+   "address": 2013,
+   "name": "noiseNoteTimer"
+  },
+  {
+   "address": 2015,
+   "name": "sq2EnvStep"
+  },
+  {
+   "address": 2019,
+   "name": "sq2SfxTimer"
+  },
+  {
+   "address": 2024,
+   "name": "bgmPart"
+  },
+  {
+   "address": 2025,
+   "name": "noiseSfxTimer"
+  },
+  {
+   "address": 2027,
+   "name": "dmcSfxStep"
+  },
+  {
+   "address": 32768,
+   "name": "GameModeHandlers"
+  },
+  {
+   "address": 32782,
+   "name": "ModeScripts"
+  },
+  {
+   "address": 32796,
+   "name": "TitleScript"
+  },
+  {
+   "address": 32804,
+   "name": "FloorStartScript"
+  },
+  {
+   "address": 32836,
+   "name": "SylviaScript"
+  },
+  {
+   "address": 32846,
+   "name": "EndingScript"
+  },
+  {
+   "address": 32854,
+   "name": "PpuJobLo"
+  },
+  {
+   "address": 32933,
+   "name": "PpuJobHi"
+  },
+  {
+   "address": 33012,
+   "name": "TitleCursorY"
+  },
+  {
+   "address": 33016,
+   "name": "FloorEventHandlers"
+  },
+  {
+   "address": 33026,
+   "name": "Floor4FlyerX"
+  },
+  {
+   "address": 33030,
+   "name": "Floor4FlyerXHi"
+  },
+  {
+   "address": 33034,
+   "name": "Floor4FlyerY"
+  },
+  {
+   "address": 33038,
+   "name": "Sprite0Init"
+  },
+  {
+   "address": 33042,
+   "name": "FloorSpawnStep"
+  },
+  {
+   "address": 33044,
+   "name": "FloorStartPage"
+  },
+  {
+   "address": 33047,
+   "name": "BossStartXHi"
+  },
+  {
+   "address": 33049,
+   "name": "BossStartX"
+  },
+  {
+   "address": 33051,
+   "name": "PlaqueColumn"
+  },
+  {
+   "address": 33053,
+   "name": "PlayerStartX"
+  },
+  {
+   "address": 33055,
+   "name": "WalkInInput"
+  },
+  {
+   "address": 33057,
+   "name": "BannerPlayerFloor"
+  },
+  {
+   "address": 33066,
+   "name": "ThrowerSpawnDelay"
+  },
+  {
+   "address": 33086,
+   "name": "FloorClearSteps"
+  },
+  {
+   "address": 33106,
+   "name": "SylviaSprite0"
+  },
+  {
+   "address": 33110,
+   "name": "BannerTemplate"
+  },
+  {
+   "address": 33123,
+   "name": "GameOverText"
+  },
+  {
+   "address": 33156,
+   "name": "DemoInputs"
+  },
+  {
+   "address": 33262,
+   "name": "DemoInputTimes"
+  },
+  {
+   "address": 33368,
+   "name": "Reset"
+  },
+  {
+   "address": 33494,
+   "name": "Nmi"
+  },
+  {
+   "address": 33682,
+   "name": "RunGameMode"
+  },
+  {
+   "address": 33763,
+   "name": "InitPpu"
+  },
+  {
+   "address": 33772,
+   "name": "ScriptPalette"
+  },
+  {
+   "address": 33818,
+   "name": "ScriptPaletteRts"
+  },
+  {
+   "address": 33819,
+   "name": "TitleSprites"
+  },
+  {
+   "address": 33831,
+   "name": "TitleInit"
+  },
+  {
+   "address": 33870,
+   "name": "PutTitleCursor"
+  },
+  {
+   "address": 33894,
+   "name": "TitleHandler"
+  },
+  {
+   "address": 33999,
+   "name": "InitRun"
+  },
+  {
+   "address": 34032,
+   "name": "ClearGameRam"
+  },
+  {
+   "address": 34082,
+   "name": "LoadPlayerState"
+  },
+  {
+   "address": 34130,
+   "name": "ScriptNop"
+  },
+  {
+   "address": 34131,
+   "name": "ScriptFloorAttrs"
+  },
+  {
+   "address": 34147,
+   "name": "SetupFloor"
+  },
+  {
+   "address": 34318,
+   "name": "SetNormalFloorEvents"
+  },
+  {
+   "address": 34320,
+   "name": "SetFloorEvent"
+  },
+  {
+   "address": 34332,
+   "name": "PutHud"
+  },
+  {
+   "address": 34415,
+   "name": "LoadScoreP1"
+  },
+  {
+   "address": 34430,
+   "name": "LoadScoresP1First"
+  },
+  {
+   "address": 34433,
+   "name": "LoadScoreP2"
+  },
+  {
+   "address": 34446,
+   "name": "PutScoreAt"
+  },
+  {
+   "address": 34457,
+   "name": "ScriptFloorText"
+  },
+  {
+   "address": 34467,
+   "name": "ScriptFloorRows"
+  },
+  {
+   "address": 34469,
+   "name": "SetPpuJob"
+  },
+  {
+   "address": 34472,
+   "name": "ScriptFloorBanner"
+  },
+  {
+   "address": 34584,
+   "name": "ScriptEnd"
+  },
+  {
+   "address": 34595,
+   "name": "FloorStartHandler"
+  },
+  {
+   "address": 34694,
+   "name": "PlayHandler"
+  },
+  {
+   "address": 34999,
+   "name": "GoFloorStart"
+  },
+  {
+   "address": 35001,
+   "name": "SetGameMode"
+  },
+  {
+   "address": 35007,
+   "name": "RestartModeScript"
+  },
+  {
+   "address": 35021,
+   "name": "RestartModeScriptRts"
+  },
+  {
+   "address": 35022,
+   "name": "CheckPause"
+  },
+  {
+   "address": 35091,
+   "name": "CheckPauseRts"
+  },
+  {
+   "address": 35092,
+   "name": "GameOverHandler"
+  },
+  {
+   "address": 35151,
+   "name": "BackToTitle"
+  },
+  {
+   "address": 35159,
+   "name": "ScriptPaletteAll"
+  },
+  {
+   "address": 35164,
+   "name": "SylviaSceneInit"
+  },
+  {
+   "address": 35194,
+   "name": "SylviaHandler"
+  },
+  {
+   "address": 35252,
+   "name": "PutSylviaSprites"
+  },
+  {
+   "address": 35269,
+   "name": "PutSylviaSpritesRts"
+  },
+  {
+   "address": 35270,
+   "name": "SylviaSceneAnimate"
+  },
+  {
+   "address": 35331,
+   "name": "BuildOam"
+  },
+  {
+   "address": 35374,
+   "name": "CopySprListA"
+  },
+  {
+   "address": 35405,
+   "name": "CopySprListB"
+  },
+  {
+   "address": 35436,
+   "name": "CopySprListC"
+  },
+  {
+   "address": 35495,
+   "name": "FloorClearHandler"
+  },
+  {
+   "address": 35542,
+   "name": "RunFloorClearStep"
+  },
+  {
+   "address": 35560,
+   "name": "FloorClearWait"
+  },
+  {
+   "address": 35651,
+   "name": "FloorClearStairs"
+  },
+  {
+   "address": 35661,
+   "name": "FloorClearScroll"
+  },
+  {
+   "address": 35712,
+   "name": "NextFloorClearStep"
+  },
+  {
+   "address": 35719,
+   "name": "FloorClearStepRts"
+  },
+  {
+   "address": 35720,
+   "name": "FloorClearClimb"
+  },
+  {
+   "address": 35796,
+   "name": "StartFloorClearMusic"
+  },
+  {
+   "address": 35814,
+   "name": "ClimbStairsStep"
+  },
+  {
+   "address": 35829,
+   "name": "FloorClearTally"
+  },
+  {
+   "address": 35867,
+   "name": "FloorClearTallyRts"
+  },
+  {
+   "address": 35868,
+   "name": "FloorClearTimeBonus"
+  },
+  {
+   "address": 35900,
+   "name": "FloorClearNext"
+  },
+  {
+   "address": 35947,
+   "name": "FloorClearFloor5"
+  },
+  {
+   "address": 35978,
+   "name": "EndingSprites"
+  },
+  {
+   "address": 35982,
+   "name": "EndingSpritesA"
+  },
+  {
+   "address": 36002,
+   "name": "EndingBlinkOffset"
+  },
+  {
+   "address": 36007,
+   "name": "EndingSpriteY"
+  },
+  {
+   "address": 36020,
+   "name": "EndingSpriteX"
+  },
+  {
+   "address": 36033,
+   "name": "EndingHandler"
+  },
+  {
+   "address": 36236,
+   "name": "PutEndingSpritePair"
+  },
+  {
+   "address": 36239,
+   "name": "PutEndingSprite"
+  },
+  {
+   "address": 36244,
+   "name": "EndingInit"
+  },
+  {
+   "address": 36303,
+   "name": "ScriptCongratulations"
+  },
+  {
+   "address": 36313,
+   "name": "SetPpuJob2"
+  },
+  {
+   "address": 36316,
+   "name": "ScriptFloorMarker"
+  },
+  {
+   "address": 36325,
+   "name": "ReadDemoInput"
+  },
+  {
+   "address": 36365,
+   "name": "ResetScroll"
+  },
+  {
+   "address": 36380,
+   "name": "WritePpuCtrlAndShadow"
+  },
+  {
+   "address": 36386,
+   "name": "WaitSprite0Hit"
+  },
+  {
+   "address": 36485,
+   "name": "SetGameScroll"
+  },
+  {
+   "address": 36507,
+   "name": "SetEdgeScroll"
+  },
+  {
+   "address": 36527,
+   "name": "SetPpuCtrlNametable"
+  },
+  {
+   "address": 36541,
+   "name": "DelayLoop"
+  },
+  {
+   "address": 36550,
+   "name": "DrawMetasprite"
+  },
+  {
+   "address": 36692,
+   "name": "ClearNametables"
+  },
+  {
+   "address": 36707,
+   "name": "ClearNametable"
+  },
+  {
+   "address": 36768,
+   "name": "DisplayOff"
+  },
+  {
+   "address": 36774,
+   "name": "HideAllSprites"
+  },
+  {
+   "address": 36785,
+   "name": "InitPpuCtrlScroll"
+  },
+  {
+   "address": 36805,
+   "name": "ReadJoypads"
+  },
+  {
+   "address": 36825,
+   "name": "ReadJoypad"
+  },
+  {
+   "address": 36914,
+   "name": "PpuStrings"
+  },
+  {
+   "address": 36947,
+   "name": "PlayerFrame01"
+  },
+  {
+   "address": 36980,
+   "name": "PlayerFrame02"
+  },
+  {
+   "address": 37008,
+   "name": "PlayerFrame03"
+  },
+  {
+   "address": 37036,
+   "name": "PlayerFrame04"
+  },
+  {
+   "address": 37073,
+   "name": "PlayerFrame05"
+  },
+  {
+   "address": 37110,
+   "name": "PlayerFrame06"
+  },
+  {
+   "address": 37143,
+   "name": "PlayerFrame07"
+  },
+  {
+   "address": 37176,
+   "name": "PlayerFrame08"
+  },
+  {
+   "address": 37208,
+   "name": "PlayerFrame09"
+  },
+  {
+   "address": 37240,
+   "name": "PlayerFrame0A"
+  },
+  {
+   "address": 37268,
+   "name": "PlayerFrame0B"
+  },
+  {
+   "address": 37296,
+   "name": "PlayerFrame0C"
+  },
+  {
+   "address": 37330,
+   "name": "PlayerFrame0D"
+  },
+  {
+   "address": 37364,
+   "name": "PlayerFrame0E"
+  },
+  {
+   "address": 37391,
+   "name": "PlayerFrame0F"
+  },
+  {
+   "address": 37418,
+   "name": "PlayerFrame10"
+  },
+  {
+   "address": 37445,
+   "name": "PlayerFrame11"
+  },
+  {
+   "address": 37472,
+   "name": "PlayerFrame12"
+  },
+  {
+   "address": 37497,
+   "name": "PlayerFrame13"
+  },
+  {
+   "address": 37522,
+   "name": "PlayerFrame14"
+  },
+  {
+   "address": 37559,
+   "name": "PlayerFrame15"
+  },
+  {
+   "address": 37596,
+   "name": "PlayerFrame16"
+  },
+  {
+   "address": 37629,
+   "name": "PlayerFrame17"
+  },
+  {
+   "address": 37662,
+   "name": "PlayerFrame18"
+  },
+  {
+   "address": 37699,
+   "name": "PlayerFrame19"
+  },
+  {
+   "address": 37736,
+   "name": "PlayerFrame1A"
+  },
+  {
+   "address": 37769,
+   "name": "PlayerFrame1B"
+  },
+  {
+   "address": 37802,
+   "name": "PlayerFrame1C"
+  },
+  {
+   "address": 37839,
+   "name": "PlayerFrame1D"
+  },
+  {
+   "address": 37876,
+   "name": "PlayerFrame1E"
+  },
+  {
+   "address": 37910,
+   "name": "PlayerFrame1F"
+  },
+  {
+   "address": 37944,
+   "name": "PlayerFrame20"
+  },
+  {
+   "address": 37974,
+   "name": "PlayerFrame21"
+  },
+  {
+   "address": 38004,
+   "name": "PlayerFrame22"
+  },
+  {
+   "address": 38036,
+   "name": "PlayerFrame23"
+  },
+  {
+   "address": 38068,
+   "name": "PlayerFrame24"
+  },
+  {
+   "address": 38099,
+   "name": "PlayerFrame25"
+  },
+  {
+   "address": 38130,
+   "name": "PlayerFrame26"
+  },
+  {
+   "address": 38169,
+   "name": "PlayerFrame27"
+  },
+  {
+   "address": 38208,
+   "name": "PlayerFrame28"
+  },
+  {
+   "address": 38239,
+   "name": "PlayerFrame29"
+  },
+  {
+   "address": 38270,
+   "name": "JobErasePlayer"
+  },
+  {
+   "address": 38307,
+   "name": "JobTitleAttrs"
+  },
+  {
+   "address": 38659,
+   "name": "JobFloorAttrs"
+  },
+  {
+   "address": 38849,
+   "name": "JobFloorScenery"
+  },
+  {
+   "address": 38969,
+   "name": "JobFloorScenery1"
+  },
+  {
+   "address": 39074,
+   "name": "JobFloorScenery2"
+  },
+  {
+   "address": 39179,
+   "name": "JobStairs"
+  },
+  {
+   "address": 39232,
+   "name": "JobStairs1"
+  },
+  {
+   "address": 39285,
+   "name": "JobFloorRows"
+  },
+  {
+   "address": 39412,
+   "name": "JobSylviaAttrs"
+  },
+  {
+   "address": 39464,
+   "name": "JobHelpMe"
+  },
+  {
+   "address": 39484,
+   "name": "JobSylvia"
+  },
+  {
+   "address": 39494,
+   "name": "JobHelpMeClear"
+  },
+  {
+   "address": 39503,
+   "name": "JobCongratulations"
+  },
+  {
+   "address": 39571,
+   "name": "JobEndingText"
+  },
+  {
+   "address": 39620,
+   "name": "JobTimeOver"
+  },
+  {
+   "address": 39643,
+   "name": "JobPlayerFloor"
+  },
+  {
+   "address": 39665,
+   "name": "JobReady"
+  },
+  {
+   "address": 39676,
+   "name": "JobClearText"
+  },
+  {
+   "address": 39689,
+   "name": "PlayerFrameSets"
+  },
+  {
+   "address": 39695,
+   "name": "PlayerFramesNormal"
+  },
+  {
+   "address": 39705,
+   "name": "PlayerFramesKick"
+  },
+  {
+   "address": 39711,
+   "name": "PlayerFramesPunch"
+  },
+  {
+   "address": 39717,
+   "name": "PlayerFramesStand"
+  },
+  {
+   "address": 39721,
+   "name": "PlayerFramesStandPunch"
+  },
+  {
+   "address": 39727,
+   "name": "PlayerFramesStandKick"
+  },
+  {
+   "address": 39733,
+   "name": "PlayerFramesCrouchKick"
+  },
+  {
+   "address": 39739,
+   "name": "PlayerFramesCrouch"
+  },
+  {
+   "address": 39745,
+   "name": "PlayerFramesJump"
+  },
+  {
+   "address": 39757,
+   "name": "PlayerFramesJumpKick"
+  },
+  {
+   "address": 39759,
+   "name": "PlayerFramesJumpPunch"
+  },
+  {
+   "address": 39769,
+   "name": "PlayerFramesHit"
+  },
+  {
+   "address": 39773,
+   "name": "BitMasks"
+  },
+  {
+   "address": 39774,
+   "name": "BitMask02"
+  },
+  {
+   "address": 39775,
+   "name": "BitMask04"
+  },
+  {
+   "address": 39777,
+   "name": "PlayerActionHandlers"
+  },
+  {
+   "address": 39787,
+   "name": "PlayerRestPose"
+  },
+  {
+   "address": 39790,
+   "name": "ScrollStopPageL"
+  },
+  {
+   "address": 39793,
+   "name": "ScrollStopXL"
+  },
+  {
+   "address": 39796,
+   "name": "ScrollStopPageR"
+  },
+  {
+   "address": 39799,
+   "name": "ScrollStopXR"
+  },
+  {
+   "address": 39802,
+   "name": "PlayerEdgeLimit"
+  },
+  {
+   "address": 39805,
+   "name": "ScrollStep"
+  },
+  {
+   "address": 39810,
+   "name": "JumpStepTime"
+  },
+  {
+   "address": 39822,
+   "name": "AttackPoseTime"
+  },
+  {
+   "address": 39827,
+   "name": "GrabDrainTime"
+  },
+  {
+   "address": 39836,
+   "name": "JumpY"
+  },
+  {
+   "address": 39847,
+   "name": "EnemyStopDist"
+  },
+  {
+   "address": 39854,
+   "name": "ObjectHandlers"
+  },
+  {
+   "address": 39890,
+   "name": "ObjectAnimSets"
+  },
+  {
+   "address": 39928,
+   "name": "AnimSetGripper"
+  },
+  {
+   "address": 39948,
+   "name": "AnimSetSmallEnemy"
+  },
+  {
+   "address": 39974,
+   "name": "AnimSetKnifeThrower"
+  },
+  {
+   "address": 39990,
+   "name": "AnimSetBoss1"
+  },
+  {
+   "address": 40012,
+   "name": "AnimSetBoss2"
+  },
+  {
+   "address": 40026,
+   "name": "AnimSetBoss3"
+  },
+  {
+   "address": 40048,
+   "name": "AnimSetBoss4"
+  },
+  {
+   "address": 40064,
+   "name": "AnimSetBoss5"
+  },
+  {
+   "address": 40110,
+   "name": "AnimSetBoss4Double"
+  },
+  {
+   "address": 40120,
+   "name": "AnimSetPlayer"
+  },
+  {
+   "address": 40132,
+   "name": "AnimSetFlyer"
+  },
+  {
+   "address": 40134,
+   "name": "AnimSetDragonBall"
+  },
+  {
+   "address": 40136,
+   "name": "AnimSetDragon"
+  },
+  {
+   "address": 40138,
+   "name": "AnimSetPot"
+  },
+  {
+   "address": 40140,
+   "name": "AnimSetSnake"
+  },
+  {
+   "address": 40144,
+   "name": "AnimSetBoss4Missile"
+  },
+  {
+   "address": 40148,
+   "name": "AnimSetSylvia"
+  },
+  {
+   "address": 40152,
+   "name": "MetaBoss1_0"
+  },
+  {
+   "address": 40169,
+   "name": "MetaBoss1_1"
+  },
+  {
+   "address": 40186,
+   "name": "MetaBoss1_2"
+  },
+  {
+   "address": 40207,
+   "name": "MetaBoss1_3"
+  },
+  {
+   "address": 40230,
+   "name": "MetaBoss1_6"
+  },
+  {
+   "address": 40253,
+   "name": "MetaBoss1_7"
+  },
+  {
+   "address": 40277,
+   "name": "MetaBoss2_0"
+  },
+  {
+   "address": 40295,
+   "name": "MetaBoss2_1"
+  },
+  {
+   "address": 40313,
+   "name": "MetaBoss2_4"
+  },
+  {
+   "address": 40333,
+   "name": "MetaBoss3_0"
+  },
+  {
+   "address": 40351,
+   "name": "MetaBoss3_1"
+  },
+  {
+   "address": 40369,
+   "name": "MetaBoss3_2"
+  },
+  {
+   "address": 40387,
+   "name": "MetaBoss3_3"
+  },
+  {
+   "address": 40411,
+   "name": "MetaBoss3_6"
+  },
+  {
+   "address": 40428,
+   "name": "MetaBoss3_7"
+  },
+  {
+   "address": 40452,
+   "name": "MetaBoss3_10"
+  },
+  {
+   "address": 40473,
+   "name": "MetaBoss4_0"
+  },
+  {
+   "address": 40489,
+   "name": "MetaBoss4_1"
+  },
+  {
+   "address": 40506,
+   "name": "MetaBoss4_2"
+  },
+  {
+   "address": 40523,
+   "name": "MetaBoss4_3"
+  },
+  {
+   "address": 40541,
+   "name": "MetaBoss4_4"
+  },
+  {
+   "address": 40560,
+   "name": "MetaBoss4_5"
+  },
+  {
+   "address": 40573,
+   "name": "MetaBoss4_6"
+  },
+  {
+   "address": 40586,
+   "name": "MetaBoss5_0"
+  },
+  {
+   "address": 40603,
+   "name": "MetaBoss5_1"
+  },
+  {
+   "address": 40620,
+   "name": "MetaBoss5_2"
+  },
+  {
+   "address": 40640,
+   "name": "MetaBoss5_3"
+  },
+  {
+   "address": 40660,
+   "name": "MetaBoss5_4"
+  },
+  {
+   "address": 40677,
+   "name": "MetaBoss5_6"
+  },
+  {
+   "address": 40693,
+   "name": "MetaBoss5_7"
+  },
+  {
+   "address": 40714,
+   "name": "MetaBoss5_5"
+  },
+  {
+   "address": 40731,
+   "name": "MetaBoss5_11"
+  },
+  {
+   "address": 40751,
+   "name": "MetaBoss5_13"
+  },
+  {
+   "address": 40766,
+   "name": "MetaBoss5_15"
+  },
+  {
+   "address": 40788,
+   "name": "MetaBoss5_14"
+  },
+  {
+   "address": 40803,
+   "name": "MetaBoss5_17"
+  },
+  {
+   "address": 40820,
+   "name": "MetaBoss5_19"
+  },
+  {
+   "address": 40839,
+   "name": "MetaBoss5_21"
+  },
+  {
+   "address": 40855,
+   "name": "MetaPlayer_2"
+  },
+  {
+   "address": 40871,
+   "name": "MetaPlayer_5"
+  },
+  {
+   "address": 40887,
+   "name": "MetaSylvia_0"
+  },
+  {
+   "address": 40902,
+   "name": "MetaSylvia_1"
+  },
+  {
+   "address": 40912,
+   "name": "GripperPoseTiles"
+  },
+  {
+   "address": 40921,
+   "name": "GripperTiles"
+  },
+  {
+   "address": 41021,
+   "name": "MetaSmallEnemy_0"
+  },
+  {
+   "address": 41033,
+   "name": "MetaSmallEnemy_1"
+  },
+  {
+   "address": 41041,
+   "name": "MetaSmallEnemy_4"
+  },
+  {
+   "address": 41052,
+   "name": "MetaSmallEnemy_9"
+  },
+  {
+   "address": 41063,
+   "name": "MetaSmallEnemy_10"
+  },
+  {
+   "address": 41074,
+   "name": "MetaSmallEnemy_11"
+  },
+  {
+   "address": 41085,
+   "name": "MetaSmallEnemy_12"
+  },
+  {
+   "address": 41097,
+   "name": "MetaKnifeThrower_0"
+  },
+  {
+   "address": 41114,
+   "name": "MetaKnifeThrower_1"
+  },
+  {
+   "address": 41131,
+   "name": "MetaKnifeThrower_3"
+  },
+  {
+   "address": 41149,
+   "name": "MetaKnifeThrower_4"
+  },
+  {
+   "address": 41168,
+   "name": "MetaKnifeThrower_5"
+  },
+  {
+   "address": 41188,
+   "name": "MetaKnifeThrower_6"
+  },
+  {
+   "address": 41207,
+   "name": "MetaKnifeThrower_7"
+  },
+  {
+   "address": 41224,
+   "name": "MetaBoss5_22"
+  },
+  {
+   "address": 41241,
+   "name": "MetaBoss4_7"
+  },
+  {
+   "address": 41254,
+   "name": "ObjDownPose"
+  },
+  {
+   "address": 41264,
+   "name": "ObjSprAttr"
+  },
+  {
+   "address": 41283,
+   "name": "GrabOffsetX"
+  },
+  {
+   "address": 41291,
+   "name": "GripperGrabDX"
+  },
+  {
+   "address": 41293,
+   "name": "GripperGrabDX2"
+  },
+  {
+   "address": 41295,
+   "name": "ObjSprOffsetX"
+  },
+  {
+   "address": 41314,
+   "name": "FlyerStateHandlers"
+  },
+  {
+   "address": 41328,
+   "name": "EnemyAltChance"
+  },
+  {
+   "address": 41344,
+   "name": "Floor2ObjDelay"
+  },
+  {
+   "address": 41348,
+   "name": "Floor2ObjTypes"
+  },
+  {
+   "address": 41369,
+   "name": "Floor2DropXRight"
+  },
+  {
+   "address": 41377,
+   "name": "Floor2DropXLeft"
+  },
+  {
+   "address": 41385,
+   "name": "Floor2DropXWalk"
+  },
+  {
+   "address": 41401,
+   "name": "FlyerDiveLimit"
+  },
+  {
+   "address": 41404,
+   "name": "FlyerSpeed"
+  },
+  {
+   "address": 41411,
+   "name": "FlyerWaveA"
+  },
+  {
+   "address": 41418,
+   "name": "FlyerWaveB"
+  },
+  {
+   "address": 41425,
+   "name": "DragonStepCount"
+  },
+  {
+   "address": 41432,
+   "name": "MetaFlyerDragonBallAndDragon"
+  },
+  {
+   "address": 41450,
+   "name": "MetaPotAndSnake"
+  },
+  {
+   "address": 41460,
+   "name": "MetaSnake_1"
+  },
+  {
+   "address": 41470,
+   "name": "MetaMissile_0"
+  },
+  {
+   "address": 41476,
+   "name": "MetaMissile_1"
+  },
+  {
+   "address": 41482,
+   "name": "DragonBreathTiles"
+  },
+  {
+   "address": 41490,
+   "name": "DragonBreathDXLeft"
+  },
+  {
+   "address": 41495,
+   "name": "DragonBreathDXRight"
+  },
+  {
+   "address": 41500,
+   "name": "DragonBreathTileL"
+  },
+  {
+   "address": 41505,
+   "name": "DragonBreathTileR"
+  },
+  {
+   "address": 41510,
+   "name": "DragonStepTime"
+  },
+  {
+   "address": 41517,
+   "name": "SmokeColumns"
+  },
+  {
+   "address": 41518,
+   "name": "SmokeTiles"
+  },
+  {
+   "address": 41551,
+   "name": "SmokeRec2"
+  },
+  {
+   "address": 41558,
+   "name": "SmokeY2"
+  },
+  {
+   "address": 41565,
+   "name": "SmokeRec5"
+  },
+  {
+   "address": 41572,
+   "name": "SmokeRec6"
+  },
+  {
+   "address": 41578,
+   "name": "SmokeY5"
+  },
+  {
+   "address": 41585,
+   "name": "SmokeY6"
+  },
+  {
+   "address": 41591,
+   "name": "FragmentStepFrac"
+  },
+  {
+   "address": 41598,
+   "name": "FragmentStep"
+  },
+  {
+   "address": 41608,
+   "name": "MissileFallDY"
+  },
+  {
+   "address": 41611,
+   "name": "FragmentVelA"
+  },
+  {
+   "address": 41614,
+   "name": "FragmentVelB"
+  },
+  {
+   "address": 41622,
+   "name": "SpawnOffsetX"
+  },
+  {
+   "address": 41624,
+   "name": "SpawnRightEndPage"
+  },
+  {
+   "address": 41626,
+   "name": "SpawnRightEndX"
+  },
+  {
+   "address": 41628,
+   "name": "SpawnLeftStartPage"
+  },
+  {
+   "address": 41630,
+   "name": "SpawnLeftStartX"
+  },
+  {
+   "address": 41632,
+   "name": "GroupDelays"
+  },
+  {
+   "address": 41652,
+   "name": "SpawnDelays"
+  },
+  {
+   "address": 41684,
+   "name": "SpawnSides"
+  },
+  {
+   "address": 41708,
+   "name": "SpawnTablesLo"
+  },
+  {
+   "address": 41713,
+   "name": "SpawnTablesHi"
+  },
+  {
+   "address": 41718,
+   "name": "SpawnFloor1"
+  },
+  {
+   "address": 41792,
+   "name": "SpawnFloor2"
+  },
+  {
+   "address": 41866,
+   "name": "SpawnFloor3"
+  },
+  {
+   "address": 41940,
+   "name": "SpawnFloor4"
+  },
+  {
+   "address": 42014,
+   "name": "SpawnFloor5"
+  },
+  {
+   "address": 42088,
+   "name": "PlaqueNumeralTop"
+  },
+  {
+   "address": 42089,
+   "name": "PlaqueNumeralBottom"
+  },
+  {
+   "address": 42102,
+   "name": "PlaqueSidesTop"
+  },
+  {
+   "address": 42108,
+   "name": "PlaqueSidesBottom"
+  },
+  {
+   "address": 42114,
+   "name": "UpdatePlayer"
+  },
+  {
+   "address": 42214,
+   "name": "CheckPlayerJump"
+  },
+  {
+   "address": 42261,
+   "name": "SetPlayerPoseSec"
+  },
+  {
+   "address": 42265,
+   "name": "CheckJumpAction"
+  },
+  {
+   "address": 42306,
+   "name": "ReturnClc"
+  },
+  {
+   "address": 42308,
+   "name": "PlayerFaceInput"
+  },
+  {
+   "address": 42344,
+   "name": "CheckPlayerAttack"
+  },
+  {
+   "address": 42346,
+   "name": "CheckAttackButtons"
+  },
+  {
+   "address": 42432,
+   "name": "ShakeOffGrabbers"
+  },
+  {
+   "address": 42581,
+   "name": "SetPlayerFacing"
+  },
+  {
+   "address": 42646,
+   "name": "UpdateFloorScroll"
+  },
+  {
+   "address": 42903,
+   "name": "CheckFloorEnd"
+  },
+  {
+   "address": 42942,
+   "name": "ScrollFloor"
+  },
+  {
+   "address": 42969,
+   "name": "ScrollCheckBossArea"
+  },
+  {
+   "address": 42997,
+   "name": "MovePlayerEdge"
+  },
+  {
+   "address": 43013,
+   "name": "AddScrollStep"
+  },
+  {
+   "address": 43045,
+   "name": "MovePlayerEdgeDone"
+  },
+  {
+   "address": 43046,
+   "name": "UpdatePlayerAction"
+  },
+  {
+   "address": 43117,
+   "name": "PlayerStand"
+  },
+  {
+   "address": 43140,
+   "name": "EndPlayerAttack"
+  },
+  {
+   "address": 43142,
+   "name": "ClearPlayerActionBits"
+  },
+  {
+   "address": 43153,
+   "name": "SetActionTimer"
+  },
+  {
+   "address": 43156,
+   "name": "PlayerStandWalk"
+  },
+  {
+   "address": 43176,
+   "name": "EndPlayerAttackDone"
+  },
+  {
+   "address": 43177,
+   "name": "PlayerJump"
+  },
+  {
+   "address": 43223,
+   "name": "StopPlayerWalk"
+  },
+  {
+   "address": 43227,
+   "name": "PlayerJumpDone"
+  },
+  {
+   "address": 43228,
+   "name": "PlayerHitRecover"
+  },
+  {
+   "address": 43242,
+   "name": "PlayerHitRecoverDone"
+  },
+  {
+   "address": 43243,
+   "name": "SetPlayerFrameJob"
+  },
+  {
+   "address": 43317,
+   "name": "SetPlayerFrameJobDone"
+  },
+  {
+   "address": 43318,
+   "name": "RunFloorEvents"
+  },
+  {
+   "address": 43326,
+   "name": "UpdateBossAndSpawns"
+  },
+  {
+   "address": 43807,
+   "name": "BossSpawnsDone"
+  },
+  {
+   "address": 43808,
+   "name": "MarkSpawnBit"
+  },
+  {
+   "address": 43839,
+   "name": "Floor2Events"
+  },
+  {
+   "address": 44073,
+   "name": "PlayerObjHandler"
+  },
+  {
+   "address": 44074,
+   "name": "Floor4Events"
+  },
+  {
+   "address": 44244,
+   "name": "FindFreeEnemySlot"
+  },
+  {
+   "address": 44246,
+   "name": "FindFreeSlotDown"
+  },
+  {
+   "address": 44254,
+   "name": "FindFreeSlotDone"
+  },
+  {
+   "address": 44255,
+   "name": "UpdateObjects"
+  },
+  {
+   "address": 44506,
+   "name": "CallObjectHandler"
+  },
+  {
+   "address": 44522,
+   "name": "SmallEnemyHandler"
+  },
+  {
+   "address": 44542,
+   "name": "GripperHandler"
+  },
+  {
+   "address": 44545,
+   "name": "GripperOnScreen"
+  },
+  {
+   "address": 44573,
+   "name": "GripperNoGrab"
+  },
+  {
+   "address": 44575,
+   "name": "GripperGrab"
+  },
+  {
+   "address": 44667,
+   "name": "GripperGrabbedSec"
+  },
+  {
+   "address": 44669,
+   "name": "FlyerHandler"
+  },
+  {
+   "address": 44705,
+   "name": "FlyerStateWait"
+  },
+  {
+   "address": 44715,
+   "name": "FlyerPickMove"
+  },
+  {
+   "address": 44721,
+   "name": "FlyerPickMode2"
+  },
+  {
+   "address": 44723,
+   "name": "FlyerSetMode"
+  },
+  {
+   "address": 44753,
+   "name": "FlyerHandlerDone"
+  },
+  {
+   "address": 44754,
+   "name": "FlyerStateMove"
+  },
+  {
+   "address": 44763,
+   "name": "MoveFlyer"
+  },
+  {
+   "address": 44979,
+   "name": "FlyerStateInc"
+  },
+  {
+   "address": 44992,
+   "name": "FlyerStateDec"
+  },
+  {
+   "address": 45003,
+   "name": "FlyerCheckMode5"
+  },
+  {
+   "address": 45025,
+   "name": "FlyerWalk"
+  },
+  {
+   "address": 45034,
+   "name": "AddFlyerWave"
+  },
+  {
+   "address": 45054,
+   "name": "FlyerStateHover"
+  },
+  {
+   "address": 45082,
+   "name": "MissileBackHandler"
+  },
+  {
+   "address": 45129,
+   "name": "AnimateFlip2"
+  },
+  {
+   "address": 45141,
+   "name": "AnimateFlip2Done"
+  },
+  {
+   "address": 45142,
+   "name": "BurstObjHandler"
+  },
+  {
+   "address": 45315,
+   "name": "DragonHandler"
+  },
+  {
+   "address": 45429,
+   "name": "DragonDone"
+  },
+  {
+   "address": 45430,
+   "name": "DragonBallHandler"
+  },
+  {
+   "address": 45437,
+   "name": "DragonBallOpen"
+  },
+  {
+   "address": 45460,
+   "name": "PotHandler"
+  },
+  {
+   "address": 45473,
+   "name": "ShowObject"
+  },
+  {
+   "address": 45479,
+   "name": "FacePlayer"
+  },
+  {
+   "address": 45485,
+   "name": "PotFall"
+  },
+  {
+   "address": 45511,
+   "name": "HideObjectAtY"
+  },
+  {
+   "address": 45513,
+   "name": "HideObject"
+  },
+  {
+   "address": 45519,
+   "name": "HideObjectDone"
+  },
+  {
+   "address": 45520,
+   "name": "BecomeSnake"
+  },
+  {
+   "address": 45526,
+   "name": "SnakeHandler"
+  },
+  {
+   "address": 45539,
+   "name": "AnimateWalker"
+  },
+  {
+   "address": 45572,
+   "name": "WalkStepNormal"
+  },
+  {
+   "address": 45574,
+   "name": "WalkStepFrac"
+  },
+  {
+   "address": 45576,
+   "name": "WalkStep"
+  },
+  {
+   "address": 45599,
+   "name": "AddObjWorldXY"
+  },
+  {
+   "address": 45600,
+   "name": "AddObjWorldX"
+  },
+  {
+   "address": 45617,
+   "name": "SinkObject"
+  },
+  {
+   "address": 45631,
+   "name": "AddObjYFromY"
+  },
+  {
+   "address": 45635,
+   "name": "FreeObject"
+  },
+  {
+   "address": 45754,
+   "name": "DrawPlayerOnly"
+  },
+  {
+   "address": 45768,
+   "name": "DrawObjects"
+  },
+  {
+   "address": 45770,
+   "name": "DrawObjectLoop"
+  },
+  {
+   "address": 45816,
+   "name": "DrawObjectAttr"
+  },
+  {
+   "address": 45885,
+   "name": "DrawObjectExtra"
+  },
+  {
+   "address": 45899,
+   "name": "DrawObjectNext"
+  },
+  {
+   "address": 45909,
+   "name": "DrawSmallObject"
+  },
+  {
+   "address": 46183,
+   "name": "DrawObjectSprites"
+  },
+  {
+   "address": 46270,
+   "name": "DrawObjectState"
+  },
+  {
+   "address": 46634,
+   "name": "DrawGripper"
+  },
+  {
+   "address": 46797,
+   "name": "GripperDownEnd"
+  },
+  {
+   "address": 46800,
+   "name": "GripperDownEndL"
+  },
+  {
+   "address": 46804,
+   "name": "GripperDownSprites"
+  },
+  {
+   "address": 46868,
+   "name": "DrawGripperDown"
+  },
+  {
+   "address": 46985,
+   "name": "UpdateFragments"
+  },
+  {
+   "address": 47098,
+   "name": "Boss4MissileHandler"
+  },
+  {
+   "address": 47241,
+   "name": "FindDragon"
+  },
+  {
+   "address": 47257,
+   "name": "UpdateEffects"
+  },
+  {
+   "address": 47309,
+   "name": "SpawnEffect"
+  },
+  {
+   "address": 47357,
+   "name": "DrawEffects"
+  },
+  {
+   "address": 47478,
+   "name": "DrawFragments"
+  },
+  {
+   "address": 47524,
+   "name": "SortSlotsByDistance"
+  },
+  {
+   "address": 47576,
+   "name": "CalcPlayerDistances"
+  },
+  {
+   "address": 47629,
+   "name": "CalcSideOfPlayer"
+  },
+  {
+   "address": 47674,
+   "name": "DrawFloor4Sprites"
+  },
+  {
+   "address": 47781,
+   "name": "DrawPagePlaque"
+  },
+  {
+   "address": 47944,
+   "name": "SpawnSylvia"
+  },
+  {
+   "address": 47989,
+   "name": "KnifeY"
+  },
+  {
+   "address": 47991,
+   "name": "KnifeThrowDelay"
+  },
+  {
+   "address": 47995,
+   "name": "KnifeLowChance"
+  },
+  {
+   "address": 48000,
+   "name": "KnifeTurnDelay"
+  },
+  {
+   "address": 48004,
+   "name": "KnifeSpeed"
+  },
+  {
+   "address": 48008,
+   "name": "KnifeSpeedFrac"
+  },
+  {
+   "address": 48012,
+   "name": "KnifeThrowsPerTurn"
+  },
+  {
+   "address": 48016,
+   "name": "KnifeThrowPoses"
+  },
+  {
+   "address": 48020,
+   "name": "PlayerBoxTopAct"
+  },
+  {
+   "address": 48025,
+   "name": "PlayerBoxBottomAct"
+  },
+  {
+   "address": 48030,
+   "name": "PlayerBoxTopJump"
+  },
+  {
+   "address": 48040,
+   "name": "PlayerBoxBottomJump"
+  },
+  {
+   "address": 48050,
+   "name": "PlayerBoxRight"
+  },
+  {
+   "address": 48052,
+   "name": "SmallBoxTop"
+  },
+  {
+   "address": 48060,
+   "name": "SmallBoxBottom"
+  },
+  {
+   "address": 48068,
+   "name": "EnemyBoxTop"
+  },
+  {
+   "address": 48086,
+   "name": "EnemyBoxBottom"
+  },
+  {
+   "address": 48104,
+   "name": "EnemyBoxLeft"
+  },
+  {
+   "address": 48122,
+   "name": "EnemyBoxRight"
+  },
+  {
+   "address": 48140,
+   "name": "AttackBoxTop"
+  },
+  {
+   "address": 48146,
+   "name": "AttackBoxBottom"
+  },
+  {
+   "address": 48152,
+   "name": "AttackBoxReach"
+  },
+  {
+   "address": 48158,
+   "name": "AttackBoxWidth"
+  },
+  {
+   "address": 48164,
+   "name": "HitSparkY"
+  },
+  {
+   "address": 48180,
+   "name": "EnemyDamage"
+  },
+  {
+   "address": 48216,
+   "name": "HitDamageRow"
+  },
+  {
+   "address": 48234,
+   "name": "HitDamage"
+  },
+  {
+   "address": 48288,
+   "name": "PopupDX"
+  },
+  {
+   "address": 48290,
+   "name": "BossBoxTop"
+  },
+  {
+   "address": 48292,
+   "name": "BossBoxBottom"
+  },
+  {
+   "address": 48294,
+   "name": "BossBoxLeft"
+  },
+  {
+   "address": 48296,
+   "name": "BossBoxRight"
+  },
+  {
+   "address": 48298,
+   "name": "FallSteps"
+  },
+  {
+   "address": 48331,
+   "name": "PointsRowLo"
+  },
+  {
+   "address": 48349,
+   "name": "PointsRowHi"
+  },
+  {
+   "address": 48367,
+   "name": "PointsRows"
+  },
+  {
+   "address": 48427,
+   "name": "ScoreIndex"
+  },
+  {
+   "address": 48453,
+   "name": "ScoreEntries"
+  },
+  {
+   "address": 48502,
+   "name": "EnemyAttackLeft"
+  },
+  {
+   "address": 48504,
+   "name": "EnemyAttackRight"
+  },
+  {
+   "address": 48506,
+   "name": "EnemyAttackBottom"
+  },
+  {
+   "address": 48508,
+   "name": "EnemyAttackTop"
+  },
+  {
+   "address": 48510,
+   "name": "HudSprites"
+  },
+  {
+   "address": 48522,
+   "name": "FloorMarkerLo"
+  },
+  {
+   "address": 48527,
+   "name": "FloorMarkerHi"
+  },
+  {
+   "address": 48532,
+   "name": "FloorMarkerAddr"
+  },
+  {
+   "address": 48542,
+   "name": "FloorMarkerTiles"
+  },
+  {
+   "address": 48544,
+   "name": "Boss5BoxTop"
+  },
+  {
+   "address": 48548,
+   "name": "Boss5BoxBottom"
+  },
+  {
+   "address": 48552,
+   "name": "Boss5BoxLeft"
+  },
+  {
+   "address": 48556,
+   "name": "Boss5BoxRight"
+  },
+  {
+   "address": 48560,
+   "name": "BossHitDmc"
+  },
+  {
+   "address": 48565,
+   "name": "HitPoseMap"
+  },
+  {
+   "address": 48576,
+   "name": "KnifeThrowerMinX"
+  },
+  {
+   "address": 48578,
+   "name": "KnifeThrowerMaxX"
+  },
+  {
+   "address": 48580,
+   "name": "SetKnifeThrowParams"
+  },
+  {
+   "address": 48619,
+   "name": "KnifeThrowerHandler"
+  },
+  {
+   "address": 48917,
+   "name": "KnifeThrowerKeepRange"
+  },
+  {
+   "address": 49074,
+   "name": "UpdateKnives"
+  },
+  {
+   "address": 49183,
+   "name": "SpawnHitSpark"
+  },
+  {
+   "address": 49204,
+   "name": "DrawKnives"
+  },
+  {
+   "address": 49246,
+   "name": "MoveKnife"
+  },
+  {
+   "address": 49300,
+   "name": "PointHitBox"
+  },
+  {
+   "address": 49334,
+   "name": "PlayerBodyBox"
+  },
+  {
+   "address": 49395,
+   "name": "CheckHitBox"
+  },
+  {
+   "address": 49445,
+   "name": "SmallObjectHitBox"
+  },
+  {
+   "address": 49513,
+   "name": "EnemyHitBox"
+  },
+  {
+   "address": 49593,
+   "name": "DrawHitSparks"
+  },
+  {
+   "address": 49655,
+   "name": "FindFreeSpark"
+  },
+  {
+   "address": 49672,
+   "name": "CheckPlayerHits"
+  },
+  {
+   "address": 49912,
+   "name": "PlayHitSound"
+  },
+  {
+   "address": 49926,
+   "name": "PlayHitSoundDone"
+  },
+  {
+   "address": 49927,
+   "name": "PlayObjHitSound"
+  },
+  {
+   "address": 49954,
+   "name": "GetHitDamage"
+  },
+  {
+   "address": 49974,
+   "name": "CheckSmallObjectHits"
+  },
+  {
+   "address": 50227,
+   "name": "EnemyAttackBox"
+  },
+  {
+   "address": 50274,
+   "name": "DamageObject"
+  },
+  {
+   "address": 50424,
+   "name": "PlayDefeatSound"
+  },
+  {
+   "address": 50497,
+   "name": "ClearHitDamage"
+  },
+  {
+   "address": 50503,
+   "name": "AwardPoints"
+  },
+  {
+   "address": 50685,
+   "name": "DrawScorePopups"
+  },
+  {
+   "address": 50779,
+   "name": "PlayerAttackBox"
+  },
+  {
+   "address": 50941,
+   "name": "PlayerAttackBoxDone"
+  },
+  {
+   "address": 50942,
+   "name": "TickFloorTimer"
+  },
+  {
+   "address": 50965,
+   "name": "DecFloorTime"
+  },
+  {
+   "address": 51058,
+   "name": "PutFloorTime"
+  },
+  {
+   "address": 51102,
+   "name": "ApplyObjectFall"
+  },
+  {
+   "address": 51109,
+   "name": "AddObjY"
+  },
+  {
+   "address": 51114,
+   "name": "AddObjYDone"
+  },
+  {
+   "address": 51115,
+   "name": "UpdateHud"
+  },
+  {
+   "address": 51294,
+   "name": "PutBarEndSprite"
+  },
+  {
+   "address": 51339,
+   "name": "CheckBossHitsDone"
+  },
+  {
+   "address": 51340,
+   "name": "CheckBossHits"
+  },
+  {
+   "address": 51517,
+   "name": "CheckBoomerangHits"
+  },
+  {
+   "address": 51643,
+   "name": "SmallEnemyContact"
+  },
+  {
+   "address": 51989,
+   "name": "HopYRise"
+  },
+  {
+   "address": 52002,
+   "name": "HopYFall"
+  },
+  {
+   "address": 52015,
+   "name": "HopYStart"
+  },
+  {
+   "address": 52030,
+   "name": "HopYLand"
+  },
+  {
+   "address": 52048,
+   "name": "CheckFragmentHits"
+  },
+  {
+   "address": 52132,
+   "name": "AddScore"
+  },
+  {
+   "address": 52175,
+   "name": "PutScore"
+  },
+  {
+   "address": 52223,
+   "name": "UpdateTopScore"
+  },
+  {
+   "address": 52273,
+   "name": "PutTopScore"
+  },
+  {
+   "address": 52331,
+   "name": "PutLives"
+  },
+  {
+   "address": 52369,
+   "name": "SetHudSprites"
+  },
+  {
+   "address": 52381,
+   "name": "HealthBonus"
+  },
+  {
+   "address": 52421,
+   "name": "BonusDoneSec"
+  },
+  {
+   "address": 52423,
+   "name": "TimeBonus"
+  },
+  {
+   "address": 52456,
+   "name": "CheckExtraLife"
+  },
+  {
+   "address": 52485,
+   "name": "BlinkFloorMarker"
+  },
+  {
+   "address": 52570,
+   "name": "CheckBoss5Hits"
+  },
+  {
+   "address": 52716,
+   "name": "BossAttackRange"
+  },
+  {
+   "address": 52721,
+   "name": "BossWaitPage"
+  },
+  {
+   "address": 52726,
+   "name": "BossBackOffTimeUnused"
+  },
+  {
+   "address": 52730,
+   "name": "Boss1AttackTime"
+  },
+  {
+   "address": 52750,
+   "name": "BossAttackPoses"
+  },
+  {
+   "address": 52756,
+   "name": "BossBackOffTime"
+  },
+  {
+   "address": 52772,
+   "name": "BoomerangDelay"
+  },
+  {
+   "address": 52776,
+   "name": "BoomerangThrowPoses"
+  },
+  {
+   "address": 52796,
+   "name": "BoomerangArcDY"
+  },
+  {
+   "address": 52814,
+   "name": "DifficultyThresholds"
+  },
+  {
+   "address": 52830,
+   "name": "RandomResultA"
+  },
+  {
+   "address": 52834,
+   "name": "RandomResultB"
+  },
+  {
+   "address": 52838,
+   "name": "BoomerangTiles"
+  },
+  {
+   "address": 52842,
+   "name": "BoomerangAttrs"
+  },
+  {
+   "address": 52846,
+   "name": "BossAttackTime"
+  },
+  {
+   "address": 52866,
+   "name": "Boss4CastTime"
+  },
+  {
+   "address": 52870,
+   "name": "Boss4CastPoses"
+  },
+  {
+   "address": 52891,
+   "name": "Boss4MissileY"
+  },
+  {
+   "address": 52894,
+   "name": "Boss4CastDelay"
+  },
+  {
+   "address": 52910,
+   "name": "Boss4BackOffTime"
+  },
+  {
+   "address": 52912,
+   "name": "Boss4SparkDY"
+  },
+  {
+   "address": 52929,
+   "name": "Boss4SparkAttr"
+  },
+  {
+   "address": 52937,
+   "name": "Boss5Phases"
+  },
+  {
+   "address": 52953,
+   "name": "Boss5AttackPoses"
+  },
+  {
+   "address": 52958,
+   "name": "Boss5StepTime"
+  },
+  {
+   "address": 52962,
+   "name": "Boss5JumpY"
+  },
+  {
+   "address": 52968,
+   "name": "Boss5JumpTime"
+  },
+  {
+   "address": 52974,
+   "name": "Boss5GuardChance"
+  },
+  {
+   "address": 53022,
+   "name": "Boss5PartDY"
+  },
+  {
+   "address": 53044,
+   "name": "Boss5PartDX"
+  },
+  {
+   "address": 53066,
+   "name": "Boss5PartTiles"
+  },
+  {
+   "address": 53068,
+   "name": "BossChoiceLo"
+  },
+  {
+   "address": 53073,
+   "name": "BossChoiceHi"
+  },
+  {
+   "address": 53078,
+   "name": "BossChoiceF1"
+  },
+  {
+   "address": 53086,
+   "name": "BossChoiceF3"
+  },
+  {
+   "address": 53094,
+   "name": "BossChoiceF4"
+  },
+  {
+   "address": 53102,
+   "name": "BossChoiceF5"
+  },
+  {
+   "address": 53110,
+   "name": "BossCountLo"
+  },
+  {
+   "address": 53115,
+   "name": "BossCountHi"
+  },
+  {
+   "address": 53120,
+   "name": "BossCountF1"
+  },
+  {
+   "address": 53128,
+   "name": "BossCountF3"
+  },
+  {
+   "address": 53136,
+   "name": "BossCountF4"
+  },
+  {
+   "address": 53144,
+   "name": "BossCountF5"
+  },
+  {
+   "address": 53152,
+   "name": "Boss1Handler"
+  },
+  {
+   "address": 53196,
+   "name": "BossFight"
+  },
+  {
+   "address": 53231,
+   "name": "BossStartAttack"
+  },
+  {
+   "address": 53238,
+   "name": "BossSetAttack"
+  },
+  {
+   "address": 53245,
+   "name": "BossAttackStepTime"
+  },
+  {
+   "address": 53304,
+   "name": "BossFightDone"
+  },
+  {
+   "address": 53305,
+   "name": "BossEndAttacks"
+  },
+  {
+   "address": 53308,
+   "name": "Boss2Handler"
+  },
+  {
+   "address": 53478,
+   "name": "Boss3Handler"
+  },
+  {
+   "address": 53507,
+   "name": "BossCounterAttack"
+  },
+  {
+   "address": 53525,
+   "name": "Boss3Fight"
+  },
+  {
+   "address": 53528,
+   "name": "Boss4Handler"
+  },
+  {
+   "address": 53699,
+   "name": "Boss4TryDouble"
+  },
+  {
+   "address": 53783,
+   "name": "StartBoss4Double"
+  },
+  {
+   "address": 53791,
+   "name": "SetBossTimers"
+  },
+  {
+   "address": 53822,
+   "name": "Boss4DoubleDone"
+  },
+  {
+   "address": 53823,
+   "name": "Boss4DoubleHandler"
+  },
+  {
+   "address": 53987,
+   "name": "ClampToFloorEnd"
+  },
+  {
+   "address": 53993,
+   "name": "StoreWorldXStand"
+  },
+  {
+   "address": 53999,
+   "name": "ClampDone"
+  },
+  {
+   "address": 54000,
+   "name": "ClampToPage4"
+  },
+  {
+   "address": 54008,
+   "name": "Boss5Handler"
+  },
+  {
+   "address": 54056,
+   "name": "Boss5Walk"
+  },
+  {
+   "address": 54150,
+   "name": "Boss5GuardRows"
+  },
+  {
+   "address": 54154,
+   "name": "Boss5Attack"
+  },
+  {
+   "address": 54214,
+   "name": "Boss5StartJump"
+  },
+  {
+   "address": 54246,
+   "name": "Boss5WalkDone"
+  },
+  {
+   "address": 54247,
+   "name": "Boss5Block"
+  },
+  {
+   "address": 54262,
+   "name": "Boss5BlockDone"
+  },
+  {
+   "address": 54263,
+   "name": "Boss5AttackStep"
+  },
+  {
+   "address": 54287,
+   "name": "Boss5NextAttack"
+  },
+  {
+   "address": 54302,
+   "name": "Boss5SetStepTime"
+  },
+  {
+   "address": 54310,
+   "name": "Boss5EndAttacks"
+  },
+  {
+   "address": 54314,
+   "name": "Boss5BackOff"
+  },
+  {
+   "address": 54331,
+   "name": "Boss5StartBackOff"
+  },
+  {
+   "address": 54341,
+   "name": "Boss5JumpPhase"
+  },
+  {
+   "address": 54388,
+   "name": "Boss5JumpDone"
+  },
+  {
+   "address": 54389,
+   "name": "Boss5BlockPhase"
+  },
+  {
+   "address": 54402,
+   "name": "Boss5HitPhase"
+  },
+  {
+   "address": 54407,
+   "name": "DrawBoss5Part"
+  },
+  {
+   "address": 54493,
+   "name": "ObjWalkClc"
+  },
+  {
+   "address": 54495,
+   "name": "BossWalkLeft"
+  },
+  {
+   "address": 54499,
+   "name": "BossWalkRight"
+  },
+  {
+   "address": 54501,
+   "name": "BossWalk"
+  },
+  {
+   "address": 54503,
+   "name": "ObjWalkStep"
+  },
+  {
+   "address": 54533,
+   "name": "BossApproach"
+  },
+  {
+   "address": 54554,
+   "name": "SetBossAttackCount"
+  },
+  {
+   "address": 54600,
+   "name": "BossWalkToPlayer"
+  },
+  {
+   "address": 54627,
+   "name": "BossGoLeft"
+  },
+  {
+   "address": 54630,
+   "name": "BossGoRight"
+  },
+  {
+   "address": 54633,
+   "name": "BossBackOff"
+  },
+  {
+   "address": 54686,
+   "name": "BossWalkDone"
+  },
+  {
+   "address": 54697,
+   "name": "StartBossBackOff"
+  },
+  {
+   "address": 54714,
+   "name": "SetBossBackOff"
+  },
+  {
+   "address": 54734,
+   "name": "ChooseBossAttack"
+  },
+  {
+   "address": 54782,
+   "name": "WorldToScreenX"
+  },
+  {
+   "address": 54805,
+   "name": "BoomerangDone"
+  },
+  {
+   "address": 54806,
+   "name": "SpawnBoomerang"
+  },
+  {
+   "address": 54872,
+   "name": "RandomByDifficulty"
+  },
+  {
+   "address": 54908,
+   "name": "SetBoomerangThrowPose"
+  },
+  {
+   "address": 54921,
+   "name": "SetBoomerangPose"
+  },
+  {
+   "address": 54934,
+   "name": "SetBoomerangPoseDone"
+  },
+  {
+   "address": 54935,
+   "name": "UpdateBoomerangs"
+  },
+  {
+   "address": 55175,
+   "name": "MoveBoomerang"
+  },
+  {
+   "address": 55289,
+   "name": "MoveBoomerangDone"
+  },
+  {
+   "address": 55290,
+   "name": "DrawBoomerangs"
+  },
+  {
+   "address": 55360,
+   "name": "Boss4Trick"
+  },
+  {
+   "address": 55536,
+   "name": "ObjVanish"
+  },
+  {
+   "address": 55600,
+   "name": "PlaceNearPlayerDone"
+  },
+  {
+   "address": 55601,
+   "name": "PlaceNearPlayer"
+  },
+  {
+   "address": 55656,
+   "name": "ObjAppear"
+  },
+  {
+   "address": 55707,
+   "name": "ObjAppearDone"
+  },
+  {
+   "address": 55708,
+   "name": "Boss4DoublePhase"
+  },
+  {
+   "address": 55743,
+   "name": "SwapBossAndDouble"
+  },
+  {
+   "address": 55782,
+   "name": "SwapDone"
+  },
+  {
+   "address": 55783,
+   "name": "Boss4DoubleEnd"
+  },
+  {
+   "address": 55822,
+   "name": "Boss4CheckRange"
+  },
+  {
+   "address": 55889,
+   "name": "Boss4Cast"
+  },
+  {
+   "address": 55992,
+   "name": "SetMissileTarget"
+  },
+  {
+   "address": 56042,
+   "name": "WritePpuRecord"
+  },
+  {
+   "address": 56126,
+   "name": "WritePpuStrings"
+  },
+  {
+   "address": 56136,
+   "name": "Palettes"
+  },
+  {
+   "address": 56156,
+   "name": "JobBossPal2"
+  },
+  {
+   "address": 56164,
+   "name": "JobBossPal4"
+  },
+  {
+   "address": 56172,
+   "name": "JobSprPal23"
+  },
+  {
+   "address": 56184,
+   "name": "JobBossPal5"
+  },
+  {
+   "address": 56192,
+   "name": "JobSprPal3"
+  },
+  {
+   "address": 56200,
+   "name": "JobSprPal0"
+  },
+  {
+   "address": 56208,
+   "name": "JobPalette"
+  },
+  {
+   "address": 56240,
+   "name": "JobSprPal2"
+  },
+  {
+   "address": 56248,
+   "name": "JobPaletteAll"
+  },
+  {
+   "address": 56284,
+   "name": "PaletteTemplate"
+  },
+  {
+   "address": 63537,
+   "name": "UpdateSound"
+  },
+  {
+   "address": 63570,
+   "name": "Sq1SetRegs"
+  },
+  {
+   "address": 63576,
+   "name": "SetSq1Freq"
+  },
+  {
+   "address": 63578,
+   "name": "SetChannelFreq"
+  },
+  {
+   "address": 63596,
+   "name": "Sq2SetRegs"
+  },
+  {
+   "address": 63603,
+   "name": "Sq2SetRegsFreq"
+  },
+  {
+   "address": 63606,
+   "name": "Sq2SetSweepFreq"
+  },
+  {
+   "address": 63609,
+   "name": "SetSq2Freq"
+  },
+  {
+   "address": 63613,
+   "name": "SetTriFreq"
+  },
+  {
+   "address": 63619,
+   "name": "Sq1PotNoisePeriod"
+  },
+  {
+   "address": 63623,
+   "name": "Sq1PuffStart"
+  },
+  {
+   "address": 63637,
+   "name": "Sq1Puff"
+  },
+  {
+   "address": 63654,
+   "name": "Sq1PotStart"
+  },
+  {
+   "address": 63667,
+   "name": "Sq1Pot"
+  },
+  {
+   "address": 63708,
+   "name": "Sq1SfxTick"
+  },
+  {
+   "address": 63719,
+   "name": "SilenceSq1Noise"
+  },
+  {
+   "address": 63727,
+   "name": "Sq1SfxRts"
+  },
+  {
+   "address": 63728,
+   "name": "UpdateSq1Sfx"
+  },
+  {
+   "address": 63786,
+   "name": "Sq2Sfx1Start"
+  },
+  {
+   "address": 63802,
+   "name": "Sq2Sfx1"
+  },
+  {
+   "address": 63816,
+   "name": "Sq2TallyStart"
+  },
+  {
+   "address": 63832,
+   "name": "Sq2SfxTick"
+  },
+  {
+   "address": 63847,
+   "name": "UpdateSq2Sfx"
+  },
+  {
+   "address": 63870,
+   "name": "Sq2StopMusic"
+  },
+  {
+   "address": 63873,
+   "name": "NoiseHitVol"
+  },
+  {
+   "address": 63885,
+   "name": "NoiseHitPeriod"
+  },
+  {
+   "address": 63898,
+   "name": "NoiseSwingVol"
+  },
+  {
+   "address": 63908,
+   "name": "NoiseSwingPeriod"
+  },
+  {
+   "address": 63918,
+   "name": "NoiseThrowVol"
+  },
+  {
+   "address": 63923,
+   "name": "NoiseThrowPeriod"
+  },
+  {
+   "address": 63929,
+   "name": "NoiseHitStart"
+  },
+  {
+   "address": 63934,
+   "name": "NoiseHit"
+  },
+  {
+   "address": 63945,
+   "name": "NoiseSwingStart"
+  },
+  {
+   "address": 63950,
+   "name": "NoiseSwing"
+  },
+  {
+   "address": 63959,
+   "name": "NoiseSetRegsJmp1"
+  },
+  {
+   "address": 63961,
+   "name": "UpdateNoiseSfx"
+  },
+  {
+   "address": 64016,
+   "name": "NoiseSetRegsJmp2"
+  },
+  {
+   "address": 64018,
+   "name": "NoiseStepStart"
+  },
+  {
+   "address": 64027,
+   "name": "NoiseSetRegs"
+  },
+  {
+   "address": 64038,
+   "name": "NoiseSfxTick"
+  },
+  {
+   "address": 64053,
+   "name": "NoiseSfxRts"
+  },
+  {
+   "address": 64054,
+   "name": "DmcSeqSampleA"
+  },
+  {
+   "address": 64060,
+   "name": "DmcSeqRateA"
+  },
+  {
+   "address": 64067,
+   "name": "DmcSeqTimeA"
+  },
+  {
+   "address": 64074,
+   "name": "DmcSeqSampleB"
+  },
+  {
+   "address": 64081,
+   "name": "DmcSeqRateB"
+  },
+  {
+   "address": 64088,
+   "name": "DmcSeqTimeB"
+  },
+  {
+   "address": 64095,
+   "name": "DmcSeqSampleC"
+  },
+  {
+   "address": 64102,
+   "name": "DmcSeqRateC"
+  },
+  {
+   "address": 64109,
+   "name": "DmcSeqTimeC"
+  },
+  {
+   "address": 64116,
+   "name": "DmcSeqSampleD"
+  },
+  {
+   "address": 64123,
+   "name": "DmcSeqRateD"
+  },
+  {
+   "address": 64130,
+   "name": "DmcSeqTimeD"
+  },
+  {
+   "address": 64138,
+   "name": "UpdateDmcSfx"
+  },
+  {
+   "address": 64316,
+   "name": "UpdateMusic"
+  },
+  {
+   "address": 64450,
+   "name": "StopMusic"
+  },
+  {
+   "address": 64464,
+   "name": "MusicSq2NoteLen"
+  },
+  {
+   "address": 64476,
+   "name": "MusicSq2Note"
+  },
+  {
+   "address": 64521,
+   "name": "MusicSq2Envelope"
+  },
+  {
+   "address": 64729,
+   "name": "GetNoteLenPacked"
+  },
+  {
+   "address": 64735,
+   "name": "GetNoteLen"
+  },
+  {
+   "address": 64744,
+   "name": "GetNoteLenRts"
+  }
+ ]
+}

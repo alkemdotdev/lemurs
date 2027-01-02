@@ -47,6 +47,7 @@ Every branch starts there. It never merges states or ranks a finish.
 | Mode | Inputs to test |
 | --- | --- |
 | `buttons FRAME THROUGH` | Replace one row with each legal D-pad and A/B combination. |
+| `approach FRAME AT DEADLINE THROUGH` | Try the same inputs on floor 3. After frame `AT`, stop edits that cannot reach the stairs by `DEADLINE` under the walking speed limit. |
 | `pulse FIRST LAST THROUGH COUNT SEED` | Try up to 100,000 seeded edits. Hold one legal input for 1 to 16 frames within the inclusive window. Keep repeats. |
 | `staff` | On frames 1,799 and 1,800 try Left twice, Right then Left, or Right twice. Combine each with 64 starts, 5 durations and [13 masks](crates/search/src/bin/search/schedules.rs). Stop at stairs, a recovery counter above 1 (`$23`) or frame 1,990. |
 | `knife` | Release Left once after the knife hit on floor 3, then hold Left to the stairs. Release until the next load or frame 8,600. A saved branch rejoins the original input after the corresponding load. |
@@ -56,7 +57,7 @@ for a contiguous batch or `--save ID NEW.pads` for one edit. Keep the seed
 movie, command and CSV together. A life loss ends a branch. The two general
 modes run through `THROUGH` with neutral input after the last movie row.
 
-The CSV gives the first stairs, next load, life loss and last frame.
+For the single-edit modes, the CSV gives the first stairs, next load, life loss and last frame.
 Zero in an event column means the event was absent. Read health, phase,
 actor fraction, leftward X in eighths of a pixel, timer and the thrower
 slot at stair entry or, on a miss, at the last frame. After death these
@@ -75,6 +76,174 @@ starting on frame 7,510. In trial 3,017 the next knife hits just as Thomas
 enters the stairs. The health byte reads 255 and floor 4 loads on frame
 8,521. We repeated these three waits and the unchanged input from the
 [4,009-case study](Search.md) in Lemurs.
+
+## Combine button changes on several frames
+
+Pick the frames that could change the route. On each frame, give a list
+of controller masks or use `all` for the 36 legal inputs. The
+[grid search](crates/search/src/bin/search/grid.rs) always tries the
+original input first. It branches from the complete NES state immediately
+before each choice. It never combines two states because their positions
+or RAM match.
+
+On floor 2, change the last recovery frame, the turn and the kick.
+In the smaller test choose neutral instead of Right on frame 3,607,
+Right instead of Up + Left on frame 4,227, and Right instead of Right + B
+on frame 4,278. Three binary choices give eight trials.
+
+```sh
+mkdir -p .local
+out=$(mktemp -d .local/grid.XXXXXX)
+target/release/search "$ROM" "$MOVIE" grid 4490 3607:0 4227:128 4278:128 >"$out/fork.csv"
+target/release/search "$ROM" "$MOVIE" grid 4490 3607:0 4227:128 4278:128 --cold >"$out/cold.csv"
+cmp "$out/fork.csv" "$out/cold.csv"
+```
+
+The two CSV files matched. Two trials reached the stairs on frame 4,481.
+Two were still fighting at frame 4,490. The other four lost a life on
+frame 4,077, before the later choices. Those four report the same event
+under their individual IDs.
+
+| Search over the same eight trials | Boots | Forks | Movie rows advanced |
+| --- | ---: | ---: | ---: |
+| Fresh start per trial | 8 | 0 | 34,250 rows |
+| Share the common opening and branches | 1 | 8 | 5,633 rows |
+
+The work counter excludes the two startup pictures per boot. The same
+counts and events held on this branch’s batched engine and the experimental
+[fast NES engine](https://github.com/alkemdotdev/lemurs/pull/96). The counts
+measure emulated work. Time depends on the cost of copying a checkpoint.
+
+### Skip branches that miss the stair deadline
+
+With the original opening, [Lean bounds the floor 2 stairs](Route/Second.md)
+at frame 4,461 for any earlier ordinary floor 3 load. Try every legal
+button combination on all three frames.
+
+```sh
+target/release/search "$ROM" "$MOVIE" grid 4490 3607:all 4227:all 4278:all \
+  --by 4461 >"$out/cut.csv"
+```
+
+| First change | Assignments stopped | Earliest possible stairs |
+| --- | ---: | --- |
+| Frame 3,607 | 45,360 | Frame 4,462 |
+| Frame 4,227 | 1,260 | Frame 4,465 |
+| Frame 4,278 | 35 | Frame 4,467 |
+
+Both engines gave identical rows. One boot and 108 forks covered all
+46,656 assignments in 4,586 movie rows. The 46,655 changed trials stopped
+at the first bound violation. Trial 0 continued to the recorded stairs.
+The bound assumes no later step exceeds 1⅛ px of progress, including the
+fractional carry, and the last step attempts to cross the edge. Omit
+`--by` when looking for jumps in position or unusual exits.
+
+### Specify a trial and read the result
+
+- Use 1 to 16 increasing movie rows after Start. Give an inclusive
+  observation limit first. Inputs past the recording are neutral.
+- A = 1, B = 2, Up = 16, Down = 32, Left = 64 and Right = 128.
+  Add simultaneous buttons. Opposite directions, Select and Start are
+  invalid. Duplicate masks collapse to the first occurrence on that row.
+- Trial 0 is unchanged. The last row varies fastest. The limit is 100,000
+  assignments including the control. Pass `--save ID NEW.pads` alone after
+  the choices to write that input without running or trimming it.
+- `stairs`, `loss`, another `transition`, a deadline `cut` or the observation
+  `limit` ends a branch. A cut can stop a whole family before a later choice.
+  A stair event alone earns no finish. Use the full replay to check it.
+- `last` counts completed movie rows from 1. `ko` and `jump` give the first
+  observed knockout and takeoff since the first choice. `earliest` is
+  the movement estimate at `last`. Zero means absent or unavailable.
+  The remaining fields sample the last row. `boss` and `hp` are raw health
+  bytes. `x` is world X in pixels. `walk_fraction` and `stair_fraction`
+  count 256ths of a pixel. `phase` counts frames to the next stair update.
+  `action`, `walk`, `pose` and `turn` read `$69`, `$67`, `$68` and `$49`.
+
+For a search without a cutoff, [try all 46,656 launch triples against the
+Giant](Route/Giant.md). For a complete edited movie, [reproduce the
+Wizard’s 8-frame final gap](Route/Wizard.md). The [first and last
+floors](Route/Approaches.md) show how a better intermediate position or
+an earlier knockout can miss the exit.
+
+## Test the Giant approach
+
+Use the two-frame turn from the first example. On that clock, the
+[floor 3 deadline](Route/README.md) is frame 7,507 **only if** the opening
+stays fixed and the last two floors take at least 4,681 frames.
+Use `buttons` without a cutoff to check new movement or unusual exits.
+
+```sh
+target/release/search "$ROM" "$MOVIE" approach 7311 7313 7507 7800
+target/release/search "$ROM" "$MOVIE" buttons 7311 7800
+target/release/search "$ROM" "$MOVIE" approach 7311 7313 7529 7800
+```
+
+The first command tries all 36 inputs on frame 7,311. After frame 7,313
+it computes `earliest_stairs` with the walking fraction at `$049E`.
+The ordinary CSV `fraction` column is the stair actor at `$049D`.
+The new columns report the bound at the checkpoint and whether the search
+stopped there (`cut=1`). Zero in `earliest_stairs` means no bound.
+Keep the unchanged input even if it misses. The second command replays
+all edits without filtering. The third keeps all 14 inputs that matched
+the original stair time on frame 7,529.
+
+### Check every single-frame change from the landing
+
+Run from the repository root. Use a new directory for the private results.
+Each `approach` run keeps the control and assigns the other 35 trials
+in increasing button-mask order. The loop also runs each batch unfiltered.
+
+```sh
+mkdir -p .local
+out=$(mktemp -d .local/approach.XXXXXX)
+for frame in $(seq 7292 7313); do
+  target/release/search "$ROM" "$MOVIE" approach "$frame" 7313 7507 7800 > "$out/$frame.cut.csv" || exit 1
+  target/release/search "$ROM" "$MOVIE" buttons "$frame" 7800 > "$out/$frame.all.csv" || exit 1
+done
+awk -F, 'FNR>1 && $1!=0 && $17==0 {print $3, $1, $5, $16}' "$out"/*.cut.csv
+```
+
+On 1 January 2027 the bound stopped 765 of the 770 edits.
+The five remaining trials all lost a life. Without filtering, 553 edits
+entered the stairs on frame 7,529 and one on frame 7,530. Another 196
+lost a life before entering the stairs. The last 20 reached neither
+event by frame 7,800.
+
+| First change | Trial ID | Input | Earliest stairs after frame 7,313 |
+| --- | ---: | --- | ---: |
+| frame 7,294 | 13 | Left | frame 7,506 |
+| frame 7,294 | 17 | Up + Left | frame 7,506 |
+| frame 7,311 | 12 | Left | frame 7,506 |
+| frame 7,311 | 16 | Up + Left | frame 7,506 |
+| frame 7,312 | 12 | Left | frame 7,507 |
+
+### Try a second change from frame 7,314 through frame 7,320
+
+Each first change allows 7 choices of frame and 35 replacements.
+The 765 stopped edits miss the distance test before any second change.
+The model alone excludes 187,425 of the 188,650 pairs at that point.
+We replayed the remaining 1,225 pairs. Keep the first edits as private
+inputs and change just one more row in each trial.
+
+```sh
+for pair in 7294-13 7294-17 7311-12 7311-16 7312-12; do
+  pads="$out/$pair.pads"
+  target/release/search "$ROM" "$MOVIE" buttons "${pair%-*}" 7313 --save "${pair#*-}" "$pads" || exit 1
+  for frame in $(seq 7314 7320); do
+    target/release/search "$ROM" "$pads" approach "$frame" 7320 7507 7800 > "$out/$pair-$frame.bound.csv" || exit 1
+    target/release/search "$ROM" "$pads" buttons "$frame" 7800 > "$out/$pair-$frame.full.csv" || exit 1
+  done
+done
+awk -F, 'FNR>1 && $1!=0 {print $16}' "$out"/*.bound.csv | sort -n | uniq -c
+```
+
+After frame 7,320, 445 pairs still needed at least 188 frames.
+The other 780 needed more. The deadline allowed 187 frames.
+Running all 1,225 pairs without the cutoff gave 1,171 life losses
+and 54 unresolved attempts by frame 7,800. Each trial stops at the first
+life loss or the end of the window.
+These counts exclude the repeated control. They cover only one change
+in each window, with the original input elsewhere.
 
 ## Join two runs at a floor load
 

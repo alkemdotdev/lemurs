@@ -151,7 +151,7 @@ def predict (e : Entry) : Except String Events := do
   unless e.fraction ≤ 255 do throw s!"fraction {e.fraction} outside 0..255"
   return events e
 
--- The knife-at-exit trial wrapped the health byte. Its load requires a replay.
+-- The lethal knife path writes 255 at stair entry. Its load requires a replay.
 #guard !(predict ⟨3, 7568, 5, 255, 1539, 128⟩).isOk
 #guard !(predict ⟨5, 1, 0, 1, 1544, 128⟩).isOk
 

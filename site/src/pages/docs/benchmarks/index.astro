@@ -1,0 +1,153 @@
+---
+import Site from '../../../layouts/Site.astro';
+import Icon from '../../../components/Icon.astro';
+import {repo} from '../../../lib/library';
+import snapshot from '../../../generated/benchmark-history.json';
+import archive from '../../../generated/benchmark-history.json?url&no-inline';
+import {readHistory,median} from '../../../lib/history-data';
+import {allSeries,cpu,date,measure,resolve,short} from '../../../lib/benchmark-series';
+import '../../../styles/benchmarks.css';
+
+const data=readHistory(snapshot);
+const initial=resolve(allSeries(data), {});
+const title='Benchmark history';
+const summary='Compare commits on matching hardware and inspect the trials behind each measurement.';
+---
+<Site {title} description={summary}>
+  <article class="wrap history">
+    <header>
+      <a class="back" href="/docs/">← Docs</a>
+      <h1>{title}</h1>
+      <p><strong>TL;DR</strong> {summary}</p>
+    </header>
+    <div class="source-row">
+      <p id="history-origin" aria-live="polite">{data.runs.length} archived commits · through {date(data.runs.at(-1)!).slice(0,10)} UTC</p>
+      <div class="history-tools">
+        <a id="history-download" href={archive} download="lemurs-history.json">Download JSON</a>
+        <button id="history-open" type="button" hidden>Open JSON</button>
+        <button id="history-restore" type="button" hidden>Restore archive</button>
+        <input type="file" id="history-file" accept=".json,application/json" hidden/>
+      </div>
+    </div>
+    <p data-error role="alert" hidden></p>
+    <div hidden id="explorer">
+      <div class="filters">
+        <label>Workload<select id="workload"></select></label>
+        <label>Engine<select id="engine"></select></label>
+        <label>Output<select id="mode"></select></label>
+        <label>Machine and setup<select id="machine"></select></label>
+        <label>Jump to commit<select id="commit"></select></label>
+      </div>
+
+      <section class="chart" aria-labelledby="history-title">
+        <header>
+          <div><h2 id="history-title"></h2><p id="history-subtitle"></p></div>
+          <label>Compare with<select id="baseline"></select></label>
+        </header>
+        <div class="paper">
+          <div class="trend">
+            <div id="history-legend">
+              <span><i class="circle"></i>Commit median</span>
+              <span data-line><i class="square"></i><span data-legend></span></span>
+              <label><input id="ranges" type="checkbox"/>Show trial range</label>
+            </div>
+            <div id="history-plot"></div>
+            <div class="scrub">
+              <button data-prev type="button" aria-label="Previous commit"><Icon name="prev"/></button>
+              <input type="range" aria-label="Inspect commit" min="1" max="1" value="1"/>
+              <button data-next type="button" aria-label="Next commit"><Icon name="next"/></button>
+              <span data-position></span>
+            </div>
+          </div>
+          <div class="comparison">
+            <div class="picked"><a data-revision></a><time data-date></time></div>
+            <p data-subject></p>
+            <output aria-live="polite">
+              <strong data-value></strong>
+              <span data-delta></span>
+              <span data-base></span>
+            </output>
+            <a data-diff class="jump">View changes <Icon name="external" size={15}/></a>
+            <a data-run class="jump">CI run <Icon name="external" size={15}/></a>
+          </div>
+        </div>
+        <footer>
+          <span data-machine></span>
+          <span>Choose a point or use ← → on the slider.</span>
+          <button data-share type="button">Copy link</button>
+        </footer>
+      </section>
+
+      <details class="trials">
+        <summary>Trial times and machine details</summary>
+        <p data-rule></p>
+        <div class="methods">
+          <dl id="provenance"></dl>
+          <div class="scroll">
+            <table id="samples"><caption></caption><thead></thead><tbody></tbody></table>
+          </div>
+        </div>
+        <a data-raw>Download original run (.json.gz)</a>
+      </details>
+
+      <section aria-labelledby="results-title" class="history-rows">
+        <div class="row">
+          <h2 id="results-title">Measured commits</h2>
+          <button id="history-csv" type="button">Download trials (CSV)</button>
+        </div>
+        <p data-series></p>
+        <p data-notice></p>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="results-title">
+          <table id="history-table">
+            <thead>
+              <tr>
+                <th scope="col">Commit</th>
+                <th scope="col" data-unit></th>
+                <th scope="col" data-reference></th>
+                <th scope="col" data-change></th>
+                <th scope="col" class="code-link">Code</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <div id="history-fallback">
+      <p class="loading">Loading measurements…</p>
+      <noscript><style>.history .loading{display:none}</style></noscript>
+      <div class="static-data">
+        <h2>{initial.chosen.sample.label}</h2>
+        <p>{cpu(initial.chosen.run)} · Median of {initial.chosen.sample.values.length} trials per commit.</p>
+        <table>
+          <thead><tr><th scope="col">Commit</th><th scope="col">Time</th><th scope="col">Trials</th></tr></thead>
+          <tbody>{initial.points.map(p=><tr>
+            <th scope="row"><a href={repo+'/commit/'+p.run.revision}>{short(p.run.revision)}</a></th>
+            <td>{measure(p.sample,median(p.sample.values))}</td><td>{p.sample.values.length}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+    <details class="method">
+      <summary>How to compare these measurements</summary>
+      <div class="prose">
+        <p>Use <strong>Jump to commit</strong> to switch to the machine that ran a particular revision. Each point represents a commit with archived measurements, in the order the tests ran. The chart groups tests with the same workload, tools, hardware and output. Each step on the horizontal axis is one measured commit.</p>
+        <p>For a core workload, CI can rebuild the parent and run both revisions on one machine. It alternates which runs first. Each of 3 rounds includes 11 timed samples per revision. If the new version takes longer in all 3 rounds, retest the change before attributing the slowdown to code.</p>
+        <p>For the synthetic NES scenes, compare emulator speed against TetaNES 1.0.0 on each run or choose a fixed revision. A speed of 2.00× means twice as many frames per second. Only recorded engines and modes appear here. The <a href="/docs/nes-benchmarks/">NES emulator report</a> also lists unsupported and missing tests.</p>
+        <p>A fixed baseline compares two measurements from separate jobs. A matching CPU model cannot rule out different host load. Use the linked changes and paired trials to investigate.</p>
+      </div>
+    </details>
+    <details class="method">
+      <summary>Import, export and script a comparison</summary>
+      <div class="prose">
+        <p><strong>Open JSON</strong> replaces the chart with a local file. The file stays in this tab. Restore the archive to return to the public data. Download JSON to keep every series, or download CSV for the trials in the current selection.</p>
+        <p>Use the <a href={repo+'/tree/main/benchmarks/'}>benchmark tools</a> from a Lemurs checkout. Set <code>RUN</code> to the <code>raw.json</code> from a clean benchmark run, or fetch the <a href={repo+'/releases/tag/benchmark-history-1'}>public archive</a>.</p>
+        <pre><code>{'cargo lemurs history --workload frame_ns --format csv > frames.csv\npython3 infra/benchmark_history.py "$RUN" > history.json\npython3 infra/benchmark_history.py --refresh > archive.json'}</code></pre>
+      </div>
+    </details>
+  </article>
+</Site>
+<script>
+  import {start} from '../../../scripts/benchmarks/explorer';
+  void start();
+</script>

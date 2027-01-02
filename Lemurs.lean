@@ -9,4 +9,5 @@ import Lemurs.NES.Hardware
 import Lemurs.NES.Timing.Clock
 import Lemurs.NES.Games.KungFu.Model
 import Lemurs.NES.Games.KungFu.Physics
+import Lemurs.NES.Games.KungFu.Route
 import Lemurs.NES.Games.KungFu.Timing

@@ -63,7 +63,10 @@ generated result against an independent execution of that reference.
   a display interrupt can change movement even when nobody sees the picture.
 - Rebuild after inputs change. Audit the theorem's dependencies and run
   a separate kernel check. Test any Rust implementation independently.
-  Keep restricted images, lifted game code and raw memory out of Git.
+  Keep restricted images and raw memory out of Git. Keep lifted game code
+  local except for the two reviewed text listings in the
+  [Kung Fu subtree](../../../Lemurs/NES/Games/KungFu/Decomp/Source/README.md).
+  Its cartridge data and rebuilt images stay local.
 
 ## Game logic
 
