@@ -13,7 +13,15 @@ open Lemurs.NES.Games.SMB1
 
 /-- Check the same catalog that local full-game grading reads, without a ROM. -/
 private def checkCatalog : IO Unit := do
+  let some (.table _ playback) := (← FullGame.loadManifest).find? `replay
+    | throw <| IO.userError "missing replay table"
+  let some (.boolean _ true) := playback.find? `unique_inputs
+    | throw <| IO.userError "digest-only replay requires unique_inputs = true"
   let catalog ← FullGame.loadCatalog
+  for run in catalog.runs do
+    if let some ref := run.replay then
+      -- A digest must still select exactly one reviewed row after a submission.
+      let _ ← IO.ofExcept (FullGame.lookup catalog ref.inputSha256)
   for metric in catalog.metrics do
     let best ← IO.ofExcept (FullGame.leader catalog metric.id)
     IO.println s!"{metric.id}: {best.id}, {best.frames} frames"
