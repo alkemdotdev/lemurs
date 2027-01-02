@@ -1,0 +1,207 @@
+---
+import PassReplay from './PassReplay.astro';
+import RunInputs from './RunInputs.astro';
+import WizardSteps from './WizardSteps.astro';
+import Lean from './Lean.astro';
+import splits from '../splits.json';
+import {clipFor, count} from './pass-replay';
+
+export const chapter = {
+  title: 'Turn left to pass the undefeated Wizard',
+  summary: 'Switch from Down to Left on frame 11,798 and Thomas reaches the stairs with the Wizard at full health.',
+  frame: 9844,
+  alt: 'Thomas and the Wizard face each other on floor 4.',
+};
+const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/';
+const fifth = 13745;
+const behind = fifth - splits.Skim.loads[3];
+if (behind !== 2244) throw new Error('Check the comparison with the two-frame turn');
+for (const [track,x,fraction,end] of [['pass',1182,96,1149],['stay',1183,64,1151]] as const) {
+  const initial = clipFor(track,11803).row;
+  if (!initial || initial[0] !== x || initial[1] !== fraction || clipFor(track,11832).row?.[0] !== end)
+    throw new Error('Check the Wizard positions and camera on the last comparison');
+}
+---
+<PassReplay />
+<p>
+  Watch the figure on Thomas’s right when he comes out of the crouch.
+  When the smoke clears, the Wizard is chasing him from behind.
+  Watch the enemy health bar stay full as Thomas climbs.
+</p>
+<p>
+  In <a href="/blog/kung-fu-barrier/">our first attempt</a>, the double
+  stopped Thomas 45 px short of the stairs. This time we walked
+  <em>away</em> from the stairs as the double vanished. That put one of
+  the two figures just beyond the right edge of the screen.
+</p>
+<p>
+  <a href="#wizard-inputs">Scrub all the inputs or save the full run</a>.
+  The recording goes from power-on through the fight with Mr. X and Sylvia’s rescue.
+</p>
+<h2>Turn away while the Wizard casts</h2>
+<p>
+  Walk back to the left on frame 9,789. Wait from frame 10,024 through
+  frame 11,396. The Wizard needs time to create his double. His countdown
+  starts at 156, and the game normally subtracts 1 every 11 frames.
+  Even if the first subtraction comes immediately on the next frame,
+  the wait takes at least <strong>1 + 155 × 11 = 1,706 frames</strong>
+  from the moment the game sets the timer.
+</p>
+<p>
+  Hold Right for 26 frames from frame 11,397. When the Wizard starts
+  casting, turn left for 32 frames. The game remembers that Thomas was
+  in range when the cast started. It checks that flag again before
+  measuring the new separation. By then the gap has grown. The double
+  can now stand 95 px from Thomas, enough for the camera to push the
+  right figure off screen later.
+</p>
+<h2>Change one input on floor 4</h2>
+<p>
+  Both attempts start from power-on and use the same controller inputs
+  through frame 11,797. On frame 11,798, press Left in one attempt and
+  keep Down in the other. From frame 11,799 onward, use identical inputs.
+  Select <strong>Result</strong> to see which side the Wizard keeps.
+</p>
+<PassReplay paired />
+<p>
+  On narrow screens each comparison shows a 256 px × 114 px crop
+  of the hall, from x = 0 px and y = 102 px. The first replay shows the
+  full 256 px × 240 px picture.
+</p>
+
+<h2>One extra pixel sends the Wizard behind Thomas</h2>
+<p>
+  The Wizard creates his double on frame 11,454. The two bodies exchange
+  places on frame 11,495. While Thomas crouches, the real Wizard closes
+  in from the left. The double tracks Thomas from 95 px ahead.
+</p>
+<p>
+  On frame 11,803 the figures trade places again and stop moving.
+  The real Wizard is now on the right. The game will keep him in whichever
+  position looks farther right when the double disappears.
+  Thomas keeps walking left. The camera follows him, so the two stationary
+  figures slide right across the screen.
+</p>
+
+<table>
+  <thead><tr><th>At the start of the wait</th><th>Left on frame 11,798</th><th>Down on frame 11,798</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Thomas on the floor</th><td>1,182 px</td><td>1,183 px</td></tr>
+    <tr><th scope="row">Right figure on the floor</th><td>1,277 px</td><td>1,278 px</td></tr>
+    <tr><th scope="row">Walking fraction</th><td>96/256 px</td><td>64/256 px</td></tr>
+    <tr><th scope="row">Travel in 29 steps</th><td>33 px</td><td>32 px</td></tr>
+  </tbody>
+</table>
+
+<p>
+  Each <a href="/nes/games/kungfu/articles/movement/">walking step</a> adds
+  1 px and carries another 32/256 px in a separate byte. Every time the
+  byte rolls over, Thomas moves one extra pixel. The previous turn
+  determines which attempt earns that extra pixel on the last step.
+</p>
+<WizardSteps />
+<p>
+  During the disappearance, the game runs the
+  <a href={source+'Decomp/Source/kungfu.s#L10654'}>comparison at <code>$D9E7</code></a>
+  31 times. Whenever the double’s byte is at least the Wizard’s, the
+  figures exchange positions and facing directions. After the last check,
+  the game removes the double. On the successful attempt, the last swap
+  leaves the Wizard on the left.
+</p>
+<table>
+  <thead><tr><th>What the game reads</th><th>Left earlier</th><th>Left later</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Left figure</th><td>100 px → 100</td><td>98 px → 98</td></tr>
+    <tr><th scope="row">Right figure</th><td><strong>256 px → 0</strong></td><td>255 px → 255</td></tr>
+    <tr><th scope="row">Wizard stays</th><td>Behind Thomas</td><td>Ahead of Thomas</td></tr>
+  </tbody>
+</table>
+
+<p>
+  The decision on frame 11,833 uses the positions saved on frame 11,832.
+  That detail decides the later attempt. By the time the game makes
+  the comparison, the camera has already moved far enough to put the
+  right figure at 257 px. Reading the new value would predict a pass
+  for both attempts.
+</p>
+<Lean file="Physics/DoubleExit.lean" names={['decision','edge_switch']}
+  title="Check why 29 steps give different answers in Lean" />
+
+<h2>Hold Right for 504 frames to start the climb</h2>
+<p>
+  On frame 11,834, press Right. Thomas takes one last step left using
+  the saved direction. He starts moving right from x = 1,147 px on the
+  next update. Now the Wizard is behind him. The
+  <a href="/blog/kung-fu-spacing/">13 px blocking rule</a> only counts
+  an enemy ahead.
+</p>
+<p>
+  Thomas reaches x = 1,712 px on frame 12,336. The next step tries to
+  cross the edge and starts the stairs. At that instant the Wizard is at
+  x = 1,471 px with <strong>all 48 health points</strong>. Thomas keeps
+  37 health points and all four lives. The Wizard advances another pixel
+  before the frame ends.
+</p>
+<p>
+  The later turn leaves Thomas blocked at x = 1,265 px with the Wizard
+  at x = 1,278 px. Three hits bring Thomas down on frame 12,231.
+</p>
+<Lean file="Physics/DoubleExit.lean" names={['exit_clock']}
+  title="Check the last left step and the 503 rightward walks" />
+
+<h2>Waiting for the double costs time</h2>
+<p>
+  The <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a> beats the Wizard
+  and loads floor 5 on frame {count(splits.Skim.loads[3])}. Going past him
+  alive loads it on frame {count(fifth)}, <strong>{count(behind)} frames
+  later</strong>. This route settles whether Thomas can take the stairs
+  while the Wizard is alive. The faster run still takes the fight.
+  We later <a href="/blog/kung-fu-sub-330/">broke 3:30 by jumping into a knife</a> on floor 3.
+</p>
+
+<details>
+  <summary>Repeat the exact inputs from frame 9,789</summary>
+  <p>
+    Follow the 3:30.287 run with the two-frame turn through frame 9,788.
+    Count completed movie frames from 1, with controller 2 neutral.
+    Change the input on each listed frame and keep holding it through
+    the last frame in the row.
+  </p>
+  <table>
+    <thead><tr><th>First frame</th><th>Last frame</th><th>Hold</th><th>Duration</th></tr></thead>
+    <tbody>
+      {([[9789,10023,'Left'],[10024,11396,'No buttons'],[11397,11422,'Right'],
+        [11423,11454,'Left'],[11455,11495,'Right'],[11496,11797,'Down'],
+        [11798,11833,'Left'],[11834,12337,'Right']] as const).map(([lo,hi,pad])=><tr><td>{count(lo)}</td><td>{count(hi)}</td><td>{pad}</td><td>{count(hi-lo+1)} frames</td></tr>)}
+    </tbody>
+  </table>
+  <p>Release Right on frame 12,338. To repeat the failed attempt, hold Down for 1 more frame and begin the last stretch of Left on frame 11,799.</p>
+  <ul>
+    <li><a href={source+'Book/PassReplay/README.md'}>Check every replay picture and controller change</a></li>
+    <li><a href={source+'DoubleProbe/README.md'}>Trace the last comparison and the stair decision</a></li>
+  </ul>
+</details>
+<h2>Finish the run with the Wizard still alive</h2>
+<p>
+  Release Right after frame 12,337. The next floor loads on frame 13,745.
+  Thomas beats Mr. X on frame 15,205. The last enemies leave the picture on
+  frame 15,369. Subtract the first picture without READY, frame 487,
+  to get <strong>14,882 frames (4:07.625)</strong>. The rescue message
+  appears on frame 16,109.
+</p>
+<p>
+  Two QuickNES runs from power-on reproduced the pass, all five stair entries
+  and the rescue without a lost life. The standalone program and QuickNES
+  agree on every byte of working RAM from frame 2 through frame 17,200.
+  Their startup data differs on frame 1. The normal Lemurs grader requires
+  five boss defeats. This demonstration has four and stays off that board.
+</p>
+<RunInputs name="wizard"/>
+<style>
+  table {font-variant-numeric:tabular-nums}
+  th,td,td:last-child {text-align:left;line-height:1.4;font:inherit}
+  th{font-weight:700}
+  @media(max-width:560px){
+    th,td,td:last-child {font-size:14px;line-height:1.26;padding:10px 4px;overflow-wrap:anywhere}
+  }
+</style>

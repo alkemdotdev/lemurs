@@ -1,0 +1,190 @@
+---
+import registry from '../generated/registry.json';
+import Icon from './Icon.astro';
+import Pad from './Pad.astro';
+import type { RankedMovie } from '../scripts/nes/movie-pair';
+import '../styles/nes-comparison.css';
+
+interface Props {
+  movies: RankedMovie[];
+  href: string;
+  initial?: string;
+  image: string;
+  checksum: string;
+  name: string;
+  labels?: Record<number, string>;
+}
+const { movies, href, initial, image, checksum, name, labels = {} } = Astro.props;
+const engine = registry.platforms.nes.engines['lemurs-nes-rust-event-driven'].display_name;
+const title = name.replace(/ \(World\)$/, '');
+---
+<div class="duel" data-compare-movies={JSON.stringify(movies)} data-initial={initial}
+  data-checksum={checksum} data-image={image} data-labels={JSON.stringify(labels)}>
+  <noscript>Enable JavaScript to compare inputs or <a href={href + 'runs/'}>read the run table</a>.</noscript>
+  <div class="pair">
+    {['A','B'].map(side => <div class="choice">
+      <label><b>{side}</b><span class="title-field">
+        <span data-choice-title aria-hidden="true">Choose a recording</span>
+        <select aria-label={'Recording ' + side}>
+        <option value="" hidden disabled>Local FM2</option>
+        {movies.map(m=><option value={m.id}>{m.title}</option>)}
+      </select></span></label>
+      <input type="file" hidden accept=".fm2"/>
+      <button type="button" aria-label={'Open FM2 for ' + side}>Open FM2</button>
+    </div>)}
+  </div>
+  <p role="alert" data-error hidden></p>
+  <section id="player" class="desk" aria-label="Replay comparison">
+    <div class="state">
+      <strong data-score>Loading the recordings…</strong>
+      <div><a href="#inspect" data-inspect-link>Video and RAM</a>
+        <button data-swap disabled>Swap A and B</button></div>
+    </div>
+    <div class="scenes">
+      {['A','B'].map(side => (
+        <section class="scene" aria-label={'Run '+side}>
+          <div class="frame-info">
+            <span><b>{side}</b> <strong data-row>—</strong></span>
+            <a href={href+'runs/'} data-source>Run details</a>
+          </div>
+          <canvas data-picture width="256" height="240" hidden aria-label={'NES video for run '+side}></canvas>
+          <div class="ports">
+            {[1,2].map(n=><div class="pad-group">
+              <span>Controller {n}</span>
+              <Pad/>
+              <span data-held>—</span>
+            </div>)}
+          </div>
+        </section>
+      ))}
+    </div>
+    <fieldset disabled data-transport aria-label="Synchronized playback">
+      <div class="controls">
+        <div class="buttons">
+          <button data-restart title="Start of overlap" aria-label="Restart"><Icon name="reset" size={19}/></button>
+          <button data-prev title="Previous frame (Left arrow)" aria-label="Previous frame"><Icon name="prev" size={19}/></button>
+          <button data-play title="Play (Space)" aria-label="Play"><Icon name="play" size={20}/><Icon name="pause" size={20}/></button>
+          <button data-next title="Next frame (Right arrow)" aria-label="Next frame"><Icon name="next" size={19}/></button>
+          <select aria-label="Playback speed" data-speed>
+            {[-1,-0.5,0.125,0.25,0.5,1,2].map(rate=><option value={rate} selected={rate===1}>{rate}×</option>)}
+          </select>
+        </div>
+        <form data-position>
+          <label>A frame <input aria-label="Go to frame in A" type="number" min="1" value="1" required/></label>
+          <span data-limit></span>
+        </form>
+        <div class="sync">
+          <label>Align by <select data-align>
+            <option value="frame">Frame</option>
+            <option value="start">Start</option>
+            <option value="victory">Victory</option>
+            <option value="manual">Offset</option>
+          </select></label>
+          <label hidden data-shift>B ± <input aria-label="B offset in frames" type="number" value="0" step="1" required/></label>
+        </div>
+      </div>
+      <div class="band">
+        <canvas data-overview width="1050" height="20" aria-hidden="true"></canvas>
+        <input type="range" min="1" max="1" value="1" aria-label="Shared frame in A"/>
+      </div>
+      <div class="jumps">
+        <span data-count title="Orange marks frames where one or both controllers differ"></span>
+        <button data-first>First input difference</button>
+        <button data-earlier aria-label="Previous input difference">← Previous</button>
+        <button data-later aria-label="Next input difference">Next →</button>
+        <button data-victory>Victory A</button>
+        <button data-other>Victory B</button>
+        <button data-video hidden>Hide video</button>
+      </div>
+    </fieldset>
+    <p data-progress hidden></p>
+    <section class="roll" aria-label="Controller input comparison" hidden>
+      <div class="roll-head">
+        <div>
+          <h2>{title} controller inputs</h2>
+          <p>NTSC NES · Two rows per button · One column per frame</p>
+        </div>
+        <div>
+          <select aria-label="Controller on chart" data-port><option value="0">Controller 1</option><option value="1">Controller 2</option></select>
+          <select aria-label="Chart width" data-window>{[15,31,61,121].map(n=><option value={n} selected={n===31}>{n} frames</option>)}</select>
+        </div>
+      </div>
+      <canvas data-chart height="265" width="1000" aria-label="Controller input chart"></canvas>
+      <div class="legend">
+        <span>Run A</span><span>Run B</span><span>Unequal input</span>
+        <strong data-button-diff></strong>
+      </div>
+    </section>
+    <p data-status role="status"></p>
+  </section>
+  <div class="files">
+    <button data-share disabled>Copy frame link</button>
+    <button data-load>Import session</button>
+    <input data-session type="file" accept=".json" hidden/>
+    <button data-save disabled>Save session</button>
+    <button data-csv disabled>Export inputs CSV</button>
+    <button data-download-a disabled>Save FM2 A</button>
+    <button data-download-b disabled>Save FM2 B</button>
+  </div>
+  <p data-notice role="status"></p>
+  <p data-local-note hidden>Session JSON includes your local FM2 input. Frame links are available for published pairs only.</p>
+  <section id="inspect" class="inspect" aria-label="NES video and memory">
+    <h2>Video and work RAM</h2>
+    <a class="back-player" href="#player">Back to replay ↑</a>
+    <p>Open {name} to replay both inputs on {engine}. Your ROM stays in this browser.</p>
+    <div data-storage></div>
+    <div hidden data-memory>
+      <div class="step-strip">
+        <button data-memory-prev aria-label="Step RAM back one frame"><Icon name="prev" size={17}/></button>
+        <strong data-memory-rows></strong>
+        <button data-memory-next aria-label="Step RAM forward one frame"><Icon name="next" size={17}/></button>
+        <button hidden data-cancel>Cancel</button>
+      </div>
+      <div class="memory-controls">
+        <strong data-ram-count></strong>
+        <button data-first-ram>First RAM difference</button>
+        <label>Address <select data-scan-address aria-label="Address to scan" disabled></select></label><button data-first-watch disabled>First difference here</button>
+      </div>
+      <p data-ram-result role="status"></p>
+      <form data-watch>
+        <label>Watch address <input type="text" aria-label="Watch address" placeholder="$0086" maxlength="6" spellcheck="false" required/></label>
+        <button>Watch</button>
+        <select data-preset aria-label="Watch a named address">
+          <option value="">Game addresses</option>
+          {Object.entries(labels).map(([addr,label])=><option value={addr}>{label}</option>)}
+        </select>
+        <label><input type="checkbox" data-decimal/>Decimal values</label>
+      </form>
+      <p role="alert" data-watch-error></p>
+      <table aria-label="Watched addresses" data-watches hidden>
+        <thead><tr><th>Address</th><th>A</th><th>B</th><th>B − A</th><th>Watch</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <details data-full-ram>
+        <summary>Inspect RAM addresses</summary>
+        <div class="pages">
+          <label><input type="checkbox" checked data-diff-only/>Differences only</label>
+          <button data-page-back>← Previous</button>
+          <span data-page></span>
+          <button data-page-next>Next →</button>
+        </div>
+        <table aria-label="NES work RAM">
+          <thead><tr><th>Address</th><th>A</th><th>B</th><th>B − A</th><th>Watch</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+    </div>
+  </section>
+  <details class="help">
+    <summary>Replay controls, comparison rules and files</summary>
+    <p><kbd>Space</kbd> plays or pauses. Use <kbd>←</kbd> and <kbd>→</kbd> to move 1 frame or hold Shift to move 10. Use <kbd>[</kbd> and <kbd>]</kbd> to skip between differing frames. Select a negative speed to play backwards.</p>
+    <p>The gold scrubber spans the overlap. Each highlighted interval marks unequal button input on either controller. Select a column on the chart to inspect that frame.</p>
+    <p>FM2 frame 1 is the neutral startup row. After the last row, the player releases both pads through the reviewed ending check. Align by Start or Victory to match those events, or shift B by a signed frame count. The offset changes only what you see side by side.</p>
+    <p>The player compares work RAM at matching frame ends. The chart compares the submitted inputs, even on frames when the game never reads them. A different button need not change game state. <a href={href+'runs/#sources'}>Read the category clocks.</a></p>
+    <p>Import an NTSC power-on FM2 up to 4MiB per run. Exported CSVs contain aligned frame numbers and input masks. A saved session includes alignment, the current frame, watches, published movie references and any local FM2s. It never contains your ROM, RAM or save states.</p>
+  </details>
+</div>
+<script>
+  import { mountComparison } from '../scripts/nes/compare';
+  document.querySelectorAll<HTMLElement>('[data-compare-movies]').forEach(mountComparison);
+</script>

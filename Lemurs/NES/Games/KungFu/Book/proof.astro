@@ -1,0 +1,181 @@
+---
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+export const chapter = {
+  title: 'The last pixel of a floor, proved in Lean',
+  summary: 'One pixel from the stairs, a permitted step starts the climb exactly when the walking fraction is at least 224 out of 256.',
+  frame: 7529,
+  alt: 'Thomas reaches the far left end of the third floor.',
+};
+const pics = [
+  { label:'1 px away', frame:7528, alt:'Thomas approaches the left edge on floor 3.', caption:'Thomas is at x = 81 px. The edge is at x = 80 px. His walking fraction is 224 out of 256.' },
+  { label:'At the edge', frame:7529, alt:'Thomas stands by the staircase at the far left.', caption:'The first pixel takes Thomas to x = 80 px. The second attempt starts the stairs. His X stays at 80 px.' },
+  { label:'Last floor', frame:13122, alt:'On floor 5, Thomas reaches the edge as enemies chase him.', caption:'Thomas is at x = 80 px again. This time he arrived with a single pixel of movement. He still has control.' },
+  { label:'Next attempt', frame:13123, alt:'Thomas is still at the left edge as the game takes control.', caption:'The next attempt starts the stairs on floor 5. Two pictures later the enemies vanish and our clock stops.' },
+];
+---
+<p>
+  On the third floor Thomas reaches the edge and starts the stairs on the
+  same frame. On the last floor the game makes him wait. The two pictures
+  can look alike. The difference comes down to a carry in an 8-bit addition.
+</p>
+<Scenes title="Watch the last step on floors 3 and 5" items={pics} crop={[0,64,256,144]} />
+<h2>The counter decides whether Thomas gets a second pixel</h2>
+<p>
+  A walking step gives Thomas 1 px and adds 32 to a counter. The counter
+  can hold 0 through 255. If the sum reaches 256, the CPU sets its carry flag.
+  The game gives Thomas an extra pixel and keeps the remainder.
+  The smallest value that earns the extra pixel is 256 − 32 = 224.
+</p>
+<figure class="trial">
+  <fieldset>
+    <legend>Try the final step</legend>
+    <p>Model · Walk left from x = 81 px · Stair edge at x = 80 px</p>
+    <div class="numbers">
+      <span>Starting fraction</span><output id="start" for="byte">224 / 256</output>
+    </div>
+    <div hidden data-slider>
+      <input type="range" id="byte" aria-label="Starting fraction in 256ths" min="0" max="255" value="224"/>
+      <div class="presets">
+        {[0, 223, 224, 255].map(v => <button type="button" data-byte={v}>{v}</button>)}
+      </div>
+    </div>
+    <ol>
+      <li><span>Add 32</span><b data-add>224 + 32 = 256</b></li>
+      <li><span>Fraction left</span><b data-rem>0 / 256</b></li>
+      <li><span>Movement request</span><b data-pixels>2 px</b></li>
+      <li><span>Final position</span><b>x = 80 px</b></li>
+    </ol>
+    <p class="outcome" aria-live="polite">The second pixel starts the stairs.</p>
+  </fieldset>
+  <figcaption>With 223, Thomas reaches the edge and stays in play. With 224,
+    he starts climbing. His final position is identical.</figcaption>
+</figure>
+<h2>Prove the threshold for all 256 fractions</h2>
+<p>
+  We can check every counter value in this small example. Lean also
+  gives us a way to explain why it works. The proof uses two earlier
+  results, one about the processor and one about the camera.
+</p>
+<ol>
+  <li>
+    <code>advance_eq</code> connects the NES addition instruction to a
+    quotient and a remainder. Dividing the sum by 256 tells us whether
+    we earned an extra pixel.
+  </li>
+  <li>
+    <code>step_eq</code> reduces a walk of any length to its final
+    position and a test for crossing the edge. After reflecting the
+    rightward floors, that test is the same on every floor.
+  </li>
+</ol>
+<Lean file="Physics/Camera.lean" names={['last_pixel']} title="Read the last-pixel proof" expanded />
+<p>
+  The pair <code>⟨64, 111⟩</code> records scroll and offset.
+  The <a href="/nes/games/kungfu/articles/camera/">camera rule</a> gives
+  64 px + 128 px − 111 px = 81 px. The symbol <code>↔</code> says the
+  two sides are equivalent. A carry is both necessary and sufficient.
+  The final tactic, <code>omega</code>, finishes the integer arithmetic.
+</p>
+<Lean file="Physics/Walk.lean" names={['advance','advance_eq']} title="Check the CPU addition and its carry"/>
+<Lean file="Physics/Camera.lean" names={['State.legal','advance','step','step_eq']} title="Check how movement stops at the edge"/>
+<h2>Connect the mathematics to the US cartridge</h2>
+<p>
+  An elegant model can still describe the wrong game. We checked what the
+  US cartridge actually does. Our local verifier reads the selected program
+  regions from the original file and supplies them to our Lean model of the
+  NES processor. Each proof follows the instructions from one address to the
+  next and states which values have to agree.
+</p>
+<table>
+  <thead><tr><th>CPU address</th><th>What we compare</th></tr></thead>
+  <tbody>
+    <tr><th><code>$A696</code></th><td>The six enemy checks permit the step.</td></tr>
+    <tr><th><code>$A6D1</code></th><td>The walking code receives the same data memory.</td></tr>
+    <tr><th><code>$A6E3</code></th><td>The fraction and both pixel counters match.</td></tr>
+    <tr><th><code>$A6F6</code></th><td>After the pixel loop, the camera, world X, fraction and stair condition match.</td></tr>
+    <tr><th><code>$A708</code></th><td>On entry, play mode 2 becomes stair mode 3. The saved direction and first object slot clear.</td></tr>
+    <tr><th><code>$A716</code></th><td>Without entry, those three fields stay unchanged.</td></tr>
+  </tbody>
+</table>
+<p>
+  Each block starts with the machine state the previous block produced.
+  That matters for a two-pixel step. The first call to the movement routine
+  must leave the second one at the edge, with another pixel still to spend.
+</p>
+<Lean file="Decomp/Proof.lean.inc" names={['Fresh','gate_exact']} title="Check the six-slot decision against the cartridge"/>
+<Lean file="Decomp/Pixel.lean.inc" names={['Fields.Valid','camera_exact','walk_to_stairs']}
+  title="Follow the permitted walk through the final mode check"/>
+<p>
+  A deliberately wrong version of the edge table stopped Thomas at an
+  offset of 113 px instead of 112 px. The proof failed at the comparison
+  that decides whether to keep moving. Changing the walking increment from
+  32 to 33 broke the carry proof. We remove the temporary cartridge data
+  after each check and replay the finished proofs in a fresh Lean kernel.
+</p>
+<details>
+  <summary>Run both checks in the repository</summary>
+  <p>The first command checks the public models. To check the original
+    instructions, set <code>ROM</code> to your own US cartridge image.</p>
+  <pre tabindex="0"><code>{`cargo lemurs check nes/kungfu
+lake build Lemurs.NES.Games.KungFu.Physics Lemurs.Hardware.MOS6502.Step Lemurs.NES.Games.KungFu.Decomp.Verify
+lake env lean --run Lemurs/NES/Games/KungFu/Decomp/Verify.lean "$ROM"`}</code></pre>
+</details>
+<h2>The remaining question is which states Thomas can reach</h2>
+<p>
+  The proof starts at the walking routine. It assumes a valid floor,
+  direction and camera, up-to-date enemy measurements, ordinary RAM
+  and no interrupt during the checked instructions. The two full
+  recordings we inspected matched the camera model on 14,685 updates,
+  including all ten stair entries.
+</p>
+<p>
+  None of the final stair comparisons reads the boss’s health.
+  That leaves a specific question. Can Thomas reach the edge with a
+  living boss still in front of him? An answer has to account for every
+  earlier attack, collision and change in the boss’s position.
+  The <a href="/blog/kung-fu-knife/">knife hit at the stairs</a> shows why
+  the order of events within a frame matters.
+</p>
+<p>
+  These steps explain the <a href="/nes/games/kungfu/runs/#Skim">3:30.287 clear</a>.
+  The <a href="/nes/games/kungfu/articles/air-stairs/">3:29.738 clear</a>
+  saves 33 frames on the way to Mr. X.
+</p>
+<script>
+  const el = document.querySelector<HTMLElement>('.trial')!;
+  const fraction = el.querySelector<HTMLInputElement>('#byte')!;
+  function render() {
+    const start = fraction.valueAsNumber;
+    const sum = start + 32;
+    el.querySelector('output')!.textContent = start + ' / 256';
+    el.querySelector('[data-add]')!.textContent = start + ' + 32 = ' + sum;
+    el.querySelector('[data-rem]')!.textContent = (sum % 256) + ' / 256';
+    el.querySelector('[data-pixels]')!.textContent = sum >= 256 ? '2 px' : '1 px';
+    el.querySelector('.outcome')!.textContent = sum >= 256
+      ? 'The second pixel starts the stairs.' : 'Thomas reaches the edge and stays in play.';
+  }
+  el.querySelector<HTMLElement>('[data-slider]')!.hidden = false;
+  fraction.oninput=render;
+  for (const b of el.querySelectorAll<HTMLButtonElement>('button[data-byte]')) {
+    b.onclick=()=>{ fraction.value=b.dataset.byte!; render() };
+  }
+  render();
+</script>
+<style>
+  fieldset {padding:18px clamp(14px,3vw,26px);margin:0;min-width:0;border:2px solid var(--night)}
+  legend {font-size:21px;padding:0 8px;font-weight:680}
+  fieldset p {font-size:16px}
+  .numbers,fieldset li {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .numbers {margin-top:18px;font-weight:650}
+  .trial ol {padding:0;margin:18px 0;list-style:none}
+  .trial li {border-bottom:var(--line);padding:6px 0;margin:0}
+  .trial b,output {font-variant-numeric:tabular-nums}
+  input {width:100%;height:30px;accent-color:var(--red);cursor:pointer}
+  .presets {display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  button {padding:7px 0;font-weight:650;background:var(--night);color:var(--cream)}
+  button:hover {color:var(--gold)}
+  .outcome {background:var(--night);color:var(--gold);font-size:19px;font-weight:680;padding:14px 18px}
+  td:last-child {text-align:left;font:inherit}
+  @media(max-width:500px){table,fieldset,.outcome,legend {font-size:16px}}
+</style>

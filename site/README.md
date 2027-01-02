@@ -28,8 +28,49 @@ Each platform can add a `[site]` section to `platform.toml` with a one-sentence
 component can show an interactive diagram. See [the NES](../Lemurs/NES/Hardware.astro).
 
 Use `/nes/` for the console, `/nes/articles/mmc2/` for the bank-switching
-experiment and `/nes/kungfu/` for the game. Keep the platform slug out of
-the shared route names. Cloudflare redirects older `/games/nes/…` links.
+experiment and `/nes/games/kungfu/` for the game. Keep the platform slug out of
+the shared route names. Cloudflare redirects older `/games/nes/…` and
+`/nes/<game>/` links.
+
+## Update the command line and Rust reference
+
+At `/docs/cli/` choose a game or filter by command and flag. The check,
+grade and replay builders use the workspace registry. Their URLs preserve
+public choices, including category and engine. Substitute your own paths
+for `ROM` and `MOVIE` in your shell. The browser never executes the command.
+
+After editing a parser, give each new command a working example in
+[`examples.json`](src/lib/cli/examples.json). Each `run` supplies only the
+arguments after the command name. List plain arguments separated by spaces.
+Use `$ROM`, `$MOVIE` or `$IMAGE` for a local file. From the checkout root:
+
+```sh
+LEMURS_UPDATE_CLI=1 cargo test --locked --workspace --bin lemurs --bin bench-nesemu --bin difftest cli_reference
+cargo test --locked --workspace --bin lemurs --bin bench-nesemu --bin difftest cli_reference
+```
+
+The [exporter](../infra/cli_reference.rs) reads Clap's command tree, checks
+the example arguments and writes the three JSON files under `site/src/lib/cli/`.
+Commit those files with parser changes. Without the update flag the tests
+reject stale commands. Download the public catalog at
+[`/docs/cli/commands.json`](https://lemurs.alkem.dev/docs/cli/commands.json).
+Each example has an argument array and a copyable command. Use the array
+when scripting with a process API.
+
+The [Rust generator](scripts/rust-api.ts) reads Cargo metadata and builds
+documentation with the pinned stable toolchain during the normal site build.
+It checks the public item list and emits an ignored local index. The website
+shows workspace libraries, their methods and links to the source revision.
+Dependency pages, private items and repeated automatic trait sections stay
+out of the index. See [the Rust API](https://lemurs.alkem.dev/docs/rust/api/)
+and [the JSON index](https://lemurs.alkem.dev/docs/rust/api/index.json).
+
+The publishing host needs no Lean installation. Rustdoc uses the same
+generated kernels as the browser. The documentation flag applies only to
+the cargo doc subprocess. CI checks those kernels against the Lean generator.
+Test a compiler upgrade with `npm run build` followed by
+`npm test -- tests/cli-docs.spec.ts tests/rust-api.spec.ts tests/links.spec.ts`
+from this directory.
 
 ## Update the Lean reference
 
@@ -51,7 +92,7 @@ of a proof. The compiler and private game inputs stay off the website.
 Register the game in its [platform manifest](../Lemurs/NES/platform.toml).
 The platform and game keys set the URL. For example, `nes` and `smb1` give
 [Super Mario Bros.](../Lemurs/NES/Games/SMB1/game.toml) the address
-`/nes/smb1/`. The game directory stays at `/games/`. Cloudflare Pages
+`/nes/games/smb1/`. The game directory stays at `/games/`. Cloudflare Pages
 [redirects old NES links](public/_redirects) to `/nes/` and keeps the
 remaining path and query string. Local Astro previews use the new paths.
 
@@ -196,7 +237,7 @@ viewports. The tests compare frame 8 with the native 256 px × 240 px
 
 ## Replay both NES controllers
 
-Open [Super Mario Bros. replay](https://lemurs.alkem.dev/nes/smb1/replay/?run=elian&frame=3426).
+Open [Super Mario Bros. replay](https://lemurs.alkem.dev/nes/games/smb1/replay/?run=elian&frame=3426).
 The selected public FM2 comes from the pinned source in the game’s catalog.
 The browser checks its SHA-256. You can also open a local FM2. Frame numbers
 count from 1, including the neutral setup row.

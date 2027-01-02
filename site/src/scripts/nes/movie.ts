@@ -1,66 +1,23 @@
 import { drawInputs, renderPad } from './movie-chart';
-import type { MovieCommand, MovieReply, ReadMovie, ReadResult } from './movie-protocol';
-import { mountStorage, sha256 } from './storage';
+import type { MovieCommand, MovieReply } from './movie-protocol';
+import { mountStorage } from './storage';
 
-export interface Recording {
-  id: string; title: string; sha: string; url: string; rows: number;
-  start: number; victory: number; prompt?: number;
-}
-interface Tape {
-  bytes: Uint8Array; log: Uint8Array; connected: boolean;
-  record?: Recording; rows: number; end: number; second: number;
-}
-const maxBytes = 4 * 1024 * 1024;
+import { newPlayer, readTape, type Recording, type Tape } from './movie-source';
+import { partner, type RankedMovie } from './movie-pair';
+export type { Recording } from './movie-source';
+
 const format = (n: number) => n.toLocaleString('en-US');
-
-async function download(record: Recording, signal: AbortSignal) {
-  const response = await fetch(record.url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (!response.ok || !response.body) throw Error('Recording unavailable. Open a local FM2 instead.');
-  const reader = response.body.getReader();
-  const bytes = new Uint8Array(maxBytes);
-  let at = 0;
-  for (;;) {
-    const {done, value} = await reader.read();
-    if (done) break;
-    if (at + value.length > maxBytes) {
-      await reader.cancel();
-      throw Error('The public recording exceeds 4MiB.');
-    }
-    bytes.set(value, at);
-    at += value.length;
-  }
-  return bytes.slice(0, at);
-}
-
-function newPlayer() {
-  return new Worker(new URL('./movie-worker.ts',import.meta.url),{type:'module'});
-}
-
-// Reuse this worker for video. The browser loads one WASM asset, and large
-// FM2 files never have to be parsed on the page's rendering thread.
-function decode(player: Worker, bytes: Uint8Array, signal: AbortSignal) {
-  return new Promise<Extract<ReadResult, {type:'inputs'}>>((resolve,reject) => {
-    const cancel = () => reject(signal.reason);
-    signal.addEventListener('abort', cancel, {once:true});
-    player.onerror = () => reject(Error('Could not start the NES player.'));
-    player.onmessage = ({data}: MessageEvent<ReadResult>) => {
-      signal.removeEventListener('abort',cancel);
-      player.onmessage = player.onerror = null;
-      if (data.type === 'error') reject(Error(data.message));
-      else resolve(data);
-    };
-    player.postMessage({type:'read', movie:bytes} satisfies ReadMovie);
-  });
-}
 
 export function mountMovie(root: HTMLElement) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
-  const movies = JSON.parse(root.dataset.movies!) as Recording[];
+  const movies = JSON.parse(root.dataset.movies!) as RankedMovie[];
   const initial = new URLSearchParams(location.search);
   const pick = find<HTMLSelectElement>('[data-recording]');
   const local = find<HTMLInputElement>('[data-file]');
   const source = find<HTMLAnchorElement>('[data-source]');
   const runs = source.href;
+  const compare = root.querySelector<HTMLAnchorElement>('[data-compare]');
+  const compareRoute = compare?.href;
   const transport = find<HTMLFieldSetElement>('[data-transport]');
   const position = find<HTMLInputElement>('[data-position]');
   const slider = find<HTMLInputElement>('[data-range]');
@@ -119,6 +76,16 @@ export function mountMovie(root: HTMLElement) {
     const text = [event,phase,!video.hidden ? root.dataset.engine : 'Inputs only'].filter(Boolean).join(' · ');
     if (status.textContent !== text) status.textContent = text;
     if (record) link.href = '?run=' + record.id + '&frame=' + row;
+    if (compare && compareRoute) {
+      const movie=movies.find(m=>m.id===record?.id);
+      const other=movie && partner(movies,movie);
+      compare.href=compareRoute;
+      if(movie && other) {
+        const query=new URLSearchParams({a:movie.id,b:other.id});
+        if (row<=Math.max(other.rows,(other.prompt??0)+1)) query.set('frame',String(row));
+        compare.search=query.toString();
+      }
+    }
     controls();
   }
 
@@ -230,25 +197,15 @@ export function mountMovie(root: HTMLElement) {
     pick.value = tape?.record?.id ?? '';
     status.textContent = chosen ? 'Loading ' + chosen.title + '…' : 'Reading local FM2…';
     try {
-      if (from instanceof File && from.size > maxBytes) throw Error('Choose an FM2 of 4MiB or less.');
-      const bytes = from instanceof File ? new Uint8Array(await from.arrayBuffer()) : await download(from,own.signal);
-      const digest = await sha256(bytes);
-      if (chosen && digest !== chosen.sha) throw Error('The recording differs from its published SHA-256. Playback stopped.');
-      const record = movies.find(m => m.sha === digest);
-      if (own.signal.aborted) return;
       reader = newPlayer();
-      const { log, connected, checksum } = await decode(reader,bytes,own.signal);
+      const loaded = await readTape(from, movies, root.dataset.checksum!, own.signal, reader);
       if (own.signal.aborted) return;
-      if (checksum !== root.dataset.checksum) throw Error('The FM2 identifies a different cartridge. Check the game and revision.');
-      const rows = log.length / 2;
-      if (record && rows !== record.rows) throw Error('Movie length differs from the reviewed input.');
-      const second = log.findIndex((value, i) => i%2 === 1 && value !== 0);
+      const {record} = loaded;
       closeVideo();
       prepared?.terminate();
       prepared = reader;
       reader = undefined;
-      tape = { bytes, log, connected, record, rows,
-        end: Math.max(rows, record?.prompt ? record.prompt + 1 : 0), second:(second+1)/2 };
+      tape = loaded;
       find('option[value=""]').textContent = 'Local FM2';
       pick.value = record?.id ?? '';
       source.href = runs + (record ? '#' + record.id : '');
@@ -327,6 +284,7 @@ export function mountMovie(root: HTMLElement) {
     rom = bytes;
     if (tape) startVideo();
   });
-  const first = movies.find(m => m.id === initial.get('run')) ?? movies.find(m => m.id === root.dataset.initial)!;
-  void open(first, Number(initial.get('frame')));
+  const first = movies.find(m => m.id === initial.get('run')) ?? movies.find(m => m.id === root.dataset.initial) ?? movies[0];
+  if (first) void open(first, Number(initial.get('frame')));
+  else {pick.disabled=true; status.textContent='Open a local FM2 to see both controllers.';}
 }

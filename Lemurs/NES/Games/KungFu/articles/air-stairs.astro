@@ -1,0 +1,220 @@
+---
+import contactSheet from '../AirStairs/sheets/jump-7496.webp?url&no-inline';
+import Compare from '../AirStairs/Compare.astro';
+import RunInputs from '../Book/RunInputs.astro';
+
+export const summary = 'Take a knife hit in midair at the exits of floors 1 and 3 to save 33 frames over the 3:30.287 run.';
+const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/';
+---
+<p>
+  Start with floor 3. Thomas has one health point left. A knife catches
+  his feet in the air and <strong>the game starts the climb before it
+  deals the damage</strong>. He keeps his life and starts the climb
+  19 px higher than usual. That cuts two rises out of the staircase.
+</p>
+<Compare floor="third" />
+
+<h2>Reach the stairs 22 frames later and load floor 4 22 frames earlier</h2>
+<p>
+  Both attempts beat the Giant on frame 7,340. The first holds Left to
+  the exit. The second stops long enough for a high knife to catch up.
+  To repeat the second attempt, use the 3:30.287 inputs through frame 7,453.
+  Count controller rows from 1, including lag. These cues need frame advance.
+  <a href="/blog/kung-fu-sub-330/">Watch the full 3:29.921 replay</a> from power-on.
+</p>
+<ol>
+  <li>On frame 7,454, release Left for <strong>22 frames</strong>.</li>
+  <li>On frame 7,476, hold Left. The thrower behind Thomas sends a high knife toward his back.</li>
+  <li>On frame 7,533, press Up with Left. Release Up after 2 frames. Keep Left held through frame 7,551.</li>
+  <li>Release all buttons. When floor 4 loads on frame 8,422, resume the old run from its next input after the load, frame 8,445.</li>
+</ol>
+
+<table>
+  <thead><tr><th>Floor 3 event</th><th>Walk</th><th>Jump</th><th>Jump arrives</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Stairs take control</th><td>Frame 7,529</td><td>Frame 7,551</td><td>22 frames later</td></tr>
+    <tr><th scope="row">Scroll ends</th><td>Frame 7,631</td><td>Frame 7,725</td><td>94 frames later</td></tr>
+    <tr><th scope="row">Climb starts</th><td>Frame 7,705</td><td>Frame 7,726</td><td>21 frames later</td></tr>
+    <tr><th scope="row">Bonus starts</th><td>Frame 7,925</td><td>Frame 7,898</td><td>27 frames earlier</td></tr>
+    <tr><th scope="row">Timer reaches zero</th><td>Frame 8,375</td><td>Frame 8,350</td><td>25 frames earlier</td></tr>
+    <tr><th scope="row">Floor 4 loads</th><td>Frame 8,444</td><td>Frame 8,422</td><td><strong>22 frames earlier</strong></td></tr>
+  </tbody>
+</table>
+<p>These are the gaps at each checkpoint. The load preserves 22 frames of the lead. Only this last gap carries into the next floor.</p>
+
+<h2>The hit moves the stairs out from under Thomas</h2>
+<p>
+  On frame 7,550 Thomas is at world x = 81 px. His next step crosses the
+  80 px trigger. The knife hits during the same update. Knockback leaves
+  Thomas at x = 84 px with the health byte set to 255. That value marks
+  lethal damage. The stair routine is already running, so Thomas keeps
+  all 3 lives. <a href="/blog/kung-fu-knife/">Taking the hit on the ground</a>
+  also keeps him alive, but leaves him lower down.
+</p>
+<figure class="contact">
+  <div>
+    {[
+      [7540,'Before the hit','A high knife approaches Thomas from behind.'],
+      [7551,'Stairs and hit','The knife reaches the foot of Thomas’s raised leg.'],
+      [7555,'Knockback','Thomas is off balance with both arms in the air.'],
+    ].map(([frame,label,alt])=>{
+      const index=Number(frame)-7496;
+      return <div>
+        <strong>{label}</strong>
+        <div class="crop">
+          <img src={contactSheet} width="2048" height="1920" alt={String(alt)}
+            style={{'--x':(index%8)*256,'--y':Math.floor(index/8)*240+100}}/>
+        </div>
+        <span>Frame {Number(frame).toLocaleString('en-US')}</span>
+      </div>
+    })}
+  </div>
+  <figcaption>Watch the knife at Thomas’s foot. The game takes the hit on frame 7,551. His pose changes later. Each crop measures 64 px × 88 px at x = 0 px and y = 100 px from the top left.</figcaption>
+</figure>
+<p>
+  Watch the hall slide past. The hit resets the camera offset to zero.
+  Each update <a href={source+'Decomp/Source/Index.md#climb-the-stairs-and-update-the-display'}>subtracts 2 before it checks for zero</a>.
+  A single byte wraps around. Starting at 0 gives 254, 252 and so on until
+  the 128th subtraction. Starting at 112 normally takes 56 updates.
+</p>
+<p>
+  Let <var>c</var> be the initial offset. After <var>n</var> updates the
+  counter reads <strong>(<var>c</var> − 2<var>n</var>) mod 256</strong>.
+  Look for the first <em>positive</em> value of <var>n</var> that gives zero.
+  Starting at zero still costs a full trip around the counter.
+</p>
+<p>
+  The extra scroll costs 72 frames. Thomas then has to walk to the
+  staircase. The game checks his previous screen position and starts
+  the climb once x falls below 92 px. The game already sees x = 20 px
+  after the hit. He needs <strong>1 update instead of 74</strong>.
+  The walk recovers 73 frames and leaves him 21 frames behind.
+</p>
+
+<h2>Two fewer rises save 48 frames</h2>
+<p>
+  The <a href={source+'crates/search/src/frame/bonus.rs#L131'}>climb routine</a>
+  checks Thomas’s height every 24 frames. While his Y coordinate is at
+  least 64 px it moves him up 8 px. Smaller Y means higher on screen.
+  Watch the position that the game uses on each check.
+</p>
+<figure class="steps">
+  <table>
+    <thead><tr><th>Rise</th><th>Walk into the stairs</th><th>Jump into the knife</th></tr></thead>
+    <tbody>
+      {Array.from({length:10},(_,i)=><tr>
+        <th scope="row">{i===0?'Start':i}</th>
+        <td class:list={{done:i===9}}>{135-8*i} px{i===9?' · Done':''}</td>
+        <td class:list={{done:i===7}}>{i<=7?String(116-8*i)+' px'+(i===7?' · Done':''):'—'}</td>
+      </tr>)}
+    </tbody>
+  </table>
+  <figcaption>The first rise comes 4 frames after the climb starts. The next height check after crossing 64 px starts the bonus.</figcaption>
+</figure>
+<p>
+  To finish, Thomas needs <var>y</var> − 8<var>n</var> &lt; 64.
+  For heights of at least 64 px, the number of rises is
+  <strong>⌊(<var>y</var> − 64) / 8⌋ + 1</strong>. At 135 px he needs
+  9 rises to reach 63 px. At 116 px he needs 7 to reach 60 px.
+  Two intervals of 24 frames
+  save 48 frames. Take away the 21 frames lost on the approach and Thomas
+  reaches the bonus <strong>27 frames ahead</strong>.
+</p>
+<p>
+  Thomas has no health left to cash in. His timer also has 1,540 units
+  left instead of 1,547 units. The
+  <a href="/blog/kung-fu-stairs/">11-frame update schedule</a> sets the
+  start of the payout and the load. By the time the next floor appears,
+  the lead is 22 frames. That alone brings the first clear down to
+  <strong>3:29.921</strong>.
+</p>
+
+<h2>Repeat the hit on floor 1</h2>
+<p>
+  Now add the first-floor jump to the run we just watched. After the staff
+  fighter falls, release Left on frame 1,905 for 27 frames. Press Left
+  again on frame 1,932. Add Up on frames 1,978 and 1,979 and keep Left
+  held through frame 1,996.
+</p>
+<Compare floor="first" />
+<p>
+  This time Thomas starts climbing 32 frames late. The same two missing
+  rises put him 16 frames ahead at the bonus. Floor 2 loads on frame
+  2,874 instead of frame 2,885. Move the rest of the inputs
+  11 frames earlier, including both presses of Up on floor 3.
+  <strong>The second jump now starts on frame 7,522.</strong>
+</p>
+<h3>Take the same hit on the ground</h3>
+<p>
+  Remove Up on frames 1,978 and 1,979 and keep everything else the same.
+  Thomas still enters the stairs on frame 1,996 and the knife still hits.
+  He starts the climb at y = 143 px instead of 116 px. That costs three
+  more rises. The 11-frame clock pushes the next load from frame 2,874 to
+  frame 2,951. The jump saves <strong>77 frames against this standing hit</strong>.
+  Against the earlier route that avoided the knife, the gain is 11 frames.
+</p>
+<table>
+  <thead><tr><th>Game A route</th><th>Visible exit</th><th>Elapsed</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Walk on both floors</th><td>Frame 13,125</td><td>12,638 frames</td><td>3:30.287</td></tr>
+    <tr><th scope="row">Jump on floor 3</th><td>Frame 13,103</td><td>12,616 frames</td><td>3:29.921</td></tr>
+    <tr><th scope="row">Jump on floors 1 and 3</th><td>Frame 13,092</td><td>12,605 frames</td><td><strong>3:29.738</strong></td></tr>
+  </tbody>
+</table>
+<p>
+  All three replays start on frame 487, the first picture without READY.
+  The clock stops when the enemies disappear at the final stairs after
+  Mr. X. The rescue card on frame 13,832 confirms the two-jump clear.
+</p>
+
+<h2>Check the finish on an independent emulator</h2>
+<p>
+  The first picture without READY is frame 487. The last enemies disappear
+  at the final stairs on frame 13,092. The difference is 12,605 frames.
+  At the recorded NTSC rate, <strong>12,605 × 59,561 / 3,579,546 = 209.738s</strong>
+  to the nearest millisecond. Both QuickNES starts and the rendered Lemurs
+  replays agree on the finish and the rescue. The headless program also
+  matched all 2,048 bytes of QuickNES working memory on every row from 2
+  through 14,256. The first startup row differs.
+</p>
+<p>
+  This is a tool-assisted time. The <a href="/blog/kung-fu-pass/">route
+  that walks past the Wizard</a> uses a different trick and takes longer.
+</p>
+<h2>Replay the two jumps from power-on</h2>
+<RunInputs name="double" />
+<details>
+  <summary>Reproduce the floor 3 jump by itself</summary>
+  <RunInputs name="single" />
+</details>
+
+<h2>Earlier reports of the invisible stairs</h2>
+<p>
+  In a <a href="https://midilin.cloudfree.jp/midilin/yasuda/famicon_rev/famcon_rev004.php">Japanese discussion of Spartan X on ファミコン魂</a>,
+  a reply to 藤原光成 describes jumping into a high knife with one hit
+  left as the stage ends. Joecurr’s
+  <a href="https://www.youtube.com/watch?v=yenPEP7UOTw">run</a> also
+  showed how taking a knife from behind could help. Here we timed
+  the two stair hits separately on the US cartridge, then combined them.
+  <a href={source+'AirStairs/README.md'}>Check the captures and clock</a>.
+</p>
+<style>
+  .contact {margin-inline:0;container-type:inline-size}
+  .contact>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+  .contact>div>div {padding:10px 0;color:var(--cream);background:var(--night);text-align:center;font-size:16px;line-height:1.3}
+  .contact strong {display:grid;place-items:center;font-size:16px;min-height:2.6em}
+  .contact span {color:var(--gold);font-weight:bold}
+  .crop {--px:1px;position:relative;margin:8px auto;overflow:hidden;
+    width:calc(64 * var(--px));height:calc(88 * var(--px))}
+  .crop img {position:absolute;max-width:none;margin:0;image-rendering:pixelated;
+    width:calc(2048 * var(--px));height:calc(1920 * var(--px));
+    left:calc(-1 * var(--x) * var(--px));top:calc(-1 * var(--y) * var(--px))}
+  @container (min-width:400px){.crop{--px:2px}}
+  @container (min-width:590px){.crop{--px:3px}}
+  @container (min-width:780px){.crop{--px:4px}}
+  @container (max-width:400px){.contact strong,.contact span{font-size:13px}}
+  .steps{margin-inline:0}
+  .steps table{width:100%;font-variant-numeric:tabular-nums}
+  .steps th,.steps td{padding:4px 10px}
+  .steps .done{font-weight:700;background:color-mix(in srgb,var(--gold) 35%,transparent)}
+</style>

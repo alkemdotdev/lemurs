@@ -2,7 +2,7 @@
 
 **TL;DR** After beating Mr. X, keep moving left and stop the Any% Game A timer when you lose control at the edge.
 
-Checked 1 January 2027 for the first trip through all five floors on the
+Checked 2 January 2027 (UTC) for the first trip through all five floors on the
 [US cartridge](cartridge.json). The [Speedrun.com rules](https://www.speedrun.com/api/v1/categories/5dw54ndg)
 start the clock when you gain control as the main music begins. The human
 board requires video and a standard D-pad. Moonkicks need a controller
@@ -17,16 +17,19 @@ describes stepping to the disappearance of the enemies.
 uses the start of control. The rules specify control changes and leave the
 exact pictures open. These visible cues are our approximation.
 
-| Two-frame turn after the staff fight · QuickNES | Frame from power-on |
-| --- | ---: |
-| READY disappears | frame 487 |
-| Mr. X falls in the game state | frame 12,961 |
-| Thomas enters the stair sequence | frame 13,123 |
-| Enemies disappear | frame 13,125 |
-| The full rescue message appears | frame 13,865 |
+| QuickNES event | Two-frame turn | Jump on floor 3 | Jump on floors 1 and 3 |
+| --- | ---: | ---: | ---: |
+| READY disappears | frame 487 | frame 487 | frame 487 |
+| Mr. X falls | frame 12,961 | frame 12,939 | frame 12,928 |
+| Thomas enters the stair sequence | frame 13,123 | frame 13,101 | frame 13,090 |
+| Enemies disappear | frame 13,125 | frame 13,103 | frame 13,092 |
+| The full rescue message appears | frame 13,865 | frame 13,843 | frame 13,832 |
+| Elapsed | 12,638 frames | 12,616 frames | **12,605 frames** |
+| Visible time | 3:30.287 | 3:29.921 | **3:29.738** |
 
-[The full run](Search.md) takes **12,638 frames** (13,125 − 487), or 3:30.287
-at the [NTSC rate](https://tasvideos.org/10077S).
+The two jumps save **33 frames** (549ms) against the [two-frame turn](Tools.md).
+Subtract frame 487 from frame 13,092 and use the [Lemurs NTSC clock](Timing.lean)
+of 3,579,546 / 59,561 frames per second. Round only the elapsed time.
 The knockout would stop the timer 164 frames early. The rescue message
 confirms completion 740 frames later. We compare one-player, power-on Game A
 inputs with a neutral second port, no resets, no opposing directions and
@@ -37,18 +40,44 @@ and keep ties. A TAS cannot enter the human leaderboard.
 
 | Source | Strongest lead or limit |
 | --- | --- |
-| [Any% Game A](https://www.speedrun.com/api/v1/leaderboards/yd4oex1e/category/5dw54ndg?embed=players) | [MisterKimble](https://www.speedrun.com/kung_fu/runs/yw9p6q0m) · 3:32.600, verified 27 November 2026 on NTSC NES with an Everdrive N8 Pro. [Video](https://www.youtube.com/watch?v=yOnTE8ePLt4) only. The [pending list](https://www.speedrun.com/api/v1/runs?category=5dw54ndg&status=new) was empty. |
+| Lemurs · two stair jumps (`DoubleStairs`) | **12,605 frames (3:29.738)**. The lethal knife hits on floors 1 and 3 cost no lives. This is our fastest local Game A replay. |
+| Lemurs · floor 3 jump (`AirStairs`) | 12,616 frames (3:29.921). Adding the floor 1 jump brings the floor 2 load forward by 11 frames and preserves that lead through the finish. |
+| [Any% Game A](https://www.speedrun.com/api/v1/leaderboards/yd4oex1e/category/5dw54ndg?embed=players) | [MisterKimble](https://www.speedrun.com/kung_fu/runs/yw9p6q0m) · 3:32.600, verified 27 November 2026 on NTSC NES with an Everdrive N8 Pro. [Video](https://www.youtube.com/watch?v=yOnTE8ePLt4) only. The [pending list](https://www.speedrun.com/api/v1/runs?category=5dw54ndg&status=new) showed one run, [Xaipho’s 3:33.900](https://www.speedrun.com/kung_fu/runs/yw9kn00m) on Mesen 2.1.1. |
 | [Joecurr’s TAS](https://www.youtube.com/watch?v=yenPEP7UOTw) | The title reports 3:31.567. Joecurr credits Ouijiiwii for floors 1 and 5, Slackanater for floor 2 and eien86 for floor 4, and played floor 3. No original input linked. Our reconstruction takes 12,715 frames. It cannot verify the original. |
 | [TASVideos 6908M](https://tasvideos.org/6908M) · [input](https://tasvideos.org/6908M?handler=Download) | eien86 and Phil · 13,256 recorded frames (03:40.570) from power-on. We measured 12,803 frames on the visible clock. Left and Right overlap on 5 frames, so use this as a timing reference only. |
-| [toolAssisted.run](https://toolassisted.run/runs/M6908/) · [archive](https://raw.githubusercontent.com/ToolAssisted-run/archive/main/games/nes/kung-fu/runs/M6908/M6908.bk2) | The BK2 matches the TASVideos download byte for byte. The [forum](https://forum.toolassisted.run/t/706) and [channel](https://www.youtube.com/watch?v=8fyIiu5rShI) cover that same run. |
+| [toolAssisted.run](https://toolassisted.run/games/nes/kung-fu/) · [archive](https://raw.githubusercontent.com/ToolAssisted-run/archive/main/games/nes/kung-fu/runs/M6908/M6908.bk2) | The only [movie](https://toolassisted.run/runs/M6908/) matches the TASVideos BK2 byte for byte. The [forum](https://forum.toolassisted.run/t/706) and [channel](https://www.youtube.com/watch?v=8fyIiu5rShI) cover that same run. |
 | [Submissions](https://tasvideos.org/Subs-List?GameId=45) · [UserFiles](https://tasvideos.org/UserFiles/Game/45) · [game forum](https://tasvideos.org/Forum/Topics/28) · [judging](https://tasvideos.org/Forum/Topics/26809) | 6908M leads the 8 submissions by movie time. The sole UserFile is eien86’s RAM map. No newer complete input surfaced in either thread. |
 | [JaffarPlus](https://github.com/ToolAssisted-run/jaffarPlus/tree/4f32530f6f6410665526fc857abc4e9a6845bcbb/examples/nes/kungFu) · [QuickerNES](https://github.com/ToolAssisted-run/QuickerNES) | [The authors](https://tasvideos.org/10077S) report saving 11 frames on floor 1 and 22 frames on floor 3 by shortening the health bonus. The solver examples target individual sections. No stronger complete movie found in GitHub or GitLab searches. |
 | [Runs.TAS.Bot](https://runs.tas.bot/runs.html) | No Kung Fu or Spartan X confirmation listed. We have no console verification of these movies. |
 | [Speed Demos Archive](https://speeddemosarchive.com/KungFu.html) · [NES World Records](https://jfred99.com/neswrs/) | Frezy_man · 0:03:54, Game A, exact boundaries unclear. The second index links [joecurr’s older 3:33.617](https://www.speedrun.com/kung_fu/runs/z0oo2gez). Both are human runs. |
-| [Nico Live RTA](https://niconamarta.sakura.ne.jp/wiki.php?game=%E3%82%B9%E3%83%91%E3%83%AB%E3%82%BF%E3%83%B3X) · [Time Attack](https://w.atwiki.jp/timeattack/pages/37.html) | コールちゃん · 4:15 to the rescue text. `>>829(仮)` · 4:37 to the screen change. Both start at the title screen. [茶豆](https://www.nicovideo.jp/watch/sm45299331) reports 4:11 without a matching input. |
+| [Nico Live RTA](https://niconamarta.sakura.ne.jp/wiki.php?game=%E3%82%B9%E3%83%91%E3%83%AB%E3%82%BF%E3%83%B3X) · [Time Attack](https://w.atwiki.jp/timeattack/pages/37.html) | コールちゃん · 4:15 to the rescue text. `>>829(仮)` · 4:37 to the screen change. Both start at the title screen. The Time Attack page returned HTTP 403 on this check. [茶豆](https://www.nicovideo.jp/watch/sm45299331) reports 4:11 without a matching input. |
 | Other searches | No stronger matching input surfaced on Twitch, Bilibili or Twin Galaxies. [MARP](https://replay.marpirc.net/r/kungfum) failed certificate validation. Arcade Kung-Fu Master, Game B, PAL and [keyboard runs](https://www.speedrun.com/kung_fu/runs/zxko72qm) fall outside this comparison. |
 
+## The high knife appears in an earlier Famicom account
+
+In a [ファミコン魂 reply to 藤原光成](https://midilin.cloudfree.jp/midilin/yasuda/famicon_rev/famcon_rev004.php),
+the author explains how to climb the invisible stairs (透明階段). Leave
+Thomas one hit from death, then jump into a high knife as the floor clears.
+[A second Famicom account](https://ameblo.jp/retrogames-play/entry-12783280181.html)
+describes stepping into the exit as a knife lands.
+[Joecurr’s video](https://www.youtube.com/watch?v=yenPEP7UOTw) inspired
+our [earlier test of a knife from behind](Search.md). That grounded hit
+delayed the next load by 55 frames. We measured the airborne version on
+the US cartridge and timed both jumps together through the first clear.
+
 ## Check the original inputs
+
+For each new run, two QuickNES starts, two rendered fast replays and one
+rendered native replay agreed on the visible start, finish and rescue.
+In both runs QuickNES counted 720 foreground pixels in the exit area one
+frame before the finish and zero on the finish and the next 5 frames.
+The stair health byte of 255 marks the lethal hit. These transitions
+fall outside the [ordinary bonus model](Model.lean). We timed the full runs.
+
+Each new P1 digest below covers 14,256 one-byte controller rows. Lemurs
+supplies two neutral pictures before row 1. QuickNES and the headless
+model differ on row 1 at startup. All 2,048 RAM bytes agree on every row
+from 2 through 14,256 in both runs.
 
 Two fresh QuickNES runs retained Left + Right on one-based rows 1,792,
 1,810, 7,505, 7,523 and 7,565 of 6908M. Both reached the visible exit on
@@ -67,17 +96,23 @@ lost a life on frame 1,356. Use 1358M as the public replay example.
 [Deviance’s 340M](https://tasvideos.org/676S)
 uses FCEU 0.98.12. Both QuickNES runs of its 13,353 rows lost a life on
 frame 2,246. Check the original cores before attributing either failure to
-the input. The two oldest movies require Famtasia. Our [three fastest
-verified runs](Tools.md) differ in when and how long Thomas turns right
-after the first fight. All three recordings are private.
+the input. The two oldest movies require Famtasia. Three earlier
+[3:30.287 runs](Tools.md) differ in when and how long Thomas turns right
+after the first fight.
 
 | Unpacked input | SHA-256 |
 | --- | --- |
+| Two jumps · P1 | `97dce51ecbafd4dc807ff930daf20d704e9387c184af5834993299a56f59918f` |
+| Floor 3 jump · P1 | `13f867dc0d36d704b922aebb0ade8380d63c25ccdbafeec3e117b690367d3310` |
 | [6908M BK2](https://tasvideos.org/6908M?handler=Download) | `46e23086ba9707045cc6612c1a098e36bb58db7ba69a7626ccf903cf2fe15154` |
 | [1358M FM2](https://tasvideos.org/1358M?handler=Download) | `395f89a83e462b8cd672109d2d50afe608d3feb1a8451ebcbf198e9f1c80c80c` |
 | [340M FCM](https://tasvideos.org/340M?handler=Download) | `b3fb008d8d7298d8c8bddafac2f1eef6036fa7b764f2d4fe4203aee7efbe569d` |
 
-Queries included `"Kung Fu" NES TAS eien86 Phil 13256 WIP improvement speedrun 3:40.570 faster`,
+Queries included `"Kung Fu" NES TAS "3:29.738" 12605 speedrun improvement joecurr`,
+`"Kung Fu" "3:29.921" NES tool assisted speedrun stairs`,
+`"スパルタンX" TAS "透明階段" スピードラン ナイフ ジャンプ ファミコン`,
+`"Spartan X" "3:29" FC NES TAS final boss staircase damage skip`,
+`"Kung Fu" NES TAS eien86 Phil 13256 WIP improvement speedrun 3:40.570 faster`,
 `"Kung Fu" "Joecurr" 3:31.567 TAS improvement "Game A" Slackanater`,
 `"Kung Fu" NES "3:32" MisterKimble 3:31 moonkick Any% speedrun`,
 `スパルタンX ファミコン TAS 更新 3分 2026 ニコニコ` and

@@ -1,0 +1,157 @@
+---
+import Index from './Index.astro';
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import visits from '../Decomp/Visits.json';
+export const chapter = {
+  title: 'Rebuilding the US cartridge from 8,355 instructions and its data',
+  summary: 'We rebuilt all 40,976 bytes, then checked a C translation against two complete speedruns to see whether it behaved the same way.',
+  frame: 7318,
+  alt: 'Thomas stands between the Giant and a knife thrower on floor 3.',
+};
+const n = (x: number) => x.toLocaleString('en-US');
+const images = [
+  {label:'Before', frame:7317, alt:'Thomas faces the Giant on floor 3.', caption:'Thomas is at x = 299 px. The game has saved Left. His next step can use the fraction of a pixel that he’s been carrying.'},
+  {label:'One step', frame:7318, alt:'The Giant stands just to the left of Thomas.', caption:'World X falls to 297 px. The Giant is close, but not close enough to block this step. Thomas moves 2 px.'},
+  {label:'Next step', frame:7319, alt:'Thomas continues left through the hall.', caption:'World X falls to 296 px. Thomas has spent the extra pixel and moves 1 px. The moving background keeps him near screen center.'}
+];
+---
+<p>
+  We started with three pictures. Thomas is trying to walk left on floor 3.
+  The visible gap barely changes. In memory he moves 2 px on one frame and
+  1 px on the next. We wanted to find the instructions responsible.
+</p>
+<Scenes title="Two steps toward the Giant" items={images}/>
+<h2>Find the code that reads the direction</h2>
+<p>
+  A point on the screen can come from a moving character, a moving camera
+  or both. We followed Thomas’s position along the floor. The game keeps it
+  in two bytes of working memory, at <code>$D4</code> and <code>$E5</code>.
+  The dollar sign marks a hexadecimal address.
+</p>
+<p>
+  We worked back from the writes to those bytes. A loop moves Thomas
+  one pixel at a time. Just before that loop, the game checks the
+  direction saved at <code>$67</code> and looks for an enemy in the way.
+  That check starts at <code>$A696</code> in the US program.
+</p>
+<p>
+  We had a head start. <a href="https://github.com/ghostdogtm/spartan_x_disassembly">GhostDog’s disassembly of Spartan X</a>{' '}
+  names the same routine at <code>$A691</code> in the Japanese game.
+  Moving the address forward by 5 bytes works here. Try it on the table
+  of enemy distances and you miss by 25 bytes. That table moved by 30 bytes.
+</p>
+<Index/>
+<h2>Separate instructions from tables</h2>
+<p>
+  The NES has no marker that tells the processor where a routine ends
+  and a table begins. Read a table as instructions and some bytes still
+  look like perfectly reasonable orders to the CPU.
+</p>
+<p>
+  We followed the reset path, the interrupt that runs at the end of a
+  picture and the destinations listed in eight dispatch tables.
+  That gives 68 distinct places to begin. Following branches and calls
+  from those points reaches 8,348 instruction starts. Two short stretches
+  account for the other 7. Both have counterparts in the Japanese game.
+  We’ve left them marked as possible unused code.
+</p>
+<table>
+  <thead><tr><th>Part of the file</th><th>Size</th><th>Rebuild method</th></tr></thead>
+  <tbody>
+    <tr><th>Program instructions</th><td>17,437 bytes</td><td>Assemble 8,355 instructions</td></tr>
+    <tr><th>Addresses</th><td>722 bytes</td><td>Resolve 361 pointers</td></tr>
+    <tr><th>Fill</th><td>24 bytes</td><td>Repeat the checked value</td></tr>
+    <tr><th>Other program data</th><td>14,585 bytes</td><td>Keep the original data</td></tr>
+    <tr><th>Graphics and header</th><td>8,208 bytes</td><td>Keep the original data</td></tr>
+  </tbody>
+</table>
+<p>
+  We assembled the new source and compared every byte. All 40,976 matched.
+  Of those, 22,793 bytes came directly from the local cartridge. A correct
+  rebuild can preserve the wrong interpretation of a table. We needed to
+  watch the CPU use those bytes.
+</p>
+<h2>Ten replays reached {n(visits.totals.executedStarts)} instructions</h2>
+<p>
+  Five first clears reached 7,133 distinct instructions. Letting the title
+  demo run, pausing, losing lives and switching players added another 196.
+  We saw the CPU read data from {n(visits.totals.prgDataAddresses)} different
+  program addresses. None overlapped the bytes it fetched as instructions.
+</p>
+<p>
+  That left <strong>{n(visits.totals.mappedStarts-visits.totals.executedStarts)} instructions unseen</strong>.
+  Try <code>D475</code> in the address book. A table points there during
+  the Mr. X fight. The count is zero in those ten runs.
+</p>
+<h2>One extra press of B sends Mr. X down a different path</h2>
+<p>
+  We went back to <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=12899#watch">frame 12,899</a>
+  {' '}of the original replay. Thomas is holding Left. In a separate test we added B
+  for that frame, then restored the original controls. The kick gets
+  Mr. X’s attention but ends before the next damage check.
+</p>
+<p>
+  On frame 12,912 he chooses to block. One frame later the CPU jumps
+  from <code>$D325</code> to <code>$D475</code>. We saw that jump 28 times
+  by the end of the edited recording. Across nine additional inputs we
+  reached 239 new instructions. The address book keeps the original sample
+  so you can see what led us to try the edit.
+</p>
+<h2>The C translation caught a one-page error</h2>
+<p>
+  We translated the 8,355 instructions into 2,544 blocks of C.
+  A block follows one straight path until it has to decide where to go
+  next. The translation keeps the CPU registers, stack and flags.
+  Some adjacent comparisons and branches become a single condition in C.
+</p>
+<p>
+  The first test gives each block two starting states. The compiled C
+  has to match our Lean CPU on the final registers and on every read and
+  write in order. All 5,088 tests passed. Then we tried the actual game.
+</p>
+<Lean file="Lemurs/Hardware/MOS6502/Step.lean" names={['stepWithNmi','step']} title="See how the Lean CPU executes one instruction"/>
+<p>
+  On picture 824 after power-on, the CPU started a read at <code>$B60C</code>.
+  A memory transfer held it up. By the time the CPU could finish, the
+  address had changed to <code>$B70C</code>. Our C interface only carried
+  the first address. It had no way to express the second.
+</p>
+<p>
+  We changed the interface to carry both addresses. Of 11,003,253
+  provisional reads across the two runs, only 93 resumed at a different
+  address. Restoring the old behavior reproduces the error on picture 824.
+</p>
+<p>
+  The corrected translation matched all 295,590,690 instructions across
+  the <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a> and
+  the <a href="/nes/games/kungfu/runs/#Lapis">3:30.653 run</a>.
+  Lemurs supplied the device reads and decided when to interrupt the CPU.
+  The C code rebuilt working memory from its own writes. All 2,048 bytes
+  matched after every picture. Repeating the test on the full group of ten
+  inputs brought the total to {n(visits.totals.instructions)} matching instructions.
+</p>
+<p>
+  A replay checks one path. In the <a href="/blog/kung-fu-proof/">chapter on the last pixel</a>{' '}
+  we’ll prove a rule for movement that applies even to positions
+  neither run visited. First, <a href="/blog/kung-fu-boot/">press Start</a>.
+</p>
+<details>
+  <summary>Repeat the comparison locally</summary>
+  <p>
+    From the repository root, set <code>ROM</code> to your US cartridge file.
+    Set <code>OUT</code> to an unused subdirectory of the repository’s
+    ignored <code>.local</code> directory. The assembler and C output stay
+    on your computer. You’ll need Rust, Lean, ca65, ld65 and a C11 compiler.
+    The complete runs require their original private inputs.
+  </p>
+  <pre tabindex="0"><code>{`lake build mos6502-oracle
+cargo build --release --locked -p lemurs-nes-kungfu-search
+target/release/disassemble "$ROM" Lemurs/NES/Games/KungFu/Decomp/Map.json "$OUT"
+target/release/lift "$ROM" read-kungfu --check`}</code></pre>
+</details>
+<style>
+  td:last-child {text-align:left;font:inherit;font-size:16px}
+  td:nth-child(2) {white-space:nowrap}
+  @media(max-width:520px){th,td,td:last-child,td:nth-child(2){font-size:14px;line-height:1.3;padding:9px 3px}}
+</style>

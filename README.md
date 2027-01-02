@@ -19,9 +19,9 @@ When a run matches that lower bound, it’s optimal for that model and rule set.
 
 ## Elián uses controller 2 for five frames in Super Mario Bros.
 
-[Open Elián’s Any% replay on frame 3,426](https://lemurs.alkem.dev/nes/smb1/replay/?run=elian&frame=3426). Step back one frame and controller 2 goes idle. It sends inputs from frame 3,426 through frame 3,430, when the game enters victory mode.
+[Open Elián’s Any% replay on frame 3,426](https://lemurs.alkem.dev/nes/games/smb1/replay/?run=elian&frame=3426). Step back one frame and controller 2 goes idle. It sends inputs from frame 3,426 through frame 3,430, when the game enters victory mode.
 
-[![The gold column shows both controllers on frame 3,426 of Elián’s Super Mario Bros. Any% replay.](docs/contributing/smb1-replay/controllers-1260.webp)](https://lemurs.alkem.dev/nes/smb1/replay/?run=elian&frame=3426)
+[![The gold column shows both controllers on frame 3,426 of Elián’s Super Mario Bros. Any% replay.](docs/contributing/smb1-replay/controllers-1260.webp)](https://lemurs.alkem.dev/nes/games/smb1/replay/?run=elian&frame=3426)
 
 We tried four changes on controller 2, toggling A or B on either frame 3,429 or frame 3,430. Three recordings ended before victory. The fourth stopped the CPU. [None of the four edits saved a frame](Lemurs/NES/Games/SMB1/Search.md).
 
@@ -31,7 +31,7 @@ You can inspect the inputs without a ROM. For synchronized video, open your own 
 
 | Area | Start here |
 | --- | --- |
-| Speedruns | [See how the first four floors of Kung Fu save 165 frames](https://lemurs.alkem.dev/nes/kungfu/articles/first-clear/). |
+| Speedruns | [See how the first four floors of Kung Fu save 165 frames](https://lemurs.alkem.dev/nes/games/kungfu/articles/first-clear/). |
 | Emulation | [Step through an NES program](https://lemurs.alkem.dev/docs/nes/) or [compare emulator speed and accuracy](https://lemurs.alkem.dev/docs/nes-benchmarks/). |
 | Mathematics | [Read the Lean proof that Dash can skip drawing with interrupts off](https://lemurs.alkem.dev/docs/lean/dash/#withoutIRQ). |
 

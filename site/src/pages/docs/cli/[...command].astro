@@ -1,0 +1,249 @@
+---
+import Site from '../../../layouts/Site.astro';
+import Icon from '../../../components/Icon.astro';
+import CommandDemo from '../../../components/CommandDemo.astro';
+import { cliHref, commands, rootCommand, sections, type Command } from '../../../lib/cli-reference';
+import { repo } from '../../../lib/library';
+import { gamePages } from '../../../lib/game-pages';
+import { revision } from '../../../../scripts/debugger-build';
+
+export function getStaticPaths() {
+  return commands.map(command=>({
+    params:{command:command.name.split(' ').slice(1).join('/') || undefined}, props:{command},
+  }));
+}
+interface Props { command: Command }
+const { command } = Astro.props;
+const {name,topic} = command;
+const home = !command.depth;
+const title = home ? 'Lemurs command line' : name;
+const summary = home ? 'Build a model check or look up a command by name or flag.'
+  : command.summary.split('. ')[0].replace(/\.$/,'')+'.';
+const childCommands=commands.filter(c=>c.parent===name);
+const peers=commands.filter(c=>c.parent===command.parent && c.name!==name && c.depth>1);
+const source=repo+'/blob/'+revision()+'/'+command.source;
+const guide=repo+'/blob/'+revision()+'/docs/submitting-runs.md';
+const workspace='/docs/rust/api/lemurs_workspace/struct/Workspace/';
+const mario = gamePages.find(g => g.params.platform === 'nes' && g.params.game === 'smb1');
+const related:Record<string,[string,string]> = {
+  check: ['/docs/rust/','Check Dash with Rust and Lean'],
+  engines: ['/nes/','NES hardware and engines'],
+  history: ['/docs/benchmarks/','Compare historical measurements'],
+  verify: [workspace+'#method.verify','Verify a receipt in Rust'],
+  submit: [workspace+'#method.submission','Build a proposal in Rust'],
+  replay: mario?.Replay ? [mario.href+'replay/','Replay Super Mario Bros. in your browser'] : ['/games/', 'Find a game'],
+  grade: mario?.ledger ? [mario.href+'runs/', 'Compare category rules and clocks'] : ['/games/', 'Find a game'],
+  search: ['/docs/rust/api/lemurs_search/trait/Model/', 'Implement the Rust search interface'],
+  movie: ['/docs/rust/api/lemurs_nes_movie/struct/Movie/','Read the Rust movie format'],
+  media: ['/docs/rust/api/lemurs_media/catalog/', 'Inspect media with Rust'],
+  compare: ['/docs/rust/api/lemurs_replay/trace/struct/Trace/', 'Compare traces with Rust'],
+  playback: ['/docs/lean/Lemurs/NES/Playback/', 'Read the Lean playback code'],
+  identify: ['/docs/rust/api/lemurs_nes_cartridge/fn/identify_file/', 'Identify a file with Rust'],
+  difftest: ['/guide/nes-measurements/', 'Measure the NES video latch'],
+  'bench-nesemu': ['/docs/nes-benchmarks/','Open the NES benchmarks'],
+};
+const [nextHref,nextLabel]=related[topic] ?? [workspace,'Read the Rust workspace API'];
+const syntax = command.usage.startsWith('lemurs') ? command.usage : name;
+---
+<Site {title} description={summary}>
+  <article class="wrap manual">
+    <header>
+      <div>
+        <p><a href="/docs/">Docs</a> / {home ? 'Command line' : <a href={rootCommand.href}>Command line</a>}
+          {command.depth>1 && command.parent && <> / <a href={cliHref(command.parent)}>{command.parent.slice(7)}</a></>}
+        </p>
+        <h1>{title}</h1>
+      </div>
+      <div class="actions">
+        <a href="/docs/cli/commands.json" download="lemurs-commands.json">Download JSON</a>
+        <a href={source}>GitHub <Icon name="external" size={16}/></a>
+      </div>
+    </header>
+    <div class="reader">
+      <nav class="navigation" aria-label="CLI reference">
+        <details open>
+          <summary>All commands</summary>
+          <div class="list">
+            <label hidden><Icon name="search" size={18}/><input type="search" aria-label="Find a command or option" placeholder="Command or flag" autocomplete="off"/></label>
+            <a class="home" href={rootCommand.href} aria-current={home?'page':undefined}>Overview</a>
+            {sections.map(s=><section>
+              <strong>{s.label}</strong>
+              <ul>{s.items.map(item=><li data-keywords={item.keywords}>
+                <a href={item.href} aria-current={item.name===name?'page':undefined}>{item.name.slice(7)}</a>
+              </li>)}</ul>
+            </section>)}
+            <p role="status" hidden>No match. Try “grade” or “--rom”.</p>
+          </div>
+        </details>
+      </nav>
+      <div class="body">
+        <p class="intro-copy"><strong>TL;DR</strong> {summary}</p>
+        {home && <>
+          <h2>Check a game model</h2>
+          <p>Use <code>cargo lemurs</code> in a checkout. If you installed the CLI, run <code>lemurs</code> from the same folder.</p>
+        </>}
+        {command.aliases.length>0 && <p>Also available as {command.aliases.map(alias=><code>{alias}</code>)}</p>}
+        <CommandDemo {command}/>
+        {['grade','verify','submit'].includes(topic) &&
+          <aside class="workflow" aria-label="From a grade to a reviewed run">
+            {topic === 'grade' && <p>Append <code>&gt; receipt.json</code> to save a new grade.
+              Choose an unused filename. <a href={cliHref('lemurs verify')}>Verify the receipt</a> against the same movie and cartridge.</p>}
+            {topic === 'verify' && <p>Start with the JSON from <a href={cliHref('lemurs grade')}>lemurs grade</a>.
+              Keep that file for <a href={cliHref('lemurs submit')}>lemurs submit</a>. The verification report is a separate result.</p>}
+            {topic === 'submit' && <p>Use the original <a href={cliHref('lemurs grade')}>grade receipt</a> and a
+              <a href={guide+'#review-a-new-recording'}> review.toml file</a> with author credits, sources and eligibility.
+              Omit <code>--out</code> to preview the proposal. Nothing is uploaded.</p>}
+            <a href={guide}>Verify a recording and propose a run <Icon name="external" size={15}/></a>
+          </aside>}
+        {!home && <pre class="syntax" aria-label="Usage"><code>{syntax.split(' ').map((token,i) => (
+          <>{i > 0 ? ' ' : ''}{token.startsWith('--') ? <a href={'#option-'+token.slice(2)}>{token}</a> : <span>{token}</span>}</>
+        ))}</code></pre>}
+        {home && (
+          <details class="setup">
+            <summary>Set up a fresh checkout</summary>
+            <p>Install Git, <a href="https://rustup.rs/">Rust</a> and <a href="https://lean-lang.org/install/">Lean</a>. The checkout selects the toolchains.</p>
+            <pre><code>{'git clone https://github.com/alkemdotdev/lemurs.git\ncd lemurs\ncargo lemurs list'}</code></pre>
+            <p>For a shorter command, run <code>cargo install --locked --path crates/lemurs-cli</code>. Reinstall after a CLI change.</p>
+            <a href="/docs/rust/">Walk through the Dash check</a>
+          </details>
+        )}
+        {childCommands.length>0 && (
+          <section>
+            <h2>{home?'Commands':'Subcommands'}</h2>
+            <ul class="commands">{childCommands.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>
+              <li><a href={c.href}><code>{c.name.slice(7)}</code><span>{c.summary}</span><Icon name="arrow" size={18}/></a></li>)}
+            </ul>
+          </section>
+        )}
+        {command.args.length>0 && <section>
+          <h2>Arguments and options</h2>
+          <dl class="options">
+            {command.args.map(a=><div id={'option-'+a.id}>
+              <dt><a href={'#option-'+a.id}><code>{a.label}</code></a>
+                {a.required && <b>Required</b>}
+                {a.repeatable && <b>Repeatable</b>}
+              </dt>
+              <dd>{a.hint && <p>{a.hint.replace(/\.$/,'')}.</p>}
+                {a.values && <p class="values">Choices {a.values.map(v=><code>{v}</code>)}</p>}
+                {a.defaults && <p class="values">Default {a.defaults.map(d=><code>{d}</code>)}</p>}
+                {a.aliases && <p class="values">Aliases {a.aliases.map(alias=><code>{alias}</code>)}</p>}
+                {a.conflicts && <p class="values">Cannot combine with {a.conflicts.map(id=><a href={'#option-'+id}><code>--{id}</code></a>)}</p>}
+              </dd>
+            </div>)}
+          </dl>
+        </section>}
+        <footer>
+          <p>For help in your checkout, run <code>cargo {name} --help</code>.</p>
+          <div class="actions">
+            <a href={nextHref}>{nextLabel} →</a>
+            {peers.map(c=><a href={c.href}><code>{c.name}</code></a>)}
+          </div>
+        </footer>
+      </div>
+    </div>
+  </article>
+</Site>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('.navigation')!;
+  const panel = nav.querySelector('details')!;
+  const mobile = matchMedia('(max-width:850px)');
+  const layout = () => panel.open = !mobile.matches;
+  mobile.addEventListener('change',layout);
+  layout();
+  nav.classList.add('enhanced');
+  const list=nav.querySelector<HTMLElement>('.list')!;
+  const items=Array.from(list.querySelectorAll<HTMLElement>('li[data-keywords]'));
+  const input=list.querySelector('input')!;
+  input.closest('label')!.hidden=false;
+  const status=list.querySelector<HTMLElement>('[role=status]')!;
+  input.addEventListener('input',()=>{
+    const query=input.value.trim().toLowerCase();
+    const words=query.split(/\s+/);
+    for(const item of items) item.hidden = !words.every(w=>item.dataset.keywords!.includes(w));
+    for(const section of list.querySelectorAll('section')) section.hidden=!section.querySelector('li:not([hidden])');
+    status.hidden=items.some(item=>!item.hidden);
+    list.querySelector<HTMLElement>('.home')!.hidden=!!query;
+    list.scrollTop=0;
+  });
+  input.addEventListener('keydown',e=>{
+    if(e.key !== 'Enter')return;
+    const visible=items.filter(i=>!i.hidden);
+    const key=input.value.trim().toLowerCase().replace(/^lemurs /,'');
+    const item=visible.find(i=>i.textContent?.trim()===key)??visible[0];
+    item?.querySelector('a')?.click();
+  });
+  const active = list.querySelector<HTMLElement>('[aria-current]');
+  if(active && !mobile.matches && active.offsetTop > list.clientHeight - 50)list.scrollTop=active.offsetTop - list.clientHeight/2;
+</script>
+
+<style>
+  .manual{padding-top:24px}
+  header{display:flex;justify-content:space-between;align-items:end;gap:8px 18px;flex-wrap:wrap;font-size:16px;margin-bottom:24px}
+  h1{font-size:clamp(32px,4vw,49px);margin-top:8px;overflow-wrap:anywhere}
+  header .actions{gap:18px}
+  header .actions a{display:flex;align-items:center;gap:6px;min-height:40px}
+  .reader{display:grid;grid-template-columns:clamp(209px,22vw,265px) minmax(0,1fr);gap:clamp(24px,4vw,60px)}
+  .navigation{font-size:16px;align-self:start;border-top:2px solid var(--ink);background:var(--paper)}
+  .navigation details{margin:0;padding:0;border:none}
+  .navigation summary{font-size:18px;padding:10px 0}
+  .navigation section{margin-top:14px}
+  .navigation strong{display:block;margin-bottom:5px}
+  .navigation ul,.commands{list-style:none;padding:0}
+  .navigation li a,.home{display:block;text-decoration:none;color:var(--ink);padding:6px 12px;border-left:3px solid transparent;font:var(--lemurs-code);font-size:14px}
+  .navigation a:hover,.navigation [aria-current]{color:var(--red);border-color:var(--brick);background:var(--cream)}
+  .navigation label{display:flex;gap:8px;align-items:center;border:var(--line);border-radius:4px;padding:10px;margin:6px 2px 12px;position:sticky;top:2px;background:var(--paper)}
+  .navigation label:focus-within{outline:2px solid var(--smoke)}
+  .navigation input{background:transparent;min-width:0;width:100%;border:none;outline:none;font-size:16px}
+  input::placeholder{color:var(--muted)}
+  .list{overflow-y:auto;max-height:calc(100dvh - 84px);overscroll-behavior:contain;position:relative}
+  .list a:focus-visible{outline-offset:-3px}
+  .body{min-width:0}
+  .workflow{margin:16px 0;border-left:3px solid var(--smoke);padding:2px 14px;font-size:16px}
+  .workflow>a{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-weight:600}
+  .body p{max-width:68ch}
+  .intro-copy{font-size:clamp(18px,1.6vw,21px)}
+  .manual code{overflow-wrap:anywhere}
+  .syntax,.setup pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0;padding:15px 16px;line-height:1.5}
+  .syntax{background:transparent;color:var(--ink);border-radius:0;border-block:var(--line);padding-inline:0}
+  .syntax code,.setup pre code{line-height:1.6}
+  .syntax a,.syntax span{display:inline-block;max-width:100%}
+  h2{font-size:clamp(26px,2.6vw,34px);margin:30px 0 13px}
+  .commands a{display:grid;grid-template-columns:24% minmax(0,1fr) auto;gap:12px 20px;align-items:center;padding:14px 0;border-bottom:var(--line);color:var(--ink);text-decoration:none;font-size:17px}
+  .commands code,.commands :global(svg){color:var(--red)}
+  .commands a:hover code{text-decoration:underline}
+  .commands code{font-size:16px}
+  .commands,.options{border-top:2px solid var(--ink)}
+  .options>div{display:grid;grid-template-columns:minmax(180px,31%) 1fr;align-items:baseline;gap:6px 20px;padding:17px 0;border-bottom:var(--line);font-size:17px}
+  .options>div:target{background:color-mix(in srgb,var(--cream) 50%, transparent);box-shadow:inset 3px 0 var(--brick);padding-inline:12px}
+  dt,dd{margin:0;min-width:0}
+  dt code{font-size:15px}
+  dt b{display:block;font-size:14px;margin-top:4px}
+  .values{display:flex;flex-wrap:wrap;gap:4px 11px;align-items:baseline;margin-top:7px;font-size:15px}
+  .values code{padding:2px 4px;background:#30221f0d}
+  .setup{margin-top:25px}
+  .setup p{margin:12px 0}
+  footer{margin-top:34px;border-top:var(--line);padding-top:16px;font-size:16px}
+  footer .actions{margin-top:14px;gap:10px 22px}
+  @media(min-width:851px){.navigation{position:sticky;top:16px}}
+  @media(max-width:850px){
+    .reader{display:block}
+    .manual{padding-top:16px}
+    header{margin-bottom:8px}
+    .navigation{margin-bottom:15px;border-bottom:var(--line)}
+    .navigation.enhanced{position:sticky;top:0;z-index:2}
+    .navigation li a{min-height:42px;display:flex;align-items:center}
+    .list{max-height:54dvh}
+    .options>div{scroll-margin-top:70px}
+  }
+  @media(max-width:580px){
+    .options>div{grid-template-columns:minmax(0,1fr)}
+    .intro-copy{font-size:17px}
+    header{gap:4px}
+    .syntax{padding-block:11px;margin-top:18px}
+    .commands a{grid-template-columns:1fr auto;gap:5px 12px}
+    .commands span{grid-column:1;grid-row:2}
+    .commands :global(svg){grid-row:1/3;grid-column:2}
+    dt{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
+  }
+</style>
