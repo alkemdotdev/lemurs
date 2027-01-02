@@ -1,8 +1,8 @@
 ---
 import type { InferGetStaticPropsType } from 'astro';
-import { gamePages } from '../../../lib/game-pages';
-import Site from '../../../layouts/Site.astro';
-import Intro from '../../../components/Intro.astro';
+import { gamePages } from '../../../../lib/game-pages';
+import Site from '../../../../layouts/Site.astro';
+import Intro from '../../../../components/Intro.astro';
 
 export function getStaticPaths() {
   return gamePages.flatMap(g => g.Replay && g.ledger ? [{

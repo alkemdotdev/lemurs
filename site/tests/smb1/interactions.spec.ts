@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const home = '/nes/smb1/';
+const home = '/nes/games/smb1/';
 const route = home + 'articles/first-step/';
 
 test('find Super Mario Bros. by its game ID in both searches', async ({ page }) => {
