@@ -1,0 +1,85 @@
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "Book/PassReplay/export.ts · setup, frames 9789 through 11779 · Native RGBA SHA-256 c89b699c970963f4520694d9a467541e62f2f285bff4b3bd0eb55582e153ebba"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"setup-9789.webp" = { width = 2048, height = 1920, rgba_sha256 = "0ede546bf9ac7e94ea82a08bf1ea1650a252ffab62db45db4c35b1f9b8bd5c62" }
+"setup-9853.webp" = { width = 2048, height = 1920, rgba_sha256 = "1e08b67c517979ca2fdbb953625f11fcb937907baf4e2ce6ea69a4c9369db0cc" }
+"setup-9917.webp" = { width = 2048, height = 1920, rgba_sha256 = "dc8246e9fcc019477f19d2367f2e0441780ab8159675f2b6b3788c68e1b10af4" }
+"setup-9981.webp" = { width = 2048, height = 1920, rgba_sha256 = "4c03acfa71ef1fd5ee7a1f613697ad1124412cf31797d467f96c579721dbc3b4" }
+"setup-10045.webp" = { width = 2048, height = 1920, rgba_sha256 = "57dff32fbf3030d93598b606808b5146b88ed42e7f10f5931da68548edfe12e5" }
+"setup-10109.webp" = { width = 2048, height = 1920, rgba_sha256 = "391d1b05740e80afad3350d647a98e7dd04c4f262b7a226ed709ff4abefda26d" }
+"setup-10173.webp" = { width = 2048, height = 1920, rgba_sha256 = "9d279d3442bf31dc99b3c49b84fa5e5df4ae733dc24f5f4d880715e90b848b29" }
+"setup-10237.webp" = { width = 2048, height = 1920, rgba_sha256 = "27104990660e72aacd7fac61d26d1b7c0294459587cf47d93ba0bb36df931308" }
+"setup-10301.webp" = { width = 2048, height = 1920, rgba_sha256 = "123df7858f9120a228b6d902860a934d646e632ab00283fce79bbc20c55f256a" }
+"setup-10365.webp" = { width = 2048, height = 1920, rgba_sha256 = "935c34579aec2d83288bdecaad9b5c0faf7ce25fb6fb2ed9513a38756c7cbf0b" }
+"setup-10429.webp" = { width = 2048, height = 1920, rgba_sha256 = "4477380c2e5d149a52e1f22af84c316abea7865d5b2d9c3ef8ed64c2b7a4f293" }
+"setup-10493.webp" = { width = 2048, height = 1920, rgba_sha256 = "9e9fde3e28acb8253ce186ef936001dc89d2208fc87940458894018973c27e4c" }
+"setup-10557.webp" = { width = 2048, height = 1920, rgba_sha256 = "bc5652ab1215352c4e6ed7dfd30e1f530bef88ca6cefb754381249d31cf6956c" }
+"setup-10621.webp" = { width = 2048, height = 1920, rgba_sha256 = "f29431481dbde4f2a2ac2ef02ea6c4878ef7557632807ebe632c57ad08de948b" }
+"setup-10685.webp" = { width = 2048, height = 1920, rgba_sha256 = "ea742de8ff0df729b9d08ec48bf8a068e21442e67d8e5a290af50ced00880fa7" }
+"setup-10749.webp" = { width = 2048, height = 1920, rgba_sha256 = "9cea16dedd0830874235afbe2fa1df7240cf19f029663d5c42fe8dcb75713d88" }
+"setup-10813.webp" = { width = 2048, height = 1920, rgba_sha256 = "224ca756fc9d8e5a4bf8acec7c4f16c6919d2eddd246a7c22ae50fb22436cb5f" }
+"setup-10877.webp" = { width = 2048, height = 1920, rgba_sha256 = "00ca10a7600d42ea40623183b96cf3d31347b805522df570f56cc70afe4b5b84" }
+"setup-10941.webp" = { width = 2048, height = 1920, rgba_sha256 = "6312b96ed51ab9d6134006b057551429a93680a3732de4701b9967977e37a6a3" }
+"setup-11005.webp" = { width = 2048, height = 1920, rgba_sha256 = "7e63e5075a6b6d3464a58fcf68aba49da6e377b3c4d6c47f3e4c47721d6455b2" }
+"setup-11069.webp" = { width = 2048, height = 1920, rgba_sha256 = "e3d26339cf98909621c59d9c49530401d114f476cf30b4f798c4b5150d616808" }
+"setup-11133.webp" = { width = 2048, height = 1920, rgba_sha256 = "e1d67104d2d58e390fd012b11e0d696a8a01736d933ef8594d0e2de60173b396" }
+"setup-11197.webp" = { width = 2048, height = 1920, rgba_sha256 = "5f32ed1dd40f400bd87ed643189f9ab2ddd4cc31be0bf74cc301057b6f6c1b09" }
+"setup-11261.webp" = { width = 2048, height = 1920, rgba_sha256 = "d6f731053bb9d179210d1560a9535e3a867e14cd39bfa475327175ab9f5359f7" }
+"setup-11325.webp" = { width = 2048, height = 1920, rgba_sha256 = "ae5ba3ce0b8e676fff025c3942e4545587854459f7e83d0d2363ee7e40079f5a" }
+"setup-11389.webp" = { width = 2048, height = 1920, rgba_sha256 = "c0766818c4c5c0e97a8066fbf3668e300a4892d1ed3c2d671a68d4f431da0be5" }
+"setup-11453.webp" = { width = 2048, height = 1920, rgba_sha256 = "3decbb3632b1bb814d9b497790e23caefd21440211022ca6c9447adce915ac55" }
+"setup-11517.webp" = { width = 2048, height = 1920, rgba_sha256 = "d748377e6f184fc2dec8a7d036a45965c087661bf99c0e2c0741cf3aaab4f77a" }
+"setup-11581.webp" = { width = 2048, height = 1920, rgba_sha256 = "674ee940790f60c2cfedb06a6f6f49d320dd50f27a2e1c3f5d605ca3e88bf4d5" }
+"setup-11645.webp" = { width = 2048, height = 1920, rgba_sha256 = "4291c4d91e9502eecf8f52a95850beac9dda67099bb9b78e70f64016b8177fbd" }
+"setup-11709.webp" = { width = 2048, height = 1920, rgba_sha256 = "109db70d9d70c0b1b0c3eb69e2d1d57f1de0f9de7b25f2654f1303c59cd50f4b" }
+"setup-11773.webp" = { width = 2048, height = 1920, rgba_sha256 = "5e55257591ba7e66a082df581fcc6b9f570909a2c9bef856baf648e157fc5416" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "Book/PassReplay/export.ts · pass, frames 11780 through 12370 · Native RGBA SHA-256 9c4fd899b7b88ba5548b7e7b83b2d8a43855e7e7843eb6da55a8ae4f022c2c0e"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"pass-11780.webp" = { width = 2048, height = 1920, rgba_sha256 = "a12ba34ce939efca3d1a5538f8d3e4c6630c88b82c3f0ab2cc446e6e6782b0ac" }
+"pass-11844.webp" = { width = 2048, height = 1920, rgba_sha256 = "e59b92b08fc1bd16e5be212f5a4ce3fe54a8dd9a3730417b6e094d090c8a07f9" }
+"pass-11908.webp" = { width = 2048, height = 1920, rgba_sha256 = "c003a5ffeb3a2eb2f0be94061deae75428ad97ad4282c644142775a057726515" }
+"pass-11972.webp" = { width = 2048, height = 1920, rgba_sha256 = "74e786fc1e8a7b273d9ff94a7f6f1a44e6a16b068d32e9b5e5b79f4cccfff483" }
+"pass-12036.webp" = { width = 2048, height = 1920, rgba_sha256 = "5860a95652a1ae93ea525ff797127774ee2fcccb5aaacf12d60cf4083c8901a2" }
+"pass-12100.webp" = { width = 2048, height = 1920, rgba_sha256 = "ac95d58ea3d12df2eb31d6bbca759fc0e3ae3590046c9252999bf2fcbbea39d8" }
+"pass-12164.webp" = { width = 2048, height = 1920, rgba_sha256 = "c3ef0f794c69550c5bb9536f56160811d0e7b1aebb090e52a0f619f5f342217f" }
+"pass-12228.webp" = { width = 2048, height = 1920, rgba_sha256 = "cd436240fabb67e534aa83e2298392b65afe3e7f96a8329adad15e9951f13cdb" }
+"pass-12292.webp" = { width = 2048, height = 1920, rgba_sha256 = "e9b4c5a537c0e4115124920c6aa8735cb8b9d9c9158db06b327e60fd806d6a33" }
+"pass-12356.webp" = { width = 2048, height = 1920, rgba_sha256 = "fe70bd4487b64baae8cf827212673748ecefdd5b09e08b835cfce8dd85820f98" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "Book/PassReplay/export.ts · stay, frames 11780 through 12370 · Native RGBA SHA-256 87ceb12c84486fca631cc552bfe206a71ceaaa96cbcb72049482a340fa4f7c92"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"stay-11780.webp" = { width = 2048, height = 1920, rgba_sha256 = "73e6780de642c0d9fa3ba1ab50f6907e1563ee0e962a1abdaf59df74336b954f" }
+"stay-11844.webp" = { width = 2048, height = 1920, rgba_sha256 = "88d5fefda348f57f960523854a241757c8f3ceb59eda8bd3496205e8da7af516" }
+"stay-11908.webp" = { width = 2048, height = 1920, rgba_sha256 = "bc0893ba2f205efad9602e77e052a8bc5f68955ecc79bf2f91e6c3229dcbbafa" }
+"stay-11972.webp" = { width = 2048, height = 1920, rgba_sha256 = "52fc6f86f52eb89f9a940ef21a74227a91d79e23afa415d9147b4c6afb7a738f" }
+"stay-12036.webp" = { width = 2048, height = 1920, rgba_sha256 = "1259140aa1a12f9f7393bb52fe1e66e8eca422c843b61a1248460cd0a82759e8" }
+"stay-12100.webp" = { width = 2048, height = 1920, rgba_sha256 = "3c7ffe9d696cc7833e7f7d9803e3a54a3eecb94f39e28dfd093c969c83ffdf0c" }
+"stay-12164.webp" = { width = 2048, height = 1920, rgba_sha256 = "e9148660b6be0482d1bc35e53a5b90bce68d727dbd1474197c94f16cdb64c38f" }
+"stay-12228.webp" = { width = 2048, height = 1920, rgba_sha256 = "3fb70010401348561cfbe0f32d89d0215586d64970aa27120fd6b9fb8d403e60" }
+"stay-12292.webp" = { width = 2048, height = 1920, rgba_sha256 = "2b58ce046593a0867bea43613d23b5ab4ae81f061ebf5e862b6e68bfd1f16fa1" }
+"stay-12356.webp" = { width = 2048, height = 1920, rgba_sha256 = "07c12af1f50ff60f02614f50241b8815276eb46332009bbc00826aa20a2605b7" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "Book/PassReplay/export.ts · ascent, frames 12371 through 12750 · Native RGBA SHA-256 6b98cabed0251dcfe85f23df1dcedc84add66229ce5018a560cb59622553fb61"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"ascent-12371.webp" = { width = 2048, height = 1920, rgba_sha256 = "dd2c5de4e0c4a9a8b72f4e2a6d9121393a6cc290439246311f0d1be0ef33cbe1" }
+"ascent-12435.webp" = { width = 2048, height = 1920, rgba_sha256 = "cbbc80a575ada4d895c966a62bd5215cbb2c7a98ad279ead70e2c95510cf2976" }
+"ascent-12499.webp" = { width = 2048, height = 1920, rgba_sha256 = "b180f1720677857d44e264a23202b86469e1bac18c51276b2983e48018ef2853" }
+"ascent-12563.webp" = { width = 2048, height = 1920, rgba_sha256 = "7912aa42717010a7e4b2388131d16b93f0a4581bb6e69d613beabcd44be26b79" }
+"ascent-12627.webp" = { width = 2048, height = 1920, rgba_sha256 = "7fd81b2f01d26b0d0af9fa2683564edb1432889ec231327b310284ea8c71bcb4" }
+"ascent-12691.webp" = { width = 2048, height = 1920, rgba_sha256 = "29baf9ed9cdb182b31b6f1e67df1cb59f673f8af716fc1f4ac43321ce58df1f6" }

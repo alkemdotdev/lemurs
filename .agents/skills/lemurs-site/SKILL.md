@@ -29,7 +29,7 @@ page copy. A tooltip or alt text alone cannot supply that context.
 ## Connect the platform, game and reference
 
 Use the registered slugs directly. For example, link from `/games/` to
-`/nes/`, then `/nes/kungfu/`. Hardware articles live at
+`/nes/`, then `/nes/games/kungfu/`. Hardware articles live at
 `/nes/articles/<slug>/`. Keep game articles under the game.
 Link to the actual definition with `/docs/lean/<module path>/#<qualified name>`.
 Follow each link in the build to verify that it lands on the right source.

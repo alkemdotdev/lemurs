@@ -14,8 +14,8 @@ include!(concat!(env!("OUT_DIR"), "/ppu_generated.rs"));
 
 /// A row span has no backing storage until a caller requests pixels.
 /// Both planes contain exactly `height * 256` bytes, with row zero at `first`.
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
-#[derive(Clone, Default)]
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, Default, PartialEq, Eq)]
 struct Video {
     first: u16,
     height: u16,
@@ -26,8 +26,8 @@ struct Video {
     tint: Option<u8>,
 }
 
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
-#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Ppu {
     pub(crate) scanline: u16,
     pub(crate) dot: u16,

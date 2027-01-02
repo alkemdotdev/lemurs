@@ -41,20 +41,21 @@ const caption = [
             <td><a href={archive+'#'+run.id}><data value={run.amount} data-unit={record.unit}>{run.result}</data></a></td>
           </tr></tbody>
         </table>
-        <p class="count">{run.frames.toLocaleString('en-US')} frames · {record.seeds.length} tied runs</p>
+        <p class="count">{run.frames.toLocaleString('en-US')} frames{record.seeds.length > 1 && ' · '+record.seeds.length+' tied runs'}</p>
         <p class="scope">Tool-assisted · {shortDate(ledger.asOf)}</p>
         <a class="all" href={archive}>All {ledger.results.length} runs <Icon name="arrow" size={17}/></a>
       </section>
     </div>
     <div class="actions">
-      <a class="btn" href={at('full', 487)}><Icon name="play" size={16}/>Watch the full run</a>
+      <a class="btn" href={href+'articles/air-stairs/'}><Icon name="play" size={16}/>See the two knife jumps</a>
+      <a class="text-link" href={at('full', 487)}>Watch the earlier 3:30.287 run</a>
       <a class="text-link" href={archive+'#sources'}>Sources and timing <Icon name="arrow" size={17}/></a>
     </div>
   </header>
 
   <figure class="duel">
     <fieldset>
-      <legend>Change the kick on frame 12,959</legend>
+      <legend>3:30.287 run · Kick on frame 12,959</legend>
       <input type="radio" id="kick" name="last-kick" checked/>
       <label for="kick">Hold B</label>
       <input type="radio" id="miss" name="last-kick"/>
@@ -75,7 +76,7 @@ const caption = [
 </div>
 
 <section class="fights" aria-labelledby="five-fights">
-  <div class="heading"><h2 id="five-fights">Five fights, frame by frame</h2>
+  <div class="heading"><h2 id="five-fights">Five fights in the 3:30.287 run</h2>
     <a href={fight+'#watch'} class="text-link">Open replay <Icon name="arrow" size={17}/></a></div>
   <div class="filmstrip">
     {chapters.map((c,i) =>

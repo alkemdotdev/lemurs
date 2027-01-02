@@ -1,0 +1,8 @@
+[[source]]
+credit = "Lemurs"
+origin = "Super Mario Bros. replay comparison in Chromium at desktop and phone widths. Controller input view at frame 2,683 of Elián and Mikola Lysenko’s public FM2 recordings. No cartridge video."
+rights = "Original Lemurs interface captures."
+
+[source.images]
+"compare.webp" = { width = 1280, height = 1630, rgba_sha256 = "021576cf860fda468dcc242701290d17f2d9fe8a985601bd256bf42124e41997" }
+"compare-mobile.webp" = { width = 390, height = 2277, rgba_sha256 = "c55e75920acfa08bc6ff4a5a572cb186a94f929262d94fa968a0338800f255ee" }

@@ -1,0 +1,199 @@
+---
+import Frame from './Frame.astro';
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import splits from '../splits.json';
+
+export const chapter = {
+  title: 'The game picks floor 3 before Sylvia calls for help',
+  summary: 'After floors 2 and 4, the game stores the next floor 523 frames before it loads.',
+  frame: 5425,
+  alt: 'Sylvia calls to Thomas from the left side of the room during the intermission.',
+};
+
+// Frames of writes to $58. The neutral extension supplies the next lap's first $5F write.
+const chosen = [2862, 5375, 8421, 10978, 13859];
+const loads = [...splits.Skim.loads, 14712];
+const pictures = [
+  'Thomas walks to the right under the floor 2 sign.',
+  chapter.alt,
+  'Thomas walks to the right under the floor 4 sign.',
+  'Sylvia calls for help again as Thomas walks toward her.',
+  'Thomas and Sylvia embrace under the congratulations message.',
+];
+const n = (value: number) => value.toLocaleString('en-US');
+const replay = (frame: number) => '/nes/games/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+---
+<p>
+  Pause when Sylvia first calls for help. One byte of memory still says
+  floor 2. Another already says floor 3. Switch between the five exits to
+  see when the two numbers agree.
+</p>
+<fieldset>
+  <legend>50 frames after the game chooses the next floor</legend>
+  <div class="floors">
+    {chosen.map((pick, i) => {
+      const next = (i + 1) % 5;
+      const frame = pick + 50;
+      const loaded = loads[i] <= frame ? next : i;
+      const phase = ['Floor entrance', 'Intermission', 'Floor entrance', 'Intermission', 'Rescue'][i];
+      const id = 'after-floor-' + (i + 1);
+      return <>
+        <input type="radio" name="after-floor" id={id} checked={i === 1} aria-describedby={id + '-details'} />
+        <label for={id}>After floor {i + 1}</label>
+        <figure>
+          <Frame frame={frame} alt={pictures[i]} />
+          <figcaption id={id + '-details'}>
+            <strong>{phase}</strong>
+            <dl>
+              <div><dt>Stored <code>$58</code></dt><dd>Floor {next + 1}</dd></div>
+              <div><dt>Loaded <code>$5F</code></dt><dd>Floor {loaded + 1}</dd></div>
+            </dl>
+            <a href={replay(pick)}>Frame {n(pick)}</a> · The game picks floor {next + 1}.<br />
+            {i === 4 ? <span>Frame {n(loads[i])}</span> : <a href={replay(loads[i])}>Frame {n(loads[i])}</a>}
+            {' '}· It loads {n(loads[i] - pick)} frames later{i === 4 ? ' in the extended replay' : ''}.
+          </figcaption>
+        </figure>
+      </>;
+    })}
+  </div>
+</fieldset>
+<p>
+  These are the five exits in our <a href="/nes/games/kungfu/articles/first-clear/">3:30.287 run</a>.
+  The pictures use the recording’s frame numbers, starting at 1. We read memory
+  after each frame. Both bytes count from zero, so a value of 2 means floor 3.
+</p>
+
+<h2>Release Start before you tap it</h2>
+<p>
+  Rewind to the title. The US cartridge ignores Start and Select until it
+  sees both buttons released. Leave them up on frame 8 and the game clears
+  a lock at <code>$053B</code>. Tap Start on frame 9 and release it on
+  frame 10. That single press gives Thomas 3 lives in one-player Game A.
+</p>
+<Scenes title="Thomas walks before you take control" selected={2} items={[
+  { label: 'Start', frame: 9, alt: 'The arrow points to one-player Game A on the title screen.',
+    caption: 'The menu still fills the screen. The game has already selected the floor entrance.' },
+  { label: 'First step', frame: 343, alt: 'Thomas stands near the right edge under the floor 1 sign.',
+    caption: 'The entrance timer reaches zero. Thomas starts walking left with every button released.' },
+  { label: 'Play', frame: 486, alt: 'Thomas stands in the middle of the hall with READY still above his head.',
+    caption: 'The game switches to play. READY is still visible.', box: [56, 120, 144, 16] },
+  { label: 'Clock starts', frame: 487, alt: 'The floor sign and READY have disappeared from above Thomas.',
+    caption: 'The same rectangle is empty. This picture starts the visible clock. The first Left press follows on frame 488.',
+    box: [56, 120, 144, 16] },
+]} />
+<p>
+  The game uses two more bytes to decide what to do. <code>$51</code> names the
+  mode, such as title, entrance or play. <code>$50</code> tells us whether the
+  game is preparing that mode (0) or running it (1). Frame 9 selects the entrance.
+  Preparation takes until frame 45. The entrance itself lasts another 441 frames.
+</p>
+<p>
+  In a separate replay we held Start from power-on through frame 12.
+  The menu ignored it. We released it on frame 13 and tapped it on frame 14.
+  The game accepted Start 5 frames later, yet both attempts entered play on frame 486.
+</p>
+<p>
+  The delay at <code>$35</code> explains the tie. Each accepted press sets it
+  to 2. It counts down once every 11 frames. Both presses came before the
+  tick on frame 19, so both timers reached zero on frame 30. That’s when
+  the game began setting up the floor.
+</p>
+<Lean file="Physics/Modes.lean" names={['timers', 'prepare', 'title']} title="Follow Start from the title to the two-tick wait in Lean" />
+
+<h2>Thomas can climb with zero health</h2>
+<p>
+  Leave the controller alone after the tap on frame 9. In this test Thomas’s
+  health reaches zero on frame 857. The health byte wraps from 0 to 255
+  on frame 862. Thomas falls. On frame 897 his vertical position jumps
+  from 215 px to 219 px, crossing the 216 px threshold for the death timer.
+  Only when its 16 ticks expire on frame 1,069 does the life count drop to 2.
+  The game prepares another entrance on floor 1. It repeats with 1 life
+  on frame 1,833, then switches to Game Over on frame 2,597.
+</p>
+<p>
+  Now watch the <a href={replay(4258)}>fight on floor 2</a>. Health reaches
+  zero on frame 4,258. Thomas beats the boomerang thrower on frame 4,309 and{' '}
+  <a href={replay(4481)}>reaches the stairs</a> on frame 4,481 with all 3 lives.
+  A replay checker that calls zero health a death would reject this clear.
+</p>
+<Lean file="Physics/Modes.lean" names={['loseLife', 'play']} title="Check the fall and the remaining lives in Lean" />
+
+<h2>The intermission adds 500 frames</h2>
+<p>
+  After the <a href="/nes/games/kungfu/articles/bonus/">bonus count</a>, the
+  game writes the next floor into the player’s record. On floors 1 and 3,
+  it starts preparing the entrance immediately. The loaded floor catches up
+  23 frames later.
+</p>
+<p>
+  On floor 2, the write comes on frame 5,375. The game prepares Sylvia’s
+  scene instead. It runs the scene from frame 5,401 until entrance setup begins
+  on frame 5,875. That gives 26 frames of setup and 474 frames of action.
+  Add the usual 23 frames and the loaded floor changes on frame 5,898.{' '}
+  <a href={replay(6057)}>READY disappears</a> another 159 frames later.
+</p>
+<p>
+  In Lean, <code>advanceFloor</code> saves the new floor in the current
+  player’s record. A <code>next</code> value of 2 or 4 selects mode 5,
+  the intermission. Mode 1 starts an entrance. Mode 6 starts the rescue.
+  The function models that choice once the bonus ends. The frame counts
+  above come from the replay.
+</p>
+<Lean file="Physics/Modes.lean" names={['advanceFloor']} title="Choose the next scene in Lean" expanded />
+
+<h2>The rescue sets up another climb</h2>
+<p>
+  On floor 5 the game takes over on frame 13,123. The enemies vanish{' '}
+  <a href={replay(13125)}>2 frames later</a>, stopping the clock.
+  On frame 13,859 the game advances the lap counter and stores floor 1.
+  The loaded floor still says 5 when the{' '}
+  <a href={replay(13865)}>complete rescue message appears</a> on frame 13,865.
+</p>
+<p>
+  The public replay ends on frame 14,256. We continued with both controllers
+  released. Floor 1 loaded on frame 14,712 and play resumed on frame 14,870.
+  Thomas kept all 4 lives, including the extra one he earned during the{' '}
+  <a href={replay(8269)}>third bonus count</a>. He never needed a second Start press.
+</p>
+<details>
+  <summary>How we checked the mode changes</summary>
+  <p>
+    We replayed the run in Lemurs and compared it with QuickNES.
+    The first memory snapshot differed. All 2,048 bytes matched on every
+    frame from frame 2 through frame 14,256. We used Lemurs for the
+    extension and the two Start tests.
+  </p>
+  <p>
+    Starting on frame 4, the Lean checker predicts each update from the
+    previous state, the controller and selected memory values. It reads
+    Thomas’s new height and one new score digit from the replay to check
+    falls and extra lives. A match tests these transitions on the recorded
+    paths. Other inputs could reach different paths.
+  </p>
+</details>
+
+<style>
+  fieldset {min-width:0;padding:0;border:0;margin-inline:0;container-type:inline-size}
+  legend {padding:0;margin-bottom:12px;line-height:1.3;font-weight:680;text-wrap:balance}
+  .floors {display:flex;flex-wrap:wrap;gap:3px}
+  input {position:absolute;width:1px;height:1px;opacity:0}
+  label {flex:1 1 auto;cursor:pointer;text-align:center;font-size:16px;font-weight:600;
+    min-height:44px;display:grid;place-items:center;padding:6px 10px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+  label:hover {text-decoration:underline}
+  input:focus-visible + label {outline:3px solid var(--smoke);outline-offset:1px;z-index:1}
+  input:checked + label {background:var(--night);color:var(--cream);box-shadow:inset 0 3px var(--gold)}
+  figure {display:none;order:1;flex:1 0 100%;background:var(--night);align-items:center;grid-template-columns:minmax(0,1fr)}
+  input:checked + label + figure {display:grid}
+  figcaption {color:var(--cream);margin:0;padding:16px 18px 20px;line-height:1.5;font-size:17px;
+    font-variant-numeric:tabular-nums}
+  figcaption a {color:inherit}
+  strong {color:var(--gold);font-size:20px}
+  dl {margin:10px 0 16px;border-block:1px solid #ffffff45}
+  dl div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-block:6px}
+  dd {margin:0;font-weight:680}
+  @container (min-width:740px) {
+    figure {grid-template-columns:512px minmax(0,1fr)}
+    figcaption {padding-inline:18px 24px}
+  }
+</style>

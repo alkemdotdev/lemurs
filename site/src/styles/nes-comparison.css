@@ -1,0 +1,162 @@
+.duel {
+  --one: #f1a175;
+  --two: #8ac3c7;
+  --now: #efbb60;
+  --rule: 1px solid #675043;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.38;
+}
+.duel button, .duel a {font-weight: 600; text-underline-offset: 4px}
+.duel button {min-height:40px}
+.duel button:disabled,.duel fieldset:disabled {opacity:.5;cursor:default}
+.duel button:enabled:hover {text-decoration:underline}
+.duel :is(select,input[type=text],input[type=number]) {min-height:40px;font-size:16px;padding:5px 9px;border:1px solid;border-radius:5px;min-width:0;background:var(--paper);max-width:100%}
+.duel input[type=number]{width:6em}
+.duel .pair,.duel .scenes,.duel .ports {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.duel .choice,.duel label,.duel .frame-info,.duel .state,.duel .jumps,.duel .files,.duel .legend,
+.duel .roll-head,.duel .roll-head>div:last-child,.duel .buttons,.duel .controls,.duel form,
+.duel .sync,.duel .memory-controls,.duel .pages {display:flex;align-items:center;gap:10px}
+.duel .pair {margin:0 0 16px}
+.duel .choice label {flex:1;min-width:0}
+.duel .choice button,.duel .inspect button {padding:6px 12px;background:var(--ink);color:var(--cream);border-radius:5px;font-size:16px}
+.duel .choice button:hover,.duel .inspect button:hover{background:var(--red)}
+.duel .title-field{display:block;flex:1;min-width:0;position:relative}
+.duel .choice select {width:100%;font-weight:560}
+.duel [data-choice-title]{display:none}
+.duel .choice b {font:var(--lemurs-section);font-size:26px;color:var(--red)}
+.duel .choice:last-child b {color:#24464b}
+.duel .desk {
+  color:var(--cream);background:var(--night);border:2px solid #160f0d;
+  padding:8px clamp(16px,2.6vw,30px) 14px;
+  box-shadow:4px 5px 0 var(--shadow);border-radius:9px;
+}
+.duel .desk :focus-visible {outline-color:var(--now)}
+.duel .desk :is(select,input[type=number]) {background:var(--night);border-color:#987965}
+.duel .desk :is(a,button:not([data-play])) {color:var(--cream)}
+.duel .desk :is(a,button:not([data-play])):hover {color:var(--now)}
+.duel .state,.duel .frame-info,.duel .roll-head,.duel .controls {justify-content:space-between}
+.duel .state {gap:12px;margin-bottom:8px}
+.duel .state strong {font-size:18px}
+.duel .state>div{display:flex;align-items:center;gap:20px;flex-shrink:0}
+.duel .back-player{float:right;margin-top:-30px}
+.duel .state button,.duel .state a,.duel .frame-info a {font-size:15px;text-decoration:underline;flex-shrink:0}
+.duel .scene {--track:var(--one);border-top:3px solid var(--track);min-width:0}
+.duel .scene:nth-child(2){--track:var(--two)}
+.duel .frame-info {min-height:42px}
+.duel .frame-info span {color:var(--track)}
+.duel .frame-info b {font-weight:800;margin-right:5px}
+.duel [data-picture]{margin:0 auto 14px;image-rendering:pixelated;width:100%;max-width:512px;aspect-ratio:256 / 240;background:#100f0d}
+.duel .ports{gap:14px}
+.duel .pad-group {text-align:center;min-width:0}
+.duel .desk[aria-busy=true] .scene {opacity:.55}
+.duel .pad-group span {display:block;font-size:14px}
+.duel .pad-group svg {margin:5px auto 7px}
+.duel [data-held] {color:var(--now);text-wrap:balance;min-height:20px}
+.duel .pad-group[data-empty] [data-held]{color:var(--lemurs-lettering)}
+.duel [data-transport] {border:0;border-top:var(--rule);padding:14px 0 0;min-width:0;margin:14px 0 0}
+.duel .buttons {gap:6px}
+.duel .buttons button {min-height:44px;width:44px;display:grid;place-items:center;border-radius:4px}
+.duel .buttons button:hover:enabled {background:#563b32}
+.duel .buttons [data-play] {background:var(--brick);color:#fff3e1}
+.duel [data-play] svg+svg,.duel [data-running] [data-play] svg:first-child{display:none}
+.duel [data-running] [data-play] svg+svg{display:block}
+.duel .buttons select {margin-left:5px}
+.duel [data-position],.duel .sync{flex-wrap:wrap;justify-content:center}
+.duel .controls {flex-wrap:wrap}
+.duel .band{position:relative;margin-top:12px;height:38px;border:var(--rule);border-radius:4px;background:#302725}
+.duel .band canvas,.duel .band input{position:absolute;inset:0;width:100%;height:100%}
+.duel .band input{cursor:ew-resize;appearance:none;margin:0;background:transparent}
+.duel .band input::-webkit-slider-thumb{appearance:none;width:6px;height:39px;border-radius:2px;background:var(--now);box-shadow:0 0 0 2px var(--night)}
+.duel .band input::-moz-range-thumb{width:6px;height:38px;border-radius:2px;background:var(--now);border:none;box-shadow:0 0 0 2px var(--night)}
+.duel .jumps {flex-wrap:wrap;gap:0 22px;margin:5px 0}
+.duel .jumps span::before{content:"";display:inline-block;vertical-align:middle;width:11px;height:11px;background:#bf6c4d;margin-right:6px}
+.duel .jumps span {margin-right:auto;color:var(--lemurs-lettering)}
+.duel .jumps button {font-size:16px;text-decoration:underline}
+.duel .roll {border-top:var(--rule);padding-top:18px}
+.duel .roll-head{flex-wrap:wrap}
+.duel h2 {font-size:clamp(21px,2.35vw,28px)}
+.duel .desk h2 {color:inherit;text-shadow:none}
+.duel .roll p,.duel .legend,.duel [data-status]{font-size:15px;color:var(--lemurs-lettering)}
+.duel .roll p{margin-top:6px}
+.duel .roll-head select {font-size:15px}
+.duel [data-chart] {width:100%;height:246px;margin-top:7px;cursor:crosshair;touch-action:pan-y}
+.duel .legend{gap:6px 20px;flex-wrap:wrap}
+.duel .legend span::before {content:"";width:11px;height:11px;background:var(--one);display:inline-block;margin-right:6px}
+.duel .legend span:nth-child(2)::before {background:var(--two)}
+.duel .legend span:nth-child(3)::before {background:none;border:2px solid var(--now);width:8px;height:8px}
+.duel .legend strong {color:var(--now);margin-left:auto}
+.duel [data-status]:not(:empty) {margin-top:8px}
+.duel [data-progress] {padding:10px 0;color:var(--now)}
+.duel [role=alert] {color:var(--red);font-weight:630}
+.duel [role=alert]:not(:empty){margin-bottom:10px}
+.duel .files,.duel .pages,.duel .memory-controls,.duel [data-watch] {flex-wrap:wrap}
+.duel .files {margin-top:16px;gap:2px 24px}
+.duel .files button {color:var(--red);text-decoration:underline;font-size:16px}
+.duel [data-notice],.duel [data-local-note] {font-size:16px}
+.duel .inspect{margin:22px 0;border-top:var(--line);padding-top:20px}
+.duel .inspect p,.duel .help p{margin:10px 0;max-width:76ch}
+.duel .step-strip {display:flex;align-items:center;gap:16px;justify-content:center;position:sticky;top:0;padding:7px 0;background:var(--paper);border-bottom:var(--line);z-index:1}
+.duel .inspect .step-strip button {display:grid;place-items:center;min-width:44px;min-height:44px}
+.duel .memory-controls{margin:18px 0 12px}
+.duel .memory-controls strong{margin-right:auto}
+.duel [data-watch]{margin-bottom:12px}
+.duel [data-watch] input[type=text]{width:6.5em}
+.duel table{font-size:16px}
+.duel th,.duel td{padding:6px;border-bottom:var(--line)}
+.duel td{font-family:var(--lemurs-mono);font-size:15px}
+.duel td small{font-family:var(--lemurs-book);font-size:15px;margin-left:10px}
+.duel tr.changed td{font-weight:650;color:var(--red)}
+.duel .inspect td button,.duel .inspect .pages button{background:none;text-decoration:underline;color:var(--red);font-family:var(--lemurs-book);padding:3px 0}
+.duel [data-full-ram] {margin-top:12px}
+.duel .pages {gap:8px 18px;margin:4px 0 10px}
+.duel .pages label {margin-right:auto}
+@media(max-width:850px){
+  .duel .pair,.duel .scenes{gap:14px}
+  .duel .choice{flex-wrap:wrap;gap:4px}
+  .duel .choice label {flex-basis:100%;gap:5px}
+  .duel .choice button{padding:0;background:transparent;color:var(--red);text-decoration:underline}
+  .duel .pair{margin-bottom:4px}
+  .duel .legend strong{margin-left:0}
+  .duel .controls,.duel .jumps {justify-content:center}
+  .duel .jumps span{width:100%;margin:7px auto 0;text-align:center}
+}
+@media(max-width:630px){
+  .duel .pair {grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:12px}
+  .duel .choice{flex-wrap:nowrap;gap:10px}
+  .duel .choice button{flex-shrink:0;font-size:14px}
+  .duel .choice select{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+  .duel [data-choice-title]{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;font-weight:570;padding:5px 8px;border:1px solid;border-radius:4px;min-height:44px;overflow-wrap:anywhere}
+  .duel [data-choice-title]::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);flex-shrink:0;margin-right:2px}
+  .duel .title-field:focus-within {outline:3px solid var(--smoke);outline-offset:2px}
+  .duel .choice b{font-size:21px}
+  .duel .state{flex-wrap:wrap;gap:2px}
+  .duel .state>div{width:100%;justify-content:space-between}
+  .duel .state button {min-height:30px}
+  .duel .back-player{float:none;margin-top:7px;display:inline-block}
+  .duel [data-picture] {margin-bottom:8px}
+  .duel .desk{padding:7px 12px 12px}
+  .duel .state strong{font-size:16px}
+  .duel .scene .frame-info{flex-wrap:wrap;gap:0 7px;margin:5px 0;font-size:15px}
+  .duel .scene .frame-info a {font-size:14px}
+  .duel .ports {grid-template-columns:minmax(0,1fr);gap:8px}
+  .duel .pad-group svg {margin:3px auto}
+  .duel .pad-group span {font-size:13px}
+  .duel .pad-group [data-held]{min-height:2.6em}
+  .duel .jumps{gap:0 14px}.duel .jumps button{min-height:44px}
+  .duel .step-strip{gap:6px;font-size:14px;flex-wrap:wrap}
+  .duel .jumps button,.duel .jumps span{font-size:14px}
+  .duel .sync,.duel [data-position]{font-size:15px;gap:4px}
+  .duel [data-limit]{display:none}
+  .duel .controls{gap:8px}
+  .duel .buttons {gap:1px}
+  .duel .buttons select{max-width:84px;margin-left:2px}
+  .duel .roll-head>div:last-child{width:100%;gap:6px}
+  .duel .roll-head select{padding-inline:5px;flex:1 1 auto}
+  .duel .legend{gap:4px 10px;font-size:13px}
+  .duel .legend strong{width:100%}
+  .duel .files{gap:0 15px}
+  .duel td,.duel th{padding-inline:3px;font-size:14px}
+  .duel td small{display:block;margin:0}
+  .duel .inspect td button {font-size:14px}
+}
