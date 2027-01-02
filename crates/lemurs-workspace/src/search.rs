@@ -40,7 +40,13 @@ impl Workspace {
                 "expected 1 <= --from-row <= --to-row".into(),
             ));
         }
-        let mut child = self.replay_command(game, image)?;
+        let target = game
+            .commands
+            .search
+            .as_deref()
+            .ok_or_else(|| Error::Message(format!("{} has no search command", game.id)))?;
+        game.category(plan.category)?;
+        let mut child = self.image_command(target, image)?;
         let input = local_file(input, "file for --input")?;
         child
             .arg("--search")
