@@ -46,7 +46,7 @@ The five MMC3 cartridges test the scanline counter. The PPU read-buffer
 cartridge depends on CNROM. We compare each original file from cold boot.
 Match the startup profile before comparing final frame numbers.
 
-[Mapper implementation](crates/accelerator/README.md#choose-a-cartridge) ·
+[Mapper implementation](crates/accelerator/README.md#which-cartridges-run) ·
 [Lean cartridge tests](CartridgeTests.lean) ·
 [NESdev counter documentation](https://www.nesdev.org/wiki/MMC3#IRQ_Specifics)
 

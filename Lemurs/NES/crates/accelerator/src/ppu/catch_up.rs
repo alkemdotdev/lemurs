@@ -48,8 +48,8 @@ impl<T> std::fmt::Debug for Shortcut<T> {
 
 const LINE: u32 = 341;
 /// The last dot of a line. An odd picture skips dot 340 of the pre-render line.
+/// One blank line can be longer.
 const LAST_DOT: u16 = 340;
-const VBLANK_FLAG: u32 = 241 * LINE + 1;
 const PRE_RENDER: u16 = 261;
 
 impl Ppu {
@@ -63,6 +63,12 @@ impl Ppu {
     #[inline(never)]
     pub(super) fn advance<const VIDEO: bool>(&mut self, dots: u32) {
         let end = self.cycles + u64::from(dots);
+        if !self.board.plain_video() {
+            while self.cycles != end {
+                self.step::<VIDEO>();
+            }
+            return;
+        }
         let mut mask_landed = false;
         while self.cycles != end {
             let next = self.cycles + 1;
@@ -133,7 +139,7 @@ impl Ppu {
         let worthwhile = if VIDEO { 5 } else { 2 };
         while self.cycles != target {
             let left = (target - self.cycles) as u32;
-            let last = if self.scanline == PRE_RENDER && self.odd && self.rendering() {
+            let last = if self.scanline == PRE_RENDER && self.ends_short() && self.rendering() {
                 LAST_DOT - 1
             } else {
                 LAST_DOT
@@ -161,22 +167,23 @@ impl Ppu {
 
     /// The next dot belongs to the pre-render line.
     fn ends_vblank(&self) -> bool {
-        self.scanline == PRE_RENDER - 1 && self.dot == LAST_DOT
+        self.scanline == PRE_RENDER - 1 && self.dot == self.last_dot()
     }
 
-    /// Nothing happens from line 240 to line 260 except the flag.
+    /// Nothing happens from line 240 to line 260 except the flag and the refresh
+    /// of sprite memory on PAL.
     fn wait_in_vblank(&mut self, dots: u32) {
-        let here = u32::from(self.scanline) * LINE + u32::from(self.dot);
-        let there = (here + dots).min(u32::from(PRE_RENDER) * LINE - 1);
-        if here < VBLANK_FLAG && there >= VBLANK_FLAG {
+        let here = self.place();
+        let there = (here + dots).min(self.place_of(PRE_RENDER.into(), 0) - 1);
+        let flag = self.place_of(241, 1);
+        if here < flag && there >= flag {
             if !self.suppress {
                 self.status |= 0x80;
             }
             self.suppress = false;
         }
         self.cycles += u64::from(there - here);
-        self.scanline = (there / LINE) as u16;
-        self.dot = (there % LINE) as u16;
+        self.cross_blank(there);
     }
 
     /// Advance to dot `end` of a line with rendering off. The beam shows one

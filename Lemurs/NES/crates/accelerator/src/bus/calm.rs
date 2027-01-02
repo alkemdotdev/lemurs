@@ -5,7 +5,7 @@
 //! halt a read or end a picture by itself. Before that cycle the chip falls
 //! behind the CPU and settles its debt in one step when a register access needs
 //! it. Before both deadlines the calm executor runs whole instructions.
-use super::{Devices, Poll, Read, Status};
+use super::{AddressSpace, Devices, Poll, Read, Status};
 use crate::cpu::{
     Bus, Cpu,
     calm::{self, Interrupts, Memory, Registers, Reply, WorkRam},
@@ -23,9 +23,6 @@ impl<const VIDEO: bool> Bus for Deferred<'_, VIDEO> {
     }
     fn write(&mut self, a: u16, v: u8) {
         self.0.write_cycle::<VIDEO, true>(a, v);
-        if a >= 0x8000 {
-            self.0.map_rom();
-        }
         self.0.sample(v);
     }
     fn pending_nmi(&self) -> bool {
@@ -44,7 +41,9 @@ impl<const VIDEO: bool> Registers for Deferred<'_, VIDEO> {
         } else {
             bus.read_cycle::<VIDEO, true>(addr, addr, Read::Cpu)
         };
-        let left = bus.conclude::<VIDEO>(pins, false);
+        // A read can move a bank too, and the executor holds the copy.
+        let moved = bus.memory.copied != Some(bus.ppu.board.cpu_version());
+        let left = bus.conclude::<VIDEO>(pins, moved);
         Reply { value, left }
     }
 
@@ -52,14 +51,15 @@ impl<const VIDEO: bool> Registers for Deferred<'_, VIDEO> {
     fn skip_polls(&mut self, left: i32, open: u8, length: i32) -> i32 {
         let bus = &mut *self.0;
         bus.report(left, open);
-        // A poll gives the same answer if all three dots of its cycle come
-        // before the change.
-        let now = bus.ppu.cycles + u64::from(bus.owed_dots);
+        // A poll gives the same answer if all dots of its cycle come before the
+        // change. Skip whole patterns, so that each poll moves by as many dots.
+        let now = bus.ppu.cycles + u64::from(bus.owed());
         let change = bus.ppu.change_of_status_byte(bus.flags_hold_until());
-        let same = change.saturating_sub(now + 1) / 3;
-        let same = same.min(left as u64) as u32;
-        let skipped = same - same % length as u32;
-        bus.ppu.repeat_status_read(3 * skipped);
+        let quiet = change.saturating_sub(now + 1) as u32;
+        let same = bus.ratio.cycles_in(bus.cycles, quiet).min(left as u32);
+        let skipped = same - same % (length as u32 * bus.ratio.pattern());
+        bus.ppu
+            .repeat_status_read(bus.ratio.dots_in(bus.cycles, skipped));
         left - skipped as i32
     }
 
@@ -67,21 +67,42 @@ impl<const VIDEO: bool> Registers for Deferred<'_, VIDEO> {
         let bus = &mut *self.0;
         bus.report(left, open);
         let pins = (bus.nmi, bus.irq);
-        let access = bus.ppu.board.ram_access();
+        let ram = bus.ppu.board.ram_window();
         bus.write_cycle::<VIDEO, true>(addr, value);
-        if addr >= 0x8000 {
-            bus.copy_banks(memory);
+        let mut moved = false;
+        if bus.memory.copied != Some(bus.ppu.board.cpu_version()) {
+            bus.copy_windows(memory);
+            // The executor looked for work RAM when it started.
+            moved = !bus.ppu.board.plain_rom() || bus.ppu.board.ram_window() != ram;
         }
-        // The executor looked at the protection bits when it started.
-        let moved = bus.ppu.board.ram_access() != access;
         bus.conclude::<VIDEO>(pins, moved)
     }
 }
 
 impl Devices {
+    /// Dots that the video chip has yet to see.
+    #[inline(always)]
+    pub(super) fn owed(&self) -> u32 {
+        if self.ratio.is_even() {
+            return self.owed_dots;
+        }
+        let fourth = self.ratio.fourth_dots(self.cycles) - self.fourth_dots;
+        self.owed_dots + fourth as u32
+    }
+
+    /// Write the fourth dots of the elapsed cycles on the bill as well.
+    #[cold]
+    fn bill_fourth_dots(&mut self) {
+        self.owed_dots = self.owed();
+        self.fourth_dots = self.ratio.fourth_dots(self.cycles);
+    }
+
     #[inline(always)]
     pub(super) fn settle_video<const VIDEO: bool, const LAZY: bool>(&mut self) {
         if LAZY && self.owed_dots != 0 {
+            if !self.ratio.is_even() {
+                self.bill_fourth_dots();
+            }
             self.ppu.catch_up::<VIDEO>(self.owed_dots);
             self.owed_dots = 0;
         }
@@ -91,6 +112,7 @@ impl Devices {
     pub(super) fn settle_sound<const LAZY: bool>(&mut self) {
         if LAZY && self.owed_cycles != 0 {
             self.apu.advance(self.owed_cycles);
+            self.advance_board(self.owed_cycles);
             self.owed_cycles = 0;
         }
     }
@@ -128,10 +150,37 @@ impl Devices {
                 1 => self.ppu.scanline >= 240,
                 _ => false,
             },
-            (0xc000.., Some(_)) => board.clocks_irq(),
             _ => false,
         };
         if sooner {
+            self.video_until = 0;
+        }
+    }
+
+    /// Settle what an access to the board depends on. A mapper that counts CPU
+    /// cycles shares the debt and the deadline of the sound chip.
+    #[inline(always)]
+    pub(super) fn reach_board<const VIDEO: bool, const LAZY: bool>(
+        &mut self,
+        addr: u16,
+        written: Option<u8>,
+    ) {
+        if !LAZY {
+            return;
+        }
+        if self.ppu.board.ticks() {
+            self.reach_sound::<LAZY>(true);
+        }
+        let board = &self.ppu.board;
+        let reach = match written {
+            Some(value) => board.write_reaches(addr, value, self.cycles),
+            None => board.read_reaches(addr, self.open, self.cycles),
+        };
+        if reach.video {
+            self.reach_video::<VIDEO, LAZY>(addr, written);
+        }
+        // Another bank moves no address line, so the prediction holds.
+        if reach.counter && self.ppu.board.clocks_irq() {
             self.video_until = 0;
         }
     }
@@ -158,24 +207,31 @@ impl Devices {
         }
     }
 
-    /// Cycles without an event from the video chip. Dot `d` from now belongs to
-    /// cycle `(d - 1) / 3`.
+    /// Cycles without an event from the video chip. The cycle that contains the
+    /// event's dot is the first one that is not quiet.
     fn quiet_video(&self) -> u32 {
         let picture = self.ppu.dots_to(240, 0);
         let nmi = self.ppu.dots_to_nmi_change().unwrap_or(picture);
         let irq = self.ppu.dots_to_mapper_irq().unwrap_or(picture);
-        (picture.min(nmi).min(irq) - 1) / 3
+        let event = picture.min(nmi).min(irq);
+        self.ratio.cycles_in(self.cycles, event - 1)
     }
 
     /// Cycles without an event from the sound chip. The pin shows an interrupt
     /// one cycle after the chip raises it.
     fn quiet_sound(&self) -> u32 {
-        if self.irq != (self.apu.irq() || self.ppu.board.irq()) {
+        let board = &self.ppu.board;
+        if self.irq != (self.apu.irq() || board.irq()) || board.lockstep() {
             return 0;
         }
         let irq = self.apu.cycles_to_irq().unwrap_or(u32::MAX);
         let halt = self.apu.cycles_to_halt().unwrap_or(u32::MAX);
-        irq.min(halt)
+        let quiet = irq.min(halt);
+        if !board.ticks() {
+            return quiet;
+        }
+        // Run the mapper's counter ahead.
+        board.cycles_to_irq(quiet.min(LOOK_AHEAD))
     }
 
     /// Cycles before the earlier deadline.
@@ -188,11 +244,11 @@ impl Devices {
     /// change, so the second read in a row asks how long the flags hold. Until
     /// then a read needs no beam.
     fn read_status<const VIDEO: bool>(&mut self, addr: u16) -> u8 {
-        let end = self.ppu.cycles + u64::from(self.owed_dots) + 3;
+        let end = self.ppu.cycles + u64::from(self.owed() + self.ratio.longest_cycle());
         if end < self.status.holds_until {
             self.release(addr);
             self.before::<VIDEO, true>();
-            self.open = self.ppu.read_status_ahead(self.owed_dots);
+            self.open = self.ppu.read_status_ahead(self.owed());
             self.internal = self.open;
             self.after::<VIDEO, true>();
             return self.open;
@@ -218,6 +274,9 @@ impl Devices {
     /// Run whole instructions up to the next event. Return whether a register
     /// access ended the window with a request that the CPU has yet to see.
     pub(crate) fn run_calm<const VIDEO: bool>(&mut self, cpu: &mut Cpu) -> Result<bool, String> {
+        if !self.ppu.board.plain_rom() {
+            return Ok(false);
+        }
         let Some(mut interrupts) = self.resting_inputs(cpu.p & 4 != 0) else {
             return Ok(false);
         };
@@ -225,25 +284,23 @@ impl Devices {
         // An instruction that failed in the last picture never came to its end.
         self.cycle = 0;
         // The executor holds all memory while the devices serve its accesses.
-        // Cartridge RAM that it may not use stays with the board.
-        let mut memory = std::mem::take(&mut self.memory);
-        let (enabled, writable) = self.ppu.board.ram_access();
-        let mut cartridge = if enabled {
-            std::mem::take(&mut self.ppu.board.wram)
-        } else {
-            Box::default()
-        };
+        let mut memory = std::mem::take(&mut self.memory.bytes);
+        self.copy_windows(&mut memory);
+        // Any other access to work RAM goes through the board, which then needs it.
+        let window = self.ppu.board.ram_window();
+        let mut lent = window.is_some().then(|| self.ppu.board.take_ram());
+        let (range, writable) = window.unwrap_or((0..0, false));
         let view = memory.as_mut_array().expect("the whole address space");
         let work_ram = WorkRam {
-            bytes: &mut cartridge,
+            bytes: lent.as_mut().map_or(&mut [], |ram| &mut ram[range]),
             writable,
         };
         let (left, start) = (self.left, self.cycles);
         let registers = &mut Deferred::<VIDEO>(self);
         let (left, open) = calm::run(cpu, view, work_ram, registers, left, &mut interrupts);
-        self.memory = memory;
-        if enabled {
-            self.ppu.board.wram = cartridge;
+        self.memory.bytes = memory;
+        if let Some(ram) = lent {
+            self.ppu.board.put_ram(ram);
         }
         self.report(left, open);
         self.left = 0;
@@ -327,15 +384,24 @@ impl Devices {
         let bytes_left = 0x100 - u32::from(from & 0xff);
         let count = (self.quiet_cycles() / 2).min(bytes_left);
         // The DMA unit drives five address lines while the CPU still selects
-        // its own register.
-        if count == 0 || resume & 0xffe0 == 0x4000 {
+        // its own register. A few mapper chips watch the writes to $2004.
+        let watched = self.ppu.board.writes_from() <= 0x2004;
+        if count == 0 || resume & 0xffe0 == 0x4000 || watched {
             return 0;
         }
         self.reach_video::<VIDEO, true>(0x2004, Some(0));
-        let count = count.min(self.ppu.dots_sprites_rest() / 6) as usize;
+        let rest = self.ppu.dots_sprites_rest();
+        let count = count.min(self.ratio.cycles_in(self.cycles, rest) / 2) as usize;
         let page = match from {
-            0..=0x1fff => self.memory.get(usize::from(from & 0x7ff)..),
-            0x8000.. => self.memory.get(usize::from(from)..),
+            0..=0x1fff => self.memory.bytes.get(usize::from(from & 0x7ff)..),
+            // A window where nothing answers repeats the last byte on the bus.
+            0x8000..
+                if self.ppu.board.plain_rom()
+                    && self.memory.copied == Some(self.ppu.board.cpu_version()) =>
+            {
+                self.memory.bytes.get(usize::from(from)..)
+            }
+            0x8000.. => None,
             _ => self.ppu.board.ram_at(from),
         };
         let mut bytes = [0; 0x100];
@@ -346,17 +412,23 @@ impl Devices {
         let Some(&last) = bytes[..count].last() else {
             return 0;
         };
-        self.ppu.copy_sprites::<VIDEO>(&bytes[..count]);
-        self.cycles += 2 * count as u64;
-        self.owed_cycles += 2 * count as u32;
+        let cycles = 2 * count as u32;
+        let dots = self.ratio.dots_in(self.cycles, cycles);
+        // The pads see the cycle on which the copy starts.
         self.release(0);
         self.latch_pads();
+        self.cycles += u64::from(cycles);
+        self.owed_cycles += cycles;
+        self.fourth_dots = self.ratio.fourth_dots(self.cycles);
+        let after = 1 + u32::from(self.ratio.has_fourth_dot(self.cycles - 1));
+        self.ppu.copy_sprites::<VIDEO>(&bytes[..count], dots, after);
         self.open = last;
         self.internal = last;
         count as u16
     }
 
     /// The strobe follows OUT on an even cycle. Call this after one has passed.
+    #[inline(always)]
     fn latch_pads(&mut self) {
         if self.strobe || self.out {
             self.strobe = self.out;
@@ -365,38 +437,59 @@ impl Devices {
     }
 
     pub(crate) fn ram(&self) -> &[u8; 2048] {
-        self.memory.first_chunk().expect("work RAM comes first")
+        self.memory
+            .bytes
+            .first_chunk()
+            .expect("work RAM comes first")
     }
 
-    #[cfg(test)]
     pub(crate) fn ram_mut(&mut self) -> &mut [u8; 2048] {
-        self.memory.first_chunk_mut().expect("work RAM comes first")
+        self.memory
+            .bytes
+            .first_chunk_mut()
+            .expect("work RAM comes first")
     }
 
-    /// Show the CPU the ROM banks that a mapper write selected.
-    pub(super) fn map_rom(&mut self) {
-        let mut memory = std::mem::take(&mut self.memory);
-        self.copy_banks(&mut memory);
-        self.memory = memory;
-    }
-
-    fn copy_banks(&mut self, memory: &mut [u8]) {
-        let banks = self.ppu.board.rom_banks();
-        for (slot, (new, old)) in banks.into_iter().zip(&mut self.banks).enumerate() {
-            if *old != Some(new) {
-                let at = 0x8000 + (slot << 13);
-                memory[at..at + 0x2000].copy_from_slice(self.ppu.board.rom_bank(new));
+    /// Copy the ROM windows that moved since the last time. A write to program
+    /// memory itself copies them all.
+    fn copy_windows(&mut self, memory: &mut [u8]) {
+        let board = &self.ppu.board;
+        let version = board.cpu_version();
+        if self.memory.copied == Some(version) {
+            return;
+        }
+        let written = self
+            .memory
+            .copied
+            .is_none_or(|old| !old.same_bytes(version));
+        self.memory.copied = Some(version);
+        let windows = board
+            .rom_windows()
+            .into_iter()
+            .zip(&mut self.memory.windows);
+        for (slot, (new, old)) in windows.enumerate() {
+            if written || *old != Some(new) {
+                let at = 0x8000 + (slot << 11);
+                board.copy_window(new, &mut memory[at..at + 0x800]);
                 *old = Some(new);
             }
         }
     }
 }
 
+/// How far a mapper's counter runs ahead at once. A loop that polls a register of
+/// the mapper throws the rest away each time.
+const LOOK_AHEAD: u32 = 512;
+
 /// Work RAM as it powers on, with no ROM mapped yet.
-pub(super) fn memory(ram: &[u8; 2048]) -> Box<[u8]> {
-    let mut memory = vec![0; size_of::<Memory>()].into_boxed_slice();
-    memory[..ram.len()].copy_from_slice(ram);
-    memory
+pub(super) fn memory(ram: &[u8; 2048]) -> AddressSpace {
+    let mut bytes = vec![0; size_of::<Memory>()].into_boxed_slice();
+    bytes[..ram.len()].copy_from_slice(ram);
+    AddressSpace {
+        bytes,
+        windows: [None; 16],
+        copied: None,
+    }
 }
 
 #[cfg(test)]

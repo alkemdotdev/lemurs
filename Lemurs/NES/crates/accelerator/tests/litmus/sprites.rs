@@ -182,7 +182,7 @@ fn polls() -> Vec<Scenario> {
 
 /// The dot that stops rendering selects a row of sprite memory. Stop on each of
 /// the rows 1 to 31, start again before line 261 and read sprite memory back.
-fn row_corruption() -> Vec<Scenario> {
+pub fn row_corruption() -> Vec<Scenario> {
     let mut all = vec![];
     for k in [3u64, 4] {
         for cycle in 0..20u64 {
@@ -224,7 +224,7 @@ fn row_corruption() -> Vec<Scenario> {
 /// Line zero shows a sprite chosen by stale secondary memory, which holds the
 /// last Y and $FF. After a picture without the short-frame skip its first dot
 /// also ignores the X counters, so a sprite at x 255 shows there.
-fn first_line() -> Vec<Scenario> {
+pub fn first_line() -> Vec<Scenario> {
     let mut all = vec![];
     for y in [0u8, 1, 4, 5, 250, 253, 254] {
         for stop in [0u64, 120, 239] {

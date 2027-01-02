@@ -23,6 +23,10 @@ impl Ppu {
         if self.hit_pending || self.dots_before_effect() != u32::MAX {
             return 1;
         }
+        // Fetches can move the patterns of a line that has yet to come.
+        if !self.board.plain_video() {
+            return 1;
+        }
         let here = (self.scanline, self.dot);
         if here == (241, 0) {
             return 1;
@@ -59,7 +63,7 @@ impl Ppu {
         }
         let at = |line_ahead: u16, dot: u16| start + u32::from(line_ahead) * LINE + u32::from(dot);
         // An odd pre-render line starts the next picture early.
-        let early = self.scanline == 261 && self.odd;
+        let early = self.scanline == 261 && self.ends_short();
         let unit = self
             .pixel_of_unit_zero(0, early)
             .map(|pixel| at(0, pixel + 2));
@@ -85,7 +89,7 @@ impl Ppu {
         if self.scanline >= 240 || self.dot >= 256 {
             return None;
         }
-        let early = self.scanline == 0 && self.dot == 0 && !self.odd;
+        let early = self.dot == 0 && self.follows_short_picture();
         let pixel = self.pixel_of_unit_zero(self.dot, early);
         let collision = pixel.map(|pixel| pixel + 2 - self.dot);
         [

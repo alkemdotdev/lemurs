@@ -51,8 +51,9 @@ def advance (board : Cartridge.State) (s : Console.State) (row : Frame) :
     Except String Console.State :=
   Console.runFrame (beforeFrame board s row.command) row.pad1 row.pad2
 
-private def replay (out : IO.FS.Stream) (image : ByteArray) (rows : Array Frame) : IO Unit := do
-  let board ← IO.ofExcept (Cartridge.parseWith .compatibility image)
+private def replay (out : IO.FS.Stream) (image : ByteArray) (rows : Array Frame) (region : Region) :
+    IO Unit := do
+  let board ← IO.ofExcept (Cartridge.parseWith .compatibility image (region := some region))
   let mut s := Console.power board
   for i in [:rows.size] do
     s ← IO.ofExcept ((advance board s rows[i]!).mapError fun e ↦ s!"frame {i + 1}: {e}")
@@ -68,15 +69,20 @@ private def replay (out : IO.FS.Stream) (image : ByteArray) (rows : Array Frame)
     out.write p.pixels.emphasis
   out.flush
 
+/-- A recording names its region, not the image header. Without a name it is NTSC. -/
 def serve (args : List String) : IO UInt32 := do
   try
-    let ["--pipe-v1", size, count] := args | throw <| IO.userError "use lemurs playback"
+    let "--pipe-v1" :: size :: count :: rest := args | throw <| IO.userError "use lemurs playback"
+    let region ← match rest with
+      | [] => pure .ntsc
+      | [name] => IO.ofExcept (Region.parse name)
+      | _ => throw <| IO.userError "use lemurs playback"
     let some n := size.toNat? | throw <| IO.userError "invalid image size"
     let some frames := count.toNat? | throw <| IO.userError "invalid frame count"
     let bytes ← (← IO.getStdin).readBinToEnd
     unless bytes.size == n + frames * 3 do throw <| IO.userError "wrong playback request length"
     let rows ← IO.ofExcept (decode (bytes.extract n bytes.size) frames)
-    replay (← IO.getStdout) (bytes.extract 0 n) rows
+    replay (← IO.getStdout) (bytes.extract 0 n) rows region
     return 0
   catch e =>
     match e with

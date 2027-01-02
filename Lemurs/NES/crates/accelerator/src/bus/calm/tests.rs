@@ -1,7 +1,7 @@
 //! Check the time of the next event against single cycles, and waits that end
 //! on a flag.
 use super::super::{Devices, Read};
-use crate::{Machine, Output};
+use crate::{Machine, Mmc3Chip, Options, Output, Region};
 
 struct Random(u32);
 
@@ -17,12 +17,19 @@ impl Random {
     }
 }
 
-fn console(mmc3: bool) -> Devices {
+fn console(chip: Option<Mmc3Chip>, region: Region) -> Devices {
     let mut image = vec![0xea; 40_976];
     image[..16].copy_from_slice(b"NES\x1a\x02\x01\0\0\0\0\0\0\0\0\0\0");
-    image[6] = if mmc3 { 0x40 } else { 0 };
-    let mut bus = Devices::new(&image).unwrap();
-    for _ in 0..30_000 {
+    image[6] = if chip.is_some() { 0x40 } else { 0 };
+    let options = Options {
+        region: Some(region),
+        ..Options::default()
+    };
+    let mut bus = Devices::load(&image, &options).unwrap();
+    if let Some(chip) = chip {
+        bus.ppu.board.set_chip(chip).unwrap();
+    }
+    for _ in 0..region.picture_cycles() {
         read(&mut bus, 0x8000);
     }
     bus
@@ -74,11 +81,14 @@ fn disturb(bus: &mut Devices, r: &mut Random, mmc3: bool) {
 
 #[test]
 fn predicted_events_are_exact_on_nrom_and_never_late_on_mmc3() {
-    for mmc3 in [false, true] {
+    let chips = [None, Some(Mmc3Chip::SharpBC), Some(Mmc3Chip::McAcc)];
+    let consoles = Region::ALL.into_iter();
+    for (region, chip) in consoles.flat_map(|region| chips.map(|chip| (region, chip))) {
+        let mmc3 = chip.is_some();
         let (mut checked, mut exact) = (0, 0);
         for seed in 1..=10u32 {
             let mut r = Random(seed.wrapping_mul(0x9e37_79b9) | 1);
-            let mut bus = console(mmc3);
+            let mut bus = console(chip, region);
             for _ in 0..250 {
                 for _ in 0..r.below(4) {
                     disturb(&mut bus, &mut r, mmc3);
@@ -95,12 +105,15 @@ fn predicted_events_are_exact_on_nrom_and_never_late_on_mmc3() {
                 let quiet = bus.quiet_video().min(bus.quiet_sound());
                 let event = first_event(&bus);
                 let at = (bus.ppu.scanline, bus.ppu.dot, bus.cycles);
-                assert!(quiet <= event, "seed {seed} at {at:?}: {quiet} > {event}");
+                assert!(
+                    quiet <= event,
+                    "{region:?} seed {seed} at {at:?}: {quiet} > {event}"
+                );
                 checked += 1;
                 exact += u32::from(quiet == event);
             }
         }
-        println!("MMC3 {mmc3}: {exact} of {checked} predictions were exact");
+        println!("{region:?} {chip:?}: {exact} of {checked} predictions were exact");
         // An NROM board has no other source of events. MMC3 may stop early.
         assert!(if mmc3 {
             exact * 2 > checked
@@ -144,18 +157,24 @@ fn a_wait_for_sprite_zero_ends_on_the_right_poll() {
         &[0xad, 2, 0x20, 0x29, 0x40, 0xf0, 0xf9], // LDA $2002, AND #$40, BEQ
         &[0xad, 2, 0x20, 0x0a, 0xea, 0x10, 0xf9], // LDA $2002, ASL, NOP, BPL
     ];
-    for wait in waits {
+    for (region, wait) in Region::ALL.into_iter().flat_map(|r| waits.map(|w| (r, w))) {
         for x in 100..140 {
             let image = sprite_zero_cartridge(x, wait);
-            let mut scalar = Machine::load(&image).unwrap();
-            let mut event_driven = Machine::load_event_driven(&image).unwrap();
+            let [mut scalar, mut event_driven] = [false, true].map(|event_driven| {
+                let options = Options {
+                    event_driven,
+                    region: Some(region),
+                    ..Options::default()
+                };
+                Machine::load_with(&image, &options).unwrap()
+            });
             for picture in 0..6 {
                 let a = scalar.advance([0; 2], Output::State).unwrap();
                 let b = event_driven.advance([0; 2], Output::State).unwrap();
                 assert_eq!(
                     (a.cycles, a.pc, a.registers, a.ram),
                     (b.cycles, b.pc, b.registers, b.ram),
-                    "sprite at {x}, wait {wait:02x?}, picture {picture}"
+                    "{region:?}, sprite at {x}, wait {wait:02x?}, picture {picture}"
                 );
             }
             assert_eq!(scalar.bus.ram()[0x10], 4, "one hit in each drawn picture");

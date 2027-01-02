@@ -229,31 +229,31 @@ fn first<T: PartialEq>(
 
 pub type Run = Vec<Result<Seen, String>>;
 
+/// One picture, and what a caller can see after it.
+pub fn picture(m: &mut Machine, p: &Picture) -> Result<Seen, String> {
+    if p.reset {
+        m.soft_reset();
+    }
+    let f = m.advance(p.pads, p.output)?;
+    let mut seen = Seen {
+        cycles: f.cycles,
+        scanline: f.scanline,
+        dot: f.dot,
+        pc: f.pc,
+        registers: f.registers,
+        ram: f.ram.to_vec(),
+        wram: vec![],
+        colors: f.colors.to_vec(),
+        emphasis: f.emphasis.to_vec(),
+        audio: f.audio.to_vec(),
+    };
+    seen.wram = m.cartridge_ram().to_vec();
+    Ok(seen)
+}
+
 /// Play the whole script. Keep going after an error, as a caller could.
 pub fn play(mut m: Machine, script: &[Picture]) -> Run {
-    script
-        .iter()
-        .map(|p| {
-            if p.reset {
-                m.soft_reset();
-            }
-            let f = m.advance(p.pads, p.output)?;
-            let mut seen = Seen {
-                cycles: f.cycles,
-                scanline: f.scanline,
-                dot: f.dot,
-                pc: f.pc,
-                registers: f.registers,
-                ram: f.ram.to_vec(),
-                wram: vec![],
-                colors: f.colors.to_vec(),
-                emphasis: f.emphasis.to_vec(),
-                audio: f.audio.to_vec(),
-            };
-            seen.wram = m.cartridge_ram().to_vec();
-            Ok(seen)
-        })
-        .collect()
+    script.iter().map(|p| picture(&mut m, p)).collect()
 }
 
 pub fn same(name: &str, expected: &Run, actual: &Run) -> Result<(), String> {

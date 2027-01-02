@@ -1,6 +1,23 @@
-# NTSC NES replay with Lean-generated Rust
+# NES replay with Lean-generated Rust
 
-**TL;DR** Use the native engine for fast frame-by-frame replay of supported NES recordings and compare it with Lean before relying on a new workload.
+**TL;DR** Load any documented NES cartridge or disk in two lines, play it on a fast Rust engine and compare it with Lean before you rely on a new workload.
+
+## Play a cartridge
+
+```rust
+use lemurs_nes_accelerator::{Machine, Options};
+
+let options = Options { event_driven: true, ..Options::suggested(&image)? };
+let mut machine = Machine::load_with(&image, &options)?;
+let picture = machine.run_frame([0, 0])?;
+```
+
+- `Options::suggested` takes the region from the header. It starts the image like a
+  Famicom if the program [sets up the video chip too early](src/startup.rs) for an
+  NES-001. Work RAM starts with zeros.
+- `Machine::load` and `Options::default()` keep the startup of FCEUX instead. Use
+  them to replay a movie.
+- `Machine::load_disk` starts a Famicom Disk System with your own BIOS.
 
 ## Choose the observation
 
@@ -19,39 +36,48 @@ status, elapsed CPU cycles, scanline, dot and all 2,048 bytes of work RAM.
 A video request adds the selected color and emphasis planes. Full comparison
 checks 61,440 bytes in each plane per picture.
 
-## Choose a cartridge
+## Which cartridges run
 
-The two Rust modes use [one board model](src/board.rs). The CPU and
-picture processor share bank registers, cartridge memory and interrupts.
+Both Rust engines and the Lean console run the [boards in this table](../../Boards/Support.md).
+Each board has [one description in Lean](../../Boards/README.md). The build prints
+it as Rust, so the engines share bank registers, cartridge memory and interrupts.
 
-| NTSC board | Program memory | Pattern memory |
-| --- | --- | --- |
-| NROM-256 | 32 KiB ROM | 8 KiB ROM |
-| NROM-128 | 16 KiB ROM mirrored twice | 8 KiB ROM, or RAM in an iNES file |
-| CNROM | 16 or 32 KiB ROM | 8 KiB to 2 MiB, in 8 KiB banks |
-| MMC3 and MMC6 | 32 to 512 KiB ROM, in 8 KiB banks | 8 to 256 KiB, in 1 or 2 KiB banks |
+The [header reader](src/board/header.rs) takes iNES and NES 2.0 images.
 
-The [header reader](src/board/header.rs) accepts power-of-two sizes.
-CNROM and MMC3 support either pattern ROM or RAM, optional work RAM up
-to 8 KiB, trainers and four-screen wiring. Legacy iNES uses the same
-8 KiB compatibility default as Lean. A battery flag describes memory
-on the board. No save data persists across boots.
+- **Sizes.** ROM and RAM can have any size that the format can name, up to 256 MiB for
+  the file. Small chips repeat. The reader skips what follows the patterns, such as
+  the title of an old image.
+- **Old headers.** A zero in byte 8 means the RAM that this board usually has. Where
+  an old header leaves the submapper open, the board's page decides.
+- **Errors.** A refused image names what the header asks for and what the file has. An
+  unknown board is an error and never runs as another one.
+- **MMC3 revisions.** For a known chip, set `Options::chip`, or `Cartridge.State.chip`
+  in Lean. No game name or digest selects hardware.
+- **Saves.** Copy a stored save into `Machine::save_ram_mut` right after loading, and
+  store `Machine::save_ram` at the end. Nothing is written to disk by itself. Serial
+  memories and flash chips start empty each time.
 
-- **CNROM**. A write selects the pattern bank. Submapper 1 uses the CPU
-  byte. Submapper 2 ANDs it with the ROM byte driven at that address.
-  Submapper 0 leaves conflicts unspecified. We use the same AND rule.
-- **MMC3**. Submapper 0 defaults to Sharp B/C. Submapper 2 fixes nametable
-  mirroring. Submapper 4 uses NEC B/C. For a known revision, use
-  `Machine::load_mmc3(&image, Mmc3Chip::NecA, true)` and the corresponding
-  `Cartridge.State.chip` in Lean. No game hash selects hardware.
-- **MMC6**. Mapper 4, submapper 1 has 1 KiB of RAM at `$7000–$7FFF`. Both
-  512-byte halves start closed. Its interrupt counter has [rules of its
-  own](../../Console.md#select-an-mmc6-board). To tag a legacy image, set byte 7
-  to `$08`, byte 8 to `$10`, byte 9 to `$00`, byte 10 to `$40` with the battery
-  flag or `$04` without, and byte 11 to `$00`, or `$07` for pattern RAM. Cut any
-  title after the pattern data.
-- **Separate hardware**. MC-ACC, TQROM, mapper 185 and PAL timing
-  need other profiles. The loader rejects unsupported board IDs.
+## Play PAL and Dendy images
+
+Both engines read the region from an NES 2.0 header. An old iNES header means
+NTSC. Use `Machine::load_with` to replace the region, or to
+[start and reset like a Famicom](../../Console.md#choose-the-console).
+
+```rust
+use lemurs_nes_accelerator::{Machine, Options, Region, Startup};
+
+let options = Options {
+    event_driven: true,
+    region: Some(Region::Pal),
+    startup: Some(Startup::Famicom),
+    ..Options::default()
+};
+let machine = Machine::load_with(&image, &options)?;
+```
+
+A PAL or Dendy picture has 50 more blank lines. The video chip treats them as
+[one long line](src/ppu/beam.rs), so the other lines keep their NTSC numbers.
+`Frame::scanline` counts like the real chip.
 
 Use `Machine::peek_cartridge` for CPU-visible addresses including open
 bus when work RAM is disabled. `Machine::cartridge_ram` exposes the
@@ -157,7 +183,7 @@ quiet. It bounds the wait for a change of the NMI line, for the cartridge
 interrupt and for a status flag. No prediction may come too late.
 
 [Random register programs](src/ppu/catch_up/programs.rs) compare every field of
-the chip with individual dots after each span, on all three boards and with
+the chip with individual dots after each span, on every kind of board and with
 full, partial and no output. Run a longer campaign like this.
 
 ```sh
@@ -183,6 +209,9 @@ SHADOW_SEED=1000 SHADOW_CASES=400 \
 
 The [fuzzer](examples/engine-fuzz/) plays random cartridges on both engines
 and, on request, on the Lean console. It reduces a failure to a short program.
+The [board fuzzer](examples/board-fuzz/) does the same for every mapper number, in
+every region. Lean can also [invent boards](../../Accelerator/Synthetic.lean) that
+combine features in ways that no real cartridge does.
 The [litmus cartridges](tests/litmus/) hold one timing rule each at every
 alignment.
 
@@ -202,6 +231,8 @@ No game input participates in generation.
 | [Cpu.lean](../../Accelerator/Cpu.lean) | Two Rust executors for 256 opcodes and 3,072 expected instruction traces from the Lean CPU |
 | [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas, bit planes as eight pixels and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
 | [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables, sample periods, waveforms and mixer levels computed through the reference audio unit |
+| [Boards.lean](../../Accelerator/Boards.lean) | Every cartridge board as functions and a table |
+| [Sound.lean](../../Accelerator/Sound.lean) | Tables of the sound chips on cartridges |
 | [FCEUX.lean](../../FCEUX.lean) | Initial memory pattern and clock phase |
 
 Rust supplies the [bus](src/bus.rs), [instruction primitives](src/cpu.rs),

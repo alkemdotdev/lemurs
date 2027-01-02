@@ -4,8 +4,10 @@
 //! `PPU_PROGRAMS=20000 PPU_SEED=1 cargo test --release random_programs` runs
 //! a longer campaign. A failure names the seed that reproduces it.
 use crate::{
+    Options,
     board::{Board, Mmc3Chip},
     ppu::Ppu,
+    region::Region,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -46,7 +48,16 @@ fn patterns(r: &mut Random, size: usize) -> Vec<u8> {
 }
 
 /// A board of any supported kind with arbitrary memory.
-fn board(r: &mut Random) -> Board {
+fn board(r: &mut Random, region: Region) -> Board {
+    if r.one_in(2)
+        && let Some(mut board) = Board::any(r.next() as usize, r.below(4) as usize, region)
+    {
+        board.align_clock(r.below(3) as u16);
+        for i in 0..0x3000 {
+            board.ppu_write(i, r.byte());
+        }
+        return board;
+    }
     let kind = r.below(8);
     // mapper, PRG in 16 KiB, CHR in 8 KiB, extra header flags
     let (mapper, prg, chr, flags) = match kind {
@@ -62,15 +73,20 @@ fn board(r: &mut Random) -> Board {
     image.resize(16, 0);
     image.extend((0..usize::from(prg) * 0x4000).map(|_| r.byte()));
     image.extend(patterns(r, usize::from(chr) * 0x2000));
-    let mut board = Board::parse(&image).unwrap();
+    let options = Options {
+        region: Some(region),
+        ..Options::default()
+    };
+    let mut board = Board::load(&image, &options).unwrap();
     if mapper == 4 {
         let chips = [
             Mmc3Chip::SharpBC,
             Mmc3Chip::SharpA,
             Mmc3Chip::NecBC,
             Mmc3Chip::NecA,
+            Mmc3Chip::McAcc,
         ];
-        board.set_chip(chips[r.below(4) as usize]).unwrap();
+        board.set_chip(chips[r.below(5) as usize]).unwrap();
         board.align_clock(r.below(3) as u16);
     }
     if chr == 0 {
@@ -109,11 +125,14 @@ fn sprites(r: &mut Random) -> [u8; 256] {
 }
 
 /// A chip with arbitrary memory somewhere in vertical blank.
-pub(super) fn chip(r: &mut Random) -> Ppu {
-    let mut p = Ppu::from_board(board(r));
+fn chip(r: &mut Random, region: Region) -> Ppu {
+    let mut p = Ppu::from_board(board(r, region));
     p.warming = r.one_in(16);
     p.scanline = 240 + r.below(21) as u16;
-    p.dot = r.below(341) as u16;
+    if region != Region::Ntsc && r.one_in(2) {
+        p.scanline = p.long_line;
+    }
+    p.dot = r.below(u32::from(p.last_dot()) + 1) as u16;
     p.odd = r.one_in(2);
     p.cycles = 1_000_000 + u64::from(r.byte());
     p.palette.fill_with(|| r.byte() & 63);
@@ -153,6 +172,8 @@ enum Access {
     Read(u16),
     Write(u16, u8),
     Mapper(u16, u8),
+    /// A write near one of the addresses that the board decodes.
+    Register(usize, u16, u8),
     Sprites(u64),
     Latches(u64),
     Output(u16, u16),
@@ -185,6 +206,9 @@ impl Access {
                 } else {
                     value
                 };
+                if r.one_in(2) {
+                    return Self::Register(r.next() as usize, r.next() as u16, value);
+                }
                 Self::Mapper(register, value)
             }
             37 => Self::Sprites(r.next().into()),
@@ -203,6 +227,14 @@ impl Access {
             Self::Read(address) => drop(p.cpu_read(address)),
             Self::Write(address, value) => p.cpu_write(address, value),
             Self::Mapper(address, value) => p.board.cpu_write(address, value),
+            Self::Register(mark, noise, value) => {
+                let marks = p.board.marks();
+                let near = marks.get(mark % marks.len().max(1)).copied();
+                let address = near.map_or(0x6000 | noise, |near| {
+                    near.saturating_add(if noise < 0x4000 { noise & 3 } else { 0 })
+                });
+                p.board.cpu_write(address, value);
+            }
             Self::Sprites(seed) => p.oam = sprites(&mut Random::new(seed)),
             Self::Latches(seed) => {
                 // The first line after a short picture is special. Go there.
@@ -235,6 +267,7 @@ struct Forecast {
     irq: Option<u32>,
     arrival: Option<u32>,
     picture: u32,
+    before_blank: u32,
     irq_is_exact: bool,
     status: u32,
     status_is_exact: bool,
@@ -253,8 +286,11 @@ impl Forecast {
                 _ => None,
             },
             picture: p.dots_to(240, 0),
+            before_blank: p.dots_to(241, 0),
             // Tall sprites are certain once the current line has fetched them.
-            irq_is_exact: p.rendering()
+            // A board that moves with every access gets no forecast.
+            irq_is_exact: !p.board.lockstep()
+                && p.rendering()
                 && (p.ctrl & 0x20 == 0
                     || (p.scanline < 240
                         && p.dot >= 320
@@ -265,7 +301,8 @@ impl Forecast {
             // The prediction stops one dot before the vertical blank flag, and
             // the sprites of the next line are settled. Sprite zero is not one
             // of them, or nothing can hit.
-            status_is_exact: p.scanline < 240
+            status_is_exact: p.board.plain_video()
+                && p.scanline < 240
                 && p.dot >= 320
                 && p.oam_addr == 0
                 && p.dots_before_effect() == u32::MAX
@@ -293,9 +330,8 @@ impl Forecast {
         if seen.status.is_some_and(|dots| dots < self.status) {
             return Err("late flag".into());
         }
-        let before_blank = self.picture + 341;
         if self.status_is_exact
-            && self.status != before_blank
+            && self.status != self.before_blank
             && happens(Some(self.status)) != seen.status
         {
             return Err("early flag".into());
@@ -362,7 +398,7 @@ impl Span {
             let arrived = match self {
                 Self::Dots(dots) => done == dots,
                 Self::Until(line, dot) => {
-                    (p.scanline, p.dot) == (line, dot) || done == 2 * 341 * 262
+                    (p.scanline, p.dot) == (line, dot) || done == 2 * 341 * 312
                 }
             };
             if arrived {
@@ -458,9 +494,9 @@ fn transfer(r: &mut Random, expected: &mut Ppu, actual: &mut Ppu) -> Result<(), 
 }
 
 /// Run one program. Return the dots covered, or the first disagreement.
-fn run(seed: u64) -> Result<u64, String> {
+fn run(seed: u64, region: Region) -> Result<u64, String> {
     let mut r = Random::new(seed);
-    let mut expected = chip(&mut r);
+    let mut expected = chip(&mut r, region);
     if r.one_in(2) {
         // Arm the scanline counter of an MMC3 from the start.
         expected.board.cpu_write(0xe001, 0);
@@ -523,6 +559,12 @@ fn random_programs_leave_the_same_state_as_single_dots() {
     let programs = setting("PPU_PROGRAMS", 1_000);
     let first = setting("PPU_SEED", 1);
     let threads = setting("PPU_THREADS", 4);
+    for region in Region::ALL {
+        play(region, first, programs, threads);
+    }
+}
+
+fn play(region: Region, first: u64, programs: u64, threads: u64) {
     let (next, dots) = (AtomicU64::new(first), AtomicU64::new(0));
     std::thread::scope(|scope| {
         for _ in 0..threads {
@@ -532,13 +574,13 @@ fn random_programs_leave_the_same_state_as_single_dots() {
                     if seed >= first + programs {
                         break;
                     }
-                    match run(seed) {
+                    match run(seed, region) {
                         Ok(n) => drop(dots.fetch_add(n, Ordering::Relaxed)),
-                        Err(what) => panic!("{what}"),
+                        Err(what) => panic!("{region:?} {what}"),
                     }
                 }
             });
         }
     });
-    println!("{programs} programs, {dots:?} dots agree");
+    println!("{programs} {region:?} programs, {dots:?} dots agree");
 }

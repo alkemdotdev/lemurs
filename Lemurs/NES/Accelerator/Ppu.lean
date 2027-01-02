@@ -55,20 +55,42 @@ private theorem choose_eq : ∀ c0 c1 c2 c3 lo hi : Bool, choose c0 c1 c2 c3 lo 
 -- holds A12 low for four dots, then at its pattern table for four dots.
 
 /-- Between two fetches from the high table A12 is low for four dots. That
-    never clocks the counter, whatever the phase of M2. -/
-private theorem short_low (c : Cartridge.State) (dot : Nat) (mmc3 : c.mapper = 4)
-    (high : c.a12 = true) :
-    Cartridge.observe (Cartridge.observe c 0x2000 dot) 0x1000 (dot + 4) =
+    never clocks an MMC3 in any region, whatever the phase of M2. -/
+private theorem short_low (c : Boards.A12Counter) (dot : Nat) (high : c.a12 = true)
+    (chip : c.chip ≠ .mcAcc) :
+    (c.observe 0x2000 dot).observe 0x1000 (dot + 4) =
       { c with lowSince := dot } := by
-  have : (dot + 4 - c.m2Phase) / 3 < (dot - c.m2Phase) / 3 + 3 := by omega
-  simp [Cartridge.observe, mmc3, high, this]
+  have : c.region.cyclesIn (dot + 4 - c.m2Phase) < c.region.cyclesIn (dot - c.m2Phase) + 3 := by
+    cases c.region <;> simp only [Region.cyclesIn] <;> omega
+  simp [Boards.A12Counter.observe, high, this, chip]
+
+/-- The same two edges on an MC-ACC clock the counter if no fall came before
+    them in the group of eight, whatever the time between them. -/
+private theorem mc_acc_low (c : Boards.A12Counter) (dot later : Nat) (high : c.a12 = true)
+    (chip : c.chip = .mcAcc) :
+    (c.observe 0x2000 dot).observe 0x1000 later =
+      let counted := { c with lowSince := dot, falls := (c.falls + 1) &&& 7 }
+      if c.falls = 0 then counted.clock else counted := by
+  by_cases first : c.falls = 0 <;>
+    simp [Boards.A12Counter.observe, Boards.A12Counter.clock, high, chip, first]
 
 /-- After a fetch from the low table A12 has been low for at least twelve
     dots. The next fetch from the high table then always passes the filter. -/
-private theorem long_low (since dot phase : Nat) (low : since + 12 ≤ dot) (m2 : phase < 3) :
-    ¬ (dot - phase) / 3 < (since - phase) / 3 + 3 := by omega
+private theorem long_low (r : Region) (since dot phase : Nat) (low : since + 12 ≤ dot)
+    (m2 : phase < 3) : ¬ r.cyclesIn (dot - phase) < r.cyclesIn (since - phase) + 3 := by
+  cases r <;> simp only [Region.cyclesIn] <;> omega
+
+/-- What one region's beam does differently. Lines and dots count from zero. -/
+private def beam (region : Region) : String :=
+  let refreshed := (List.range region.lines).filter region.refreshes
+  let emphasis := (List.range 8).map fun bits ↦ region.emphasis (32 * bits).toUInt8
+  s!"    Beam \{ vblank_line: {region.vblankLine}, pre_render_line: {region.preRenderLine}, " ++
+  s!"refreshed_lines: {refreshed.headD 0}..{refreshed.getLast?.elim 0 (· + 1)}, " ++
+  s!"skips_dot: {region.skipsDot}, has_border: {region.isBorder 0 0}, " ++
+  s!"corrupts_sprites: {region.corruptsSprites}, emphasis: {emphasis} },\n"
 
 def ppuRust : String :=
+  s!"static BEAMS: [Beam; {Region.all.length}] = [\n{String.join (Region.all.map beam)}];\n" ++
   s!"const DECAY_DOTS: u64 = {decayDots};\n" ++
   table "PALETTE_INDEX" "u8" 32 paletteIndex ++
   table "X_DELTA" "u16" 32 xDelta ++ table "Y_DELTA" "u16" 256 yDelta ++

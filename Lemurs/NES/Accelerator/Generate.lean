@@ -1,6 +1,9 @@
 import Lemurs.NES.Accelerator.Apu
+import Lemurs.NES.Accelerator.Boards
 import Lemurs.NES.Accelerator.Cpu
+import Lemurs.NES.Accelerator.Loader
 import Lemurs.NES.Accelerator.Ppu
+import Lemurs.NES.Accelerator.Sound
 import Lemurs.NES.FCEUX
 
 /-! Lower the bounded parts of the reference machine into the Rust build
@@ -9,17 +12,28 @@ namespace Lemurs.NES.Accelerator
 
 private def boot : String :=
   let bytes := (List.finRange 2048).map (fun i ↦ toString (FCEUX.profile.ram i))
-  s!"const BOOT_DOT: u16 = {FCEUX.profile.dot.val};\n" ++
+  s!"const BOOT_DOT: u8 = {FCEUX.profile.dot.val};\n" ++
   s!"const GET_FIRST: bool = {FCEUX.profile.getFirst};\n" ++
     "const RAM: [u8; 2048] = [" ++ String.intercalate ", " bytes ++ "];\n"
 
-def generate (dir : System.FilePath) : IO Unit := do
+/-- The sources. The tests also need boards that nobody built and the random accesses
+that they repeat. -/
+def generate (dir : System.FilePath) (withVectors : Bool) : IO Unit := do
+  if withVectors then
+    let synthetic ← Synthetic.chosen
+    IO.FS.writeFile (dir / "synthetic_generated.rs") (Boards.syntheticRust synthetic)
+    IO.FS.writeBinFile (dir / "board_vectors.bin") (Boards.vectors synthetic)
+    IO.FS.writeBinFile (dir / "sound_vectors.bin") Sound.vectors
+    IO.FS.writeBinFile (dir / "loader_vectors.bin") Loader.vectors
   for (name, src) in [("cpu", cpuRust), ("calm", calmRust), ("apu", apuRust),
-                      ("ppu", ppuRust), ("boot", boot)] do
+                      ("ppu", ppuRust), ("boards", Boards.boardsRust), ("sound", Sound.soundRust),
+                      ("boot", boot)] do
     IO.FS.writeFile (dir / (name ++ "_generated.rs")) src
 
 end Lemurs.NES.Accelerator
 
 def main (args : List String) : IO Unit := do
-  let [dir] := args | throw (IO.userError "usage: nes-codegen OUTPUT_DIRECTORY")
-  Lemurs.NES.Accelerator.generate dir
+  match args with
+  | [dir] => Lemurs.NES.Accelerator.generate dir false
+  | ["--vectors", dir] => Lemurs.NES.Accelerator.generate dir true
+  | _ => throw (IO.userError "usage: nes-codegen [--vectors] OUTPUT_DIRECTORY")

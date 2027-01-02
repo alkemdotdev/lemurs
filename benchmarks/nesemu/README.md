@@ -169,6 +169,45 @@ The BloodNES worker converts only the rows that changed since the last frame,
 like BloodNES's own window and speed test. Lemurs does the same. The untimed
 check compares that picture with a full conversion after every frame.
 
+## Count the work behind a picture
+
+Use a count of host instructions to compare two versions of Lemurs
+event-driven. A time moves with the load of the machine. The count doesn’t.
+
+~~~sh
+python3 infra/nes_work.py origin/main HEAD
+~~~
+
+Install [Valgrind](https://valgrind.org/) first. With Nix, the script borrows it
+from nixpkgs. Two commits take about two minutes.
+
+1. The script builds each commit in a private clone, with one compiler.
+2. It plays 60 pictures and 120 pictures of every scene under
+   [Callgrind](https://valgrind.org/docs/manual/cl-manual.html). Both runs
+   contain the same startup.
+3. The difference divided by 60 is the work for one picture. It covers
+   everything that the timer above covers.
+
+Two runs give the same numbers, even after a new build. Fewer instructions
+don’t always take less time, so measure the speed as well.
+
+Callgrind counts up to 1.7% more than the processor itself. Under Valgrind a
+program sees an older processor, so the C library compares, copies and fills
+memory with other routines.
+
+[steps.json](steps/steps.json) holds the counts of the ten changes that made
+the engine faster and of the state before them. When `main` gets the next one,
+add its pull request to `STEPS` in the [script](../../infra/nes_work.py).
+
+~~~sh
+git fetch origin
+python3 infra/nes_work.py --steps --time 2
+~~~
+
+It counts only programs that changed since the last record. If the compiler
+changed, it counts all of them. `--time` also times the first and the last
+step on an idle core, here core 2, with 10 trials of 240 frames per scene.
+
 ## Pinned sources
 
 | Core | Source revision | Output observed on arm64 macOS |

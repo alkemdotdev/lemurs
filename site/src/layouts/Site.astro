@@ -10,8 +10,9 @@ interface Props {
   description: string;
   home?: boolean;
   image?: string;
+  published?: string;
 }
-const { title, description, home = false, image = '/brand/assets/sleeve.webp' } = Astro.props;
+const { title, description, published, home = false, image = '/brand/assets/sleeve.webp' } = Astro.props;
 const fullTitle = home ? 'Lemurs · Lean Emulators with Rust' : title + ' · Lemurs';
 const url = new URL(Astro.url.pathname, Astro.site);
 const section = Object.hasOwn(registry.platforms, url.pathname.split('/')[1]) ? '/games/' : url.pathname;
@@ -30,6 +31,8 @@ const results = [...pageLinks, [series.href, series.title, series.summary],
   <link rel="canonical" href={url} />
   <meta name="description" content={description}/>
   <meta name="theme-color" content="#211b19"/>
+  {published && <meta property="og:type" content="article"/>}
+  {published && <meta property="article:published_time" content={published}/>}
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={url} />

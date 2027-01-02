@@ -110,26 +110,26 @@ private def eight : State := Id.run do
 -- odd tile in the upper bank, and all unused slots still fetch tile $FF.
 #guard
   let oam := (ByteArray.mk #[0,2,0x80,7,0,3,0,9]).copySlice 0 testPPU.oam 0 8
-  let s := clocks { testPPU with cart := { mapper := 4, latch := 7 }, ctrl := 0x20, oam } 261
+  let s := clocks { testPPU with cart := Cartridge.cpuWrite (Cartridge.blank 4) 0xc000 7, ctrl := 0x20, oam } 261
   let t := clocks s 8
   let u := clocks t 8
   let v := clocks u 44
-  s.pixels.fetchAddr == 0x37 && !s.cart.a12 &&
-    t.pixels.fetchAddr == 0x1020 && t.cart.a12 && t.cart.counter == 7 &&
-    u.pixels.fetchAddr &&& 0x1fe0 == 0x1fe0 && u.cart.counter == 7 &&
-    v.pixels.fetchAddr == 0x2000 && !v.cart.a12
+  s.pixels.fetchAddr == 0x37 && !s.cart.parts.a12.a12 &&
+    t.pixels.fetchAddr == 0x1020 && t.cart.parts.a12.a12 && t.cart.parts.a12.counter == 7 &&
+    u.pixels.fetchAddr &&& 0x1fe0 == 0x1fe0 && u.cart.parts.a12.counter == 7 &&
+    v.pixels.fetchAddr == 0x2000 && !v.cart.parts.a12.a12
 
 -- Opposite banks should clock once in each visible line. In the reversed
 -- arrangement the idle dot keeps A12 from qualifying at the first tile.
 #guard
-  let s := clocks { testPPU with cart := { mapper := 4, latch := 5 }, ctrl := 8 } 260
+  let s := clocks { testPPU with cart := Cartridge.cpuWrite (Cartridge.blank 4) 0xc000 5, ctrl := 8 } 260
   let t := tick s
-  s.cart.counter == 0 && t.cart.counter == 5 && (clocks t 341).cart.counter == 4
+  s.cart.parts.a12.counter == 0 && t.cart.parts.a12.counter == 5 && (clocks t 341).cart.parts.a12.counter == 4
 
 #guard
-  let s := clocks { testPPU with cart := { mapper := 4, latch := 5 }, ctrl := 16 } 325
+  let s := clocks { testPPU with cart := Cartridge.cpuWrite (Cartridge.blank 4) 0xc000 5, ctrl := 16 } 325
   let t := clocks s 21
-  s.cart.counter == 5 && t.cart.counter == 5 && (clocks s 341).cart.counter == 4
+  s.cart.parts.a12.counter == 5 && t.cart.parts.a12.counter == 5 && (clocks s 341).cart.parts.a12.counter == 4
 
 -- Check both unused nametable addresses and the four OAM bus phases.
 #guard
@@ -151,15 +151,15 @@ private def eight : State := Id.run do
 
 -- During a refill on an address dot the renderer still drives MMC3 A12.
 #guard
-  let cart : Cartridge.State := { mapper := 4, latch := 5 }
+  let cart := Cartridge.cpuWrite (Cartridge.blank 4) 0xc000 5
   let s := tick { testPPU with cart, ctrl := 16, dot := 4, cycles := 10, refillAt := 11 }
-  s.cart.a12 && s.cart.counter == 5
+  s.cart.parts.a12.a12 && s.cart.parts.a12.counter == 5
 
 -- The first tile has one high-plane pixel in bank 0. Bank 1 has a
 -- low-plane pixel for tile 0 and no high-plane pixel for tile $FE.
 private def pxrom : Cartridge.State :=
-  let chr := ((testPPU.cart.chr.set! 0xfe8 0x80).set! 0x1000 0x80).set! 0xfef 0xff
-  let c := Cartridge.cpuWrite { mapper := 9, chr, chrRam := false } 0xc000 1
+  let chr := (((testPPU.cart.chip .chr).set! 0xfe8 0x80).set! 0x1000 0x80).set! 0xfef 0xff
+  let c := Cartridge.cpuWrite (Cartridge.blank 9 (chrRom := chr)) 0xc000 1
   Cartridge.cpuWrite c 0xe000 1
 
 -- The address dot alone cannot move the latch. A simultaneous PPUDATA
@@ -169,8 +169,8 @@ private def pxrom : Cartridge.State :=
   let s := clocks { testPPU with cart, ctrl := 16, scanline := 261, dot := 320 } 7
   let t := tick { s with refillAt := s.cycles + 1 }
   let u := clocks (tick s) (13 + 9)
-  s.pixels.fetchAddr == 0x1fe8 && !s.cart.mmc2.highSelectFE &&
-    t.cart.mmc2.highSelectFE && t.buffer == 0x80 && t.pixels.bgHi &&& 255 == 0x80 &&
+  s.pixels.fetchAddr == 0x1fe8 && s.cart.regs[6]! == 0 &&
+    t.cart.regs[6]! == 1 && t.buffer == 0x80 && t.pixels.bgHi &&& 255 == 0x80 &&
     photo u 0 9 == [2,0,0,0,0,0,0,0,1]
 
 -- The first sprite's high plane switches the low table for the second sprite.
@@ -178,8 +178,8 @@ private def pxrom : Cartridge.State :=
   let oam := (ByteArray.mk #[0,0xfe,0,0,0,0,0,8]).copySlice 0 testPPU.oam 0 8
   let s := clocks { testPPU with cart := pxrom, oam } 263
   let t := tick s
-  s.pixels.fetchAddr == 0x0fe8 && !s.cart.mmc2.lowSelectFE &&
-    t.cart.mmc2.lowSelectFE && photo (clocks t (77 + 9)) 256 9 == [18,0,0,0,0,0,0,0,17]
+  s.pixels.fetchAddr == 0x0fe8 && s.cart.regs[5]! == 0 &&
+    t.cart.regs[5]! == 1 && photo (clocks t (77 + 9)) 256 9 == [18,0,0,0,0,0,0,0,17]
 
 -- Blank on the data dot of the first sprite. Point the CPU port elsewhere,
 -- then resume on a data dot whose address dot was blank. Only the next
@@ -193,18 +193,18 @@ private def pxrom : Cartridge.State :=
   let on := cpuWrite (clocks addr 24) 0x2001 0x18
   let resumed := clocks on 2
   let next := clocks resumed 8
-  (tick off).pixels.fetchAddr == 0x0fe8 && !(clocks off 2).cart.mmc2.lowSelectFE &&
+  (tick off).pixels.fetchAddr == 0x0fe8 && (clocks off 2).cart.regs[5]! == 0 &&
     on.v == 0 && !rendering (tick on) && resumed.dot == 312 && rendering resumed &&
-    !resumed.cart.mmc2.lowSelectFE && resumed.pixels.spriteHi == 0 &&
-    next.cart.mmc2.lowSelectFE && next.pixels.spriteHi == 0x8000000000000000
+    resumed.cart.regs[5]! == 0 && resumed.pixels.spriteHi == 0 &&
+    next.cart.regs[5]! == 1 && next.pixels.spriteHi == 0x8000000000000000
 
 -- The first unused 8×16 slot reads tile $FF with both flip bits set.
 -- Scanline 7 reaches $1FEF, even though no bits reach the sprite shifters.
 #guard
   let render := fun line => clocks { testPPU with cart := pxrom, ctrl := 0x20, scanline := line } 264
   let s := render 7
-  !(render 6).cart.mmc2.highSelectFE && s.pixels.fetchAddr == 0x1fef &&
-    s.cart.mmc2.highSelectFE && s.pixels.spriteHi == 0
+  (render 6).cart.regs[6]! == 0 && s.pixels.fetchAddr == 0x1fef &&
+    s.cart.regs[6]! == 1 && s.pixels.spriteHi == 0
 
 -- $2006 presents a trigger address. Only the $2007 read moves the latch,
 -- and the CPU receives that trigger's old-bank byte one read later.
@@ -213,7 +213,7 @@ private def pxrom : Cartridge.State :=
   let a := clocks s 2
   let (before, b) := cpuRead a 0x2007
   let (trigger, _) := cpuRead b 0x2007
-  !a.cart.mmc2.lowSelectFE && before == 0 && trigger == 0x80 &&
-    b.cart.mmc2.lowSelectFE && Cartridge.ppuRead b.cart 0 == 0x80
+  a.cart.regs[5]! == 0 && before == 0 && trigger == 0x80 &&
+    b.cart.regs[5]! == 1 && Cartridge.ppuRead b.cart 0 == 0x80
 
 end Lemurs.NES.PPU.RenderTests

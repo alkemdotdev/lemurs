@@ -1,10 +1,11 @@
-/-! Registers and visible output of the NTSC PPU rendering pipeline. -/
+/-! Registers and visible output of the PPU rendering pipeline. -/
 namespace Lemurs.NES.PPU
 
 structure PixelState where
   -- Output begins at this scanline. Empty planes request state only.
   firstRow : Nat := 0
-  -- Row-major visible output. Color codes include greyscale. Emphasis is PPUMASK[7:5].
+  -- Row-major visible output. Color codes include greyscale. Bits 0, 1 and 2 of
+  -- the other plane emphasize red, green and blue in every region.
   framebuffer : ByteArray := ByteArray.mk (Array.replicate (256 * 240) 0)
   emphasis : ByteArray := ByteArray.mk (Array.replicate (256 * 240) 0)
   -- Address presented on the first dot of each two-dot memory fetch.

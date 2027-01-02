@@ -103,7 +103,7 @@ fn sprite_flags_clear() -> Vec<Scenario> {
 }
 
 /// Turn NMI on and off inside vblank, with single and double writes.
-fn control_toggles() -> Vec<Scenario> {
+pub fn control_toggles() -> Vec<Scenario> {
     let sta = |v: u8| vec![0xa9, v, 0x8d, 0, 0x20];
     // Each program first writes $2000 after this many cycles.
     let programs: Vec<(&str, u64, Vec<Vec<u8>>)> = vec![
@@ -168,7 +168,7 @@ fn drift(lines: u64) -> u64 {
 
 /// Each pass of the loop moves its port accesses by one dot, so 341 passes visit
 /// every dot of a line. The lines between two passes draw without interruption.
-fn raster_sweeps() -> Vec<Scenario> {
+pub fn raster_sweeps() -> Vec<Scenario> {
     type Body = Vec<(u8, u8)>; // register and value, or 0xff to read
     let programs: Vec<(&str, u8, Body)> = vec![
         ("mask-off-on", 0x1e, vec![(1, 0), (1, 0x1e)]),

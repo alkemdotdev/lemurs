@@ -137,7 +137,7 @@ impl Ppu {
 
     /// The first dot after a short picture ignores the sprite counters.
     fn starts_early(&self) -> bool {
-        self.scanline == 0 && self.dot == 0 && !self.odd && self.sprites.lo | self.sprites.hi != 0
+        self.dot == 0 && self.follows_short_picture() && self.sprites.lo | self.sprites.hi != 0
     }
 
     /// Let the beam cross `dots` more dots of this line and show the board

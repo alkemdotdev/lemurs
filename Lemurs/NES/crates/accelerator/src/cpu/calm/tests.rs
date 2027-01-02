@@ -432,3 +432,44 @@ fn a_stretch_equals_its_instructions_one_at_a_time() {
     println!("{saved} instructions and {visits} register accesses");
     assert!(saved > 100_000 && visits > 1000);
 }
+
+/// Serving an interrupt reads twice at PC. Behind $6000 a mapper chip can count those
+/// reads, unless the executor holds the work RAM there.
+#[test]
+fn an_interrupt_waits_for_the_devices_if_code_lies_in_an_unknown_window() {
+    for (mut chip, cycles) in [(vec![0; 0x2000], 7), (vec![], 0)] {
+        let mut memory: Box<Memory> = vec![0; size_of::<Memory>()].try_into().unwrap();
+        let mut cpu = Cpu {
+            pc: 0x7000,
+            p: 0x20,
+            sp: 0xfd,
+            ..CPU_CASES[0].initial
+        };
+        let before = cpu;
+        let mut interrupts = Interrupts {
+            edge: true,
+            accepted: true,
+            ..Interrupts::default()
+        };
+        let work_ram = WorkRam {
+            bytes: &mut chip,
+            writable: true,
+        };
+        let mut registers = Poll {
+            reads: 0,
+            lengths: vec![],
+        };
+        // The vector leads to BRK, which ends the stretch.
+        let (left, _) = run(
+            &mut cpu,
+            &mut memory,
+            work_ram,
+            &mut registers,
+            20,
+            &mut interrupts,
+        );
+        assert_eq!(20 - left, cycles);
+        assert_eq!(cpu == before, cycles == 0);
+        assert_eq!(interrupts.accepted, cycles == 0);
+    }
+}

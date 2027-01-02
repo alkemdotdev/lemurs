@@ -1,5 +1,5 @@
 //! Play a case on two engines and describe the first difference.
-use super::{Machine, case::Case};
+use super::{Machine, case::Script};
 use lemurs_nes_accelerator::Frame;
 use std::{
     any::Any,
@@ -15,13 +15,9 @@ pub struct Mismatch {
 
 /// Compare the scalar and event-driven engines. A stuck CPU must report the same
 /// error on both. The case then resets both machines and plays on.
-pub fn compare(case: &Case) -> Option<Mismatch> {
-    let rom = case.rom();
-    let [mut scalar, mut event_driven] = [false, true].map(|event_driven| {
-        case.loader
-            .load(&rom, event_driven)
-            .expect("a supported board")
-    });
+pub fn compare(case: &Script) -> Option<Mismatch> {
+    let [mut scalar, mut event_driven] =
+        [false, true].map(|event_driven| case.load(event_driven).expect("a supported board"));
     let names = ["scalar", "event-driven"];
     let mut stuck = false;
     for (picture, step) in case.steps.iter().enumerate() {
@@ -29,6 +25,10 @@ pub fn compare(case: &Case) -> Option<Mismatch> {
             if step.reset || stuck {
                 scalar.soft_reset();
                 event_driven.soft_reset();
+            }
+            if picture % 4 == 3 {
+                // A copy forgets its shortcuts but no state.
+                event_driven = event_driven.clone();
             }
             let expected = scalar.advance(step.pads, step.output);
             let actual = event_driven.advance(step.pads, step.output);

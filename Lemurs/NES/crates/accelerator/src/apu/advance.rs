@@ -2,7 +2,7 @@
 //! disturbs the CPU. Between two sequencer steps every part only counts, so
 //! its state after any number of cycles has a closed form. Single ticks cover
 //! the steps themselves and the few cycles in which an access takes effect.
-use super::{Apu, Dmc, FRAME_IRQ_STEP, SEQUENCE_STEPS, audio::LONGEST_STRETCH, divider::Divider};
+use super::{Apu, Dmc, audio::LONGEST_STRETCH, divider::Divider};
 
 impl Apu {
     /// Equal to this many calls of `tick`, including the PCM samples.
@@ -24,7 +24,7 @@ impl Apu {
         if self.channel_write.is_some() || self.reset_delay != 0 || self.dmc.just_filled {
             return 0;
         }
-        let steps = SEQUENCE_STEPS[usize::from(self.five_step)];
+        let steps = self.sound.sequence_steps[usize::from(self.five_step)];
         let step = steps.iter().find(|&&step| step >= self.phase);
         let before_step = step.map_or(0, |step| u32::from(step - self.phase));
         if self.audio.is_some() {
@@ -53,7 +53,8 @@ impl Apu {
         if self.irq() || self.inhibit {
             return None;
         }
-        let raised = |phase: u16| u32::from(FRAME_IRQ_STEP.saturating_sub(phase)) + 1;
+        let step = self.sound.frame_irq_step;
+        let raised = |phase: u16| u32::from(step.saturating_sub(phase)) + 1;
         let reset = u32::from(self.reset_delay);
         let running = (!self.five_step).then(|| raised(self.phase));
         if reset == 0 {

@@ -161,7 +161,7 @@ impl<'a> Background<'a> {
 /// and four palettes as the mask register shows them.
 #[derive(Clone, PartialEq)]
 pub(super) struct Look {
-    pub(super) patterns: ([usize; 8], u64),
+    pub(super) patterns: ([u32; 8], u64),
     pub(super) colors: [Colors; 4],
 }
 

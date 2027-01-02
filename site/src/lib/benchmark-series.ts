@@ -56,8 +56,12 @@ export function allSeries(data: History): Series[] {
   const rows = Array.from(groups.values());
   const stamp = (p:Point) => new Date(p.run.measured_at).getTime();
   for (const points of rows) points.sort((a,b)=>stamp(a)-stamp(b));
-  // The richest comparable hardware group first. New snapshots win ties.
-  return rows.sort((a,b)=> b.length-a.length || stamp(b.at(-1)!)-stamp(a.at(-1)!));
+  // Open on the newest hardware group that shows a trend. Otherwise an old
+  // setup with more commits would hide the latest changes.
+  const trend = (points:Series) => points.length>=3;
+  const newest = (a:Series,b:Series) => stamp(b.at(-1)!)-stamp(a.at(-1)!);
+  return rows.sort((a,b)=> Number(trend(b))-Number(trend(a)) ||
+    (trend(a) ? newest(a,b) : b.length-a.length || newest(a,b)));
 }
 
 export type Selection = Partial<Record<'workload'|'engine'|'mode'|'commit'|'base',string>>;

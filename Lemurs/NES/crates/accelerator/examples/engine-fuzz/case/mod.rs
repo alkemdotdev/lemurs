@@ -5,10 +5,10 @@ pub mod asm;
 pub mod board;
 mod boot;
 mod gadgets;
-mod rng;
+pub mod rng;
 mod tables;
 
-use super::{Machine, Mmc3Chip, Output};
+use super::{Machine, Mmc3Chip, Options, Output, Phase, Region, Startup};
 use asm::{Arg, Label, Line, Section, Symbols};
 use board::{Board, Loader, Mapper};
 use gadgets::{Env, Menu, Writer};
@@ -31,6 +31,10 @@ pub struct Plan {
     pub sound: bool,
     /// Use one board family.
     pub mapper: Option<Mapper>,
+    /// The console that every case asks for. A seed keeps its program.
+    pub region: Region,
+    /// Replace the usual startup of that console.
+    pub startup: Option<Startup>,
 }
 
 /// One picture. A reset happens before the picture starts.
@@ -41,10 +45,32 @@ pub struct Step {
     pub output: Output,
 }
 
+/// What the console does before the program runs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PowerOn {
+    pub startup: Option<Startup>,
+    pub phase: Option<Phase>,
+}
+
+/// A cartridge image and the pictures to play on it.
+pub struct Script {
+    pub rom: Vec<u8>,
+    pub loader: Loader,
+    pub power: PowerOn,
+    pub steps: Vec<Step>,
+}
+
+impl Script {
+    pub fn load(&self, event_driven: bool) -> Result<Machine, String> {
+        self.loader.load(&self.rom, self.power, event_driven)
+    }
+}
+
 #[derive(Clone)]
 pub struct Case {
     pub board: Board,
     pub loader: Loader,
+    pub power: PowerOn,
     /// Tables and filler. Code and vectors go on top.
     pub program: Vec<u8>,
     /// Empty on a board with pattern RAM.
@@ -55,10 +81,15 @@ pub struct Case {
     pub steps: Vec<Step>,
 }
 
+/// Half of the cases start like FCEUX.
+pub fn phase(rng: &mut Rng) -> Option<Phase> {
+    rng.one_in(2).then(|| rng.pick(&Phase::ALL))
+}
+
 impl Case {
     pub fn new(seed: u64, plan: &Plan) -> Self {
         let rng = &mut Rng::new(seed);
-        let board = Board::new(rng, plan.mapper);
+        let board = Board::new(rng, plan.mapper, plan.region);
         let loader = board.loader(rng, plan.sound);
         let half = match board.mapper {
             Mapper::Mmc3 | Mapper::Mmc6 => 0xc000,
@@ -75,6 +106,19 @@ impl Case {
             steps: script(rng, plan.frames, loader),
             board,
             loader,
+            power: PowerOn {
+                startup: plan.startup,
+                phase: phase(rng),
+            },
+        }
+    }
+
+    pub fn script(&self) -> Script {
+        Script {
+            rom: self.rom(),
+            loader: self.loader,
+            power: self.power,
+            steps: self.steps.clone(),
         }
     }
 

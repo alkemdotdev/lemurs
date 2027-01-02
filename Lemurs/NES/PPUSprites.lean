@@ -1,7 +1,7 @@
 import Lemurs.NES.PPUTypes
 
 /-!
-Secondary OAM and the eight sprite fetch windows of the NTSC PPU.
+Secondary OAM and the eight sprite fetch windows of the PPU.
 See https://www.nesdev.org/wiki/PPU_sprite_evaluation and
 https://www.nesdev.org/wiki/PPU_OAM.
 -/
@@ -67,7 +67,7 @@ row overwrites the selected destination, usually row zero. -/
 private def refreshRow (s : State) : State :=
   let src := s.oamAddr >>> 3
   let dst := s.frozenOamRow
-  if src == dst then { s with frozenOamRow := 0 }
+  if src == dst || !s.region.corruptsSprites then { s with frozenOamRow := 0 }
   else
     let oam := s.oam.copySlice (src * 8) s.oam (dst * 8) 8
     let sec := s.pixels.secondary
@@ -91,7 +91,7 @@ private def resetSecondary (p : PixelState) : PixelState :=
 /-- Dots 1–256. Only visible scanlines evaluate sprites. -/
 def evalSpriteTick (s : State) : State :=
   let s := if s.dot == 255 then { s with pixels := resetSecondary s.pixels } else s
-  if s.scanline == 261 then
+  if s.scanline == s.region.preRenderLine then
     if s.dot == 1 then refreshRow s else s
   else if s.dot <= 64 then clearSlot s
   else if s.dot &&& 1 != 0 then { s with oamData := s.oam[s.oamAddr]! }
@@ -103,7 +103,7 @@ private def spriteInRange (s : State) : Bool :=
   let height := if s.ctrl &&& 0x20 != 0 then 16 else 8
   y <= line && line < y + height
 
-/-- The pre-render line uses the low eight bits of 261, so stale secondary
+/-- The pre-render line uses the low eight bits of its number, so stale secondary
 OAM can supply a row for scanline zero. Tile bit 0 selects the 8×16 bank
 even for an empty ($FF) slot. Reflect before selecting the upper/lower half. -/
 private def spriteAddress (s : State) : Nat :=
@@ -155,7 +155,10 @@ def fetchSpriteTick (s : State) (wasRendering : Bool) : State :=
   if phase &&& 1 == 0 then
     let addr := if phase < 4 then nt else spriteAddress s
     observe { s with pixels := { p with fetchAddr := addr } } addr
-  else if phase < 4 || !wasRendering then s
+  else if !wasRendering then s
+  -- The PPU reads the name table twice here and drops both bytes.
+  else if phase < 4 then
+    if s.cart.fetches then { s with cart := (Cartridge.ppuFetch s.cart p.fetchAddr).2 } else s
   else
     -- Even empty slots read pattern bytes and can switch an MMC2 bank.
     let (bits, cart) := Cartridge.ppuFetch s.cart p.fetchAddr
