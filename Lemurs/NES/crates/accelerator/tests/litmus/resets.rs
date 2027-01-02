@@ -3,6 +3,7 @@ use crate::asm::Asm;
 use crate::cart::{Cart, Scenario};
 use crate::interrupts::{park, prologue, vblank};
 use crate::run;
+use lemurs_nes_accelerator::Machine;
 
 /// Load 32 distinct colors, two different nametables and a zero scroll position.
 pub fn scene(a: &mut Asm) {
@@ -92,5 +93,53 @@ fn a_jam_reports_an_error() {
 fn a_jam_lasts_until_a_reset() {
     for (s, pictures) in run("jams", jams()) {
         assert!(pictures.iter().all(Result::is_err), "{}", s.name);
+    }
+}
+
+/// Show a scene, stop on a given cycle and compare two ways to stop. A program that
+/// loops in place and a CPU that jams both leave the other chips alone.
+#[test]
+fn a_jammed_console_keeps_drawing() {
+    // In the middle of a line, at its end and during vertical blank.
+    let stops = [vblank(4) - 15_000, vblank(4) - 2_283, vblank(4) + 900];
+    for cycle in stops {
+        let rom = |last: &[u8]| {
+            let mut cart = Cart::new();
+            let mut a = Asm::boot(0x8000);
+            prologue(&mut a, false);
+            a.until(vblank(1) + 20);
+            scene(&mut a);
+            a.poke(0x2001, 0x1e);
+            a.until(cycle);
+            a.raw(last);
+            cart.place(a);
+            cart.rom()
+        };
+        // JMP to itself needs its own address, so a branch stands in for it.
+        let (jams, loops) = (rom(&[0x02]), rom(&[0xb8, 0x50, 0xfe]));
+        for event_driven in [false, true] {
+            let load = |rom: &[u8]| Machine::load_with_ports(rom, event_driven, true).unwrap();
+            let (mut jammed, mut looping) = (load(&jams), load(&loops));
+            let refused = jammed.run_jammed().err().unwrap();
+            assert_eq!(refused, "the CPU has not jammed");
+            let mut stopped = false;
+            for picture in 0..12 {
+                let expected = looping.run_frame([0; 2]).unwrap();
+                let usual = (!stopped).then(|| jammed.run_frame([0; 2]).is_ok());
+                let mut colors = jammed.last_video().unwrap().0.to_vec();
+                if usual != Some(true) {
+                    stopped = true;
+                    colors = jammed.run_jammed().unwrap().colors.to_vec();
+                }
+                let name =
+                    format!("stop at {cycle}, event-driven={event_driven}, picture {picture}");
+                assert!(colors == expected.colors, "{name}");
+            }
+            assert!(stopped, "the program reaches its last byte");
+            let distinct = jammed.run_jammed().unwrap().colors.to_vec();
+            assert!(distinct.iter().any(|&color| color != distinct[0]));
+            jammed.soft_reset();
+            assert!(jammed.run_jammed().is_err() && jammed.run_frame([0; 2]).is_ok());
+        }
     }
 }

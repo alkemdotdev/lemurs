@@ -2,6 +2,7 @@
 //! so a changed threshold never needs a new sweep.
 use crate::{
     compare::Moment,
+    evidence::Evidence,
     header::Header,
     recording::{Recording, Stop},
     selfcheck::Difference,
@@ -69,10 +70,17 @@ impl Run {
     }
 }
 
-/// The same image on the console that the board does not default to.
+/// The same image on Lemurs with another choice at power on.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct OtherStartup {
-    pub startup: String,
+pub struct Attempt {
+    /// The console, if it is not the suggested one.
+    pub startup: Option<String>,
+    /// The phase between the chips, if it is not the usual one.
+    #[serde(default)]
+    pub phase: Option<String>,
+    /// Two standard pads in place of the devices that the header names.
+    #[serde(default)]
+    pub pads: bool,
     pub run: Run,
     /// Its pictures against each reference.
     pub against: BTreeMap<String, Vec<Moment>>,
@@ -97,15 +105,30 @@ pub enum SelfCheck {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Outcome {
+    /// The first digits of the program that judged the image. An empty text
+    /// means the program in the setup of the same directory.
+    #[serde(default)]
+    pub build: String,
     pub sha256: String,
     /// File name for private triage. Public reports leave it out.
     pub file: String,
     pub header: Header,
-    /// The console that the board started as, and both engines on it.
+    /// The console that Lemurs suggested, and both engines on it.
     pub startup: Option<String>,
     pub native: Run,
     pub event_driven: Run,
-    pub other: Option<OtherStartup>,
+    /// The console that Lemurs did not suggest.
+    pub other: Option<Attempt>,
+    /// The other power-on phases. Empty if the usual one matches a reference.
+    #[serde(default)]
+    pub phases: Vec<Attempt>,
+    /// The same image with two standard pads, if its header names other
+    /// devices and the usual start matches no reference.
+    #[serde(default)]
+    pub pads: Option<Attempt>,
+    /// Why this may be a fault of the engine. None if any run matches.
+    #[serde(default)]
+    pub evidence: Option<Evidence>,
     pub self_check: SelfCheck,
     pub references: BTreeMap<String, Run>,
     /// Frames by which the game starts later on Lemurs than on a reference.

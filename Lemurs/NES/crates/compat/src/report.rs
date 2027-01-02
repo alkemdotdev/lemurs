@@ -1,6 +1,7 @@
 //! Count verdicts per board. The public form holds no digest, file name or
 //! path. The private form lists images to look at, most suspicious first.
 use crate::{
+    evidence::Evidence,
     header::Board,
     outcome::{Outcome, Run, SelfCheck},
     recording::Stop,
@@ -15,9 +16,12 @@ pub struct Counts {
     pub images: u32,
     pub rejected: u32,
     pub fault: u32,
+    pub jams_alike: u32,
     pub worker_failed: u32,
     pub blank: u32,
     pub matches: u32,
+    pub matches_in_phase: u32,
+    pub matches_with_pads: u32,
     pub similar: u32,
     pub differs: u32,
     pub references_disagree: u32,
@@ -26,13 +30,16 @@ pub struct Counts {
 }
 
 impl Counts {
-    const COLUMNS: [&str; 11] = [
+    const COLUMNS: [&str; 14] = [
         "Images",
         "Rejected",
         "Fault",
+        "Jams alike",
         "Worker failed",
         "Blank",
         "Matches",
+        "Matches in phase",
+        "Matches with pads",
         "Similar",
         "Differs",
         "References disagree",
@@ -45,9 +52,12 @@ impl Counts {
         *match verdict {
             Verdict::Rejected { .. } => &mut self.rejected,
             Verdict::Fault { .. } => &mut self.fault,
+            Verdict::JamsAlike { .. } => &mut self.jams_alike,
             Verdict::Failed { .. } => &mut self.worker_failed,
             Verdict::Blank => &mut self.blank,
             Verdict::Matches { .. } => &mut self.matches,
+            Verdict::MatchesInPhase { .. } => &mut self.matches_in_phase,
+            Verdict::MatchesWithPads { .. } => &mut self.matches_with_pads,
             Verdict::Similar { .. } => &mut self.similar,
             Verdict::Differs { .. } => &mut self.differs,
             Verdict::ReferencesDisagree { .. } => &mut self.references_disagree,
@@ -56,14 +66,17 @@ impl Counts {
         } += 1;
     }
 
-    fn cells(&self) -> [u32; 11] {
+    fn cells(&self) -> [u32; 14] {
         [
             self.images,
             self.rejected,
             self.fault,
+            self.jams_alike,
             self.worker_failed,
             self.blank,
             self.matches,
+            self.matches_in_phase,
+            self.matches_with_pads,
             self.similar,
             self.differs,
             self.references_disagree,
@@ -174,6 +187,13 @@ impl Size {
     }
 }
 
+/// What one program judged. A recheck keeps matches of an older one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Build {
+    pub images: u32,
+    pub matches: u32,
+}
+
 #[derive(Debug, Default, Serialize)]
 pub struct Report {
     pub total: Counts,
@@ -187,6 +207,10 @@ pub struct Report {
     /// Images that match no reference, by the most pixels that differ from
     /// the closest one at any moment.
     pub largest_difference: BTreeMap<Size, u32>,
+    /// The first digits of each program that judged images.
+    pub builds: BTreeMap<String, Build>,
+    /// Matches in each phase other than the usual one.
+    pub phases: BTreeMap<String, u32>,
     #[serde(skip)]
     order: Vec<Board>,
 }
@@ -201,6 +225,12 @@ impl Report {
             let counts = report.boards.entry(board.to_string());
             counts.or_default().add(&verdict);
             report.order.push(board);
+            let build = report.builds.entry(outcome.build.clone()).or_default();
+            build.images += 1;
+            build.matches += u32::from(matches!(verdict, Verdict::Matches { .. }));
+            if let Verdict::MatchesInPhase { phase, .. } = &verdict {
+                *report.phases.entry(phase.clone()).or_default() += 1;
+            }
             if let Some(need) = outcome.need() {
                 let consoles = report.consoles.entry(board.to_string());
                 consoles.or_default().add(need);
@@ -319,6 +349,20 @@ impl Report {
                 row(&mut text, size.text(), &[images]);
             }
         }
+        if !self.phases.is_empty() {
+            text.push('\n');
+            row(&mut text, "Phase that matches", &["Images"]);
+            rule(&mut text, 1);
+            for (phase, images) in &self.phases {
+                row(&mut text, phase, &[images]);
+            }
+        }
+        text.push('\n');
+        row(&mut text, "Judged by build", &["Images", "Matches"]);
+        rule(&mut text, 2);
+        for (name, build) in &self.builds {
+            row(&mut text, name, &[build.images, build.matches]);
+        }
         let engines = self.native_against_event_driven;
         let _ = write!(
             text,
@@ -380,8 +424,10 @@ pub struct Lead {
     pub board: String,
     #[serde(flatten)]
     pub verdict: Verdict,
+    pub build: String,
     /// First frame where two references agree against Lemurs.
     pub first_outvoted: Option<u32>,
+    pub evidence: Option<Evidence>,
     pub against: BTreeMap<String, Relation>,
     pub among: BTreeMap<String, Relation>,
     pub self_check: SelfCheck,
@@ -395,7 +441,9 @@ pub fn leads(outcomes: &[Outcome]) -> Vec<Lead> {
         file: outcome.file.clone(),
         board: outcome.header.board.to_string(),
         verdict: outcome.verdict(),
+        build: outcome.build.clone(),
         first_outvoted: outcome.first_outvoted(),
+        evidence: outcome.evidence.clone(),
         against: (outcome.against.iter())
             .map(|(name, moments)| (name.clone(), Relation::of(moments)))
             .collect(),
@@ -417,6 +465,9 @@ pub fn leads(outcomes: &[Outcome]) -> Vec<Lead> {
         Verdict::Failed { .. } | Verdict::Fault { .. } => 1,
         Verdict::Blank => 2,
         Verdict::Differs { .. } | Verdict::Similar { .. } => 3,
+        Verdict::MatchesInPhase { .. }
+        | Verdict::MatchesWithPads { .. }
+        | Verdict::JamsAlike { .. } => 5,
         _ => 4,
     };
     leads.sort_by_key(|lead| (rank(lead), lead.first_outvoted.unwrap_or(u32::MAX)));
@@ -430,6 +481,7 @@ mod tests {
 
     fn outcome(native: Run) -> Outcome {
         Outcome {
+            build: "0b1d".into(),
             sha256: "5ec7e7".into(),
             file: "Private Title.nes".into(),
             header: Header::parse(&cart::markers()).unwrap(),
@@ -437,6 +489,9 @@ mod tests {
             native: native.clone(),
             event_driven: native,
             other: None,
+            phases: Vec::new(),
+            pads: None,
+            evidence: None,
             self_check: SelfCheck::Same,
             references: BTreeMap::new(),
             start_shift: BTreeMap::new(),

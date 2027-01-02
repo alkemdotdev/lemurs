@@ -76,3 +76,12 @@ impl Paddle {
         })
     }
 }
+
+crate::state::state!(Paddle {
+    position,
+    fire,
+    ends,
+    cleared,
+    count,
+    shift
+});

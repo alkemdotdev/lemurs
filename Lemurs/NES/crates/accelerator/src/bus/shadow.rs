@@ -218,6 +218,7 @@ fn delayed_devices_match_a_scalar_twin_whenever_they_catch_up() {
     let consoles = [
         (Region::Ntsc, None),
         (Region::Ntsc, Some(Startup::Famicom)),
+        (Region::Ntsc, Some(Startup::Clone)),
         (Region::Pal, None),
         (Region::Dendy, None),
     ];

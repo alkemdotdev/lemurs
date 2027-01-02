@@ -302,3 +302,32 @@ impl FdsSound {
         self.filtered >> 8
     }
 }
+
+crate::state::state!(Envelope {
+    control,
+    gain,
+    elapsed
+});
+crate::state::state!(FdsSound {
+    wave,
+    table,
+    volume,
+    modulator,
+    speed,
+    pitch,
+    wave_halted,
+    envelopes_halted,
+    position,
+    mod_pitch,
+    mod_halted,
+    mod_forced,
+    mod_position,
+    counter,
+    on,
+    writable,
+    master,
+    loudness,
+    sample,
+    divider,
+    filtered,
+});

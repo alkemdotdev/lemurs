@@ -78,6 +78,7 @@ impl Lean {
             None => 0,
             Some(Startup::Nes001) => 2,
             Some(Startup::Famicom) => 4,
+            Some(Startup::Clone) => 6,
         };
         let phase = case
             .power
@@ -187,6 +188,7 @@ impl Picture {
             colors: &self.colors,
             emphasis: &self.emphasis,
             audio: if sound { &samples } else { &[] },
+            tint: None,
         };
         engines::difference(&lean, scalar, ["Lean", "scalar"])
     }

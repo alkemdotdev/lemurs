@@ -169,3 +169,17 @@ impl Barcode {
         u8::from(value) << 2
     }
 }
+
+crate::state::state!(TurboFile { bytes, position });
+crate::state::state!(BattleBox {
+    bytes,
+    chip,
+    data,
+    bits,
+    count,
+    word,
+    operation,
+    writable,
+    output
+});
+crate::state::state!(Barcode { text, start });

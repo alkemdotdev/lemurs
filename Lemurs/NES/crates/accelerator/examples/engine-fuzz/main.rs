@@ -35,7 +35,7 @@ Play random cartridges on the scalar and event-driven NES engines and compare th
   --jobs N    Worker threads, 4 by default.
   --mapper M  Use only nrom, cnrom, mmc3 or mmc6 boards.
   --region R  Play on an ntsc, pal or dendy console, ntsc by default.
-  --startup S Start and reset like an nes001 or a famicom. The region has a default.
+  --startup S Start and reset like an nes001, a famicom or a clone. The region has a default.
   --audio     Compare PCM in every case instead of half of them.
   --lean N    Also play every Nth seed on the Lean console.
   --reduce    Shrink a failing case before printing it.

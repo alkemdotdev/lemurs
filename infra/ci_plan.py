@@ -55,8 +55,8 @@ def area(path):
 
 
 def plan(root, event, base, *, website=False):
-    """Only PRs with a complete, understood diff can shed work."""
-    if event != "pull_request" or not base:
+    """Only open and queued PRs with a complete, understood diff can shed work."""
+    if event not in {"pull_request", "merge_group"} or not base:
         return Plan("full", "Main, manual run or missing PR base."), {}
     try:
         changed = game_checks.changes(root, base)

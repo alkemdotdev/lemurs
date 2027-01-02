@@ -2,7 +2,8 @@
 //! arrives. [cart::markers] shows every color with every emphasis in turn.
 use crate::{
     cart,
-    player::{Engine, Shown, core_settings, power_on_ram},
+    console::Power,
+    player::{Engine, Shown, core_settings},
 };
 use anyhow::{Context, Result, ensure};
 use bench_nesemu::libretro::Retro;
@@ -36,8 +37,9 @@ impl Calibration {
             Engine::Core(path) => unsafe { Self::core(path, &image) },
             _ => {
                 // SAFETY: this engine loads no library.
-                let mut player =
-                    unsafe { crate::player::start(engine, &image, &Self::default(), None)? };
+                let mut player = unsafe {
+                    crate::player::start(engine, &image, &Self::default(), Power::default())?
+                };
                 let lead = lead(|pad| {
                     player.step(pad, &mut Shown::default())?;
                     player.ram()
@@ -54,7 +56,8 @@ impl Calibration {
     unsafe fn core(path: &Path, image: &[u8]) -> Result<Self> {
         // SAFETY: forwarded from the caller.
         let mut retro = unsafe { Retro::load_with(path, image, &core_settings())? };
-        let start = power_on_ram()?;
+        // No core fills its RAM with this byte by itself.
+        let start = [0xa5; 2048];
         retro.fill_ram(&start)?;
         let mut shown = Vec::new();
         let lead = lead(|pad| {

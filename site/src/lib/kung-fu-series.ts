@@ -5,7 +5,7 @@ export const gameA = {
   href: '/nes/games/kungfu/articles/kungfu-tas-gamea-3m29s372ms/',
   date: '2027-01-02',
   title: 'Walkthrough of Kung Fu (NES) — Game A TAS in 3:29.372',
-  summary: 'Airborne knife hits on floors 1 and 3 helped us clear Game A 220 frames faster than the published TAS by eien86 and Phil.',
+  summary: 'We beat all five bosses without losing a life and saved 132 frames over Joecurr’s TAS on floors 1, 3 and 4.',
 };
 
 export const wizardTime = {

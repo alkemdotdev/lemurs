@@ -262,7 +262,7 @@ def powerWith (cart : Cartridge.State) (profile : PowerOn) (video := true) : Sta
   let ppu := { initial with dot := profile.dot.val, cycles := profile.dot.val }
   -- Shift the entire audio clock. Flipping just the DMA bit would put
   -- the DMC shifter and frame sequencer on the wrong half-cycle.
-  let apu := APU.init cart.region
+  let apu := { APU.init cart.region with inhibit := cart.startup == .clone }
   let apu := if profile.getFirst then apu else APU.tick apu
   ((Bus.reset interface).run { cpu, bus := { ram, ppu, apu, pad2Connected := profile.pad2Connected } }).2
 
@@ -299,7 +299,7 @@ def setSwitches (s : State) (switches : UInt8) : State :=
 
 def softReset (s : State) : State :=
   let ppu := s.bus.ppu
-  let ppu := if ppu.cart.startup == .famicom then ppu else PPU.softReset ppu
+  let ppu := if ppu.cart.startup == .nes001 then PPU.softReset ppu else ppu
   let bus := { s.bus with
     apu := APU.softReset s.bus.apu
     oamPage := none

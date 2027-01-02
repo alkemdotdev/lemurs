@@ -1,6 +1,6 @@
 //! One interface over the two Lemurs engines and any libretro core.
 use crate::calibration::{Calibration, Decoder};
-use crate::console;
+use crate::console::{self, Power};
 use crate::recording::{Digest, digest};
 use anyhow::{Result, ensure};
 use bench_nesemu::libretro::{Retro, Startup as CoreSettings};
@@ -57,6 +57,9 @@ impl Default for Shown {
 pub struct Fault {
     pub pc: Option<u16>,
     pub reason: String,
+    /// The CPU jammed. The next step finishes the picture, and the other
+    /// chips go on as they do on a console.
+    pub jam: bool,
 }
 
 impl fmt::Display for Fault {
@@ -89,13 +92,13 @@ pub unsafe fn start(
     engine: &Engine,
     image: &[u8],
     calibration: &Calibration,
-    startup: Option<Startup>,
+    power: Power,
 ) -> Result<Box<dyn Player>> {
     Ok(match engine {
-        Engine::Native => Box::new(Lemurs::load(image, false, startup)?),
-        Engine::EventDriven => Box::new(Lemurs::load(image, true, startup)?),
+        Engine::Native => Box::new(Lemurs::load(image, false, power)?),
+        Engine::EventDriven => Box::new(Lemurs::load(image, true, power)?),
         // SAFETY: forwarded from the caller.
-        Engine::Core(path) => Box::new(unsafe { Core::load(path, image, calibration)? }),
+        Engine::Core(path) => Box::new(unsafe { Core::load(path, image, calibration, power)? }),
     })
 }
 
@@ -103,17 +106,19 @@ struct Lemurs {
     machine: Machine,
     event_driven: bool,
     pc: Option<u16>,
+    jammed: bool,
 }
 
 impl Lemurs {
-    fn load(image: &[u8], event_driven: bool, startup: Option<Startup>) -> Result<Self> {
+    fn load(image: &[u8], event_driven: bool, power: Power) -> Result<Self> {
         // Sound joins the state digest. Both engines must agree on it too.
-        let load = || console::load(image, event_driven, startup);
+        let load = || console::load(image, event_driven, power);
         let machine = catch_unwind(load).map_err(|cause| anyhow::anyhow!(panicked(&*cause)))?;
         Ok(Self {
             machine: machine.map_err(anyhow::Error::msg)?,
             event_driven,
             pc: None,
+            jammed: false,
         })
     }
 }
@@ -150,17 +155,27 @@ impl Player for Lemurs {
     }
 
     fn step(&mut self, pad: u8, shown: &mut Shown) -> Result<(), Fault> {
-        let machine = &mut self.machine;
+        let (machine, jammed) = (&mut self.machine, self.jammed);
         let run = move || {
             let machine = machine;
-            machine.run_frame([pad, 0])
+            if jammed {
+                machine.run_jammed()
+            } else {
+                machine.run_frame([pad, 0])
+            }
         };
-        let frame = catch_unwind(AssertUnwindSafe(run))
-            .unwrap_or_else(|cause| Err(panicked(&*cause)))
-            .map_err(|reason| Fault {
-                pc: address(&reason).or(self.pc),
-                reason,
-            })?;
+        let result = catch_unwind(AssertUnwindSafe(run));
+        let frame = match result.unwrap_or_else(|cause| Err(panicked(&*cause))) {
+            Ok(frame) => frame,
+            Err(reason) => {
+                self.jammed = reason.starts_with("CPU jam");
+                return Err(Fault {
+                    pc: address(&reason).or(self.pc),
+                    reason,
+                    jam: self.jammed,
+                });
+            }
+        };
         self.pc = Some(frame.pc);
         shown.colors.copy_from_slice(frame.colors);
         shown.emphasis.copy_from_slice(frame.emphasis);
@@ -186,12 +201,6 @@ impl Player for Lemurs {
     fn ram(&self) -> Result<Vec<u8>> {
         Ok(self.machine.ram().to_vec())
     }
-}
-
-/// The RAM that Lemurs powers on with. Every engine starts from it.
-pub fn power_on_ram() -> Result<[u8; 2048]> {
-    let machine = Machine::load(&crate::cart::markers()).map_err(anyhow::Error::msg)?;
-    Ok(*machine.ram())
 }
 
 struct Core {
@@ -224,10 +233,15 @@ pub fn core_settings() -> CoreSettings {
 impl Core {
     /// # Safety
     /// As for [Retro::load].
-    unsafe fn load(path: &Path, image: &[u8], calibration: &Calibration) -> Result<Self> {
+    unsafe fn load(
+        path: &Path,
+        image: &[u8],
+        calibration: &Calibration,
+        power: Power,
+    ) -> Result<Self> {
         // SAFETY: forwarded from the caller.
         let mut retro = unsafe { Retro::load_with(path, image, &core_settings())? };
-        retro.fill_ram(&power_on_ram()?)?;
+        retro.fill_ram(&[power.ram.unwrap_or(console::RAM); 2048])?;
         Ok(Self {
             retro,
             decoder: Decoder::new(calibration)?,
@@ -253,6 +267,7 @@ impl Player for Core {
         run().map_err(|error| Fault {
             pc: None,
             reason: error.to_string(),
+            jam: false,
         })
     }
 
@@ -278,11 +293,15 @@ mod tests {
     fn a_jam_reports_its_instruction() {
         let mut image = crate::cart::markers();
         image[16] = 0x02;
-        let mut player = Lemurs::load(&image, false, None).unwrap();
+        let mut player = Lemurs::load(&image, false, Power::default()).unwrap();
         let fault = player.step(0, &mut Shown::default()).unwrap_err();
         assert_eq!(fault.pc, Some(0x8000));
-        assert!(fault.reason.contains("jam"));
+        assert!(fault.jam && fault.reason.contains("jam"));
+        // The picture chip draws on without the CPU.
+        let mut shown = Shown::default();
+        player.step(0, &mut shown).unwrap();
+        assert!(crate::recording::plain(&shown.colors));
         image[4] = 0;
-        assert!(Lemurs::load(&image, true, None).is_err());
+        assert!(Lemurs::load(&image, true, Power::default()).is_err());
     }
 }
