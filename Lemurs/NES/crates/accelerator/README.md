@@ -114,9 +114,17 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   one dot at a time. It retains the original sprite overflow checks.
 - The [CPU](src/lib.rs) can skip complete laps of a read-only loop after
   the program counter, registers and flags repeat. A write, device read,
-  DMA stall or active interrupt prevents the skip. The audio guard allows
-  only idle channels with frame interrupts masked. Lean generates the two
-  sequencer periods. The CPU executes the lap that crosses the boundary.
+  DMA stall or active interrupt prevents the skip. So does a sample fetch or
+  a frame interrupt that would fall inside it. The CPU executes the lap that
+  crosses the boundary.
+- The [sound chip](src/apu/advance.rs) crosses the same cycles in one step,
+  with any channels playing. Between two sequencer steps every timer only
+  counts.
+  The [synthesis](src/apu/audio/stretch.rs) writes down each change of level
+  at the first 48kHz sample that hears it. One pass then adds them up. Lean
+  generates both mixer tables and proves the [arithmetic](../../Accelerator/ApuStretch.lean).
+  The [random register programs](src/apu/advance_tests.rs) compare every
+  sample and the complete state with single ticks.
 
 For NROM and CNROM, the video chip catches up before a write to pattern
 RAM or a bank register. On MMC3 every picture-processor address matters.
@@ -140,7 +148,7 @@ No game input participates in generation.
 | --- | --- |
 | [Cpu.lean](../../Accelerator/Cpu.lean) | Specialized Rust dispatch for 256 opcodes and 1,024 expected instruction traces from the Lean CPU |
 | [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
-| [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables and sample periods computed through the reference audio unit |
+| [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables, sample periods, waveforms and mixer levels computed through the reference audio unit |
 | [FCEUX.lean](../../FCEUX.lean) | Initial memory pattern and clock phase |
 
 Rust supplies the [bus](src/bus.rs), [instruction primitives](src/cpu.rs),
