@@ -19,6 +19,7 @@ mod asm;
 mod cart;
 mod disk;
 mod image;
+mod um6578;
 
 use cart::{Run, digest, same};
 use lemurs_nes_accelerator::{Machine, Options};

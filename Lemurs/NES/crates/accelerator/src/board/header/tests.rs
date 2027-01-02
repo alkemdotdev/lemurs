@@ -67,6 +67,7 @@ fn describe(board: &Board) -> String {
     let mut words = vec![board.wiring.name.to_owned()];
     words.extend(wires.iter().filter(|w| w.0).map(|w| w.1.to_owned()));
     words.push(format!("video={}", board.video as u8));
+    words.push(format!("console={}", board.console as u8));
     for (memory, name) in chips {
         let chip = &board.chips.bytes[memory as usize];
         if !chip.is_empty() {

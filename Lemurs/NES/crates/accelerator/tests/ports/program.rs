@@ -270,10 +270,10 @@ pub fn white_screen() -> Vec<u8> {
 /// An NROM cartridge. About half of them play samples the whole time, from
 /// addresses whose low bits also select a controller port.
 pub fn rom(rng: &mut Rng, devices: [Device; 4]) -> Vec<u8> {
-    use Device::{BandaiHyperShot, VsZapper, Zapper};
+    use Device::{BandaiHyperShot, PatrolmanGun, VsZapper, Zapper};
     let gun = devices
         .iter()
-        .any(|d| matches!(d, Zapper | BandaiHyperShot | VsZapper));
+        .any(|d| matches!(d, Zapper | BandaiHyperShot | VsZapper | PatrolmanGun));
     let prg: Vec<u8> = (0..0x8000).map(|_| rng.next() as u8).collect();
     let chr: Vec<u8> = (0..0x2000).map(|_| rng.next() as u8).collect();
     let samples = rng.below(2) == 0;

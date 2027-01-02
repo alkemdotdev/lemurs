@@ -177,6 +177,16 @@ private def gun : Input := .gun (some (10, 20)) true 0
 #guard report (desk [.vsZapper] [gun]) 0 0 9 == "000010011"
 #guard ((((desk [.vsZapper] [gun]).write 1).write 0).reads 0 6).2.look 0 (lit := true) == 1
 
+/-- What the program of City Patrolman reads: OUT1 high, both lines, OUT1 low. -/
+private def pairs (input : Input) (count : Nat := 10) : List UInt8 :=
+  ((List.range count).foldl (init := (desk [.empty, .empty, .patrolmanGun] [.idle, .idle, input], []))
+    fun (d, seen) _ ↦ let d := d.write 2; ((d.read 0).2.write 0, seen ++ [(d.read 0).1])).2
+-- X = 10 on D0 and Y = 20 on D1, the low bit first. Then the trigger comes twice.
+#guard pairs gun == [0, 1, 2, 1, 2, 0, 0, 0, 1, 1]
+#guard (pairs (.gun (some (10, 20)) false 0)).drop 8 == [0, 0]
+-- A gun that points away from the screen says 255 twice, and nothing follows the report.
+#guard pairs (.gun none true 0) 12 == [3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 0, 0]
+
 -- The measurements for white, light gray and dark gray.
 #guard glow 0x20 == 26 && glow 0x30 == 26 && glow 0x10 == 24 && glow 0x00 == 19 && glow 0x0f == 0
 private def eye : Sensor := { aim := some (100, 50) }

@@ -7,6 +7,7 @@ import Lemurs.NES.Boards.Parts.VRC7Sound
 import Lemurs.NES.Boards.Parts.Namco163Sound
 import Lemurs.NES.Boards.Parts.Sunsoft5BSound
 import Lemurs.NES.Boards.Parts.FDSSound
+import Lemurs.NES.Um6578Types
 
 /-! # The devices that a board can carry -/
 namespace Lemurs.NES.Boards
@@ -21,6 +22,9 @@ structure Parts where
   namco163 : Namco163Sound := {}
   sunsoft5B : Sunsoft5BSound := {}
   fds : FDSSound := {}
+  /-- The registers of a console in one chip. Only `Um6578.lean` touches them. They live
+  here because a console copies its larger states on most dots. -/
+  um6578 : Um6578.State := {}
   deriving Inhabited
 
 namespace Parts

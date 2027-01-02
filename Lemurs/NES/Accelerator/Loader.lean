@@ -24,7 +24,7 @@ def describe (s : State) : String :=
     ("names", s.ciram), ("inner", s.inner), ("extra", s.disk)]
   let maps := (s.cpuMap ++ s.ppuMap).foldl (fun h slot ↦ (h ^^^ slot) * 16777619) 2166136261
   String.intercalate " " <| [s.board.name] ++ (pins.filter (·.1)).map (·.2) ++
-    [s!"video={s.video.code}"] ++
+    [s!"video={s.video.code}", s!"console={s.console.code}"] ++
     (chips.filter (!·.2.isEmpty)).map (fun (name, chip) ↦ s!"{name}={chip.size}:{sum chip}") ++
     [s!"maps={maps}"]
 

@@ -1,4 +1,5 @@
 import Lemurs.NES.Boards.Parts
+import Lemurs.NES.ConsoleKind
 import Lemurs.NES.VideoChip
 
 /-!
@@ -54,6 +55,7 @@ structure State where
   pins : Pins := {}
   /-- The console's picture processor, which the image names. -/
   video : VideoChip := .composite
+  console : ConsoleKind := .standard
   regs : Array UInt32 := #[]
   prg : ByteArray := .empty
   chrRom : ByteArray := .empty

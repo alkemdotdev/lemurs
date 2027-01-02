@@ -11,6 +11,7 @@ mod horizon;
 mod sprites;
 #[cfg(test)]
 mod tests;
+mod um6578;
 
 use beam::Beam;
 

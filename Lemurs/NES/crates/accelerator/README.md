@@ -220,6 +220,8 @@ SHADOW_SEED=1000 SHADOW_CASES=400 \
 
 The [fuzzer](examples/engine-fuzz/) plays random cartridges on both engines
 and, on request, on the Lean console. It reduces a failure to a short program.
+The [clone fuzzer](examples/clone-fuzz/) plays programs for the enhanced mode of a
+[UM6578](../../Console.md#choose-the-console), or an image of your own, on both engines and Lean.
 The [board fuzzer](examples/board-fuzz/) does the same for every mapper number, in
 every region. Lean can also [invent boards](../../Accelerator/Synthetic.lean) that
 combine features in ways that no real cartridge does.

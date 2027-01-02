@@ -38,10 +38,10 @@ struct Case {
 }
 
 fn has_gun(devices: [Device; 4]) -> bool {
-    use Device::{BandaiHyperShot, VsZapper, Zapper};
+    use Device::{BandaiHyperShot, PatrolmanGun, VsZapper, Zapper};
     devices
         .iter()
-        .any(|d| matches!(d, Zapper | BandaiHyperShot | VsZapper))
+        .any(|d| matches!(d, Zapper | BandaiHyperShot | VsZapper | PatrolmanGun))
 }
 
 /// A value that the device accepts. Guns aim at the picture most of the time.
@@ -59,19 +59,21 @@ fn input(rng: &mut Rng, device: Device) -> Input {
         _ if keys != 0 => {
             Input::Keys((u128::from(rng.next()) << 48 ^ u128::from(rng.next())) & ((1 << keys) - 1))
         }
-        Device::Zapper | Device::BandaiHyperShot | Device::VsZapper => Input::Gun {
-            aim: match rng.below(8) {
-                0 => None,
-                1 => Some((rng.below(24) as u8, rng.below(4) as u8)),
-                2 => Some((255 - rng.below(4) as u8, 239 - rng.below(4) as u8)),
-                _ => Some((rng.below(256) as u8, rng.below(240) as u8)),
-            },
-            trigger: bit(rng),
-            buttons: match device {
-                Device::BandaiHyperShot => rng.below(256) as u8,
-                _ => 0,
-            },
-        },
+        Device::Zapper | Device::BandaiHyperShot | Device::VsZapper | Device::PatrolmanGun => {
+            Input::Gun {
+                aim: match rng.below(8) {
+                    0 => None,
+                    1 => Some((rng.below(24) as u8, rng.below(4) as u8)),
+                    2 => Some((255 - rng.below(4) as u8, 239 - rng.below(4) as u8)),
+                    _ => Some((rng.below(256) as u8, rng.below(240) as u8)),
+                },
+                trigger: bit(rng),
+                buttons: match device {
+                    Device::BandaiHyperShot => rng.below(256) as u8,
+                    _ => 0,
+                },
+            }
+        }
         Device::Paddle => Input::Knob {
             position: rng.below(512) as u16,
             fire: bit(rng),
