@@ -36,6 +36,11 @@ private def risesToIrq (s : State) : Option Nat :=
 
 private def coolboy (submapper : Nat) (accesses : List (Nat × UInt8)) (prg : Nat := 4096) : State :=
   writes (plug 268 submapper { prg, chr := 0, chrRam := 256 }) accesses
+-- Every register powers on as 0, and 0 in $A000 puts the tables side by side. The header
+-- cannot name a mirroring here. A 402-in-1 menu copies one byte too many to $2400.
+#guard [false, true].map (fun vertical ↦
+  namePages (plug 268 0 { prg := 2048, chr := 0, chrRam := 256, vertical })) ==
+    [[0, 1, 0, 1], [0, 1, 0, 1]]
 
 -- At power-on A17 and A18 follow the MMC3, so the menu sees the first 512 KiB.
 #guard prgBanks (coolboy 0 []) == [0, 1, 0x3e, 0x3f]

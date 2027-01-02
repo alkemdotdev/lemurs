@@ -1,5 +1,6 @@
 ---
 import Replay from './First330/Replay.astro';
+import Joecurr from './First330/Joecurr.astro';
 import Compare from './First330/Compare.astro';
 import Floors from './First330/Floors.astro';
 import RunInputs from './Book/RunInputs.astro';
@@ -26,26 +27,46 @@ if(elapsed!==12583 || time(run.finish)!=='3:29.372' || last!==14234 ||
 }
 ---
 <nav class="jump" aria-label="Game A walkthrough">
-  <a href="#comparison">Compare runs</a>
-  <a href="#splits">Five floors</a>
+  <a href="#joecurr">Compare with Joecurr</a>
+  <a href="#full-run">Full replay</a>
+  <a href="#splits">Walkthrough</a>
   <a href="#credits">Credits</a>
   <a href="#download">Download inputs</a>
 </nav>
+<section class="intro-run" aria-labelledby="overview">
+  <h2 id="overview">The run at a glance</h2>
+  <p>
+    This is a tool-assisted speedrun (TAS) that beats Kung Fu (NES) in
+    3:29.372. It was generated via the <a href="https://github.com/alkemdotdev/lemurs">Lemurs TAS project</a> by Alkemical Development. To my knowledge, this is the fastest
+    current TAS as of January 2, 2027.
+  </p>
+  <p>We saved <strong>132 frames</strong> over <a href="https://www.youtube.com/watch?v=yenPEP7UOTw">Joecurr’s 3:31.567 TAS</a>.</p>
+  <ul>
+    <li><a href="#floor-1">Floor 1</a> — <strong>saved 55 frames.</strong> Beat the staff fighter earlier and took the last knife in midair at the stairs, skipping two rises.</li>
+    <li><a href="#floor-2">Floor 2</a> — <strong>tied.</strong></li>
+    <li><a href="#floor-3">Floor 3</a> — <strong>saved 66 frames.</strong> Used two jump kicks on the Giant, then turned right while jumping left.
+      The knife hit after the stairs took control, shortening the climb.</li>
+    <li><a href="#floor-4">Floor 4</a> — <strong>saved 11 frames.</strong> Took an extra grab before the Wizard to finish with 1 HP instead of 2 and shorten the bonus.</li>
+    <li><a href="#floor-5">Floor 5</a> — <strong>tied.</strong></li>
+  </ul>
+  <a class="btn" href="https://www.youtube.com/watch?v=0nUgPEYsKjY">Watch the full TAS with audio on YouTube ↗</a>
+</section>
+<Joecurr/>
+<h2 id="full-run">Replay the full 3:29.372 run</h2>
 <Replay name="reverse"/>
 <p>
-  Watch Thomas’s feet. He jumps left while facing right. The knife takes
-  his last 9 health points, but the game has already put him on the stairs.
-  He keeps all three lives. We used this trick twice, on floors 1 and 3.
-  Those two floors account for <strong>187 of the 220 frames</strong> we
-  saved against eien86 and Phil’s published tool-assisted speedrun (TAS).
+  In the video, <a href="https://www.youtube.com/watch?v=0nUgPEYsKjY&t=124s">watch the turn at 2:04</a>.
+  Thomas jumps left while facing right. The knife takes his last 9 health
+  points, but the game has already put him on the stairs. He keeps all
+  three lives. Select <strong>Turn right</strong> above to inspect the inputs.
 </p>
 
 <h2 id="comparison">Where we gained 220 frames on eien86 and Phil</h2>
 <p>
-  We consider this a <strong>TAS world record candidate</strong>. As of
-  January 2, 2027, it was the fastest complete NTSC NES Game A TAS we
-  could verify on the clock from READY disappearing to the empty exit.
-  No leaderboard has certified the time.
+  Our second comparison uses the original input from
+  <a href="https://tasvideos.org/6908M">eien86 and Phil’s published TAS</a>.
+  We saved 187 frames on floors 1 and 3 alone against that run.
+  The two baselines give different totals.
 </p>
 <table class="rivals">
   <thead><tr><th>Run</th><th>Game A time</th><th>Evidence</th></tr></thead>
@@ -56,9 +77,7 @@ if(elapsed!==12583 || time(run.finish)!=='3:29.372' || last!==14234 ||
   </tbody>
 </table>
 <p>
-  Joecurr’s video credits the route by floor. It does not link the input
-  file, so we can compare the displayed times but cannot assign those
-  2.195s to individual moves. The floor comparisons below use the
+  Joecurr’s time comes from the video. For the 220-frame comparison we used the
   <a href="https://tasvideos.org/6908M?handler=Download">original recording by eien86 and Phil</a>.
   TASVideos lists 3:40.570 on its movie clock. We replayed the file,
   including five frames with Left and Right held together, and used
@@ -90,6 +109,11 @@ if(elapsed!==12583 || time(run.finish)!=='3:29.372' || last!==14234 ||
 <Floors/>
 
 <h2 id="credits">Who worked out each floor</h2>
+<p>
+  We consider this a <strong>TAS world record candidate</strong>.
+  No leaderboard has certified the time. The human and tool-assisted
+  runs use different rules.
+</p>
 <p>
   <a href="https://www.youtube.com/watch?v=yenPEP7UOTw">Joecurr’s August 2026 video</a>
   credits four runners. These are the credits for that TAS. The controller
@@ -161,6 +185,9 @@ if(elapsed!==12583 || time(run.finish)!=='3:29.372' || last!==14234 ||
 <style>
   .jump,.files{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
   .jump{font-size:17px}
+  .intro-run>p,.intro-run>ul,.intro-run>.btn{margin-top:16px}
+  .intro-run li>a{font-weight:700}
+  .intro-run>.btn{line-height:1.25}
   .jump a,.delta a{font-weight:650;color:var(--red)}
   .rivals,.delta{font-variant-numeric:tabular-nums}
   .delta td,.rivals td:nth-child(2){white-space:nowrap}

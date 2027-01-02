@@ -23966,6 +23966,7 @@ fn power_1551(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
     moved |= c.set(9, u32::from(c.pins.vertical), &MOVES_1549);
     moved |= c.set(10, 0x80, &MOVES_1549);
     p.send(Part::A12Counter, 4, 2);
+    moved |= c.set(9, 1, &MOVES_1549);
     moved
 }
 fn reset_1552(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
@@ -24205,6 +24206,7 @@ fn power_1560(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
     moved |= c.set(9, u32::from(c.pins.vertical), &MOVES_1558);
     moved |= c.set(10, 0x80, &MOVES_1558);
     p.send(Part::A12Counter, 4, 2);
+    moved |= c.set(9, 1, &MOVES_1558);
     moved
 }
 fn reset_1561(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
@@ -24363,6 +24365,7 @@ fn power_1568(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
     moved |= c.set(9, u32::from(c.pins.vertical), &MOVES_1566);
     moved |= c.set(10, 0x80, &MOVES_1566);
     p.send(Part::A12Counter, 4, 2);
+    moved |= c.set(9, 1, &MOVES_1566);
     moved
 }
 fn reset_1569(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
@@ -24602,6 +24605,7 @@ fn power_1577(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
     moved |= c.set(9, u32::from(c.pins.vertical), &MOVES_1575);
     moved |= c.set(10, 0x80, &MOVES_1575);
     p.send(Part::A12Counter, 4, 2);
+    moved |= c.set(9, 1, &MOVES_1575);
     moved
 }
 fn reset_1578(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
@@ -24760,6 +24764,7 @@ fn power_1585(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
     moved |= c.set(9, u32::from(c.pins.vertical), &MOVES_1583);
     moved |= c.set(10, 0x80, &MOVES_1583);
     p.send(Part::A12Counter, 4, 2);
+    moved |= c.set(9, 1, &MOVES_1583);
     moved
 }
 fn reset_1586(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
@@ -24999,6 +25004,7 @@ fn power_1594(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
     moved |= c.set(9, u32::from(c.pins.vertical), &MOVES_1592);
     moved |= c.set(10, 0x80, &MOVES_1592);
     p.send(Part::A12Counter, 4, 2);
+    moved |= c.set(9, 1, &MOVES_1592);
     moved
 }
 fn reset_1595(c: &mut Core, m: &mut Chips, p: &mut Parts, x: &Access) -> u8 {
