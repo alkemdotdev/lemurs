@@ -95,7 +95,7 @@ private def check (csv saved : String) : Except String Json := do
     throw "mechanics.json differs from the models. Write it again with the mechanics-json check"
   let plans ← (← saved.getObjVal? "tyson").getObjVal? "plans"
   return Json.mkObj [("version", 1), ("fights", toJson (← parse csv).length),
-    ("choices", toJson (replayed.countP fun c ↦ c.agrees c.luck.byte)), ("plans", plans)]
+    ("choices", toJson ((replayed.map fun c ↦ c.luck.countP (c.agrees ·.byte)).sum)), ("plans", plans)]
 
 private def small (json : Json) (key : String) : Except String Nat := do
   let n ← json.getObjValAs? Nat key

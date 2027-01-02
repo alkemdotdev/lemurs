@@ -45,7 +45,7 @@ def eighth (b : Nat) : Nat := b &&& 7
 /-- How many of the 256 bytes pass a test. -/
 def count (p : Nat → Bool) : Nat := (List.range 256).countP p
 
--- Two pictures from 4226M's first stun. Delays 16 and 24, then 32 and 8.
+-- Three bytes from cycle-perfect's Tyson fight. Delays 16 and 24, then 32 and 8.
 #guard (Luck.mk 0 0).byte == 0 && (Luck.mk 255 255).byte == 254
 #guard coin 114 && !coin 112 && coin 150
 #guard turn false 0b10110101 == 0b01010110 && turn true 0 == 32

@@ -138,31 +138,43 @@ def waits (chain : List Edge) (n source : Nat) : List (Nat × Nat) := Id.run do
 #guard (waits earlyEdges 2 3).head? == some (fastest earlyEdges 2 3)
 #guard ((waits earlyEdges 2 3).map (·.2)).sum == 65536 ^ 2
 
-/-! ## The random choices in TASVideos 4226M -/
+/-! ## The random choices in three recordings -/
 
 /-- One choice. `picture` counts from the picture on which the bell rings. -/
 structure Choice where
   picture : Nat
   afterSwitch : Bool
-  /-- The script byte that asks, and the random state of that picture. -/
+  /-- The script byte that asks. -/
   index : Nat
-  luck : Luck
+  /-- The random state of that picture in TASVideos 4226M, in cycle-perfect's run and
+      in danielx's run. -/
+  luck : List Luck
   /-- The script's next byte and delay after the choice, or the delay after the punch. -/
   next : Nat
   timer : Nat
 
-/-- Every choice Tyson's scripts make in that fight, from the bell to his last fall. -/
+/-- Every choice Tyson's scripts make from the bell to his last fall. The three
+    recordings make the same ones on the same pictures with different bytes. -/
 def replayed : List Choice := [
-  ⟨199, false, 5, ⟨115, 231⟩, 8, 16⟩, ⟨311, false, 10, ⟨227, 157⟩, 13, 8⟩,
-  ⟨319, false, 13, ⟨235, 37⟩, 17, 8⟩, ⟨518, false, 19, ⟨178, 110⟩, 22, 8⟩,
-  ⟨720, false, 26, ⟨124, 128⟩, 29, 1⟩, ⟨721, false, 29, ⟨125, 192⟩, 32, 1⟩,
-  ⟨819, false, 5, ⟨223, 49⟩, 8, 16⟩, ⟨931, false, 10, ⟨79, 165⟩, 13, 8⟩,
-  ⟨939, false, 13, ⟨87, 232⟩, 17, 8⟩,
-  ⟨1851, false, 5, ⟨231, 244⟩, 8, 16⟩, ⟨1963, false, 10, ⟨87, 159⟩, 13, 8⟩,
-  ⟨1971, false, 13, ⟨95, 249⟩, 17, 8⟩, ⟨2170, false, 19, ⟨38, 38⟩, 22, 8⟩,
-  ⟨3179, true, 5, ⟨23, 150⟩, 8, 16⟩, ⟨3273, true, 10, ⟨117, 116⟩, 13, 12⟩,
-  ⟨3285, true, 13, ⟨129, 97⟩, 5, 1⟩, ⟨3363, true, 5, ⟨207, 215⟩, 8, 16⟩,
-  ⟨3457, true, 10, ⟨45, 205⟩, 13, 12⟩, ⟨3469, true, 13, ⟨57, 88⟩, 17, 8⟩]
+  ⟨199, false, 5, [⟨19, 176⟩, ⟨115, 231⟩, ⟨243, 3⟩], 8, 16⟩,
+  ⟨311, false, 10, [⟨131, 40⟩, ⟨227, 157⟩, ⟨99, 245⟩], 13, 8⟩,
+  ⟨319, false, 13, [⟨139, 46⟩, ⟨235, 37⟩, ⟨107, 31⟩], 17, 8⟩,
+  ⟨518, false, 19, [⟨82, 40⟩, ⟨178, 110⟩, ⟨50, 117⟩], 22, 8⟩,
+  ⟨720, false, 26, [⟨28, 96⟩, ⟨124, 128⟩, ⟨252, 231⟩], 29, 1⟩,
+  ⟨721, false, 29, [⟨29, 96⟩, ⟨125, 192⟩, ⟨253, 231⟩], 32, 1⟩,
+  ⟨819, false, 5, [⟨127, 32⟩, ⟨223, 49⟩, ⟨95, 140⟩], 8, 16⟩,
+  ⟨931, false, 10, [⟨239, 152⟩, ⟨79, 165⟩, ⟨207, 135⟩], 13, 8⟩,
+  ⟨939, false, 13, [⟨247, 190⟩, ⟨87, 232⟩, ⟨215, 14⟩], 17, 8⟩,
+  ⟨1851, false, 5, [⟨135, 88⟩, ⟨231, 244⟩, ⟨103, 65⟩], 8, 16⟩,
+  ⟨1963, false, 10, [⟨247, 224⟩, ⟨87, 159⟩, ⟨215, 236⟩], 13, 8⟩,
+  ⟨1971, false, 13, [⟨255, 230⟩, ⟨95, 249⟩, ⟨223, 56⟩], 17, 8⟩,
+  ⟨2170, false, 19, [⟨198, 192⟩, ⟨38, 38⟩, ⟨166, 68⟩], 22, 8⟩,
+  ⟨3179, true, 5, [⟨183, 184⟩, ⟨23, 150⟩, ⟨151, 112⟩], 8, 16⟩,
+  ⟨3273, true, 10, [⟨21, 16⟩, ⟨117, 116⟩, ⟨245, 124⟩], 13, 12⟩,
+  ⟨3285, true, 13, [⟨33, 38⟩, ⟨129, 97⟩, ⟨1, 64⟩], 5, 1⟩,
+  ⟨3363, true, 5, [⟨111, 106⟩, ⟨207, 215⟩, ⟨79, 136⟩], 8, 16⟩,
+  ⟨3457, true, 10, [⟨205, 194⟩, ⟨45, 205⟩, ⟨173, 77⟩], 13, 12⟩,
+  ⟨3469, true, 13, [⟨217, 198⟩, ⟨57, 88⟩, ⟨185, 129⟩], 17, 8⟩]
 
 /-- What the script model does with a random byte at this choice. -/
 def Choice.run (c : Choice) (luck : Nat) : Option (Nat × Nat) :=
@@ -171,12 +183,13 @@ def Choice.run (c : Choice) (luck : Nat) : Option (Nat × Nat) :=
 
 def Choice.agrees (c : Choice) (luck : Nat) : Bool := c.run luck == some (c.next, c.timer)
 
-#guard replayed.length == 19 && replayed.all fun c ↦ c.agrees c.luck.byte
+#guard replayed.length == 19 && replayed.all fun c ↦ c.luck.length == 3 && c.luck.all (c.agrees ·.byte)
 
--- All 14 coins take the short delay. The TASVideos strategy page gives the short delay
--- to odd bytes, and 9 of these 14 bytes are even.
-#guard ((replayed.filter (·.index != 13)).countP fun c ↦ c.luck.byte % 2 == 0) == 9
-#guard (replayed.filter (·.index != 13)).length == 14
+-- All 42 coins take the short delay. The TASVideos strategy page gives the short delay
+-- to odd bytes, and 19 of these 42 bytes are even.
+#guard
+  let coins := (replayed.filter (·.index != 13)).flatMap (·.luck)
+  coins.length == 42 && coins.countP (·.byte % 2 == 0) == 19
 
 /-- How many of the 65,536 starting states give the fastest waits up to the first
     knockdown, for one fixed sequence of buttons. `sums` holds the change of the

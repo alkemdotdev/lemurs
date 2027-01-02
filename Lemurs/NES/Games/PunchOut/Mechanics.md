@@ -56,9 +56,10 @@ The [model](Mechanics/Luck.lean) gives the order of the bits.
 A chance test compares some low bits of the byte with a level. Level 5 of 16
 passes on exactly 80 of 256 bytes. A delay coin reads bit 1 alone. The
 [TASVideos strategy page](https://tasvideos.org/GameResources/NES/MikeTysonsPunchout/MikeTysonStrats)
-says an odd byte gives the short delay. In the Tyson fight of
-[4226M](https://tasvideos.org/4226M) all 14 coins gave the short delay, and
-9 of those 14 bytes are even. Bit 1 predicts all 14.
+says an odd byte gives the short delay. The Tyson fights of
+[4226M](https://tasvideos.org/4226M), cycle-perfect’s run and danielx’s run
+throw 42 such coins. All 42 gave the short delay, and 19 of the bytes are
+even. Bit 1 predicts every one.
 
 ## Mike Tyson’s schedule
 
@@ -70,7 +71,7 @@ opponents.
 
 At 1:30, clock frame 1,810, a timed event asks for the second script and
 raises the damage of a follow-up punch from 1 point to 2 points. He changes
-over the next time he stands ready. In 4226M that is clock frame 1,860.
+over the next time he stands ready. In all three recordings that is clock frame 1,860.
 
 | From 1:30 on | Shortest wait | Other waits | Next punch |
 | --- | ---: | --- | --- |
