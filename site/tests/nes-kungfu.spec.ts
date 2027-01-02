@@ -2,16 +2,30 @@ import { expect, test } from '@playwright/test';
 
 const home = '/nes/games/kungfu/';
 
-test('the first clear uses visible edges and keeps the three tied inputs', async ({ page }) => {
+test('the two-knife clear leads the three earlier ties on visible timing', async ({ page }) => {
   await page.goto('/games/');
   await page.getByRole('searchbox', { name: 'Find a game' }).fill('kung');
   await page.getByRole('link', { name: /^Kung Fu/ }).click();
   await expect(page).toHaveURL(new RegExp(home + '$'));
-  await expect(page.locator('#board tbody data')).toHaveText('3:30.287');
-  await page.getByRole('link', { name: 'All 24 runs' }).click();
+  await expect(page.locator('#board tbody data')).toHaveText('3:29.738');
+  await expect(page.locator('#board tbody a')).toHaveAttribute('href', home+'runs/#DoubleStairs');
+  await expect(page.locator('.count')).toHaveText('12,605 frames');
+  await expect(page.getByRole('link', {name:'See the two knife jumps'})).toHaveAttribute('href', home+'articles/air-stairs/');
+  await expect(page.getByRole('link', {name:'Watch the earlier 3:30.287 run'})).toHaveAttribute('href', /scene=full&frame=487/);
+  await page.getByRole('link', { name: 'All 26 runs' }).click();
   const rows = page.locator('#game-a tbody tr');
-  await expect(rows).toHaveCount(24);
-  await expect(page.locator('#game-a summary').filter({ hasText: 'Starting input' })).toHaveCount(3);
+  await expect(rows).toHaveCount(26);
+  await expect(page.locator('#game-a summary').filter({ hasText: 'Starting input' })).toHaveCount(1);
+  await expect(page.locator('#DoubleStairs summary')).toContainText('Starting input');
+  for (const [id, time, finish, frames] of [
+    ['DoubleStairs', '3:29.738', '13,092', '12,605 frames'],
+    ['AirStairs', '3:29.921', '13,103', '12,616 frames'],
+  ]) {
+    const run = page.locator('#' + id);
+    await expect(run).toContainText(time);
+    await run.locator('summary').click();
+    await expect(run.locator('dd')).toHaveText(['487', finish, frames, '14,256 frames']);
+  }
   await expect(page.locator('#M6908')).toContainText('Reference only');
   for (const id of ['Skim', 'Tap', 'LateTurn']) {
     await page.locator('#' + id + ' summary').click();
@@ -42,6 +56,10 @@ test('the comparison keeps leg times and cumulative leads separate', async ({ pa
   await expect(legs).toHaveText(['77f ahead', '99f ahead', '154f ahead', '165f ahead', '165f ahead']);
   await expect(page.locator('.bar').last()).toHaveText('Tied');
   const compare = page.getByRole('combobox', { name: 'Compare the 3:30.287 run with' });
+  await compare.selectOption('DoubleStairs');
+  await expect(legs).toHaveText(['11f behind', '11f behind', '33f behind', '33f behind', '33f behind']);
+  await compare.selectOption('AirStairs');
+  await expect(legs).toHaveText(['Tied', 'Tied', '22f behind', '22f behind', '22f behind']);
   await compare.selectOption('Cross');
   await expect(legs).toHaveText(['Tied', 'Tied', 'Tied', 'Tied', '14f ahead']);
   await compare.selectOption('Tap');
@@ -95,6 +113,7 @@ test('article links name the move or result and supply the page title', async ({
     'Mr. X stops Thomas from 18 pixels away',
     'One more pixel starts the stairs',
     'How the Wizard and Mr. X cost 50 frames on one route',
+    'Jump into two knives to clear Game A in 3:29.738',
   ]);
   for (const { label, href } of items) {
     await page.goto(href);
@@ -276,7 +295,7 @@ test('compare the public fights at the exact edited inputs', async ({ page }) =>
 });
 
 test('display run descriptions in links, menus, the player and search', async ({ page }) => {
-  const names = /\b(Skim|LateTurn|Kestrel|Lapis|Onyx|EarlyHit|Joeref|Sable|Hinge|JumpLeft)\b/i;
+  const names = /\b(Skim|LateTurn|Kestrel|Lapis|Onyx|EarlyHit|Joeref|Sable|Hinge|JumpLeft|DoubleStairs|AirStairs)\b/i;
   for (const slug of [
     '',
     'runs/',
@@ -288,6 +307,7 @@ test('display run descriptions in links, menus, the player and search', async ({
     'articles/spacing/',
     'articles/camera/',
     'articles/limits/',
+    'articles/air-stairs/',
   ]) {
     await page.goto(home + slug);
     await expect(page.locator('main')).not.toContainText(names);

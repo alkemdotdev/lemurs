@@ -1,10 +1,12 @@
 # Kung Fu · An ordinary Game A route needs at least 12,418 frames in the movement model
 
-**TL;DR** Allowing Thomas to move freely through every fight gives a lower bound of 3:26.626, 220 frames below the fastest of our 23 eligible replays.
+**TL;DR** Allowing Thomas to move freely through every fight gives a lower bound of 3:26.626, 220 frames below the earlier 3:30.287 clear.
 
 Count from the first picture without READY to the first picture without
-enemies at the exit after Mr. X. The [three fastest runs](../README.md)
-take 12,638 frames. The [rules and recording identities](../Baseline.md)
+enemies at the exit after Mr. X. The [earlier three-way tie](../README.md)
+took 12,638 frames. The [3:29.738 clear](../Search.md) uses two knife
+hits at the stairs, so the ordinary bonus bound does not apply to it.
+The [rules and recording identities](../Baseline.md)
 cover NTSC Game A from power-on, one player and the first rescue.
 The bound does not show that Thomas can survive at that speed.
 
@@ -36,7 +38,7 @@ distance bound by induction. `load_minimum` combines both clocks with the
 bonus. It bounds the sum because a later arrival can shorten the bonus.
 `five_floors` assumes five such crossings and the ordinary transitions.
 
-| READY to next READY or visible finish | Model minimum | Fastest measured | Difference |
+| READY to next READY or visible finish | Model minimum | 3:30.287 run | Difference |
 | --- | ---: | ---: | ---: |
 | Floor 1 | 2,502 frames | 2,557 frames | 55 frames |
 | Floor 2 | 3,002 frames | 3,013 frames | 11 frames |
@@ -46,7 +48,9 @@ bonus. It bounds the sum because a later arrival can shorten the bonus.
 
 [Survey.lean](Survey.lean) takes the minimum of each column of floor times
 across the eligible [runs](../runs.json) and [splits](../splits.json).
-Three runs match every minimum. Splicing inputs can change those durations.
+One run matches every minimum. It takes the two knife hits and saves
+11 frames on floor 1 and 22 frames on floor 3 against the table above.
+Splicing inputs can change those durations.
 
 ## Test the assumptions before scoring a run
 
@@ -81,22 +85,22 @@ transitions and reports the first failed check of each kind through the
 first rescue. [Check.lean](Check.lean) then compares the input digest,
 clock, event order, health and predictions with each graded run.
 
-On 1 January 2027 the two passes over 23 inputs agreed. Both clocks
-matched on 169,050 frames. All 168,935 steps met the distance test.
-The model predicted all 91 ordinary loads. The [simultaneous hit](../Search.md)
-on frame 7,568 left x = 84 px and a health byte of 255. Floor 4 loaded on
-frame 8,521. We keep this exception outside the bonus calculation.
-The rescue mode preceded the visible message by 6 frames on every run.
+We checked 25 recordings. Both clocks matched on 183,803 frames.
+All 183,678 steps met the distance test. The model predicted all 96
+ordinary loads. Four other entries left a health byte of 255. The
+[grounded hit](../Search.md) delayed the next load, while the three
+airborne examples brought it forward. The rescue mode preceded the
+visible message by 6 frames on every run.
 
 ## Use the right deadline for the search
 
-The same opening puts floor 3 READY on frame 6,057. A finish below
+The earlier 3:30.287 opening puts floor 3 READY on frame 6,057. A finish below
 3:30.000 allows at most 12,620 elapsed frames. On the clock starting at
 frame 487 that means a visible exit by frame 13,107.
 
 | Time from floor 4 load to finish | Latest floor 3 stairs in the model |
 | --- | ---: |
-| 4,681 frames · shortest measured, 19 runs | frame 7,507 |
+| 4,681 frames · shortest measured, 21 runs | frame 7,507 |
 | 4,674 frames · assume a 7-frame gain | frame 7,518 |
 | 4,571 frames · movement bound for floors 4 and 5 | frame 7,617 |
 

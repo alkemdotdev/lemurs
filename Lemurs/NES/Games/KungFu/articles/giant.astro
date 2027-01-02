@@ -5,8 +5,13 @@ import splits from '../splits.json';
 const run = splits.Skim;
 const tail = run.finish - run.loads[2];
 const n = (v: number) => v.toLocaleString('en-US');
-export const summary = 'If the other four floors take as long as in our 3:30.287 run, Thomas needs to reach the floor 3 stairs 22 frames earlier to break 3:30.';
+export const summary = 'With the same other floors as the 3:30.287 run and an ordinary bonus, Thomas needs the floor 3 stairs 22 frames earlier to break 3:30.';
 ---
+<p>
+  The <a href="../air-stairs/">3:29.921 clear</a> breaks the bonus assumption.
+  Thomas arrives 22 frames later and climbs from higher up the stairs.
+  Floor 4 loads 22 frames earlier.
+</p>
 <p>
   On frame 7,312 of our <a href="../../runs/#Skim">3:30.287 run</a>,
   Thomas can just cover the distance in time if he moves left on every
@@ -20,11 +25,11 @@ export const summary = 'If the other four floors take as long as in our 3:30.287
     <strong>Finish by frame 13,107.</strong>{' '}
     Start on frame 487. At the NTSC rate, 12,620 frames take 3:29.987.
     One more frame takes 3:30.004. The last enemies have
-    to <a href="../fights/?scene=full&frame=13125#watch">disappear</a> 18 frames earlier than in our run.
+    to <a href="../fights/?scene=full&frame=13125#watch">disappear</a> 18 frames earlier than in the 3:30.287 run.
   </li>
   <li>
     <strong>Load floor 4 by frame 8,426.</strong>{' '}
-    From that load to the exit, 19 of our 23 eligible runs take {n(tail)} frames.
+    From that load to the exit, 21 of our 25 eligible runs take {n(tail)} frames.
     The other four take longer.
   </li>
   <li>

@@ -9,8 +9,7 @@ const source = Astro.props.repo + '/blob/main/Lemurs/NES/Games/KungFu/';
 const eligible = runs.runs.filter(r => !r.excluded).map(r => splits[r.id as keyof typeof splits]);
 const costs = [2502, 3002, 2502, 3002, 1410];
 const floors = ['Staff', 'Boomerang', 'Giant', 'Wizard', 'Mr. X'];
-const best = costs.map((_, i) =>
-  Math.min(...eligible.map(s => (s.ready[i+1] ?? s.finish) - s.ready[i])));
+const earlier = costs.map((_, i) => (splits.Skim.ready[i+1] ?? splits.Skim.finish) - splits.Skim.ready[i]);
 const sum = (v: number[]) => v.reduce((a,b) => a+b,0);
 const f = (v: number) => v.toLocaleString('en-US') + 'f';
 ---
@@ -58,28 +57,28 @@ const f = (v: number) => v.toLocaleString('en-US') + 'f';
   The smaller bonus loads floor 4 <strong>11 frames earlier</strong>.
   This pair comes from the model.
 </p>
-<h2>Our best run is 220 frames above the limit</h2>
+<h2>The ordinary 3:30.287 run is 220 frames above the limit</h2>
 <p>
   Each floor starts when READY disappears and ends when it disappears
   on the next floor. Floor 5 ends when the enemies vanish after Mr. X.
   In the table, f means frames.
 </p>
 <table>
-  <thead><tr><th>Floor</th><th>Model minimum</th><th>Best replay</th><th>Gap</th></tr></thead>
+  <thead><tr><th>Floor</th><th>Model minimum</th><th>3:30.287 run</th><th>Gap</th></tr></thead>
   <tbody>
     {costs.map((cost, i) => <tr>
       <th scope="row"><a href={'../fights/?scene=full&frame='+splits.Skim.ready[i]+'#watch'}>{i+1} · {floors[i]}</a></th>
-      <td>{f(cost)}</td><td>{f(best[i])}</td><td>{f(best[i]-cost)}</td>
+      <td>{f(cost)}</td><td>{f(earlier[i])}</td><td>{f(earlier[i]-cost)}</td>
     </tr>)}
   </tbody>
-  <tfoot><tr><th scope="row">Game A</th><td>{f(sum(costs))}</td><td>{f(sum(best))}</td>
-    <td>{f(sum(best)-sum(costs))}</td></tr></tfoot>
+  <tfoot><tr><th scope="row">Game A</th><td>{f(sum(costs))}</td><td>{f(sum(earlier))}</td>
+    <td>{f(sum(earlier)-sum(costs))}</td></tr></tfoot>
 </table>
 <p>
-  Three of the <a href="../../runs/">{eligible.length} eligible replays</a> already
-  match the quickest recorded time on every floor. Choosing a different
-  recording for each floor would still give <strong>3:30.287</strong>.
-  New inputs could change those times.
+  The <a href="../air-stairs/">3:29.738 clear</a> saves another 11 frames on floor 1
+  and 22 frames on floor 3. Thomas takes a knife hit as he climbs each time.
+  The bonus model assumes ordinary health at stair entry, so its bound
+  does not cover this route.
 </p>
 <p>
   The model lets Thomas walk through every fight at full speed and take
@@ -93,9 +92,9 @@ const f = (v: number) => v.toLocaleString('en-US') + 'f';
 <h2>A knife hit changes the stair entry</h2>
 <p>
   We checked {eligible.length} replays through the first rescue. Both clocks matched
-  on 169,050 frames. All 168,935 movement steps stayed within the speed
-  limit. The bonus predicted 91 of the 92 floor loads. The remaining
-  entry falls outside its rules.
+  on 183,803 frames. All 183,678 movement steps stayed within the speed
+  limit. The bonus model predicted all 96 ordinary floor loads.
+  Four stair entries had a health byte of 255, outside its rules.
 </p>
 <p>
   On frame 7,568 of the <a href="../../runs/#Ghost">simultaneous knife hit</a>,

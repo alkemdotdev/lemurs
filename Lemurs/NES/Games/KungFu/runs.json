@@ -6,6 +6,8 @@
       "name": "Lemurs",
       "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
       "leaders": [
+        "DoubleStairs",
+        "AirStairs",
         "Skim",
         "LateTurn",
         "Tap",
@@ -29,7 +31,7 @@
         "Lantern",
         "Swift"
       ],
-      "note": "Three first-floor turns tie at 3:30.287. The tool-assisted routes build on eien86 and Phil’s work. We also reconstructed Joecurr’s video. The original controller files for our runs remain private."
+      "note": "Jumping into a knife on floors 1 and 3 saves 33 frames over the earlier 3:30.287 routes. Lemurs built on eien86 and Phil’s work, Joecurr’s video and a Famicom account of the stair hit."
     },
     {
       "name": "TASVideos",
@@ -53,6 +55,50 @@
     }
   ],
   "runs": [
+    {
+      "id": "DoubleStairs",
+      "label": "Jump into knives on floors 1 and 3",
+      "metric": "game-a",
+      "date": "2027-01-01",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md#jump-into-the-high-knife-on-two-floors",
+      "elapsedFrames": 12605,
+      "elapsedMs": 209738,
+      "replay": {
+        "inputSha256": "97dce51ecbafd4dc807ff930daf20d704e9387c184af5834993299a56f59918f",
+        "emulator": "QuickNES · private P1 stream",
+        "movieRows": 14256,
+        "start": 487,
+        "finishes": [
+          13092,
+          13092
+        ]
+      }
+    },
+    {
+      "id": "AirStairs",
+      "label": "Jump into the floor 3 knife",
+      "metric": "game-a",
+      "date": "2027-01-01",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md#jump-into-the-high-knife-on-two-floors",
+      "elapsedFrames": 12616,
+      "elapsedMs": 209921,
+      "replay": {
+        "inputSha256": "13f867dc0d36d704b922aebb0ade8380d63c25ccdbafeec3e117b690367d3310",
+        "emulator": "QuickNES · private P1 stream",
+        "movieRows": 14256,
+        "start": 487,
+        "finishes": [
+          13103,
+          13103
+        ]
+      }
+    },
     {
       "id": "Skim",
       "label": "Turn right for 2 frames",

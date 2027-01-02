@@ -1,6 +1,6 @@
-# Kung Fu · Three tool-assisted runs clear Game A in 3:30.287
+# Kung Fu · Two knife jumps bring the Game A clear down to 3:29.738
 
-**TL;DR** Three ways past the first knife thrower tie at 12,638 frames, 165 frames ahead of our replay of TASVideos 6908M.
+**TL;DR** Jumping into a knife at the stairs on floors 1 and 3 saves 33 frames over our earlier 3:30.287 replay.
 
 On the NTSC NES, start when the music begins and you take control.
 Beat Mr. X, then keep going left until Thomas climbs the stairs
@@ -10,6 +10,8 @@ picture without enemies at the exit as visible cues for the
 
 | Run | Start | Mr. X down | Visible exit | Elapsed | Time |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| [Jump into both knives](Search.md#jump-into-the-high-knife-on-two-floors) | 487f | 12,928f | 13,092f | 12,605f | **3:29.738** |
+| [Jump into the floor 3 knife](Search.md#jump-into-the-high-knife-on-two-floors) | 487f | 12,939f | 13,103f | 12,616f | 3:29.921 |
 | [Three ways to turn after the staff fight](Tools.md) | 487f | 12,961f | 13,125f | 12,638f | 3:30.287 |
 | Earlier jump against the Giant · 3 runs | 487f | 12,972f | 13,136f | 12,649f | 3:30.470 |
 | Knife hit on frame 7,384 | 487f | 12,983f | 13,147f | 12,660f | 3:30.653 |
@@ -21,9 +23,22 @@ clock, continuing after the last input. Subtract start from exit, then
 convert at 3,579,546/59,561 frames per second. The 6908M input holds
 opposite directions on 5 frames. We include it for comparison only.
 
-## Press B on frame 12,959 to beat Mr. X
+## Jump as the knife reaches the stairs
 
-In the replay that turns right for 2 frames after the staff fight, hold
+Thomas reaches the first stairs 27 frames later than in the 3:30.287 run.
+He starts climbing higher up the screen, so floor 2 loads **11 frames
+earlier**. The third floor saves another **22 frames**. Both hits leave
+a health byte of 255, but the game has already started the climb.
+Thomas keeps his lives, defeats Mr. X and reaches the visible exit on
+frame 13,092. The rescue message appears on frame 13,832.
+
+[Compare the two jumps](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/)
+and [repeat the inputs](Search.md#jump-into-the-high-knife-on-two-floors).
+These stair entries fall outside the ordinary health bonus model.
+
+## Press B on frame 12,959 in the earlier 3:30.287 replay
+
+In the earlier replay, turn right for 2 frames after the staff fight. Hold
 Left + B on frames 12,958 and 12,959. Release B on the first frame only
 and the kick still lands. Release it on the second frame only and Thomas
 misses Mr. X. He loses a life on frame 13,540.
@@ -41,8 +56,8 @@ moving the second punch 1 frame earlier makes the Wizard disappear.
 [Check the pictures and inputs](film/README.md) or step through the
 comparisons with the arrow keys.
 
-[All 24 runs and credits](runs.json) · [Five-floor measurements](splits.json) ·
-[Floor 1 saves 77 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
+[All 26 runs and credits](runs.json) · [Five-floor measurements](splits.json) ·
+[Two jumps save 33 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
 [Time a jump kick](Physics.md)
 
 ## Rebuild and inspect the US cartridge
@@ -141,6 +156,8 @@ covers emulator differences and gaps.
   entered its demo.
 
 ## The enemies disappear 2 frames after Thomas enters the stairs
+
+The pictures below use the earlier 3:30.287 recording.
 
 ![At frame 13,123 Thomas enters the stairs. The last enemies disappear on frame 13,125.](exit.svg)
 
