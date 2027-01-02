@@ -94,6 +94,10 @@ def changed_game(root, base, owners):
             return None
         if (root / path).is_symlink() or not (root / path).is_file():
             return None
+        # CI has already checked the compiler export byte for byte. This file
+        # follows its Lean sources. By itself it selects no single game.
+        if path == Path("site/src/lib/lean-index.json"):
+            continue
         game = owners.get(Path(*path.parts[:4]))
         if game is None:
             return None

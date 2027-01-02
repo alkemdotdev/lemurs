@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const game = '/games/nes/switchback/';
+const game = '/nes/switchback/';
 
 test('the homepage explains Lemurs and links to the games and worked examples', async ({ page }) => {
   await page.goto('/');
@@ -11,9 +11,9 @@ test('the homepage explains Lemurs and links to the games and worked examples', 
   await expect(project).toContainText('Formal mathematics in Lean');
   await expect(project).toContainText('targeted exhaustive search and reusable tooling');
   await expect(project.getByRole('link', { name: 'See the stair model' }))
-    .toHaveAttribute('href', '/games/nes/kungfu/articles/bonus/');
+    .toHaveAttribute('href', '/nes/kungfu/articles/bonus/');
   await expect(project.getByRole('link', { name: 'Compare the two inputs' }))
-    .toHaveAttribute('href', '/games/nes/kungfu/articles/first-clear/');
+    .toHaveAttribute('href', '/nes/kungfu/articles/first-clear/');
   await page.getByRole('link', { name: 'Explore the games' }).click();
   await expect(page).toHaveURL(/\/games\/$/);
 });
@@ -48,12 +48,13 @@ test('home comparison and search', async ({ page }) => {
 
 test('game filters combine and clear', async ({ page }) => {
   await page.goto('/games/');
+  await expect(page.getByRole('link', { name: 'Explore NES' })).toHaveAttribute('href', '/nes/');
   // The directory includes shared pages, custom games and links to proofs.
   for (const [href, title] of [
-    ['/games/nes/kungfu/', 'Kung Fu'],
-    ['/games/nes/smb1/', 'Super Mario Bros.'],
-    ['/games/nes/switchback/', 'Switchback'],
-    ['/docs/lean/', 'Dash'],
+    ['/nes/kungfu/', 'Kung Fu'],
+    ['/nes/smb1/', 'Super Mario Bros.'],
+    ['/nes/switchback/', 'Switchback'],
+    ['/docs/lean/dash/', 'Dash'],
   ]) {
     await expect(page.locator(`main a.game[href="${href}"] h2`)).toHaveText(title);
   }
@@ -76,6 +77,16 @@ test('game filters combine and clear', async ({ page }) => {
   await expect(dash).toBeVisible();
   await expect(mario).toBeHidden();
   await expect(item).toBeHidden();
+});
+
+test('NES games use the platform URL and link back to the system', async ({ page }) => {
+  for (const slug of ['kungfu', 'smb1', 'switchback']) {
+    const path = `/nes/${slug}/`;
+    await page.goto(path);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://lemurs.alkem.dev' + path);
+    await expect(page.locator('nav.primary [aria-current]')).toHaveText('Games');
+    await expect(page.locator('main header a[href="/nes/"]')).toContainText('NES');
+  }
 });
 
 test('replay deep link, frame steps and controllers stay synchronized', async ({ page }) => {
@@ -169,7 +180,7 @@ test('the frame inspector links the measured sample to the player', async ({ pag
 });
 
 test('the Dash proof and the failing input are visible in the Lean source', async ({ page }) => {
-  await page.goto('/docs/lean/');
+  await page.goto('/docs/lean/dash/');
   await expect(page.locator('#withoutIRQ')).toContainText('induction bs generalizing s');
   await expect(page.locator('#counterexample')).toContainText('[true, true] ≠ positions');
 });

@@ -21,7 +21,10 @@ export default defineConfig({
   trailingSlash: 'always',
   vite: { server: { fs: { allow: [
     '.', '../benchmarks/nesemu', '../Lemurs/NES/Instruments/Latch',
-    ...Object.values(registry.platforms).flatMap(p => Object.values(p.games).map(g => '../' + g.directory)),
+    ...Object.values(registry.platforms).flatMap(p => [
+      ...('site' in p ? ['../' + p.directory + '/articles', '../' + p.directory + '/Hardware.astro'] : []),
+      ...Object.values(p.games).map(g => '../' + g.directory),
+    ]),
   ] } } },
   devToolbar: { enabled: false },
   build: { inlineStylesheets: 'never' },

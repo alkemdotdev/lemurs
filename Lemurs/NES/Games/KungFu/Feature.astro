@@ -5,11 +5,11 @@ import Cover from './cover.astro';
 import { chapters } from './film/chapters';
 
 interface Props {
-  ledger: ReturnType<typeof readRecords>; href: string;
+  ledger: ReturnType<typeof readRecords>; href: string; platformHref?: string;
   publisher: string; year: number; title: string; summary: string;
   credits: { name: string; role: string; source?: string }[];
 }
-const { ledger, href, title, publisher, year, summary, credits }: Props = Astro.props;
+const { ledger, href, platformHref, title, publisher, year, summary, credits }: Props = Astro.props;
 const scan = credits.find(c => c.role === 'Cartridge scan');
 const [record] = ledger.records;
 const [run] = record.seeds;
@@ -26,7 +26,8 @@ const caption = [
 <div class="spread">
   <header>
     <div class="byline">
-      <a href="/games/">Games</a> <span>›</span> NES · {publisher} · {year}
+      <a href="/games/">Games</a> <span>›</span>
+      {platformHref ? <a href={platformHref}>NES</a> : 'NES'} · {publisher} · {year}
     </div>
     <h1>{title}</h1>
     <p class="abstract"><strong>TL;DR</strong> {summary}</p>

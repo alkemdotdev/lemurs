@@ -20,13 +20,43 @@ is busy.
 - [Read the style guide](../docs/brand/README.md) or open `/style/` locally.
 - [Check automatic deployment](../infra/README.md#publishing-and-deployment).
 
+## Publish a platform and its hardware articles
+
+Each platform can add a `[site]` section to `platform.toml` with a one-sentence
+`summary` and an ordered list of `articles` by slug. Write each article in
+`articles/<slug>.astro` with a title and summary. The optional `Hardware.astro`
+component can show an interactive diagram. See [the NES](../Lemurs/NES/Hardware.astro).
+
+Use `/nes/` for the console, `/nes/articles/mmc2/` for the bank-switching
+experiment and `/nes/kungfu/` for the game. Keep the platform slug out of
+the shared route names. Cloudflare redirects older `/games/nes/…` links.
+
+## Update the Lean reference
+
+From the repository root, run these commands after changing Lean.
+
+```sh
+lake env lean --run infra/LeanIndex.lean > .lake/lean-index.json
+mv .lake/lean-index.json site/src/lib/lean-index.json
+```
+
+The index covers `Lemurs.lean`, the modules under `Lemurs/` and the Lean
+benchmarks. CI regenerates it. Astro reads the exact source at build time
+and uses the compiler's source locations for definition links. The
+**Used by** list reports source references, not all the logical dependencies
+of a proof. The compiler and private game inputs stay off the website.
+
 ## Add a game page
 
 Register the game in its [platform manifest](../Lemurs/NES/platform.toml).
 The platform and game keys set the URL. For example, `nes` and `smb1` give
 [Super Mario Bros.](../Lemurs/NES/Games/SMB1/game.toml) the address
-`/games/nes/smb1/`. Keep the title, rules, credits and articles in the game
-directory. The site generates its registry from the manifests before each
+`/nes/smb1/`. The game directory stays at `/games/`. Cloudflare Pages
+[redirects old NES links](public/_redirects) to `/nes/` and keeps the
+remaining path and query string. Local Astro previews use the new paths.
+
+Keep the title, rules, credits and articles in the game directory.
+The site generates its registry from the manifests before each
 `npm run dev`, `npm run check` and `npm run build`. Restart the dev server
 after changing a manifest.
 
@@ -166,7 +196,7 @@ viewports. The tests compare frame 8 with the native 256 px × 240 px
 
 ## Replay both NES controllers
 
-Open [Super Mario Bros. replay](https://lemurs.alkem.dev/games/nes/smb1/replay/?run=elian&frame=3426).
+Open [Super Mario Bros. replay](https://lemurs.alkem.dev/nes/smb1/replay/?run=elian&frame=3426).
 The selected public FM2 comes from the pinned source in the game’s catalog.
 The browser checks its SHA-256. You can also open a local FM2. Frame numbers
 count from 1, including the neutral setup row.
