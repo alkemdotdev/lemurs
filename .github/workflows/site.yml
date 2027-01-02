@@ -1,10 +1,15 @@
 name: Website
 on:
   pull_request:
-    branches: [main]
+    # Include PRs in a stack and re-evaluate edits that change the base.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -12,7 +17,7 @@ permissions:
 jobs:
   site:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: site
@@ -23,19 +28,36 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Decide whether the site needs rebuilding
+        id: plan
+        working-directory: ${{ github.workspace }}
+        env:
+          CHECK_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 -m infra.ci_plan --website --base "$CHECK_BASE"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: site/.nvmrc
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
+      - run: node --test ../tests/verify_pages.test.mjs
       - name: Protect reviewed game records
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/check-records.ts "$CHECK_BASE"
       - run: node --test ../infra/profile_charts.test.ts
+        if: steps.plan.outputs.scope != 'docs'
       - run: node ../Lemurs/NES/Games/KungFu/figures.ts
+        if: steps.plan.outputs.scope != 'docs'
       - run: npm run check
+        if: steps.plan.outputs.scope != 'docs'
       - run: npm run build
+        if: steps.plan.outputs.scope != 'docs'
       - run: npx playwright install --with-deps chromium
+        if: steps.plan.outputs.scope != 'docs'
       - run: npm test
+        if: steps.plan.outputs.scope != 'docs'
+      - name: Verify the production revision and served assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'alkemdotdev/lemurs'
+        timeout-minutes: 6
+        run: node ../infra/verify_pages.mjs
