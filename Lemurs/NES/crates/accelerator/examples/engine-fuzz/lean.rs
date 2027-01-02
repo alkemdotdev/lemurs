@@ -64,6 +64,7 @@ impl Lean {
             Loader::Chip(Mmc3Chip::SharpA) => 2,
             Loader::Chip(Mmc3Chip::NecBC) => 3,
             Loader::Chip(Mmc3Chip::NecA) => 4,
+            Loader::Chip(Mmc3Chip::Mmc6) => unreachable!("only a header selects MMC6"),
             _ => 0,
         };
         let pad2 = u8::from(case.loader != Loader::OnePad);
