@@ -1,4 +1,4 @@
-# Kung Fu · Verify three first clears with QuickNES
+# Kung Fu · Verify first clears with QuickNES
 
 **TL;DR** QuickNES replays each input twice from power-on and checks the first clear against the visible READY, exit and rescue pictures.
 
@@ -13,6 +13,7 @@ The [checker](quicknes.py) uses no Lemurs game code or saved states.
 | [Pass the live Wizard](https://lemurs.alkem.dev/blog/kung-fu-pass/#wizard-inputs) | frame 487 | frame 15,369 | frame 16,109 | 14,882 frames · 4:07.625 |
 | [Jump into the third-floor knife](https://lemurs.alkem.dev/blog/kung-fu-sub-330/#single-inputs) | frame 487 | frame 13,103 | frame 13,843 | 12,616 frames · 3:29.921 |
 | [Jump into both knives](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#double-inputs) | frame 487 | frame 13,092 | frame 13,832 | 12,605 frames · 3:29.738 |
+| [Turn right on floor 3](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#reverse-inputs) | frame 487 | frame 13,070 | frame 13,810 | 12,583 frames · 3:29.372 |
 
 Run this from the Lemurs root, with `PADS` pointing to the downloaded file.
 To check more recordings, append their paths as separate arguments.
@@ -32,7 +33,7 @@ It has four knockouts. The knife routes each have five.
 QuickNES takes one byte per picture, including lag frames, starting with
 row 1. Leave the first eight neutral rows and the neutral tail intact.
 The bits from low to high are A, B, Select, Start, Up, Down, Left and
-Right. The second pad stays neutral. The checker accepts only the three
+Right. The second pad stays neutral. The checker accepts only the
 complete SHA-256 identities listed in `ROUTES` in the script.
 
 The checker reads the 2,048 RAM bytes after each frame. It checks the
