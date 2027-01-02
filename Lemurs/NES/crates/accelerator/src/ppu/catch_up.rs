@@ -13,11 +13,13 @@ mod paint;
 #[cfg(test)]
 mod programs;
 mod sprites;
+mod still;
 #[cfg(test)]
 mod tests;
 
 pub(super) use lines::SpritesByLine;
 pub(super) use paint::Painted;
+pub(super) use still::Shown;
 
 /// What the event-driven renderer remembers to save time. It is not part of the chip:
 /// two chips in the same state may remember different things.

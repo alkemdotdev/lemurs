@@ -1,4 +1,5 @@
 //! Eight pixels at a time, leftmost in the lowest byte of a 64-bit word.
+use super::still::Scene;
 use crate::{
     board::{Board, Tiles},
     ppu::{Ppu, SPREAD},
@@ -67,6 +68,13 @@ fn palettes(attributes: &[u8; 8], half: u16) -> [u8; 32] {
     *palettes.as_flattened().as_array().expect("32 tiles")
 }
 
+/// The scroll position `tiles` tiles further right, at most one nametable.
+#[inline(always)]
+pub(super) fn right(v: u16, tiles: u16) -> u16 {
+    let column = (v & 31) + tiles;
+    ((v & !31) | (column & 31)) ^ ((column & 32) << 5)
+}
+
 /// What the background shows while no register and no memory changes.
 pub(super) struct Background<'a> {
     patterns: [&'a Tiles; 4],
@@ -81,6 +89,22 @@ impl<'a> Background<'a> {
             patterns: board.pattern_table(high_table),
             nametables: board.nametables(),
             colors,
+        }
+    }
+
+    /// What lines from `v` on show with the setup that appeared on dot `setup`.
+    #[inline(always)]
+    pub(super) fn scene(&self, setup: u64, v: u16, fine_x: u8) -> Scene {
+        let tiles = [v, v ^ 0x400].map(|v| {
+            let page = self.nametables[usize::from(v >> 10) & 3];
+            let names = page.as_chunks().0[usize::from(v >> 5) & 31];
+            (names, page[0x3c0..].as_chunks().0[usize::from(v >> 7) & 7])
+        });
+        Scene {
+            setup,
+            v,
+            fine_x,
+            tiles,
         }
     }
 
@@ -120,27 +144,29 @@ impl<'a> Background<'a> {
         });
     }
 
-    /// Paint all 33 tiles of the lines that cross one row of tiles. `v` starts
-    /// the first of `lines`, which count from the top of the tiles.
+    /// Paint some of the 33 `columns` of lines that cross one row of tiles. `v`
+    /// starts the first line.
     pub(super) fn paint_lines(
         &self,
         v: u16,
-        lines: Range<usize>,
-        band: &mut [Row; 8],
+        columns: Range<usize>,
+        rows: &mut [Row],
         known: &mut TileSheet,
     ) {
-        if lines == (0..8) {
-            self.each_tile(v, 0..33, |column, name, palette| {
+        let first = usize::from(v >> 12);
+        let v = right(v, columns.start as u16);
+        if let Some(rows) = rows.as_mut_array::<8>() {
+            self.each_tile(v, columns, |column, name, palette| {
                 let tile = known.tile(self, name, palette);
-                for (row, pixels) in band.iter_mut().zip(tile) {
+                for (row, pixels) in rows.iter_mut().zip(tile) {
                     row[column] = pixels.to_le_bytes();
                 }
             });
         } else {
-            self.each_tile(v, 0..33, |column, name, palette| {
+            self.each_tile(v, columns, |column, name, palette| {
                 let tile = known.tile(self, name, palette);
-                for y in lines.clone() {
-                    band[y & 7][column] = tile[y & 7].to_le_bytes();
+                for (row, pixels) in rows.iter_mut().zip(&tile[first..]) {
+                    row[column] = pixels.to_le_bytes();
                 }
             });
         }
@@ -172,6 +198,9 @@ pub(super) struct Setup {
 /// The tiles that one setup has painted.
 pub(super) struct Sheets {
     setup: Setup,
+    /// The dot on which the setup appeared. It can serve as a name, because only
+    /// one appears at a time.
+    pub(super) since: u64,
     pub(super) tiles: TileSheet,
     pub(super) sprites: SpriteSheet,
 }
@@ -184,20 +213,21 @@ pub(in crate::ppu) struct Painted(Vec<Sheets>);
 impl Painted {
     const SETUPS: usize = 4;
 
-    /// The sheets of a setup. A new one takes over those that have rested the
-    /// longest.
-    pub(super) fn sheets(&mut self, setup: Setup) -> &mut Sheets {
+    /// The sheets of a setup. One that appears `now` takes over those that have
+    /// rested the longest.
+    pub(super) fn sheets(&mut self, setup: Setup, now: u64) -> &mut Sheets {
         let sheets = &mut self.0;
         let known = sheets.iter().position(|sheets| sheets.setup == setup);
         let place = known.unwrap_or_else(|| {
             if sheets.len() < Self::SETUPS {
                 sheets.push(Sheets {
                     setup,
+                    since: now,
                     tiles: TileSheet::new(),
                     sprites: SpriteSheet::new(),
                 });
             } else if let Some(oldest) = sheets.last_mut() {
-                oldest.setup = setup;
+                (oldest.setup, oldest.since) = (setup, now);
                 oldest.tiles.forget();
                 oldest.sprites.forget();
             }

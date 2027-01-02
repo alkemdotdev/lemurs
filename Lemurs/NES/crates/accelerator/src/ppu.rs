@@ -29,6 +29,10 @@ struct Video {
     /// The emphasis that the mask register and every byte of the plane have had
     /// since the picture began. Nobody needs to store it again.
     tint: Option<u8>,
+    /// What the border of the finished picture covers. See `draw_border`.
+    covered: Vec<u8>,
+    /// What the lines show, so that the next picture can leave them alone.
+    shown: Shortcut<Option<Box<catch_up::Shown>>>,
 }
 
 impl Video {
@@ -196,6 +200,8 @@ impl Ppu {
     /// PPU.softReset preserves v, OAM, palette, bus charge and elapsed time. The
     /// cartridge has its own reset.
     pub(crate) fn soft_reset(&mut self) {
+        // The beam crosses the same lines again, still in the same frame.
+        self.video.shown.0 = None;
         self.scanline = 0;
         self.dot = 0;
         self.odd = false;
@@ -229,6 +235,7 @@ impl Ppu {
     /// pixel is overwritten, including those produced during forced blank.
     pub(crate) fn prepare_rows(&mut self, first: u16, end: u16) {
         assert!(first < end && end <= 240);
+        self.lift_border();
         let height = end - first;
         if height != self.video.height {
             let size = usize::from(height) * 256;
@@ -242,6 +249,11 @@ impl Ppu {
             self.video.pixels.fill(0);
             self.video.emphasis.fill(0);
             self.video.tint = Some(0);
+            self.video.shown.0 = None;
+        }
+        if (first, height) != (self.video.first, self.video.height) {
+            // Each row now stands for another line.
+            self.video.shown.0 = None;
         }
         self.video.first = first;
         self.video.height = height;
@@ -272,6 +284,7 @@ impl Ppu {
             pixels: blank(),
             emphasis: blank(),
             tint: None,
+            ..Video::default()
         };
         self.head = std::mem::replace(&mut self.video, head);
     }
@@ -763,6 +776,7 @@ impl Ppu {
     /// Forget what belongs to the time before a state was loaded.
     pub(crate) fn restored(&mut self) {
         self.painted = Shortcut::default();
+        self.video.shown.0 = None;
         self.video.tint = None;
         self.head = Video::default();
         self.board.restored();

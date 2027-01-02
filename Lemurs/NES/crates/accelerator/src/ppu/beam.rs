@@ -242,27 +242,45 @@ impl Ppu {
         self.is_refreshing()
     }
 
-    /// The PAL encoders black out the top line and two pixels at either side.
-    /// Do so once the picture is complete. No pixel depends on another one.
+    /// The PAL encoders black out the border. Do so once the picture is complete.
+    /// A light gun still sees the colors behind it, and the next picture leaves
+    /// pixels alone that stay the same. So keep what the border covers.
     pub(crate) fn draw_border(&mut self) {
         if !self.beam.has_border {
             return;
         }
         const BLACK: u8 = 0x0e;
-        for (plane, value) in [
-            (&mut self.video.pixels, BLACK),
-            (&mut self.video.emphasis, 0),
-        ] {
-            let (rows, _) = plane.as_chunks_mut::<256>();
-            if self.video.first == 0
-                && let Some(top) = rows.first_mut()
-            {
-                top.fill(value);
-            }
-            for row in rows {
-                row[..2].fill(value);
-                row[254..].fill(value);
+        let video = &mut self.video;
+        for (plane, value) in [(&mut video.pixels, BLACK), (&mut video.emphasis, 0)] {
+            for side in border(plane, video.first) {
+                video.covered.extend_from_slice(side);
+                side.fill(value);
             }
         }
     }
+
+    /// Show what the border covers.
+    pub(super) fn lift_border(&mut self) {
+        let video = &mut self.video;
+        let mut covered = &std::mem::take(&mut video.covered)[..];
+        if covered.is_empty() {
+            return;
+        }
+        for plane in [&mut video.pixels, &mut video.emphasis] {
+            for side in border(plane, video.first) {
+                side.copy_from_slice(covered.split_off(..side.len()).unwrap());
+            }
+        }
+    }
+}
+
+/// The left and right half of the top line, and two pixels at either side of the
+/// others.
+fn border(plane: &mut [u8], first: u16) -> impl Iterator<Item = &mut [u8]> {
+    let rows = plane.as_chunks_mut::<256>().0.iter_mut();
+    rows.zip(first..).flat_map(|(row, line)| {
+        let width = if line == 0 { 128 } else { 2 };
+        let (left, right) = row.split_at_mut(128);
+        [&mut left[..width], &mut right[128 - width..]]
+    })
 }
