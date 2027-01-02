@@ -1,0 +1,229 @@
+---
+import Pad from '../../../../../site/src/components/Pad.astro';
+import inputs from '../Book/Inputs/fast-wizard.csv?raw';
+import sheets from './sheets/index.json';
+import {caption,fmt,initial,last,stops,time,finish,start} from './movie';
+
+const local=import.meta.glob<string>('./sheets/*.webp',{eager:true,query:'?url&no-inline',import:'default'});
+const earlier=import.meta.glob<string>('../First330/sheets/*.webp',{eager:true,query:'?url&no-inline',import:'default'});
+const urls=sheets.map(file=>{
+  const url=file.startsWith('run-')?'/replays/kungfu/'+file:
+    file.startsWith('single-')?earlier['../First330/sheets/'+file]:local['./sheets/'+file];
+  if(!url)throw new Error('Missing replay sheet '+file);
+  return url;
+});
+if(urls.length!==Math.ceil(last/64))throw new Error('Missing Wizard replay sheets');
+const buttons=inputs.trim().split('\n').slice(1).map(line=>{
+  const [,end,,held]=line.split(',');
+  return [Number(end),held==='None'?'No buttons':held] as const;
+});
+if(buttons.at(-1)?.[0]!==last)throw new Error('The button list ends on a different frame');
+const held=buttons.find(([end])=>end>=initial)![1];
+const cell=(initial-1)%64;
+---
+<figure class="first" id="quick-pass" aria-label={'Kung Fu · Pass the Wizard in '+time(finish)} data-quick-pass data-sheets={JSON.stringify(urls)} data-holds={JSON.stringify(buttons)}>
+  <div class="player">
+    <div class="stage">
+      <div class="screen">
+        <div class="picture crop" style={{'--x':cell%8,'--y':Math.floor(cell/8)}}>
+          <img src={urls[Math.floor((initial-1)/64)]} width="2048" height="1920"
+            alt="Thomas walks right while the Wizard vanishes." decoding="sync"/>
+        </div>
+      </div>
+      <div class="info">
+        <div class="readings">
+          <strong data-current>Frame {fmt(initial)}</strong>
+          <span data-time aria-label="Run clock">{time(initial)}</span>
+        </div>
+        <p data-caption>{caption(initial)}</p>
+        <div class="controller">
+          <Pad held={held}/>
+          <b data-held>{held}</b>
+        </div>
+        <div class="stops" hidden>
+          {stops.map(([row,label])=>
+            <button type="button" data-seek={row} aria-pressed={row===initial}>
+              {label}<small>{fmt(row)}</small>
+            </button>)}
+        </div>
+      </div>
+    </div>
+    <div class="controls" hidden>
+      <input type="range" aria-label="Movie frame" min="1" max={last} value={initial}
+        aria-valuetext={'Frame '+fmt(initial)} />
+      <div class="transport">
+        <button type="button" data-prev aria-label="Previous frame">←</button>
+        <button type="button" data-play>Play</button>
+        <button type="button" data-next aria-label="Next frame">→</button>
+        <button type="button" data-start>Play from start</button>
+        <select aria-label="Playback speed">
+          <option value=".125">⅛×</option><option value=".25">¼×</option>
+          <option value=".5">½×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+      </div>
+      <span role="alert" hidden></span>
+    </div>
+  </div>
+  <figcaption>The full NTSC replay includes {fmt(last)} input rows. The timer runs from the first picture without READY on frame {fmt(start)} to the empty exit on frame {fmt(finish)}.</figcaption>
+</figure>
+<script>
+  import {caption,fmt,fps,initial,last,time} from './movie';
+
+  for(const root of document.querySelectorAll<HTMLElement>('[data-quick-pass]')){
+    const get=<T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector)!;
+    const files:string[]=JSON.parse(root.dataset.sheets!);
+    const holds:[number,string][]=JSON.parse(root.dataset.holds!);
+    const pic=get('.picture'), picture=get<HTMLImageElement>('img');
+    const rail=get<HTMLInputElement>('input'), speed=get<HTMLSelectElement>('select');
+    const button=(key:string)=>get<HTMLButtonElement>('[data-'+key+']');
+    const play=button('play'), prev=button('prev'), next=button('next');
+    const current=get('[data-current]'), elapsed=get('[data-time]'), note=get('[data-caption]');
+    const pad=get('[data-held]'), svg=root.querySelector('svg')!;
+    const keys=root.querySelectorAll<SVGElement>('[data-key]');
+    const stops=root.querySelectorAll<HTMLButtonElement>('[data-seek]');
+    const alert=get('[role=alert]');
+    const cache=new Map<string,HTMLImageElement>();
+    const at=(row:number)=>files[Math.floor((row-1)/64)];
+    let frame=initial, request=0, running=false, ticket=0, credit=0, since=0;
+    cache.set(at(initial),picture);
+
+    // Keep the displayed sheet until its replacement is decoded. A late
+    // response to a previous seek must never replace the selected frame.
+    function load(url:string){
+      let img=cache.get(url);
+      if(!img){
+        img=new Image(2048,1920);
+        img.src=url;
+        cache.set(url,img);
+      }
+      return img;
+    }
+    function pause(){
+      running=false;
+      play.textContent=frame===last?'Replay':'Play';
+      cancelAnimationFrame(request);
+    }
+    async function paint(row:number){
+      const target=Math.max(1,Math.min(row,last));
+      const url=at(target), id=++ticket;
+      const img=load(url);
+      if(!img.complete || !img.naturalWidth){
+        try {await img.decode();}
+        catch {
+          if(id!==ticket)return;
+          pause();cache.delete(url);
+          alert.hidden=false;
+          alert.textContent='Could not load frame '+fmt(target)+'. Select it again to retry.';
+          rail.value=String(frame);
+          return;
+        }
+        since=performance.now();
+      }
+      if(id!==ticket)return;
+      alert.hidden=true;
+      frame=target;
+      const cell=(frame-1)%64;
+      if(pic.firstElementChild!==img)pic.replaceChildren(img);
+      pic.style.setProperty('--x',String(cell%8));
+      pic.style.setProperty('--y',String(Math.floor(cell/8)));
+      const label='Frame '+fmt(frame);
+      current.textContent=label;
+      elapsed.textContent=time(frame);
+      note.textContent=caption(frame);
+      img.alt=label+'. '+note.textContent;
+      rail.value=String(frame);
+      rail.setAttribute('aria-valuetext',label);
+      prev.disabled=frame===1;
+      next.disabled=frame===last;
+      const held=holds.find(([end])=>end>=frame)![1];
+      if(pad.textContent!==held){
+        pad.textContent=held;
+        for(const key of keys)key.classList.toggle('held',held.split(' + ').includes(key.dataset.key!));
+        svg.setAttribute('aria-label',held==='No buttons'?'No buttons held':'Held '+held);
+      }
+      for(const stop of stops)stop.setAttribute('aria-pressed',String(Number(stop.dataset.seek)===frame));
+      const onward=at(Math.min(frame+64,last));
+      for(const key of cache.keys())if(key!==url && key!==onward)cache.delete(key);
+      if(onward!==url && running)load(onward);
+      if(frame===last)pause();
+      if(!running)play.textContent=frame===last?'Replay':'Play';
+    }
+    async function tick(now:number){
+      if(!running)return;
+      credit+=Math.max(0,Math.min(now-since,150))*fps*Number(speed.value)/1000;
+      since=now;
+      const step=Math.floor(credit);
+      if(step){
+        credit-=step;
+        const pending=ticket+1;
+        await paint(frame+step);
+        if(pending!==ticket)return;
+      }
+      if(running) request=requestAnimationFrame(tick);
+    }
+    const seek=(row:number)=>{pause();void paint(row);};
+    async function start(row:number){
+      pause();
+      const pending=ticket+1;
+      await paint(row);
+      if(pending!==ticket || !alert.hidden)return;
+      running=true;
+      play.textContent='Pause';
+      since=performance.now();credit=0;
+      request=requestAnimationFrame(tick);
+    }
+    play.onclick=()=>running?seek(frame):void start(frame===last?1:frame);
+    button('start').onclick=()=>void start(1);
+    prev.onclick=()=>seek(frame-1);
+    next.onclick=()=>seek(frame+1);
+    rail.oninput=()=>seek(rail.valueAsNumber);
+    for(const stop of stops)stop.onclick=()=>seek(Number(stop.dataset.seek));
+    document.addEventListener('visibilitychange',()=>{if(document.hidden && running)seek(frame);});
+    get('.controls').hidden=false;
+    get('.stops').hidden=false;
+    const requested=Number(new URLSearchParams(location.search).get('frame'));
+    seek(Number.isInteger(requested) && requested>=1 && requested<=last?requested:initial);
+  }
+</script>
+<style>
+  .first{container-type:inline-size;margin-inline:0;min-width:0;scroll-margin-top:22px}
+  .player{font-variant-numeric:tabular-nums;font-size:16px;line-height:1.34;background:var(--night);color:var(--cream)}
+  .stage{display:grid;grid-template-columns:minmax(0,1fr)}
+  .screen{container-type:inline-size;overflow:auto;align-self:center}
+  .picture{--scale:1px;position:relative;width:calc(256 * var(--scale));height:calc(240 * var(--scale));overflow:hidden;margin:auto}
+  @container(min-width:512px){.picture{--scale:2px}}
+  .picture :global(img){position:absolute;display:block;margin:0;max-width:none;image-rendering:pixelated;
+    left:calc(-256 * var(--scale) * var(--x));top:calc(-240 * var(--scale) * var(--y));
+    width:calc(2048 * var(--scale));height:calc(1920 * var(--scale))}
+  .info{padding:14px;align-self:center;min-width:0}
+  .readings,.controller{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .readings{font-size:18px}
+  [data-time]{color:var(--gold);font-weight:700}
+  [data-caption]{margin:8px 0;font:inherit;line-height:1.35;min-height:4.1em}
+  .controller{border-block:1px solid #ffffff35;padding:10px 0;margin:12px 0}
+  .controller :global(svg.pad){flex:1;max-width:65%;min-width:115px;margin:0}
+  [data-held]{color:var(--gold);font-size:15px}
+  .stops:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  button,select{background:#ffffff18;color:inherit;font:inherit;font-weight:620;border:0;padding:7px 10px;
+    cursor:pointer;min-height:44px}
+  .stops button{font-size:14px;line-height:1.18;min-width:0;padding:7px 2px;overflow-wrap:anywhere}
+  .stops small{display:block;font-size:14px;font-weight:430;margin-top:4px}
+  button[aria-pressed=true],[data-play]{background:var(--gold);color:var(--night)}
+  button:disabled{opacity:.4;cursor:default}
+  button:enabled:hover{text-decoration:underline}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cream);outline-offset:1px}
+  .controls{padding:2px 14px 14px;border-top:1px solid #ffffff35}
+  .controls input{width:100%;height:34px;margin:0;accent-color:var(--gold);display:block;appearance:auto}
+  .transport{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+  [data-prev],[data-next]{min-width:44px}
+  [data-play]{min-width:84px}
+  select{background:var(--cream);color:var(--night)}
+  @container(min-width:756px){
+    .stage{grid-template-columns:512px minmax(0,1fr)}
+    [data-caption]{min-height:6.7em}
+    .controller{flex-direction:column}
+    .controller :global(svg.pad){width:206px;max-width:100%}
+  }
+  @container(max-width:380px){.stops button{font-size:13px}.readings{font-size:16px}}
+</style>
