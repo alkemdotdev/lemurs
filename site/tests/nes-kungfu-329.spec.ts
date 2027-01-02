@@ -21,7 +21,7 @@ test('the dated Game A report compares one changed frame on the 3:29.372 clock',
   })).toEqual([1280,720]);
   await link.click();
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',new URL(src!,'https://lemurs.alkem.dev/').href);
-  await expect(page.locator('h1')).toHaveText('Kung Fu — All five bosses in 3:29.372');
+  await expect(page.locator('h1')).toHaveText('Walkthrough of Kung Fu (NES) — Game A TAS in 3:29.372');
   await expect(page.locator('article time')).toHaveAttribute('datetime','2027-01-02');
   await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute('content','2027-01-02');
   const replay=page.locator('#reverse-jump');

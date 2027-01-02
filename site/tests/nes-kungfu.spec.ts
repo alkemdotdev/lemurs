@@ -107,7 +107,7 @@ test('article links name the move or result and supply the page title', async ({
     })),
   );
   expect(items.map((i) => i.label)).toEqual([
-    'All five bosses in 3:29.372',
+    'Game A TAS in 3:29.372',
     'Beat all five bosses in Game A',
     'The first four floors save 165 frames',
     'Turn right for 2 frames to pass the knife thrower',
@@ -121,8 +121,9 @@ test('article links name the move or result and supply the page title', async ({
   ]);
   for (const { label, href } of items) {
     await page.goto(href);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kung Fu — ' + label);
-    await expect(page).toHaveTitle(new RegExp('Kung Fu — ' + label));
+    const title = label === 'Game A TAS in 3:29.372' ? 'Walkthrough of Kung Fu (NES) — ' + label : 'Kung Fu — ' + label;
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page).toHaveTitle(title + ' · Lemurs');
   }
 });
 
