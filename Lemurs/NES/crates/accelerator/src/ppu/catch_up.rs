@@ -17,10 +17,11 @@ mod sprites;
 mod tests;
 
 pub(super) use lines::SpritesByLine;
-pub(super) use paint::Sheets;
+pub(super) use paint::Painted;
 
 /// What the event-driven renderer remembers to save time. It is not part of the chip:
 /// two chips in the same state may remember different things.
+#[derive(Default)]
 pub(super) struct Shortcut<T>(pub(super) T);
 
 /// A copy of the machine forgets it. Finding it again takes less time than

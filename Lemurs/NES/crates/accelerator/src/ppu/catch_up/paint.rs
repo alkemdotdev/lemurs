@@ -37,7 +37,7 @@ pub(super) fn leading(count: usize) -> u64 {
 /// Four colors, kept as the first one and three differences. The two planes of
 /// a tile then choose between them without a lookup for each pixel. Lean
 /// checks the identity beside the table of planes.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 pub(super) struct Colors([u64; 4]);
 
 impl Colors {
@@ -157,28 +157,54 @@ impl<'a> Background<'a> {
     }
 }
 
-/// What decides how a tile looks besides its name: the patterns on the board
-/// and four palettes as the mask register shows them.
-#[derive(Clone, PartialEq)]
-pub(super) struct Look {
-    pub(super) patterns: ([u32; 8], u64),
-    pub(super) colors: [Colors; 4],
+/// What all lines between two register changes share. Besides this, a line
+/// depends on the scroll position, on the names and attributes behind it and on
+/// its sprites.
+#[derive(PartialEq)]
+pub(super) struct Setup {
+    /// The bits of both registers that concern a pixel.
+    ctrl: u8,
+    mask: u8,
+    palette: [u8; 32],
+    patterns: ([u32; 8], u64),
 }
 
-/// Painted tiles. Most pictures repeat those of the one before, so they last
-/// until their look changes.
-pub(in crate::ppu) struct Sheets {
-    /// The background tiles of the low and the high pattern table.
-    pub(super) tiles: [TileSheet; 2],
+/// The tiles that one setup has painted.
+pub(super) struct Sheets {
+    setup: Setup,
+    pub(super) tiles: TileSheet,
     pub(super) sprites: SpriteSheet,
 }
 
-impl Sheets {
-    pub(super) fn new() -> Box<Self> {
-        Box::new(Self {
-            tiles: [TileSheet::new(), TileSheet::new()],
-            sprites: SpriteSheet::new(),
-        })
+/// Painted tiles of the last few setups, the latest first. Most pictures repeat
+/// the tiles of the one before. One with a split also returns to its setups.
+#[derive(Default)]
+pub(in crate::ppu) struct Painted(Vec<Sheets>);
+
+impl Painted {
+    const SETUPS: usize = 4;
+
+    /// The sheets of a setup. A new one takes over those that have rested the
+    /// longest.
+    pub(super) fn sheets(&mut self, setup: Setup) -> &mut Sheets {
+        let sheets = &mut self.0;
+        let known = sheets.iter().position(|sheets| sheets.setup == setup);
+        let place = known.unwrap_or_else(|| {
+            if sheets.len() < Self::SETUPS {
+                sheets.push(Sheets {
+                    setup,
+                    tiles: TileSheet::new(),
+                    sprites: SpriteSheet::new(),
+                });
+            } else if let Some(oldest) = sheets.last_mut() {
+                oldest.setup = setup;
+                oldest.tiles.forget();
+                oldest.sprites.forget();
+            }
+            sheets.len() - 1
+        });
+        sheets[..=place].rotate_right(1);
+        &mut sheets[0]
     }
 }
 
@@ -190,7 +216,6 @@ fn boxed<T: Clone, const N: usize>(value: T) -> Box<[T; N]> {
 
 /// Every tile of one pattern table in each of the four palettes.
 pub(super) struct TileSheet {
-    look: Option<Look>,
     known: Box<[bool; 1024]>,
     tiles: Box<[[u64; 8]; 1024]>,
 }
@@ -198,18 +223,13 @@ pub(super) struct TileSheet {
 impl TileSheet {
     fn new() -> Self {
         Self {
-            look: None,
             known: boxed(false),
             tiles: boxed([0; 8]),
         }
     }
 
-    /// Forget all tiles unless they still look like this.
-    pub(super) fn renew(&mut self, look: Look) {
-        if self.look.as_ref() != Some(&look) {
-            self.look = Some(look);
-            self.known.fill(false);
-        }
+    fn forget(&mut self) {
+        self.known.fill(false);
     }
 
     /// The eight rows of a tile.
@@ -260,7 +280,6 @@ impl Strip {
 
 /// Sprite tiles as they were last shown, in color and already flipped.
 pub(super) struct SpriteSheet {
-    look: Option<Look>,
     keys: Box<[u16; 256]>,
     tiles: Box<[[Strip; 8]; 256]>,
 }
@@ -274,18 +293,13 @@ impl SpriteSheet {
             opaque: 0,
         };
         Self {
-            look: None,
             keys: boxed(Self::UNKNOWN),
             tiles: boxed([strip; 8]),
         }
     }
 
-    /// Forget all tiles unless they still look like this.
-    pub(super) fn renew(&mut self, look: Look) {
-        if self.look.as_ref() != Some(&look) {
-            self.look = Some(look);
-            self.keys.fill(Self::UNKNOWN);
-        }
+    fn forget(&mut self) {
+        self.keys.fill(Self::UNKNOWN);
     }
 
     /// Paint a tile with the palette and the flips of an attribute byte, unless
@@ -337,6 +351,15 @@ pub(super) fn sprite_planes(tile: &[u8; 16], y: usize, attr: u8) -> [u64; 2] {
 }
 
 impl Ppu {
+    pub(super) fn setup(&self) -> Setup {
+        Setup {
+            ctrl: self.ctrl & 0x38,
+            mask: self.mask & 0x1f,
+            palette: self.palette,
+            patterns: self.board.patterns(),
+        }
+    }
+
     /// A palette entry as the mask register lets it through.
     #[inline(always)]
     fn color(&self, index: usize) -> u64 {

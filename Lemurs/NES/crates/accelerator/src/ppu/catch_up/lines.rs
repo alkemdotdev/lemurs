@@ -4,9 +4,8 @@
 //! line depend only on its number. Draw them straight from memory, then fetch
 //! the last line as the chip does. Nothing older survives in its latches.
 use super::{
-    Shortcut,
     flags::down,
-    paint::{Background, COLOR, Colors, Look, Row, Sheets, SpriteSheet, sprite_planes},
+    paint::{Background, COLOR, Colors, Row, SpriteSheet, sprite_planes},
 };
 use crate::ppu::Ppu;
 use std::ops::Range;
@@ -80,15 +79,11 @@ impl Ppu {
         } else {
             0
         };
-        let high_table = self.ctrl & 16 != 0;
         let colors = self.background_colors();
-        let background = Background::new(&self.board, high_table, &colors);
-        let patterns = self.board.patterns();
-        let mut sheets = self.painted.0.take().unwrap_or_else(Sheets::new);
-        let tiles = &mut sheets.tiles[usize::from(high_table)];
-        tiles.renew(Look { patterns, colors });
+        let background = Background::new(&self.board, self.ctrl & 16 != 0, &colors);
         let colors = [4, 5, 6, 7].map(|group| self.sprite_colors(group));
-        sheets.sprites.renew(Look { patterns, colors });
+        let mut painted = std::mem::take(&mut self.painted);
+        let sheets = painted.0.sheets(self.setup());
 
         // Lines that cross the same row of tiles form a band.
         let mut band: [Row; 8] = [[backdrop; 34]; 8];
@@ -98,7 +93,7 @@ impl Ppu {
             let fine = usize::from(v >> 12);
             let rows = (8 - fine).min(usize::from(lines.end - line));
             if shows_background {
-                background.paint_lines(v, fine..fine + rows, &mut band, tiles);
+                background.paint_lines(v, fine..fine + rows, &mut band, &mut sheets.tiles);
             } else {
                 band = [[backdrop; 34]; 8];
             }
@@ -122,7 +117,7 @@ impl Ppu {
             v = down(v, rows as u16);
             line += rows as u16;
         }
-        self.painted = Shortcut(Some(sheets));
+        self.painted = painted;
         let start = usize::from(lines.start - self.video.first) * 256;
         self.emphasize(start..start + 256 * lines.len());
     }
