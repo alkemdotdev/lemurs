@@ -12,6 +12,7 @@ members = [
     "Lemurs/NES/crates/lemurs-tetanes",
     "Lemurs/NES/crates/movie",
     "crates/lemurs-cli",
+    "crates/lemurs-history",
     "crates/lemurs-media",
     "crates/lemurs-replay",
     "crates/lemurs-workspace",

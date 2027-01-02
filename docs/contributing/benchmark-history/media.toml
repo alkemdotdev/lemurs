@@ -1,0 +1,8 @@
+[[source]]
+credit = "Lemurs"
+origin = "Chromium desktop and phone captures of the benchmark history explorer, revision 8ab1d61 selected. The phone crop shows the four-channel audio scene."
+rights = "Original Lemurs interface captures."
+
+[source.images]
+"history-1280.webp" = { width = 1280, height = 960, rgba_sha256 = "cae465f9864fd48fd4cbd363f89b13d3b2ca7fef9db2d71bf4bb4316276a73ab" }
+"history-av-390.webp" = { width = 350, height = 917, rgba_sha256 = "1faaa23ba1313ad9f5a522ab6bdc2baea693b933c8acd51eb3281eff13ab59db" }

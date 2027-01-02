@@ -1,20 +1,26 @@
 ---
+import { initialMovie } from '../../../../site/src/scripts/nes/movie-pair';
+import NesComparison from '../../../../site/src/components/NesComparison.astro';
 import NesMovie from '../../../../site/src/components/NesMovie.astro';
 import type { readRecords } from '../../../../site/src/lib/records';
 import cartridge from './cartridge.json';
 
-interface Props { ledger: ReturnType<typeof readRecords>; href: string }
+export const canCompare = true;
+interface Props { ledger: ReturnType<typeof readRecords>; href: string; comparison?: boolean }
 const { ledger, href }: Props = Astro.props;
 const variants: Record<string, string> = { elite:'Elite', 'elite-plus':'Elite Plus' };
 const movies = ledger.records.flatMap(m => m.rows.flatMap(r => {
   const p = r.replay;
   if (!p?.inputUrl) return [];
   return [{
-    id:r.id, title:m.category + ' · ' + (variants[r.id] ?? r.authors.join(' & ')) + ' · ' + r.result,
+    metric:m.id, score:r.frames, id:r.id, title:m.category + ' · ' + (variants[r.id] ?? r.authors.join(' & ')) + ' · ' + r.result,
     start:p.start, victory:p.finishes[0], prompt:p.promptRow, rows:p.movieRows,
     sha:p.inputSha256, url:p.inputUrl,
   }];
 }));
+const initial = initialMovie(movies, ledger.records.flatMap(m => m.seeds.map(r => r.id)));
+const props = { movies, href, initial, image:cartridge.file_sha256, checksum:'8e3630186e35d477231bf8fd50e54cdd', name:cartridge.name };
 ---
-<NesMovie {movies} {href} initial={ledger.records[0].seeds[0].id} image={cartridge.file_sha256}
-  checksum="8e3630186e35d477231bf8fd50e54cdd" name={cartridge.name}/>
+{Astro.props.comparison ? (
+  <NesComparison {...props} labels={{0x6d:'Player X high', 0x86:'Player X low', 0x75f:'World index', 0x75c:'Stage index', 0x770:'Game mode'}}/>
+) : <NesMovie {...props} compare/>}

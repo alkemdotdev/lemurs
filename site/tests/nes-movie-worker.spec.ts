@@ -1,33 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { readdir } from 'node:fs/promises';
+import type { Request as PairRequest, Reply as PairReply } from '../src/scripts/nes/compare-protocol';
 import type { MovieCommand, MovieReply } from '../src/scripts/nes/movie-protocol';
-
-// Original NROM-256 program. Poll A on both ports once per vblank and
-// change the backdrop when the first controller holds A.
-function cartridge() {
-  const rom = new Uint8Array(16 + 32768 + 8192);
-  rom.set([0x4e,0x45,0x53,0x1a,2,1]);
-  const prg = rom.subarray(16);
-  prg.set([
-    0x78, 0x2c,2,0x20,0x10,0xfb, 0x2c,2,0x20,0x10,0xfb, // wait two vblanks
-    0xa9,0x80,0x8d,0,0x20, 0x4c,0x10,0x80,              // enable NMI and idle
-  ]);
-  prg.set([
-    0xa9,1,0x8d,0x16,0x40,                              // hold strobe high
-    0xad,0x16,0x40,0x29,1,0x85,0,                       // $00 = first A
-    0xad,0x17,0x40,0x29,1,0x85,1,                       // $01 = second A
-    0xe6,2, 0xa9,0x3f,0x8d,6,0x20,0xa9,0,0x8d,6,0x20,  // count vblanks and address $3f00
-    0xa5,0,0x0a,0x0a,0x0a,0x0a,0x0a,0x09,1,0x8d,7,0x20, // write $01 or $21
-    0xa9,0,0x8d,6,0x20,0x8d,6,0x20,0x40,               // restore address and return
-  ], 0x20);
-  prg.set([0x20,0x80,0,0x80,0,0x80], 0x7ffa);
-  return rom;
-}
+import { cartridge } from './movie-cartridge';
 
 test('the movie worker seeks both pads, cancels work and uses neutral input after the last row', async ({ page }) => {
   const scripts = (await readdir('dist/_astro')).filter(name => /^movie-worker-[\w-]+\.js$/.test(name));
   expect(scripts).toHaveLength(1);
-  await page.goto('/nes/smb1/');
+  await page.goto('/nes/games/smb1/');
   const result = await page.evaluate(async ({ url, bytes }) => {
     const worker = new Worker(url, { type: 'module' });
     const rom = Uint8Array.from(bytes);
@@ -101,4 +81,70 @@ port2 0
     changed: true, error: expect.stringContaining('963'),
     checkpoint: true, cold: true, paused: true, cancelled: true, replaced: true, cleared: true,
   });
+});
+
+test('a pair seeks in lockstep, finds transient RAM changes and interrupts long scans', async ({ page }) => {
+  const scripts = (await readdir('dist/_astro')).filter(name => /^compare-worker-[\w-]+\.js$/.test(name));
+  expect(scripts).toHaveLength(1);
+  await page.goto('/nes/games/smb1/');
+  const result = await page.evaluate(async ({ url, bytes }) => {
+    const worker = new Worker(url, { type: 'module' });
+    const rom = Uint8Array.from(bytes);
+    const header = [
+      'version 3','emuVersion 20700','romFilename synthetic','romChecksum base64:AAAAAAAAAAAAAAAAAAAAAA==',
+      'guid 00000000-0000-4000-8000-000000000001','port0 1','port1 1','port2 0','',
+    ].join('\n');
+    const idle = '|0|........|........||\n';
+    const button = '|0|........|.......A||\n';
+    const movie = (input: string) => ({
+      bytes:new TextEncoder().encode(header + idle.repeat(60) + input + idle.repeat(19_939)), end:20_000,
+    });
+    worker.postMessage({type:'load',rom,a:movie(idle),b:movie(button)});
+    let id = 0;
+    function send(op: PairRequest, progress = false) {
+      return new Promise<PairReply>((resolve,reject) => {
+        worker.onerror = e => reject(Error(e.message));
+        worker.onmessage = ({data}: MessageEvent<PairReply>) => {
+          if (data.id === id && (progress || data.type !== 'progress')) resolve(data);
+        };
+        worker.postMessage({...op,id:++id});
+      });
+    }
+    const frame = async (a: number,b: number) => {
+      const reply = await send({type:'seek',a,b});
+      if (reply.type !== 'frame') throw Error(JSON.stringify(reply));
+      return reply.data;
+    };
+    const scan = async (first: number,last: number,offset: number,address?: number) => {
+      const reply = await send({type:'scan',first,last,offset,address});
+      if (reply.type !== 'difference') throw Error(JSON.stringify(reply));
+      return reply.row;
+    };
+    const pulse = await scan(1, 94, 0);
+    const hit = await frame(61,61);
+    const before = await scan(1,60,0,1);
+    const aligned = await scan(60,61,1,1);
+    const clear = await scan(1,96,0,0);
+    const bad = await send({type:'scan',first:1,last:10,offset:-1});
+    const badAddress = await send({type:'scan',first:1,last:1,offset:0,address:2048});
+    const progress = await send({type:'scan',first:1,last:20_000,offset:0,address:0}, true);
+    worker.postMessage({type:'cancel'});
+    // A second long seek may also yield before the cancel message is handled.
+    await send({type:'seek',a:19000,b:19000}, true);
+    const final = await frame(125,126);
+    const reversed = await frame(61,61);
+    const previous = await frame(60,60);
+    const forward = await frame(61,61);
+    worker.terminate();
+    const matches = (x: typeof hit) => x.a.screen.every((v,i)=>hit.a.screen[i]===v)
+      && x.b.screen.every((v,i)=>hit.b.screen[i]===v)
+      && x.a.ram.every((v,i)=>hit.a.ram[i]===v) && x.b.ram.every((v,i)=>hit.b.ram[i]===v);
+    return { pulse,before,aligned,clear,
+      changed:hit.changed, pads:[hit.a.ram[1],hit.b.ram[1]],
+      rows:[final.a.row,final.b.row], previous:previous.changed,
+      rewind:matches(reversed) && matches(forward),
+      bad:bad.type, badAddress:badAddress.type, progress:progress.type };
+  }, { url:'/_astro/'+scripts[0], bytes:Array.from(cartridge()) });
+  expect(result).toEqual({pulse:61, before:null, aligned:60, clear:null, changed:[1], pads:[0,1],
+    rows:[125,126], previous:[], rewind:true, bad:'error', badAddress:'error', progress:'progress'});
 });

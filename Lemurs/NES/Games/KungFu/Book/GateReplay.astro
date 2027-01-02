@@ -1,0 +1,189 @@
+---
+interface Props { scene: 'swap' | 'contact' }
+const { scene }: Props = Astro.props;
+const clips = {
+  swap: {
+    title: 'The Wizard trades places with his double',
+    first: 11530, last: 12190, selected: 11562,
+    stops: [
+      [11530, 'Approach', 'The Wizard stands on the right. Watch for smoke to the left of Thomas.'],
+      [11562, 'Swap', 'The two figures look alike. The original Wizard now stands behind Thomas. His double is ahead.'],
+      [11800, 'Chase', 'Thomas keeps moving right. The figure still in front of him is the double.'],
+      [12000, 'Blocked', 'Thomas stops at 1,667 px. The double stands 13 px ahead while the Wizard catches up from behind.'],
+      [12134, 'Swap back', 'The Wizard takes the spot in front of Thomas. The double starts to disappear behind him.'],
+      [12168, 'Alone', 'The double has vanished. The Wizard still stands between Thomas and the stairs.'],
+    ],
+  },
+  contact: {
+    title: 'The knife reaches Thomas at the stairs',
+    first: 7566, last: 7599, selected: 7568,
+    stops: [
+      [7567, 'Before', 'Thomas has 1 health point left. The knife is just behind him.'],
+      [7568, 'Hit', 'The game starts the climb and then registers the hit. The picture still shows Thomas standing.'],
+      [7570, 'Empty hall', 'The enemies and the knife vanish. Thomas has kept all 3 lives.'],
+      [7574, 'Knockback', 'Thomas reels back from the hit. The game is already running the stair sequence.'],
+    ],
+  },
+} as const;
+const { title, first, last, selected, stops } = clips[scene];
+const sheets = import.meta.glob<string>('./GateReplay/sheets/*.webp', {
+  eager:true, query:'?url&no-inline', import:'default',
+});
+const urls = Array.from({length:Math.ceil((last-first+1)/64)}, (_,i) => {
+  const url = sheets[`./GateReplay/sheets/${scene}-${first+i*64}.webp`];
+  if (!url) throw new Error(`Missing ${scene} sheet starting at ${first+i*64}`);
+  return url;
+});
+const caption = stops.find(([frame]) => frame === selected)![2];
+const start = selected-first;
+const number = (n:number) => n.toLocaleString('en-US');
+---
+<figure class="gate" data-gate={scene} aria-label={title}>
+  <h3>{title}</h3>
+  <div class="panel">
+    <div class="screen">
+      <div class="mask" style={{'--x':(start%8)*256, '--y':(Math.floor(start/8)%8)*240}}>
+        <img src={urls[Math.floor(start/64)]} width="2048" height="1920" alt={caption}
+          data-urls={JSON.stringify(urls)} />
+      </div>
+    </div>
+    <div class="readings">
+      <strong data-frame>Frame {number(selected)}</strong>
+      <span data-pad>{scene==='swap'?'Right':'Left'}</span>
+      <p data-note>{caption}</p>
+      <div hidden data-stops>
+        {stops.map(([frame,name,note]) =>
+          <button type="button" data-stop={frame} data-note={note} aria-pressed={frame===selected}>
+            {name} <span>{number(frame)}</span>
+          </button>)}
+      </div>
+    </div>
+  </div>
+  <div hidden data-controls>
+    <input type="range" aria-label="Movie frame" min={first} max={last} value={selected}
+      aria-valuetext={'Frame '+number(selected)}/>
+    <div class="transport">
+      <button type="button" data-step="-1" aria-label="Previous frame">←</button>
+      <button type="button" data-play>Play</button>
+      <button type="button" data-step="1" aria-label="Next frame">→</button>
+      <button type="button" data-reset>Restart</button>
+      <select aria-label="Playback speed">
+        <option value=".125">⅛×</option>
+        <option value=".25" selected={scene==='contact'}>¼×</option>
+        <option value=".5" selected={scene==='swap'}>½×</option>
+        <option value="1">1×</option>
+      </select>
+    </div>
+  </div>
+</figure>
+<script>
+  import {clock} from '../film/experiments';
+  for (const root of document.querySelectorAll<HTMLElement>('figure[data-gate]')) {
+    const range = root.querySelector<HTMLInputElement>('input[type=range]')!;
+    const speed = root.querySelector('select')!;
+    const play = root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const img = root.querySelector('img')!;
+    const caption = root.querySelector<HTMLElement>('[data-note]')!;
+    const pad = root.querySelector<HTMLElement>('[data-pad]')!;
+    const counter = root.querySelector<HTMLElement>('[data-frame]')!;
+    const stops = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-stop]'));
+    const steps = root.querySelectorAll<HTMLButtonElement>('[data-step]');
+    const urls: string[] = JSON.parse(img.dataset.urls!);
+    const first = Number(range.min), last = Number(range.max);
+    let frame = range.valueAsNumber;
+    let request = 0, then = 0, credit = 0;
+    function render(next:number) {
+      frame = Math.min(last, Math.max(first,next));
+      range.valueAsNumber = frame;
+      const n = frame-first, url = urls[Math.floor(n/64)];
+      if (img.getAttribute('src') !== url) img.src = url;
+      img.parentElement!.style.setProperty('--x',String((n%8)*256));
+      img.parentElement!.style.setProperty('--y',String((Math.floor(n/8)%8)*240));
+      counter.textContent = 'Frame ' + frame.toLocaleString('en-US');
+      range.setAttribute('aria-valuetext', counter.textContent);
+      pad.textContent = root.dataset.gate === 'swap' ? 'Right' : frame < 7569 ? 'Left' : 'No buttons';
+      const active = stops.findLast(b => Number(b.dataset.stop)<=frame) ?? stops[0];
+      caption.textContent = active.dataset.note!;
+      img.alt = caption.textContent;
+      for (const b of stops) b.setAttribute('aria-pressed',String(Number(b.dataset.stop)===frame));
+      for (const b of steps) b.disabled = Number(b.dataset.step)<0 ? frame===first : frame===last;
+    }
+    function pause() {
+      cancelAnimationFrame(request);
+      request = 0;
+      play.textContent = frame===last ? 'Replay' : 'Play';
+    }
+    function select(n:number) {
+      render(n);
+      pause();
+    }
+    function advance(now:number) {
+      credit += Math.max(0, now-then)*Number(speed.value)*clock[0]/(1000*clock[1]);
+      then=now;
+      const due = Math.floor(credit);
+      credit -= due;
+      if (due) render(frame+due);
+      if (frame===last) pause();
+      else request = requestAnimationFrame(advance);
+    }
+    play.onclick = () => {
+      if (request) return pause();
+      if (frame===last) render(first);
+      play.textContent='Pause';
+      then=performance.now();
+      credit=0;
+      request=requestAnimationFrame(advance);
+    };
+    range.oninput=()=>select(range.valueAsNumber);
+    range.onpointerdown=pause;
+    for (const b of stops) b.onclick=()=>select(Number(b.dataset.stop));
+    for (const b of steps) b.onclick=()=>select(frame+Number(b.dataset.step));
+    root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick=()=>select(first);
+    root.addEventListener('keydown', e => {
+      if (e.target===speed || e.target===range || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
+        e.preventDefault();
+        select(frame+(e.key==='ArrowLeft'?-1:1));
+      }
+    });
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+    render(frame);
+    root.querySelector<HTMLElement>('[data-controls]')!.hidden=false;
+    root.querySelector<HTMLElement>('[data-stops]')!.hidden=false;
+  }
+</script>
+<style>
+  .gate {container-type:inline-size; margin-inline:0; min-width:0}
+  .gate h3 {margin:0 0 12px;font:var(--lemurs-section);font-size:clamp(21px,2.4vw,27px)}
+  .panel,[data-controls] {background:var(--night);color:var(--cream)}
+  .panel {display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+  .screen {container-type:inline-size;overflow:auto}
+  .mask {--px:1px;position:relative;margin:auto;overflow:hidden;
+    width:calc(256 * var(--px));height:calc(240 * var(--px))}
+  @container (min-width:512px){.mask {--px:2px}}
+  .mask img {position:absolute;max-width:none;margin:0;image-rendering:pixelated;
+    width:calc(2048 * var(--px));height:calc(1920 * var(--px));
+    left:calc(-1 * var(--x) * var(--px));top:calc(-1 * var(--y) * var(--px))}
+  .readings {margin:0;padding:14px;color:var(--cream);font-size:16px;line-height:1.4}
+  [data-frame] {font-size:19px;color:var(--gold);font-variant-numeric:tabular-nums}
+  [data-pad] {margin-left:10px;white-space:nowrap}
+  .panel p {min-height:5.6em;font-size:16px;line-height:1.4;margin:8px 0 12px}
+  [data-stops]:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:4px}
+  button,select {font:inherit;font-weight:650;color:var(--cream);background:#ffffff19;
+    padding:5px 9px;min-height:44px;cursor:pointer;border:0}
+  button span {display:block;font-size:14px;font-weight:450;font-variant-numeric:tabular-nums}
+  button[aria-pressed=true],[data-play] {background:var(--gold);color:var(--night)}
+  [data-play] {min-width:77px}
+  button:disabled {opacity:.48;cursor:default}
+  button:not(:disabled):hover {text-decoration:underline}
+  :focus-visible {outline:2px solid var(--cream);outline-offset:-3px}
+  [data-controls] {padding:0 14px 12px;border-top:1px solid #ffffff38;font-size:16px}
+  input {width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer}
+  .transport {display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+  [data-step] {min-width:44px}
+  select {background:var(--cream);color:var(--night)}
+  @container (min-width:740px) {
+    .panel {grid-template-columns:512px minmax(0,1fr)}
+    .panel p {min-height:8.4em}
+  }
+</style>

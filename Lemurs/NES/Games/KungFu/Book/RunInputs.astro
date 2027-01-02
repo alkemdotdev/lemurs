@@ -1,0 +1,191 @@
+---
+import {createHash} from 'node:crypto';
+import Pad from '../../../../../site/src/components/Pad.astro';
+import wizard from './Inputs/wizard.csv?raw';
+import single from './Inputs/single.csv?raw';
+import double from './Inputs/double.csv?raw';
+
+const plans = {
+  wizard: {
+    text: wizard, label:'Wizard skip', end:17200, start:11798,
+    stops: [[9,'Start'],[9789,'Turn back'],[11454,'Double'],[11798,'Turn left'],[11833,'Swap'],[12337,'Stairs'],[15205,'Mr. X'],[16109,'Rescue']],
+    hash:'6318c3e21609f145b9b1e5b689cc4d2a552d573f11a6817f076ed4cac1b54d05',
+  },
+  double: {
+    text: double, label:'Two knife jumps · 3:29.738', end:14256, start:1978,
+    stops: [[9,'Start'],[1905,'Release'],[1978,'First jump'],[1996,'First knife'],[7522,'Second jump'],[7540,'Second knife'],[12928,'Mr. X'],[13832,'Rescue']],
+    hash:'97dce51ecbafd4dc807ff930daf20d704e9387c184af5834993299a56f59918f',
+  },
+  single: {
+    text: single, label:'One knife jump · 3:29.921', end:14256, start:7533,
+    stops: [[9,'Start'],[7454,'Release'],[7533,'Jump'],[7551,'Knife'],[8422,'Floor 4'],[12939,'Mr. X'],[13843,'Rescue']],
+    hash:'13f867dc0d36d704b922aebb0ade8380d63c25ccdbafeec3e117b690367d3310',
+  },
+} as const;
+interface Props {name:keyof typeof plans}
+const {name}:Props = Astro.props;
+const plan = plans[name];
+const filename = 'kung-fu-'+name;
+const pad = new Uint8Array(plan.end);
+const keys:Record<string,number> = {None:0,A:1,B:2,Start:8,Up:16,Down:32,Left:64,Right:128};
+let next = 1;
+const rows = plan.text.trim().split('\n').slice(1).map(line => {
+  const [a,b,n,buttons] = line.split(',');
+  const first = Number(a), last = Number(b), length = Number(n);
+  let mask = 0;
+  for(const key of buttons.split(' + ')){
+    if(!Object.hasOwn(keys,key) || (mask & keys[key])) throw new Error('Invalid button in '+line);
+    mask |= keys[key];
+  }
+  if(first!==next || !Number.isInteger(last) || last>plan.end || length!==last-first+1 || length<1 ||
+    (mask&48)===48 || (mask&192)===192 || (first<9 && mask!==0) || ((mask&8)!==0 && (first!==9 || mask!==8 || last!==9)))
+    throw new Error('Invalid '+name+' input interval '+line);
+  pad.fill(mask,first-1,last);
+  next = last+1;
+  return {first,last,length,buttons,mask};
+});
+if(next!==plan.end+1 || createHash('sha256').update(pad).digest('hex')!==plan.hash)
+  throw new Error('Input sequence changed for '+name);
+const fmt = (n:number) => n.toLocaleString('en-US');
+const active=rows.find(r=>r.first<=plan.start&&plan.start<=r.last)!;
+const visible=(buttons:string)=>buttons==='None'?'No buttons':buttons;
+---
+<section class="inputs" data-inputs={name} data-file={filename} aria-label={plan.label+' inputs'} id={name+'-inputs'}>
+  <h3>{plan.label} · All {fmt(plan.end)} frames</h3>
+  <div class="console" hidden>
+    <div class="top"><div>
+      <strong data-held>{visible(active.buttons)}</strong>
+      <p data-span>Frames {fmt(active.first)}–{fmt(active.last)}</p>
+    </div><Pad/></div>
+    <div class="seek">
+      <label>Frame <input type="number" value={plan.start} min="1" max={plan.end} inputmode="numeric"/></label>
+      <input type="range" min="1" max={plan.end} value={plan.start} aria-label={plan.label+' input frame'}/>
+    </div>
+    <div class="keys">
+      <button type="button" data-previous>Previous change</button>
+      <button type="button" data-step="-1" aria-label="Previous input frame">−1</button>
+      <button type="button" data-step="1" aria-label="Next input frame">+1</button>
+      <button type="button" data-next>Next change</button>
+    </div>
+    <div class="stops">{plan.stops.map(([frame,label])=>
+      <button type="button" data-jump={frame}>{label}<small>{fmt(frame)}</small></button>)}</div>
+  </div>
+  <div class="downloads">
+    <a href={'data:text/csv;charset=utf-8,'+encodeURIComponent(plan.text)} download={filename+'.csv'}>Download the button list</a>
+    <button hidden type="button" data-save>Save P1 inputs (.pads)</button>
+  </div>
+  <details>
+    <summary>Read all {fmt(rows.length)} holds from power-on</summary>
+    <p>Hold every listed button together through the last frame. “None” means release everything.</p>
+    <div class="roll" tabindex="0" role="region" aria-label="Complete button list">
+      <table>
+        <thead><tr><th>First frame</th><th>Last frame</th><th>Hold for</th><th>Buttons</th></tr></thead>
+        <tbody>{rows.map(({first,last,length,buttons,mask})=>
+          <tr data-first={first} data-last={last} data-mask={mask}>
+            <td>{fmt(first)}</td><td>{fmt(last)}</td><td>{fmt(length)}{length===1?' frame':' frames'}</td><td>{buttons}</td>
+          </tr>)}</tbody>
+      </table>
+    </div>
+  </details>
+  <details>
+    <summary>Run the inputs and verify the file</summary>
+    <p>Use the US NTSC cartridge. Start from power-on with both controllers neutral for two pictures. Then play one P1 byte per picture, including lag. Leave controller 2 neutral. Frame 1 is the first row after those two pictures. Press Start on frame 9.</p>
+    <p>From the Lemurs checkout, set <code>ROM</code> to the local game and run these commands with the downloaded file. The standalone runner supplies the two starting pictures.</p>
+    <pre><code>{'work=$(mktemp -d)\npython3 -B Lemurs/NES/Games/KungFu/Headless/build.py "$work" --check\n"$work/game" "$ROM" '+filename+'.pads'}</code></pre>
+    <p>For an independent replay, map A, B, Select, Start, Up, Down, Left and Right to bits 0 through 7. A zero byte releases all buttons. The downloaded P1 file contains {fmt(plan.end)} bytes. Its SHA-256 is <code class="hash">{plan.hash}</code>.</p>
+    <p>The <a href="https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Independent/README.md">QuickNES checker</a> starts the game twice using your local libretro core and compares the finish pictures, working memory and rescue. Set <code>CORE</code> to the path of that core.</p>
+    <pre><code>{'python3 -B Lemurs/NES/Games/KungFu/Independent/quicknes.py "$CORE" "$ROM" '+filename+'.pads'}</code></pre>
+  </details>
+</section>
+<script>
+for(const root of document.querySelectorAll<HTMLElement>('[data-inputs]')){
+  const btn=(query:string)=>root.querySelector<HTMLButtonElement>(query)!;
+  const rail=root.querySelector<HTMLInputElement>('input[type=range]')!;
+  const frame=root.querySelector<HTMLInputElement>('input[type=number]')!;
+  const rows=[...root.querySelectorAll<HTMLTableRowElement>('tr[data-first]')].map(tr=>({
+    tr, first:Number(tr.dataset.first), last:Number(tr.dataset.last), mask:Number(tr.dataset.mask),
+    keys:tr.cells[3].textContent!.split(' + '),
+  }));
+  const max=Number(rail.max), fmt=(n:number)=>n.toLocaleString('en-US');
+  let at=0;
+  function seek(value:number) {
+    if(!Number.isFinite(value)) return;
+    const f=Math.min(max,Math.max(1,Math.floor(value)));
+    rail.value=frame.value=String(f);
+    rail.setAttribute('aria-valuetext','Frame '+fmt(f));
+    rows[at].tr.removeAttribute('aria-current');
+    at=rows.findIndex(r=>r.last>=f);
+    const row=rows[at], held=row.mask ? row.keys.join(' + ') : 'No buttons';
+    row.tr.setAttribute('aria-current','true');
+    root.querySelector('[data-held]')!.textContent=held;
+    root.querySelector('[data-span]')!.textContent=row.first===row.last?'Frame '+fmt(f):
+      'Frames '+fmt(row.first)+'–'+fmt(row.last)+' · '+fmt(f-row.first+1)+' of '+fmt(row.last-row.first+1);
+    root.querySelector('svg')!.setAttribute('aria-label',held);
+    for(const el of root.querySelectorAll<SVGElement>('[data-key]')) el.classList.toggle('held',row.keys.includes(el.dataset.key!));
+    for(const el of root.querySelectorAll<HTMLElement>('[data-jump]'))el.setAttribute('aria-pressed',String(Number(el.dataset.jump)===f));
+    btn('[data-previous]').disabled=at===0;
+    btn('[data-next]').disabled=at===rows.length-1;
+    btn('[data-step="-1"]').disabled=f===1;
+    btn('[data-step="1"]').disabled=f===max;
+    const roll=root.querySelector<HTMLElement>('.roll')!;
+    if(roll.clientHeight)roll.scrollTop=row.tr.offsetTop-roll.clientHeight/2;
+  }
+  rail.oninput=()=>seek(rail.valueAsNumber);
+  frame.onchange=()=>seek(frame.valueAsNumber||rail.valueAsNumber);
+  for(const button of root.querySelectorAll<HTMLButtonElement>('[data-jump]'))button.onclick=()=>seek(Number(button.dataset.jump));
+  for(const button of root.querySelectorAll<HTMLButtonElement>('[data-step]'))button.onclick=()=>seek(rail.valueAsNumber+Number(button.dataset.step));
+  btn('[data-previous]').onclick=()=>seek(rows[at-1].first);
+  btn('[data-next]').onclick=()=>seek(rows[at+1].first);
+  btn('[data-save]').onclick=()=>{
+    const p1 = new Uint8Array(max);
+    for(const row of rows)p1.fill(row.mask,row.first-1,row.last);
+    const url=URL.createObjectURL(new Blob([p1]));
+    const anchor=document.createElement('a');
+    anchor.href=url; anchor.download=root.dataset.file+'.pads'; anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  };
+  root.querySelector('details')!.addEventListener('toggle',()=>seek(rail.valueAsNumber));
+  btn('[data-save]').hidden=false;
+  root.querySelector<HTMLElement>('.console')!.hidden=false;
+  seek(rail.valueAsNumber);
+}
+</script>
+<style>
+.inputs{margin:1.7em 0;min-width:0;font-variant-numeric:tabular-nums}
+.inputs [hidden]{display:none}
+.inputs .console{background:var(--night);color:var(--cream);padding:clamp(12px,3vw,24px);border-top:4px solid var(--gold)}
+.top,.seek,.keys,.downloads{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top {justify-content:space-between;gap:14px}
+.top :global(svg){width:min(42%,258px);margin:0}
+.top strong{color:var(--gold);font:700 30px/1.2 var(--lemurs-display)}
+.top p{font-size:16px;line-height:1.4;margin:7px 0 0}
+.seek{margin-top:18px}
+.seek label{font-weight:650}
+.seek input[type=range]{min-width:110px;flex:1;accent-color:var(--gold);height:40px}
+.seek input[type=number]{background:var(--cream);color:var(--night);width:6.3em;padding:7px 4px;font:inherit;font-size:16px;border:none}
+button,.downloads a{font:inherit;font-weight:650;font-size:16px;padding:8px 12px;cursor:pointer;min-height:42px;line-height:1.3;border:0}
+.console button{background:#ffffff1c;color:inherit}
+.keys{margin-block:10px 18px;gap:4px}
+.keys button {flex:1 0 auto}
+.console button:is(:hover,[aria-pressed=true]){color:var(--night);background:var(--gold)}
+.console button:disabled{opacity:.52;cursor:default}
+.stops{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.stops button{min-width:0;overflow-wrap:anywhere}
+.stops small{display:block;margin-top:4px;font-size:.9em;font-weight:400}
+.downloads{margin:12px 0}
+.downloads :is(button,a){background:var(--ink);color:var(--paper);display:inline-flex;align-items:center}
+.roll{overflow:auto;max-height:19rem;position:relative}
+.roll table{font-size:16px;width:100%;margin:0}
+.roll thead{position:sticky;top:0;background:var(--paper)}
+.roll tr[aria-current]{background:var(--gold);color:var(--night)}
+.hash{overflow-wrap:anywhere}
+.inputs pre{overflow:auto;font-size:15px}
+@media(max-width:580px){
+  .stops{grid-template-columns:repeat(2,1fr)}
+  .top :global(svg){width:210px;max-width:100%;margin:auto}
+  .top div{width:100%;text-align:center}
+  .keys{display:grid;grid-template-columns:repeat(2,1fr)}
+  .keys button{padding-inline:3px}
+  .keys button:last-child{grid-area:1/2}
+}
+</style>
