@@ -73,7 +73,8 @@ fn rendering_that_begins_inside_a_sprite_fetch_keeps_the_mapper_interrupt() {
         .flat_map(|(line, phase)| (-20..=4).map(move |cycles| begin_to_render(line, phase, cycles)))
         .collect();
     let runs = run("mapper-interrupts", scenarios);
-    // Each cartridge gets one interrupt, and its moment depends on the write.
+    // Each cartridge gets one interrupt. The write decides whether it comes on
+    // the same line or on the next one, 113 cycles later.
     let late: BTreeSet<_> = runs
         .iter()
         .map(|(_, run)| {
@@ -82,5 +83,5 @@ fn rendering_that_begins_inside_a_sprite_fetch_keeps_the_mapper_interrupt() {
             ram[usize::from(LATE)]
         })
         .collect();
-    assert!(late.len() > 20, "{late:?}");
+    assert!(late.contains(&1) && late.contains(&57), "{late:?}");
 }
