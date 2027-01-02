@@ -161,7 +161,7 @@ macro_rules! state_enum {
 pub(crate) use {state, state_enum};
 
 /// Change this whenever the meaning or the order of any saved field changes.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const MAGIC: [u8; 8] = *b"LEMUNES\0";
 /// The magic, the version, flags, the body's size, the game and the body's digest.
 const HEADER: usize = 8 + 4 + 4 + 8 + 8 + 8;

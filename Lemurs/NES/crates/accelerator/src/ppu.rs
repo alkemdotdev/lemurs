@@ -829,7 +829,7 @@ impl Ppu {
 crate::state::state!(Ppu {
     scanline, dot, frame, cycles, status, latch, odd, ctrl, mask, warming, lost_write, suppress,
     low_at, bit5_at, high_at, v, t, fine_x, second_write, pending_addr, addr_at, pending_mask,
-    mask_at, buffer, refill_at, oam_addr, oam_data, frozen_oam_row, oam, sprites, hit_pending,
+    mask_at, buffer, refill_at, storing, oam_addr, oam_data, oam, sprites, hit_pending,
     fetch_addr, tile, tile_attr, pattern, bg_lo, bg_hi, attr_lo, attr_hi, palette, board;
     video, head, beam, long_line, long_line_dots, extra_dots, refresh_from, painted,
 });
