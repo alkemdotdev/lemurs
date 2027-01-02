@@ -520,7 +520,7 @@ fn setting(name: &str, default: u64) -> u64 {
 
 #[test]
 fn random_programs_leave_the_same_state_as_single_dots() {
-    let programs = setting("PPU_PROGRAMS", 400);
+    let programs = setting("PPU_PROGRAMS", 1_000);
     let first = setting("PPU_SEED", 1);
     let threads = setting("PPU_THREADS", 4);
     let (next, dots) = (AtomicU64::new(first), AtomicU64::new(0));
