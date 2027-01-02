@@ -1,0 +1,258 @@
+---
+import Frame from './Frame.astro';
+import Lean from './Lean.astro';
+
+export const chapter = {
+  title: 'Mr. X’s bar empties 5 frames after the knockout',
+  summary: 'Thomas earns 10,000 points while three old background tiles still fill half the ENEMY bar.',
+  frame: 12964,
+  alt: 'The 10,000-point award floats beside Thomas as Mr. X falls under a half-full gold bar.',
+};
+
+// Each row pairs the visible picture with the work selected one frame earlier.
+const pictures = [
+  {
+    frame: 12961, width: 25, cue: 'Kick',
+    alt: 'Thomas extends his left foot toward Mr. X, who is still upright.',
+    note: 'The game records the knockout. The bar looks exactly as it did when Mr. X had 24 health points.',
+  },
+  {
+    frame: 12962, width: 24, cue: 'Flash', job: 'Sprite colors',
+    alt: 'Mr. X flashes purple under Thomas’s foot.',
+    note: 'Look at the right edge of the gold strip. A single column disappears as the sprite moves left.',
+  },
+  {
+    frame: 12963, width: 24, cue: 'Score', job: 'Timer and scores',
+    alt: 'Mr. X falls backward. The player score reads 093830.',
+    note: 'The score at the top left rises from 83,830 points to 93,830 points. The gold strip stays put.',
+  },
+  {
+    frame: 12964, width: 24, cue: 'Award', job: 'Sprite colors',
+    alt: chapter.alt,
+    note: 'Look just below Thomas’s foot. The floating 10,000 appears a frame after the score changes.',
+  },
+  {
+    frame: 12965, width: 24, cue: 'Timer', job: 'Timer and scores',
+    alt: 'The timer reads 1599 above the falling Mr. X.',
+    note: 'The timer ticks down from 1600 to 1599. All three gold tiles survive one more picture.',
+  },
+  {
+    frame: 12966, width: 0, cue: 'Empty', job: 'Timer and bars',
+    alt: 'Mr. X is still falling. The ENEMY bar is solid violet.',
+    note: 'All 192 remaining gold pixels turn violet together. The award still hangs in the air.',
+  },
+];
+const count = (n: number) => n.toLocaleString('en-US');
+// The background writes selected after frame 12,960. Each entry gives
+// the first screen tile and the number written on that row.
+const kickRows = [[15, 2], [14, 3], [14, 3], [15, 2], [15, 2], [16, 1]];
+const tiles = kickRows.flatMap(([start, length], row) =>
+  Array.from({ length }, (_, i) => ({ x: 8 * (start + i), y: 112 + 8 * row })));
+---
+<fieldset>
+  <legend>Follow the kick one frame at a time</legend>
+  <div class="strip">
+    {pictures.map(({ frame, width, cue, alt, note }) => <>
+      <input type="radio" name="mr-x-bar" id={'show-' + frame} checked={frame === chapter.frame}
+        aria-describedby={'read-' + frame} />
+      <label for={'show-' + frame}>
+        <span>Frame {count(frame)}</span>
+        <strong>{cue}</strong>
+      </label>
+      <figure>
+        <Frame frame={frame} alt={alt} />
+        <figcaption id={'read-' + frame}>
+          <strong>Gold width · {width} px</strong>
+          <Frame frame={frame} crop={[64, 56, 48, 8]} link={false}
+            alt={width ? `Gold covers the first ${width} of 48 columns. The rest are violet.` : 'All 48 columns are violet.'} />
+          <span>{note}</span>
+        </figcaption>
+      </figure>
+    </>)}
+  </div>
+  <small>ENEMY bar enlarged from 48 px × 8 px at x = 64 px, y = 56 px from the top left.</small>
+</fieldset>
+
+<p>
+  Go back to the kick on frame 12,961 of
+  the <a href="/nes/games/kungfu/runs/#Skim">two-frame turn run</a>.
+  The game has just changed Mr. X’s health at <code>$04A5</code> from 24 points
+  to the knockout value <code>$FF</code> (255). Count the gold columns beside ENEMY
+  and you get 25. Step forward once and you get 24. The kick took just
+  1 pixel off the bar’s width.
+</p>
+
+<h2>One sprite puts the edge between tiles</h2>
+<p>
+  The NES draws the background in squares of 8 px × 8 px called tiles.
+  Kung Fu gives each health bar six tiles. At 24 health points the first
+  three are gold. They cover x = 64 px through x = 87 px. The other
+  three show the violet backdrop.
+</p>
+<p>
+  A sprite is a small picture the game can position independently of that grid.
+  On the kick frame the gold sprite starts at x = 81 px. It spans 8 px, but
+  the first 7 px sit behind the last gold tile. Just the column
+  at <strong>x = 88 px</strong> peeks out. That’s column 25.
+</p>
+<p>
+  On the knockout, the game moves the sprite to x = 56 px. Its right edge
+  now ends immediately before the bar. On frame 12,962 the column at
+  x = 88 px goes violet. Those 8 pixels are the only change anywhere
+  inside the bar.
+</p>
+
+<h2>Sprite colors get two turns ahead of the bar</h2>
+<p>
+  Between pictures, the NES gives the game a short interval called vertical
+  blanking. At <code>$82EB</code>, Kung Fu starts copying the sprite data.
+  Then it reads <code>$52</code> to choose one list of writes to video memory.
+  A zero selects the list the game built in RAM. A 5 selects a separate
+  list that sets sprite colors at <code>$3F18</code>.
+</p>
+<p>
+  In this stretch, the game alternates between preparing the bars and
+  preparing the scores. It puts the timer in both lists. Each row shows
+  what the game selected after one frame and what we saw on the next.
+</p>
+<table>
+  <thead>
+    <tr><th scope="col">After frame</th><th scope="col">Selected writes</th><th scope="col">Next frame</th><th scope="col">Gold</th></tr>
+  </thead>
+  <tbody>
+    {pictures.slice(1).map(({ frame, job, width }) => <tr>
+      <th scope="row">{count(frame - 1)}</th>
+      <td>{job}</td>
+      <td><a href={`/nes/games/kungfu/articles/fights/?scene=full&frame=${frame}#watch`}>{count(frame)}</a></td>
+      <td>{width} px</td>
+    </tr>)}
+  </tbody>
+</table>
+<p>
+  On frames 12,961 and 12,963, the game has already prepared six empty tiles
+  for the ENEMY bar at video address <code>$20E8</code>. Both times the color
+  list wins. After sending it, the game clears the start of the RAM list.
+  It has to prepare the empty tiles all over again.
+</p>
+<p>
+  The third try, on frame 12,965, gets through. The bar first looks empty
+  on frame 12,966. Three chances to draw the bar plus two turns for the
+  scores account for all 5 frames.
+</p>
+
+<h2>Thomas is part of the background</h2>
+<p>
+  The same two layers draw the fighters. On the frame before the knockout,
+  the game selects a list that writes 13 background tiles. Draw a square
+  around each one and you can trace Thomas’s outstretched leg.
+</p>
+<figure class="duel">
+  <div class="detail">
+    <Frame frame={12961} crop={[88, 108, 64, 80]} link={false}
+      alt="Thomas kicks left above Mr. X. Two rows of three background tiles span the length of his kick." />
+    <svg viewBox="88 108 64 80" aria-hidden="true">
+      {tiles.map(({ x, y }) => <rect x={x} y={y} width="8" height="8"/>)}
+      <rect class="boss" x="101" y="144" width="16" height="40"/>
+    </svg>
+  </div>
+  <figcaption>
+    <strong><a href="/nes/games/kungfu/articles/fights/?scene=full&frame=12961#watch">Frame 12,961</a></strong>
+    <label><input type="checkbox" checked /> Show guides</label>
+    <p>The squares cover 832 pixels. Decoding the tiles gives 362 pixels of
+      Thomas and 470 violet pixels. No sprite contributes a pixel there.</p>
+    <p>In the tall box, the sprites account for all 353 pixels of Mr. X.
+      The other 287 pixels are violet.</p>
+    <small>Crop of 64 px × 80 px at x = 88 px, y = 108 px from the top left.</small>
+  </figcaption>
+</figure>
+
+<h2>Lean counts the columns left on screen</h2>
+<p>
+  With a fresh bar and 8 to 48 health points, the model gives the boss
+  one extra gold column up to the 48 px limit. Lean checks that rule for
+  each column. The lower bound matters. At 7 health points the bar
+  measures exactly 7 px.
+</p>
+<p>
+  Give the model three old gold tiles and move the sprite off the bar.
+  It predicts 3 × 8 = 24 gold columns until a write replaces those tiles.
+  Lean takes the order of writes from the replay.
+  Here <code>capOnly</code> moves the sprite, <code>hold</code> leaves both layers
+  alone and <code>both</code> refreshes both layers. Let the first bar write through
+  instead and the model predicts an empty bar on frame 12,962.
+</p>
+<Lean file="Physics/Display.lean" names={['Bar', 'gold', 'columns', 'draw', 'fresh', 'Update', 'next', 'stale', 'widths', 'mrX']}
+  title="Check the five updates and the immediate redraw in Lean" />
+<p>
+  We also checked the model against the recording. Starting after the
+  first successful bar write on each floor, we compared all 384 pixels of
+  the ENEMY bar in 7,331 pictures during play. Every pixel matched.
+</p>
+<p>
+  Try the <a href="/nes/games/kungfu/articles/fights/?scene=final&frame=12966#watch">same jump without B on frame 12,959</a>.
+  Thomas misses. On frame 12,961 the two bars match pixel for pixel, even
+  though the game records a knockout only in the original. By frame 12,966 the missed kick
+  still shows 25 gold columns and the successful kick shows none.
+</p>
+<p>
+  Even a clean hit gives no fixed delay.
+  The <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=1771#watch">staff fighter’s bar</a> empties
+  on frame 1,771, just 2 frames after his knockout. To time a hit,
+  watch the boss’s health in the replay. To time the player’s first glimpse
+  of an empty bar, count the pixels.
+</p>
+
+<style>
+  fieldset {margin-inline:0;padding:0;min-width:0;border:0;container-type:inline-size}
+  legend {padding:0;margin-bottom:10px;font-weight:680;line-height:1.3;max-width:100%}
+  .strip {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+  .strip input {position:absolute;opacity:0;width:1px;height:1px;margin:0}
+  .strip label {
+    text-align:center;cursor:pointer;padding:9px 2px;line-height:1.2;
+    font-size:16px;background:color-mix(in srgb,var(--ink) 8%,transparent)
+  }
+  label span {display:block;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+  label:hover strong {text-decoration:underline;text-underline-offset:3px}
+  input:focus-visible + label {outline:2px solid var(--cream);outline-offset:-5px}
+  input:checked + label {background:var(--night);color:var(--cream);box-shadow:inset 0 3px var(--gold)}
+  .strip figure {
+    display:none;order:1;grid-column:1/-1;grid-template-columns:256px minmax(0,1fr);
+    align-items:center;justify-items:center;padding:18px 12px 4px;gap:12px;background:var(--night)
+  }
+  .strip figure > :global(.plate) {width:min(100%,256px)}
+  input:checked + label + figure {display:grid}
+  .strip figcaption {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:384px;
+    width:100%;margin:0;color:var(--cream);font-size:17px;text-wrap:pretty
+  }
+  .strip figcaption strong {font-size:19px;color:var(--gold);font-variant-numeric:tabular-nums}
+  small {display:block;margin-top:8px;color:var(--muted);font-size:15px;line-height:1.4}
+  table {line-height:1.3}
+  td:nth-child(2) {font:inherit}
+  @container (max-width:630px) {
+    .strip {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .strip figure {grid-template-columns:minmax(0,1fr);padding:12px 0 20px;gap:5px}
+    .strip figcaption {max-width:420px;padding-inline:16px;gap:10px}
+  }
+  .duel {display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);align-items:center;gap:24px}
+  .detail {display:grid;grid-template-columns:minmax(0,1fr);container-type:inline-size}
+  .detail > :global(.plate), .detail svg {grid-area:1/1}
+  .detail svg {
+    place-self:center;z-index:1;pointer-events:none;fill:none;stroke:#332219;stroke-width:.3;
+    width:64px;width:calc(64 * round(down,100cqi / 64,1px))
+  }
+  .boss {stroke:white;stroke-width:.45}
+  .duel:has(input:not(:checked)) svg {display:none}
+  .duel figcaption {margin:0;font-size:17px;color:var(--ink)}
+  .duel label {display:flex;align-items:center;gap:8px;min-height:44px}
+  .duel input {width:18px;height:18px;margin:0;accent-color:var(--ink)}
+  .duel p + p {margin-top:12px}
+  @media (max-width:680px) {
+    .duel {grid-template-columns:minmax(0,1fr);gap:12px}
+    .detail {width:min(100%,320px);margin-inline:auto}
+  }
+  @media (max-width:540px) {
+    th,td,td:not(:first-child) {font-size:14px;padding:10px 3px}
+    th:last-child,td:last-child {white-space:nowrap}
+  }
+</style>

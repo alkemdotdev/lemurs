@@ -169,6 +169,47 @@ impl MoviePlayer {
         Ok(())
     }
 
+    /// Compare RAM at every aligned boundary, including both the current
+    /// pair and the last row of the left movie. The right movie starts at
+    /// its own cursor and advances by the same number of rows. Callers can
+    /// scan a few rows at a time and cancel between calls. Return the left
+    /// row of the first difference, leaving both players there, or `None`
+    /// with both at the final boundary. A scan never changes the inputs.
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen(js_name = firstRamDiff))]
+    pub fn first_ram_diff(
+        &mut self,
+        other: &mut MoviePlayer,
+        last: usize,
+        address: Option<usize>,
+    ) -> Result<Option<usize>, String> {
+        if !(self.row..=self.length() + CONFIRMATION_ROWS).contains(&last)
+            || last - self.row > other.length() + CONFIRMATION_ROWS - other.row
+        {
+            return Err("RAM scan exceeds the aligned movie range.".into());
+        }
+        if address.is_some_and(|a| a >= self.current.ram().len()) {
+            return Err("Choose a work RAM address from $0000 to $07ff.".into());
+        }
+        loop {
+            let left = self.current.ram();
+            let right = other.current.ram();
+            let differs = match address {
+                Some(a) => left[a] != right[a],
+                None => left != right,
+            };
+            if differs {
+                return Ok(Some(self.row));
+            }
+            if self.row == last {
+                return Ok(None);
+            }
+            self.seek_to(self.row + 1).map_err(|e| format!("A · {e}"))?;
+            other
+                .seek_to(other.row + 1)
+                .map_err(|e| format!("B · {e}"))?;
+        }
+    }
+
     pub fn ram(&self) -> Vec<u8> {
         self.current.ram().to_vec()
     }

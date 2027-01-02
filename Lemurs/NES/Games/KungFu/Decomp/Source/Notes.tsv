@@ -1,0 +1,451 @@
+8258	Wait for two vertical blanks before initializing RAM, then enable NMI to drive the game.
+8287	After clearing page $06, the loop reloads A from the page number and fills page $07 with $07.
+8298	A valid warm boot signature leaves the top scores at $0510 intact by starting the clear at offset $0F.
+82D3	The main thread spins here while NMI drives each game update.
+82D6	Copy the previous sprite buffer to OAM and send one PPU job before polling the pads and running the mode.
+8319	Unless pause or its lock freezes the clocks, the slow timers tick once every 11 frames.
+8338	The pads and the 8-byte random state still update while the game timers are frozen.
+836C	A fresh Start or Select during the demo requests the title after the current mode has run.
+8392	Dispatch active modes through $8000 or, with rendering off, wait for $35 to expire and step the script from $800E.
+83C7	Advance $4F before dispatch but index the script with its old value.
+83E3	Clear both nametables, hide all buffered sprites and reset both scroll axes.
+83EC	Queue palette job $0C and draw the title pair from actor slots 0 and 6 at the same height.
+841A	The setup delay also exits here once $6F shows that the screen has already been cleared.
+8427	Reset lives, floors and laps for both players and lock the menu until Start and Select are both released.
+844E	Copy three title sprites, set the cursor Y from the menu choice and restart the 56-tick demo wait.
+8466	Timeout starts the demo before either button is tested, and a fresh Select wins over Start.
+84AA	Give player 1 three lives and do the same for player 2 if bit 1 of the menu choice is set.
+84CF	Reset both frame counters and seed all 8 random bytes with $06 in play or $0F in the demo.
+84F0	Clear $60 through $FF and RAM pages $03, $04, $06 and $07, preserving the player records and scores.
+8522	Load the active lap and floor, cap the difficulty index at 3 and patch four palette bytes for this floor.
+8552	This exit from the palette copy also serves as an empty step at five positions in the entrance script.
+8553	Queue the floor attributes. Demos force $6B to 1 without changing the game choice at $53.
+8563	Set direction from floor index parity, choose the boss by floor and give both fighters 48 health points.
+860E	Floors 2 and 4 switch future event calls back to the ordinary boss and spawn handler at $A93E.
+8610	Use the byte offset in Y to copy a pointer from $80F8 for the indirect jump through $5A.
+861C	Queue lives, lap, game and scores, loading the active score last to keep it in the working buffer.
+866F	Copy all 7 bytes of the player 1 score into working RAM and select PPU address $2064.
+867E	When player 2 is active, queue the score for player 1 first so the next copy restores the active score.
+8681	Copy all 7 bytes of the player 2 score into working RAM and select PPU address $2078.
+868E	Use A as the low address byte on PPU page $20 and append six score digits to the display list.
+8699	Set the banner flag even in demos, but queue the player and floor text only for a real game.
+86A3	Both the floor entrance and the Sylvia intermission use job $23 to lay out the floor rows.
+86A5	Store A as the job selector for the next NMI, replacing any earlier choice.
+86A8	Mark the floor and, on the first non-demo banner only, start a 28-tick introduction.
+86F7	After floor 1, a clear $6B adds two eligible arrivals to each knife thrower counter.
+8718	Reseed the random state, enable display and reset $4F so the next update runs the active handler.
+8723	After the intro, keep reloading the 8-tick READY timer while the low scroll byte is zero and Thomas walks in.
+8753	Enter play one NMI before the display receives the job that removes READY.
+8786	Read input and update scrolling and actors. A pose redraw can skip the input handler while animation continues.
+881D	The frame counter selects boss hit checks on odd updates and player hit checks on even updates.
+8852	A pending loss waits for both player slot 6 and the mode timer to clear before saving the score.
+8882	Spending the last life starts a 36-tick game over wait even if the other player still has lives.
+88B7	Select mode 1 to load the current player record through the floor entrance script.
+88B9	Select the mode in A and wait two slow ticks before running its setup script.
+88BF	Blank the display, reset the script and pause flags, and keep the delay supplied by the caller.
+88CD	Play also exits here without spending a life when no loss is pending or the fall is still in progress.
+88CE	Outside demos and final game over, Start toggles pause and locks the button latch for 40 frames.
+8913	Game over shares this exit while its countdown is still running, leaving the current player unchanged.
+8914	A fresh Start dismisses game over early only when both players are out of lives.
+894F	Clear the demo flag and start title setup with a delay that the demo button path shortens.
+8957	Select the full palette at $DBB8 for the intermission before the floor rows are queued.
+895C	Set scroll to $C0 on nametable 1, install sprite 0 and spawn Sylvia with 44 slow ticks on the scene clock.
+897A	After the sprite 0 hit, change scroll and check for the job $13 cue at $39 = $10 and $20 = $01.
+89B4	Write tile $F5 to one OAM entry at $0208 plus X, taking the horizontal coordinate from A and vertical byte from Y.
+89C5	The animation also branches here while $39 is nonzero, postponing the next floor entrance.
+89C6	When $21 expires, toggle the pose, restart its 6-frame timer and skip the scene timeout check this update.
+8A03	Reserve the first 6 sprites, swap lists A and B on alternate frame counts, then append C and clear the lengths.
+8A2E	Append list A from $0600 using the length at $4B. Check the $FC limit after each write to the OAM buffer.
+8A4D	Use the length at $4C to append list B from $06D0. Even at offset $FC a nonempty list writes its first byte.
+8A6C	After list C, fill the rest of the OAM page with the byte at $052F, even when the list was empty.
+8AA7	Pause and its 40-frame lock freeze the stair step while the extra life check and drawing still run.
+8AB2	Place list A sprites with a stored Y below 108 px behind opaque background pixels before building OAM.
+8AD6	Double step $60 to index the pointer table at $813E. Both routes share the scroll, tally and save handlers.
+8AE8	While $38 runs, stop walking, update the action and request a redraw when the step changes.
+8B1F	Set the walk speed to half a pixel per update without clearing $049D. Floor 5 jumps to step 6 with Sylvia.
+8B43	Queue background job $0A for a leftward floor or $0B for a rightward floor, then advance to scrolling.
+8B4D	Move the edge offset 2 px toward zero per update. Reaching zero starts a 4-tick wait on $38.
+8B80	Advance the stair step and clear $053B so the next handler starts in its first phase.
+8B87	The scroll and climb branches can stop here for this update without changing the stair step.
+8B88	Walk before testing the previous screen X at $94. Start climbing below 92 px or at 164 px and above.
+8BB5	After the first 4-frame wait, alternate poses every 12 frames. Only pose 1 checks the height.
+8BD4	Raise exactly zero health to 1 point, leave $FF alone and wait 24 slow ticks before the tally.
+8BE6	With carry set by the 64 px height check, move Thomas up 8 px and advance 8 px along the floor.
+8BF5	After $38 expires, spend 1 health point every 2 frames until a negative result selects the time bonus.
+8C1B	Wait here between payout updates. Even when health runs out, the time bonus starts on a later update.
+8C1C	Try up to 8 timer decrements per update. Underflow saves all 7 score bytes and starts a 5-tick wait.
+8C3C	Wait for both timers, then advance the saved floor while $5F still names the loaded floor.
+8C6B	When $38 expires on floor 5, set both rescue poses and enter the shared bonus sequence without climbing.
+8CC1	Advance the rescue stage when $39 expires. After stage 2, wait 3 slow ticks before floor setup.
+8D8C	Copy the Y, tile or attribute byte to matching offsets in two groups of 13 sprites.
+8D8F	Store the second copy and advance X by 1 byte. A direct call supplies the X coordinate mirrored about 124 px.
+8D94	Fill PPU addresses $2120 through $23BF with tile $FC and hide sprite zero in the OAM buffer.
+8DCF	Reset the animation timer, give the first rescue stage 27 slow ticks and select job $21.
+8DD9	Store the job number in $52 for the next NMI to look up in the split pointer tables.
+8DDC	Clear both blink bytes so the marker toggles immediately and starts a fresh 2-tick interval.
+8DE5	Repeat the demo action for its stored duration. A zero length on the next entry sends the game to the title.
+8E0D	Reset the PPU write latch and both scroll axes, then clear the low 4 bits of PPUCTRL and its shadow.
+8E1C	Write A to PPUCTRL and $10 together so later scroll changes preserve the selected NMI state.
+8E22	Poll bit 6 of PPUSTATUS for sprite zero overlap before switching from the scoreboard to the hall scroll.
+8E50	Build OAM and update the score. A pose change skips both alternating HUD jobs during this split.
+8E85	Set horizontal scroll from $12, use page bit 0 of $61 and include the extra control bits from $63.
+8E9B	Give the player strip its own horizontal scroll from $64 and page bit from $62, with zero vertical scroll.
+8EAF	Clear the low 3 bits of the PPUCTRL shadow, merge the requested bits and write both copies.
+8EBD	For nonzero X, the loop takes 86 CPU cycles per count minus 1 cycle for the final branch, excluding RTS.
+8EC6	Reverse the column positions when bit 6 is set and skip columns marked $FF before writing list A.
+8F54	Discard the pending RAM command list and clear the nametables at $2000 and $2400 in order.
+8F63	Fill 1,024 bytes with tile $FC, then overwrite the last 64 bytes with zeroes for the attributes.
+8FA0	Blank rendering through PPUMASK without changing the saved mask at $11.
+8FA6	Fill all 256 bytes of the OAM buffer with $F8 so the next DMA puts every sprite offscreen.
+8FB1	Select the upper background pattern table with NMI disabled and zero both saved and hardware scroll values.
+8FC5	Clear the two match counters, call the reader for port 1 and fall through for port 2, even on paused frames.
+8FD9	Compare each sample with the previous accumulator value. Two matches suffice even with a mismatch between them.
+8FE7	OR the low 2 port bits for each button and rotate 8 reads into one byte with button A in bit 7.
+9019	Outside demos, clear released attack latches and suppress a held A only in the second copy of the pad byte.
+A482	Skip input during recovery, a pending hit or an action lock, and when the health byte is negative.
+A4C0	Save the horizontal input for the next walk check. If both directions are held, Right wins.
+A4CD	Only jump steps 4 and 5 test for an air strike. Other steps copy the held buttons into the latch.
+A4E6	A fresh Up press can launch a jump unless a grab or the Wizard trick blocks it.
+A4FF	If the walk request is idle, a jump can reuse the last direction while the carry timer is live.
+A515	Store the starting animation step and set carry to signal an accepted jump or strike.
+A519	Outside a crouching attack, update the crouch bit from Down and report changed bits in A.
+A542	Clear carry without changing the zero flag used by the caller to detect a change of stance.
+A544	A ground attack can repeat at step 0 only if the held buttons match the current attack.
+A568	Start a new ground strike at step 3. The repeat path enters below with step 2.
+A56A	Save the proposed step. A grab or Wizard trick latches the held attack buttons without striking.
+A587	Keep pressed bits absent from the port latch. A release can clear a bit even when the handler is skipped.
+A59A	When both attack buttons are fresh, latch both but select the B kick.
+A5C0	While grabbed, count changes to nonzero input. Ignore Select and Start. Check for escape at count 4.
+A655	Right takes priority over Left. Near a boss the game can refuse a turn away from the stairs.
+A696	Use the saved walk direction. If moving, check enemy kinds 2 through 8 from slot 5 down to slot 0.
+A6C6	At a gap of 18 px ahead, Mr. X blocks the step. The Giant lets the scan continue.
+A6D1	Request 1 px plus 1 px on carry from adding $20 to the fraction. A blocked walk skips the addition.
+A6EF	Check each requested pixel separately. From x = 81 px, a 2 px walk left can reach the stairs and enter.
+A6F6	Only a nonzero edge signal pointing toward the stairs advances the mode. This test reads no boss flag.
+A797	Scroll while centered unless the camera has reached the limit for this floor and walk direction.
+A7BE	During play, scroll by 1 px and accumulate the opposite displacement for objects on screen.
+A7D9	With no active boss, compare the scroll page group with the floor direction before testing the edge.
+A7E9	Only an attempt past the 112 px offset limit writes the direction to $05. Reaching the limit is not enough.
+A7F5	During play, moving Thomas right by 1 px decreases the signed offset by 1 px. Moving left increases it.
+A805	Accumulate actual travel, remember the walk direction for 6 ticks and update world X.
+A825	The edge signal path also returns here, leaving world X and the walk timer unchanged.
+A826	After the health and lock checks, handle a pending hit or dispatch on action bits 1 through 3.
+A86D	Advance a ground attack only when its timer expires. A step below zero ends the attack.
+A884	Keep only facing and crouch when a ground attack ends or Thomas lands.
+A886	Mask the action and select a rest step. Clearing an air strike preserves the jump bit.
+A891	Load the animation delay from A, which holds the rest step after an action reset.
+A894	While walking, advance the pose every 6 ticks and wrap from step 0 to step 1.
+A8A8	Waiting and walking paths leave the current action bits intact.
+A8A9	Wait for the timer to expire before advancing the jump or the airborne strike.
+A8B3	An uninterrupted strike holds height for 7 ticks here and 3 more ticks after the attack clears.
+A8C4	Use the old step for both duration and Y. Step 0 restores ground Y at 135 px before landing.
+A8D7	Clear the walk request on landing, crouching or starting a ground attack. Keep the last direction.
+A8DB	An airborne timer wait leaves the walk request intact, so horizontal travel can continue.
+A8DC	Discard the hit and attack bits. Restore step 1 only if Thomas is standing.
+A8EA	The crouching path skips the pose write. The frame selector also exits here on knockout.
+A8EB	Respect a queued display job. Otherwise select the player job by attack, stance, step and facing.
+A935	The player job is queued and $038F is clear. The floor dispatcher also exits here on negative health.
+A936	Dispatch through the current floor event pointer unless the health byte is negative.
+A93E	A nearby boss can hold up the ordinary spawn queue and pause the group rest timer.
+A9CA	An empty queue can schedule a group here. Its first fighter must wait for another call.
+A9FE	Try the preferred edge first, then the opposite edge if the first fails the placement checks.
+AB1F	Floor 2 also exits here when its drop timer is running or all four ordinary slots are busy.
+AB20	Reserve this side for a knife thrower, reload its arrival counter and change the new fighter to kind 2.
+AB3F	At scroll page 3 or later, switch future calls to normal events but still check for a drop this time.
+AC29	The kind 9 vector points to this bare return. Floor 2 drops and paused floor 4 events also exit here.
+AC2A	Check four flyer sources with separate delays. At world X of 1,024 px or more, restore normal events.
+ACD4	Start at slot 3 so ordinary spawns take the highest free slot among the first four.
+ACD6	Scan down from X until state bit 0 is clear. The flyer path includes slot 4.
+ACDE	For a slot search, carry clear means X is free. Carry set means the scan ran out of slots.
+ACDF	Scan slots 0 through 6 in order, starting at player slot 6 if Thomas has negative health.
+ACFD	Type $0E bypasses this check. The dragon tests its own health at $B133.
+AD0E	Restore the slot after dispatch and skip hit checks if the handler cleared its state.
+AD4D	Outside screen page 1, keep a 40 px margin at each end of the low byte before freeing the slot.
+AD6F	With negative health, types below $0A fall while higher types reaching here spawn an effect and exit.
+AD94	Apply the fall step capped at index 23, then average 1.5 px of drift per update except in player slot 6.
+ADC7	Test Y after the fall so a fighter crossing 216 px frees a slot for a spawn on this update.
+ADDA	Use twice the type as a byte offset into the handler table, then pass the floor in Y and the slot in X.
+ADEA	Step and update the hop first. Only try a grab with no hop active and Thomas at Y >= 112 px.
+ADFE	Advance the walk before testing a grab. The test reads screen X even though the step changed world X.
+AE01	On screen page 1, require X strictly above the first facing-dependent bound and at or below the second.
+AE1D	Clear carry on a missed grab without adding this slot to either side.
+AE1F	Stop Thomas, append this slot to its side in 2 bits and use the previous count to place the grabber.
+AE61	When two type 0 grabbers join the same side in succession, set pose 7 and advance the previous pose.
+AE7B	Set carry after a grab. Flyers also use this exit when they skip their movement update.
+AE7D	Set the pose from frame bit 2, then skip dispatch if the low 2 frame bits equal the slot index.
+AEA1	Wait for the action timer to expire, then set state 1 and start flight in mode 2.
+AEAB	Read the low 2 random bits for this slot. Both $00 and $02 select mode 2.
+AEB1	Use mode 2 for both the first flight and a zero draw when choosing another move.
+AEB3	Set the timer to 8 slow ticks, 16 slow ticks or 24 slow ticks, reset dive progress and aim upward at Y >= 152 px.
+AED1	Leave the position unchanged while waiting or setting up the next move.
+AED2	Modes 1 through 3 advance world X by 1 px plus the fractional speed for this pattern.
+AEDB	Advance wave phase by the step in $0A. At 24 px or more, store the flipped direction as the new phase.
+AF48	After vertical motion, steer both wave and dive down at Y < 108 px and up at Y >= 180 px.
+AF9B	Start mode 4 with the speed byte at $FF and choose the wave direction using Y = 144 px as the cutoff.
+AFB3	Mode 5 adds 10 units to the fractional speed byte and picks a new move on overflow.
+AFC0	Mode 4 subtracts 10 units from the fractional speed byte until a borrow triggers the turn.
+AFCB	On leaving mode 4, reverse facing and copy the new facing bit into the speed byte for mode 5.
+AFE1	Use A as the entire fractional X speed with no whole pixel, then add a 3/4 px vertical wave step.
+AFEA	On fractional carry, add or subtract 1 px from the signed Y step already supplied by the caller.
+AFFE	Hold world X fixed and feed 0 px or 2 px into the wave. Change moves on timeout or a dive reversal.
+B01A	Step first. On the target page, burst at X > target going right or X <= target going left.
+B049	Toggle pose bit 1 only when both low frame bits are clear.
+B055	Share this exit with a hovering flyer that kept its dive direction and a burst object still falling.
+B056	At Y >= 120 px, wobble for 16 slow ticks before launching 3 fragments from 4 px left of the object.
+B103	Wait for both timers to clear unless negative health in mode 3 starts the retreat early.
+B175	End the dragon step here. A falling ball also takes this exit while its updated Y is below 170 px.
+B176	Apply the fall before checking Y so landing at exactly 170 px opens the ball immediately.
+B17D	Reuse the ball or Wizard missile slot for a hidden type $0E dragon at Y = 137 px with 7 steps in mode 5.
+B194	Once the landing timer expires, clear the step and advance from type $0F to snake type $10 in place.
+B1A1	Clear state bit 3 to restore the main sprite, then refresh facing from the saved side.
+B1A7	Copy the saved side. A tie faces right because the side test at $BA25 includes equality.
+B1AD	At Y >= 170 px, snap the pot to Y = 168 px and start a 14-tick wait with the main sprite hidden.
+B1C7	Use the Y coordinate in A for the transition before hiding the main sprite.
+B1C9	Set state bit 3 to skip the main sprite. The draw pass can still render a nonzero animation step.
+B1CF	Keep the pot type while it falls or waits for its landing timer.
+B1D0	The Wizard missile can switch directly to snake type $10 and face Thomas without a pot delay.
+B1D6	Select the pose with frame bit 3 and advance by 1 px plus 169/256 px per update.
+B1E3	Set pose bit 1 on screen page 1 when the stored distance byte is below $40. Toggle bit 0 every 6 ticks.
+B204	Walkers and type $0B missiles add 136/256 px to the 1 px base step on each call.
+B206	Keep the fraction in A and start Y at 1 px. A carry from the subpixel sum adds another pixel.
+B208	Add A to the X fraction and carry into Y. Save the whole step before applying the facing sign.
+B21F	Treat register Y as a signed horizontal step. The vertical coordinate stays unchanged.
+B220	Sign-extend A into the world X high byte, then add the low byte and propagate its carry.
+B231	Add 255/256 px to the sinking fraction. Move down 1 px plus another 1 px on carry.
+B23F	Pass the vertical step in register Y to the byte addition at $C7A5.
+B243	Slot 5 clears the boss flag. Slot 6 starts the loss sequence or returns a demo to the title.
+B276	Removing a kind below 3 decrements the live count. Kind 2 also toggles its thrower side bit.
+B2BA	Set up a short pass that checks slot 0 first and player slot 6 second.
+B2C8	Start at draw index 6 and visit all seven entries in reverse order.
+B2CA	Skip inactive slots. State bit 3 bypasses the body and goes straight to the extra sprite check.
+B2F8	Use kind for the X offset and animation table, pose for the sprite pattern and facing for the flip.
+B33D	Recover the slot from the saved draw index. A nonzero step requests extra sprites.
+B34B	Decrement the saved draw index independently of the slot number. Stop when it wraps to $FF.
+B355	Kinds $0C and $0F clip each column separately. Kind $0D tests the anchor once for all four sprites.
+B467	Draw kinds $0A and $0B as two adjacent tiles. Facing changes both tile order and horizontal flip.
+B4BE	Append extras to list B. Mode 3 draws dragon breath in up to four vertically mirrored pairs.
+B62A	Build the gripper from one or two columns of five tiles. Facing and edge clipping select the columns.
+B714	For pose 9, use facing and distance to the edge to trim the sprite list, then read it backwards.
+B789	Test each of three fragments before moving it. A hit or a new Y of at least 176 px clears the slot.
+B7FA	Move 2 px horizontally and apply the fall step. Check the ground before the horizontal target.
+B85A	On the target page, moving left triggers at equality while moving right must pass the target.
+B889	Set carry if any of slots 5 through 0 holds kind $0E. The caller then chooses a snake.
+B899	Use tile $DC below 12 ticks before decrement. Tile $F0 takes over below 6 ticks after decrement.
+B8CD	Place an effect 8 px left of the source for 18 ticks. Drop it if all three slots are busy.
+B8FD	Build a 16 px by 16 px effect from one tile and its horizontal, vertical and combined flips.
+B976	Append one tile $E4 to list B for each active fragment with screen X high byte $01.
+B9A4	Sort slots 0 through 3 by ascending distance low byte. Equal neighbors swap too.
+B9D8	Complement negative differences. Otherwise decrement only the low byte, so a tie stores $00FF.
+BA0D	Compare world X high bytes first and low bytes on a tie. Equal positions count as left of Thomas.
+BA3A	Only event $AC2A adds the mirrored tile pairs to list C, with the lower sprite 5 px below the upper.
+BAA5	Queue two rows of three tiles once per scroll window. Reset the latch when bits 4 and 5 of scroll X are clear.
+BB48	Activate Sylvia in slot 0 at world X 64 px and Y 151 px. Mode 5 also sets her screen X directly.
+BDC4	Difficulty sets the turn delay and throw quota. Tiers 2 and 3 use fixed low-throw thresholds $66 and $80.
+BDEB	Offscreen throwers take the walking path. Only screen X high byte $01 allows the throw sequence.
+BE4F	A strike bypasses the range and cooldown checks, but a knife still in flight blocks a fresh wind-up.
+BE7B	Choose low only when the random byte is below the value at $0383. Equality selects high.
+BEAC	Poses 4 and 6 release the knife 8 px ahead of the thrower using the stored screen X.
+BEDB	Load 14 ticks for both wind-up and release poses. An uninterrupted wind-up releases after 14 updates.
+BEE0	Count the throw when the release pose expires. Reaching the quota reverses facing and sets the turn delay.
+BF15	Return 0 to walk, 1 to try a throw or 2 to wait. Test only the low byte of the stored distance.
+BF4F	Away from walls, gaps of 12 px through 80 px can start a throw when the cooldown is clear.
+BFB2	Test four slots in descending order before moving each knife. Even a newly released knife can hit.
+BFE4	A knife hit requests 12 damage points in Game A or 18 damage points in Game B.
+C010	Clear both activity and the fractional step after a hit or a moved X of at least 248 px.
+C01F	Copy Y from $00 and X from $01 to the spark slot. If all slots are full, the unchecked index is $FF.
+C034	Queue tile $0A at the current position before the collision and movement pass at $8834.
+C05E	Skip motion if health has bit 7 set. Otherwise add fractional carry before applying the direction.
+C087	Add signed travel and camera correction to screen X with byte wrap before checking the edge.
+C094	Store X probes at +3 px and +5 px, but Y probes at +7 px and +4 px in that order.
+C0B6	Start with horizontal bounds 5 px on either side of Thomas. Jumping replaces both endpoints.
+C0D7	Use jump step for vertical bounds. The second X endpoint lies 4 px left or right of the first.
+C0F3	Test each axis in the supplied order. Equality at the first bound counts even if the bounds run backwards.
+C119	Only a first probe above the target reaches this test. For a knife the second probe is 3 px higher still.
+C125	Use X plus or minus 4 px for small objects. Floor 1 boss phase 3 lowers only the top edge by 16 px.
+C169	Index horizontal offsets by slot and vertical offsets by kind when building the target for a player strike.
+C1B9	Start each new spark with 6 timer ticks and free its slot when the timer reaches zero.
+C1F7	Scan the three spark slots backwards and leave the free index or $FF in $0F while preserving X.
+C208	Scan slots 5 through 0 for a strike. Ground attacks need pose 1, but jumping attacks skip that test.
+C218	Leaving the active pose clears the hit flag and chain count but preserves pending damage at $037A.
+C26A	The first overlap alerts Mr. X and ends the scan. A later overlap can hurt him below phase 5.
+C295	A spent strike skips both subtraction and cleanup, leaving the new damage available to the boss.
+C2F8	Queue noise for types below 10 except type 8, the Wizard double.
+C306	The slot scan ends here when X goes negative. Type 8 also exits here without queuing noise.
+C307	Types 10 through 13 and type 17 cue pulse effect 1. Type 15 cues effect 2.
+C322	The attack and target select damage before the repeat check. A punch against the Giant writes 9 HP to $037A.
+C336	Test active small objects against Thomas and clear the contact flag on separation so they can hit again.
+C433	Only mode 3 with a nonzero step uses the facing offsets. Otherwise both horizontal bounds become zero.
+C462	Subtract pending damage once. Exactly 0 HP survives and only a negative result starts defeat.
+C4F8	Timeout and lethal damage both stop the clock, set the knockout flag and move Thomas down 8 px.
+C541	Clear the shared damage byte even if the target already had negative health.
+C547	Skip player slot 6. For enemy defeats, add the chain offset to the attack tier before looking up points.
+C56E	Only type 0 at count 12 resets $03B1. A jump kick then overrides the award with 5,000 points.
+C5AC	Demo mode skips the score deposit but still sets the popup position and lifetime.
+C5FD	Count down each active popup and draw its tiles 8 px apart, including the final tick.
+C65B	Jumping takes priority over crouching when choosing the strike box. Facing mirrors its horizontal reach.
+C6FD	The strike box restores X before this exit. The clock also exits here when no tick is due.
+C6FE	While the clock runs, add 16 fractional units per update and spend 52 units per timer tick.
+C715	Borrow through four decimal digits. A tick below zero ends the bonus or knocks Thomas out during play.
+C772	Queue all four timer digits at $20DA, including leading zeros.
+C79E	Use the current fall step to select a vertical offset without advancing the step here.
+C7A5	Add the offset in A to the slot Y coordinate with byte wrap and no incoming carry.
+C7AA	The vertical move leaves the new Y in A. An expired clock also exits here before the bars update.
+C7AB	When the heal timer expires during play, a boss with 0 HP to 47 HP gains 1 HP and waits 13 slow ticks.
+C85E	Add the health remainder to the adjusted bar base. At 24 HP, the cap sprite exposes one extra pixel.
+C88B	The bar tip writer shares this exit with skipped boss checks, including the Giant at exactly 0 HP.
+C88C	The staff fighter and Giant can hit on step 1 from phase 2 onward. A miss clears the hit flag.
+C931	Add pending damage to the boss attack. The Giant can deal 21 HP by adding 9 HP from a spent punch to a 12 HP kick.
+C93D	Each boomerang checks its last damaging state. A new hit costs 12 HP in Game A or 18 HP in Game B.
+C995	Without a free spark slot the boomerang skips recording the hit even though Thomas already lost health.
+C9BB	A prepared small fighter can hop when Thomas crouches and the stored distance byte is 46 through 49.
+CAD4	A fresh crouching contact reverses hop progress and costs Thomas 5 HP in Game A or 10 HP in Game B.
+CB15	Start the second ascent 30 px above takeoff and subtract another 1 px per step.
+CB22	Measure descent from 40 px above takeoff, adding 1 px per step.
+CB2F	Recompute early ascent from the saved takeoff height at 2 px per step.
+CB3E	Resume descent at 2 px per step from 30 px above the saved takeoff position.
+CB50	Set carry on fragment contact after charging Thomas 19 HP in Game A or 25 HP in Game B.
+CBA4	Carry decimal digits right to left, keep the raw sum in the seventh byte and clear all pending digits.
+CBCF	Send the six low digits to the player score display, omitting the high byte at $0530.
+CBFF	Compare all seven bytes from most significant to least and replace the Game A or B record only on a gain.
+CC31	Display only the low six digits of the high score for the selected game mode.
+CC6B	Display reserve lives for the active player. Three lives show as two reserves and zero stays zero.
+CC91	Copy three fixed HUD sprite records into the sprite buffer starting at $020C.
+CC9D	Spend 1 HP and queue 100 points or 1,000 points unless the subtraction went below zero.
+CCC5	Set carry on bonus underflow. Spending the last health point or timer tick still leaves carry clear.
+CCC7	Attempt up to eight clock ticks, adding 10 points and checking the high score after each paid tick.
+CCE8	Outside demos, grant one extra life per player when the ten-thousands digit is at least 5.
+CD05	Flip the marker tile when the timer expires and queue a write to the current floor position every call.
+CD5A	Mr. X tests contact on step 2 of phases 2 through 5 and replaces pending damage with his own.
+CFA0	A hit on step 3 pushes the staff fighter back 14 px before the position clamp and counterattack.
+CFCC	Phase 0 approaches and phase 1 retreats. Later phases count down attack steps as the delay expires.
+CFEF	The staff fighter and Giant take the phase from Y and start ordinary attacks at stage 2.
+CFF6	A sets the stage while Y selects the pose, so a counter can change the pose without changing the phase.
+CFFD	Cap difficulty at index 2 for timing, then handle the stage 2 windup separately.
+D018	The low two bits of $1A give the first-loop Giant a windup of 19, 20, 22 or 21 updates in that order.
+D038	Keep the current stage until $30 expires. Only entry into stage 1 queues noise effect 2.
+D039	After the last attack, use difficulty and the low two bits of $1A to time the retreat.
+D03C	The first hit opens a 16-update window. A second hit can push the thrower 16 px right, up to $0690 on page 6.
+D0E6	A jump hit forces a counter. A grounded hit starts an attack only if the Giant is walking or retreating.
+D103	Reset the attack count and start at stage 3. The counter pose index is two entries beyond the chosen phase.
+D115	The Giant shares the staff fighter attack sequence, with a separate timing table selected by floor.
+D118	Check the double first. An active trick takes priority over hit reactions and casting.
+D143	A second hit while $32 and $039A are set selects trick 3, which sends slot 5 to the vanish routine.
+D1C3	Require $3C, $25 and $7D to be zero, the range flag set and the upper four bits of $69 clear.
+D217	Give the new double 11 updates on its action timer and clear the walk flag for Thomas.
+D21F	Callers supply zero in A to cancel pending attacks, retreat, cast delay and the active cast timer together.
+D23E	Failed checks leave the trick alone. Once $38 expires, an existing double can switch the pair to trick 8.
+D23F	Outside active tricks, animate the double's cast and track Thomas using the offset at $039F when he walks.
+D2E3	Both initial placement and tracking cap positions on page 6 at world X $0690.
+D2E9	Store the low byte supplied by either boundary and reset the walking pose to pose 0.
+D2EF	Skip repositioning when Thomas is still, or keep the current pose when neither boundary applies.
+D2F0	A tracked double below page 4 snaps to world X $0400 and resets to pose 0.
+D2F8	A hit overrides the phase table and puts Mr. X in phase 7 for 7 updates with pose $15.
+D325	Adding B on frame 12,899 of the 3:30.287 run sends this jump to $D475 on frame 12,913.
+D328	Mr. X clears the retreat phase and wait timer when the stored distance byte is at least 64.
+D33A	When $05 is below 32, an alert skips the guard roll and goes straight to the jump or block decision.
+D38A	An alert selects a guard threshold by player action, attack phase and difficulty. Game A subtracts $19.
+D3C2	In the first Game A loop, an alerted Mr. X in phase 3 guards against a jump kick when $1C <= 78.
+D3C6	Cancel the attack timer and stage. Mr. X jumps only with bit 1 set and bit 5 clear in $69. Otherwise he blocks.
+D3E6	A walk with carry clear and a newly armed jump both skip attack selection for this update.
+D3E7	Load $30 with 13 updates and shift that value right to select phase 6, then queue noise effect 1.
+D3F6	A timed attack also exits here with its pose and stage unchanged while $30 is nonzero.
+D3F7	When the stage counter underflows, chain another attack only with attacks left and $05 below 32.
+D40F	Take the attack phase from A and use it to select the opening pose for stage 3.
+D41E	All three attack phases share a delay table indexed by stage. Only stage 2 can hit Thomas.
+D426	Load $3C with 4 slow ticks before retreating. A stored distance byte of 64 or more can end the wait early.
+D42A	Shift Mr. X left by 9 px unless his world X is already below $0070. The test precedes the move.
+D43B	Clear the contact alert and enter phase 1 with one slow tick on the retreat timer.
+D445	Count jump steps down before reading height and delay. At step 3 only $1B >= $CD enables the stage 2 strike.
+D474	A running timer or a failed step 3 strike roll leaves the current pose alone.
+D475	After 13 updates Mr. X keeps blocking while Thomas has both a nonzero pose and a nonzero action.
+D482	The hit reaction ends when $30 reaches zero, with the same wait and retreat as a completed attack.
+D487	Offset two sprites by pose, space them 8 px apart and check each X high byte separately before drawing.
+D4DD	Clear carry even when drawing was skipped. A walk with no fractional overflow also exits here.
+D4DF	Load Y with -1 px so the next whole step reduces world X.
+D4E3	Load Y with +1 px and let the walk accumulator decide whether to move.
+D4E5	Select boss slot 5 while preserving the signed horizontal step in Y.
+D4E7	Toggle the pose when $30 expires and apply Y to world X only when the fraction at $049D overflows.
+D505	Set carry and choose an attack count only when the stored 16-bit distance is below the floor threshold.
+D51A	Compute twice the difficulty in $00 but read the first two count thresholds for the floor regardless.
+D53C	Override the random count with 3 attacks for the boomerang thrower on floor index 1.
+D548	Wait from the floor's stop page through page 4 unless the Wizard faces right.
+D563	Walk left for a left-facing approach or a right-facing retreat.
+D566	Walk right for a right-facing approach or a left-facing retreat.
+D569	Retreat opposite the facing direction until $44 expires or a world position limit stops the boss.
+D59E	Carry distinguishes a completed retreat from an approach stalled on the wait page.
+D59F	Provisional code after RTS selects a delay from $CDF6. The map traversal and ten original runs never entered here.
+D5A9	Combine difficulty with the low two bits of $1A to pick one of four retreat delays per level.
+D5BA	Store the delay in $44, enter phase 1 and reset the step. Mr. X starts in pose 2.
+D5CE	Compare $19 with the floor's threshold pair for this difficulty. A roll of $FF skips attack 4.
+D5FE	Subtract scroll from all 17 world positions, biasing the visible screen page to 1.
+D615	Exit after projecting the last slot or when the second boomerang cannot start.
+D616	Arm the first throw if both slots are idle. A second needs $30 clear, a nonzero step and slot 0 in state 3.
+D658	Use three difficulty thresholds to choose a pair of results, the throw kind in A and arc index in $00.
+D67C	Skip idle slots and hold the pose while $30 runs, except in catch state 5.
+D689	Index the thrower's pose table with the sum of the boomerang state and kind.
+D696	Leave X on the current slot so the caller can check both throws in descending order.
+D697	Update slot 1 before slot 0. Both throws share $30 for release and catch delays.
+D6AB	Subtract 22 px from the boss's low X byte and copy the high byte without propagating a borrow.
+D6E6	Turn after at least 128 px of outbound travel and apply the next vertical arc offset.
+D787	Add 1 px plus the carry from a 160/256 px fraction to distance, then apply direction and scroll to X.
+D7F9	Exit after the high byte adjustment or once both boomerang slots have been processed.
+D7FA	Append a four-byte sprite to list B for each boomerang in flight on screen page 1.
+D840	Dispatch the Wizard's trick by $7D. Phase 3 starts the vanish sequence and phase 4 brings him back.
+D8F0	Set state bit 3 at step 4. At step 7 skip relocation for trick 8 or world page 4.
+D930	Keep the computed position when the page differs from 6 or the low X byte is below $90.
+D931	Offset Thomas's world X by $00, subtracting for a right-facing object. Clamp at $0690 on page 6.
+D968	Clear state bit 3 on step 5 and advance the trick on step 7.
+D99B	Skip the swap while the double is appearing or when the low bit of $19 is clear.
+D99C	Run the double's appearance through phase 7, then clear the timers and let bit 0 of $19 decide the swap.
+D9BF	Exchange facing and both world X bytes between the Wizard and his double. Their object types stay put.
+D9E6	After a swap or an incomplete vanish, keep the double's slot allocated.
+D9E7	Swap positions if the double's low screen X is at least the Wizard's, then vanish and free the double at phase 9.
+DA0E	Mark the Wizard in range only on screen page 1 with a stored distance byte below 64.
+DA51	When the cast step drops to 2, try to allocate a missile. A full slot list also skips the pose update.
+DAB8	Aim 128 px along the facing direction from the current world X, before the Wizard offsets the missile.
+DAEA	Bit 7 selects a 32-byte stride, bit 6 repeats one byte and a zero six-bit count requests 64 writes.
+DB21	After a destination high byte of $3F, point the PPU at $3F00 and then $0000.
+DB3E	Read PPU status to reset the address latch for each record. A zero destination high byte ends the list.
+F831	Run the four effect handlers before the sequencer, then clear all five request bytes at $FB through $FF.
+F852	Write Y to the first pulse sweep register before X sets control, keeping A for the timer lookup.
+F858	Set X to zero so the shared timer writes target $4002 and $4003.
+F85A	If the low byte is zero, skip both writes and leave Z set. Otherwise set bit 3 in the high byte.
+F86C	Write X and Y to the second pulse control and sweep registers without touching its timer.
+F873	Write control from X before the sweep and timer setup overwrites X.
+F876	Write Y to $4005 and continue with the timer lookup, leaving $4004 alone at this entry.
+F879	Loading X with a 4-byte offset selects the second pulse and guarantees the branch.
+F87D	Use an 8-byte offset to redirect the shared timer writes to $400A and $400B.
+F887	Start a 21-tick countdown and set up the triangle before the first pulse update.
+F895	Use the remaining tick count to overwrite the control byte that the shared setup just wrote.
+F8A6	Start a 14-tick countdown and run the noise check before the first decrement.
+F8B3	Above 10 ticks, skip noise writes if another effect owns noise. At 10 ticks, change the pulse sweep.
+F8DC	When the countdown expires, clear the active flag and triangle control before silencing pulse and noise.
+F8E7	Write $90 to both control registers and leave it in A for the caller at $FBCC.
+F8EF	Both the running and expired paths leave Z clear, so the caller cannot test expiry with BEQ.
+F8F0	Save the full request before shifting it. The lowest set bit among bits 0 through 2 wins.
+F92A	Save the request from Y and count this update as the first of 54 ticks.
+F93A	Only change the pulse timer when the countdown reaches 24 ticks, before the decrement.
+F948	Each accepted tally request resets the countdown to 8 ticks, even if a tally is already running.
+F958	At expiry, clear the second pulse effect flag and write $90 to its control register.
+F967	Request $04 takes priority over an active bit 0 effect, which in turn blocks both start requests.
+F97E	Jump to the stop routine so its RTS resumes the driver at the noise update.
+F9B9	Load 12 ticks and use that full count as the first lookup index.
+F9BE	Use the current countdown for both lookups. A zero control byte falls through to swing setup.
+F9C9	Replace the noise countdown with 10 ticks and apply the first settings immediately.
+F9CE	Use the same countdown index for both lookups. The second load sets Z for the branch.
+F9D7	Forward nonzero control values to $FA10 without changing X or A. Zero falls into dispatch.
+F9D9	Save the request mask before shifting it. An empty queue resumes the saved effect by lowest bit.
+FA10	Branch around step setup when A is nonzero, keeping the selected period in X.
+FA12	Set up 3 ticks of noise. The remaining ticks only advance the countdown.
+FA1B	Write control and period before reloading the length register, then count this tick.
+FA26	When the timer reaches zero, write $F0 to $400C and clear the active noise mask.
+FA35	Z is set on expiry by the final zero load and clear while the countdown is still running.
+FA8A	An active DMC effect bypasses the request queue, so the driver discards any new request this tick.
+FB3C	A pending request takes priority over the active sequence. If both are zero, leave all timers alone.
+FBC2	Clear the active sequence and triangle control, then reuse the value left in A by the shared mute routine.
+FBD0	Save the new countdown length and advance the second pulse cursor once more before checking ownership.
+FBDC	An active effect blocks the second pulse register writes but still lets the software timer reload.
+FC09	Skip the second pulse envelope while an effect owns the channel. Otherwise test bits 0 and 1 of $F5.
+FCD9	Keep the original byte in X and rotate bits 0, 7 and 6 into the low three bits of A, highest first.
+FCDF	Discard incoming carry before adding the low three bits to the base index in $F7.
+FCE8	Leave the selected tick count in A and the table index in Y for either lookup path.

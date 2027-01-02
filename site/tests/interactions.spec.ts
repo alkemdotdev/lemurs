@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const game = '/nes/switchback/';
+const game = '/nes/games/switchback/';
 
 test('the homepage explains Lemurs and links to the games and worked examples', async ({ page }) => {
   await page.goto('/');
@@ -11,9 +11,9 @@ test('the homepage explains Lemurs and links to the games and worked examples', 
   await expect(project).toContainText('Formal mathematics in Lean');
   await expect(project).toContainText('targeted exhaustive search and reusable tooling');
   await expect(project.getByRole('link', { name: 'See the stair model' }))
-    .toHaveAttribute('href', '/nes/kungfu/articles/bonus/');
+    .toHaveAttribute('href', '/nes/games/kungfu/articles/bonus/');
   await expect(project.getByRole('link', { name: 'Compare the two inputs' }))
-    .toHaveAttribute('href', '/nes/kungfu/articles/first-clear/');
+    .toHaveAttribute('href', '/nes/games/kungfu/articles/first-clear/');
   await page.getByRole('link', { name: 'Explore the games' }).click();
   await expect(page).toHaveURL(/\/games\/$/);
 });
@@ -51,9 +51,9 @@ test('game filters combine and clear', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Explore NES' })).toHaveAttribute('href', '/nes/');
   // The directory includes shared pages, custom games and links to proofs.
   for (const [href, title] of [
-    ['/nes/kungfu/', 'Kung Fu'],
-    ['/nes/smb1/', 'Super Mario Bros.'],
-    ['/nes/switchback/', 'Switchback'],
+    ['/nes/games/kungfu/', 'Kung Fu'],
+    ['/nes/games/smb1/', 'Super Mario Bros.'],
+    ['/nes/games/switchback/', 'Switchback'],
     ['/docs/lean/dash/', 'Dash'],
   ]) {
     await expect(page.locator(`main a.game[href="${href}"] h2`)).toHaveText(title);
@@ -81,7 +81,7 @@ test('game filters combine and clear', async ({ page }) => {
 
 test('NES games use the platform URL and link back to the system', async ({ page }) => {
   for (const slug of ['kungfu', 'smb1', 'switchback']) {
-    const path = `/nes/${slug}/`;
+    const path = `/nes/games/${slug}/`;
     await page.goto(path);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://lemurs.alkem.dev' + path);
     await expect(page.locator('nav.primary [aria-current]')).toHaveText('Games');

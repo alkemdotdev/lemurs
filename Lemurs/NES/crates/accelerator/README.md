@@ -220,3 +220,27 @@ vblank interrupts, sprite transfer and sample DMA. It also switches between
 RAM-only, partial and full pictures on the same machine. The first subsequent
 full picture must still match. The [performance guide](../../../../benchmarks/replay/)
 explains profiling and how to investigate a mismatch.
+
+## Fork a checkpoint and resume video
+
+Load the cartridge with `Machine::load_event_driven`. Advance the common input
+prefix once. Pass that machine and the game’s rule and score history to
+[the batch runner](../../../Core/crates/search/README.md#run-a-batch-of-proposed-inputs-from-one-checkpoint).
+For each action, apply any reset first and call `advance` with both pads
+and `Output::State`. This skips pixel storage while the video chip still
+clocks its bus. Use `run_frame` to request the next full picture. After a
+state-only step, `last_video` still refers to any earlier rendered span.
+
+A hash of the CPU, cycle count, current pads and work RAM selects potential
+matches. Equality checks the remaining machine fields too, including
+cartridge memory, controller latches, pending interrupts, video planes
+and any enabled audio state.
+
+In the [delayed controller test](tests/fork_search.rs), two branches have
+identical CPU registers and work RAM after picture 3. A read on picture 4
+returns different buttons because picture 2 latched different inputs.
+The runner keeps the branches separate. The test resumes partial and full
+video and checks both against uninterrupted scalar replay.
+
+Try [36 inputs after the Giant fight](../../Games/KungFu/Forks.md) to
+compare the cost of branching with the cost of rejoining.

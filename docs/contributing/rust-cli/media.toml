@@ -1,0 +1,8 @@
+[[source]]
+credit = "Lemurs"
+origin = "Chromium desktop captures of the command builder for Super Mario Bros. Warpless and the generated Rust API index."
+rights = "Original Lemurs interface captures."
+
+[source.images]
+"reference-grade-1280.webp" = { width = 1280, height = 900, rgba_sha256 = "a9d08acd71a9cdc7f6d15558e506e981d1e840e2e854e10231120308a09125d7" }
+"reference-api-1280.webp" = { width = 1280, height = 900, rgba_sha256 = "aaccc7f7ecf38c62e93f17049ea959cbdfa43c643f17da95831843ed5b6eff11" }

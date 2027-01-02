@@ -1,0 +1,254 @@
+---
+import Replay from './First330/Replay.astro';
+import Compare from './AirStairs/Compare.astro';
+import RunInputs from './Book/RunInputs.astro';
+import splits from './splits.json';
+import { firstSub } from '../../../../site/src/lib/kung-fu-series';
+import Site from '../../../../site/src/layouts/Site.astro';
+import Intro from '../../../../site/src/components/Intro.astro';
+
+const {AirStairs:run,Skim:previous,DoubleStairs:later} = splits;
+const elapsed = run.finish-run.ready[0];
+const delta = previous.finish - previous.ready[0] - elapsed;
+if (elapsed!==12616 || delta!==22 || run.stairs[2]!==7551 || run.loads[2]!==8422 ||
+    run.boss[4]!==12939 || run.rescue!==13843 || later.finish!==13092)
+  throw new Error('Check the first sub-3:30 clock and recording identities');
+const source='https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/';
+const points=[
+  ['Stairs take control',7529,7551],['Hall stops scrolling',7631,7725],
+  ['Climb starts',7705,7726],['Bonus starts',7925,7898],['Floor 4 loads',8444,8422],
+  ['Mr. X falls',previous.boss[4],run.boss[4]],['Exit clears',previous.finish,run.finish],
+] as const;
+const num=(n:number)=>n.toLocaleString('en-US');
+---
+<Site title={firstSub.title} description={firstSub.summary}>
+<article class="wrap page article story">
+  <Intro title={firstSub.title} summary={firstSub.summary} back="/blog/" label="Development blog"/>
+  <div class="prose">
+    <Replay />
+    <p>
+      Look at Thomas’s feet on floor 3. He reaches the stairs in midair, with one health point
+      left and a knife catching up from behind. Step forward from frame 7,551. He takes a
+      lethal hit, recoils and climbs the stairs anyway.
+    </p>
+    <p>
+      This is the first recording we made that cleared Game A in less than 3:30.
+      You can <a href="#single-inputs">save every input</a> from the opening through
+      Sylvia’s rescue. Our later <a href="/nes/games/kungfu/articles/air-stairs/">3:29.738 run</a>
+      uses a second jump. The replay above keeps the original breakthrough intact.
+    </p>
+
+    <h2>We needed 18 frames</h2>
+    <p>
+      The <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=7529#watch">previous run</a>
+      took 12,638 frames. At the NTSC rate, 12,620 frames finish just under
+      3:30.000. We needed to save 18 frames. The game updates the bonus clock
+      every 11 frames, so moving a floor load forward by two updates would do it.
+    </p>
+    <p>
+      We had good reason to leave this knife alone.
+      <a href="/blog/kung-fu-knife/">An earlier test</a> let Thomas take the hit
+      on the ground as he entered the exit. He survived, but floor 4 loaded
+      55 frames later. That experiment changed the timing of the hit.
+      It left another variable open. How high could Thomas be when it landed?
+    </p>
+
+    <h2>Release Left, then jump back into the knife</h2>
+    <p>
+      After the Giant falls on frame 7,340, a first knife leaves Thomas with
+      one health point. A second thrower can catch him just as he reaches the
+      exit. To line up that hit, we kept the old inputs through frame 7,453.
+    </p>
+    <ol>
+      <li>On frame <strong>7,454</strong>, release all buttons for 22 frames.</li>
+      <li>On frame <strong>7,476</strong>, hold Left. The knife approaches from the right.</li>
+      <li>On frames <strong>7,533 and 7,534</strong>, press Up and Left together.</li>
+      <li>Keep holding Left through frame <strong>7,551</strong>. Then release the controller through frame 8,422.</li>
+    </ol>
+    <Compare floor="third"/>
+    <p>
+      We tried 155 starting rows and 41 wait lengths, including no wait.
+      Each trial added Up for two frames, starting 18 frames before the expected
+      entry. Of those 6,355 trials, 19 reached the stairs with lethal damage.
+      We compared when floor 4 loaded. That let us keep an entry that looked
+      slow at the stairs.
+    </p>
+    <h3>One frame changes the outcome</h3>
+    <p>
+      Keep the jump on the same two frames. Change only when Thomas resumes walking.
+      All three attempts start from the same power-on state.
+    </p>
+    <table>
+      <thead><tr><th>Resume Left</th><th>Stair entry</th><th>Outcome</th></tr></thead>
+      <tbody>
+        <tr><td>Frame 7,475</td><td>Frame 7,550</td><td>Floor 4 loads on frame 8,466.</td></tr>
+        <tr class="pick"><td>Frame 7,476</td><td>Frame 7,551</td><td>Floor 4 loads on frame 8,422.</td></tr>
+        <tr><td>Frame 7,477</td><td>Missed</td><td>Thomas loses a life on frame 7,761.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The jump has more slack. Move both Up presses one frame earlier or one
+      frame later and floor 4 still loads on frame 8,422. Remove Up altogether
+      and Thomas loses a life on frame 7,761.
+    </p>
+
+    <h2>The game starts the climb before it checks damage</h2>
+    <p>
+      At the start of frame 7,551 Thomas is at x = 81 px. His walking fraction is
+      224/256 px. The next step adds 32/256 px, enough to carry. He moves
+      one pixel to x = 80 px and tries to take another. The game clamps him to
+      the edge and <a href={source+'Decomp/Pixel.md'}>switches from play to the stairs</a>.
+    </p>
+    <p>
+      The knife collision runs later in the same update. The damage routine
+      writes 255 to the health byte and knocks Thomas back to x = 84 px.
+      The stair sequence is already in charge. It takes him to the next floor
+      with all three lives. A memory sample taken only after the frame
+      makes it look as if he started the climb 4 px short of the stairs.
+    </p>
+
+    <h2>Thomas falls 94 frames behind, then takes the lead</h2>
+    <p>
+      The hit resets the scroll counter to zero. The game subtracts 2 before
+      testing whether to stop. An ordinary count starts at 112 and reaches zero
+      in 56 updates. Starting at zero gives 254, 252, 250 and so on until the
+      counter reaches zero again after 128 updates. That adds 72 frames
+      to the 22 already lost.
+    </p>
+    <p>
+      Once the hall stops scrolling, the game expects Thomas to walk toward the
+      staircase. It starts the climb when his screen position falls below
+      92 px. The hit has already put him at 20 px. He spends just one update
+      here, while the old run spends 74. Now he trails by 21 frames.
+    </p>
+    <table>
+      <thead><tr><th>Checkpoint</th><th>3:30.287</th><th>3:29.921</th><th>New route</th></tr></thead>
+      <tbody>{points.map(([name,a,b])=><tr class:list={{pick:name==='Floor 4 loads'}}>
+        <th scope="row">{name}</th><td>Frame {num(a)}</td><td>Frame {num(b)}</td>
+        <td>{Math.abs(b-a)} frames {b<a?'earlier':'later'}</td>
+      </tr>)}</tbody>
+    </table>
+    <p>
+      Screen y increases downward. Thomas starts at y = 116 px after the airborne
+      hit, 19 px higher than the usual 135 px. Each rise moves Thomas up 8 px.
+      The game checks again every 24 frames and ends the climb when y is below 64 px.
+    </p>
+    <div class="climb" data-rise>
+      <p>Rises needed to reach y &lt; 64 px</p>
+      <strong>⌊(<var>y</var> − 64) / 8⌋ + 1</strong>
+      <div class="calc" hidden>
+        <label>Starting height <output>116 px</output>
+          <input type="range" min="100" max="143" value="116" aria-label="Starting y in pixels"/>
+        </label>
+        <div>
+          <button type="button" data-y="116">Jump · 116 px</button>
+          <button type="button" data-y="135">Walk · 135 px</button>
+          <button type="button" data-y="143">Ground hit · 143 px</button>
+        </div>
+        <p data-total aria-live="polite"></p>
+      </div>
+    </div>
+    <p>
+      The brackets mean round down. From 135 px it takes 9 rises to end at
+      63 px. From 116 px it takes 7 to end at 60 px. Saving two 24-frame
+      intervals turns a 21-frame deficit into a <strong>27-frame lead</strong>.
+      The calculator changes only the starting height. It makes no claim
+      that every height is reachable.
+    </p>
+    <p>
+      The game settles the time and health bonus on an
+      <a href="/blog/kung-fu-stairs/">11-frame schedule</a>. The timer reaches
+      zero 25 frames earlier, but the next load must wait for its update.
+      The run leaves floor 3 with <strong>22 frames saved</strong>.
+    </p>
+
+    <h2>Keep the lead through Mr. X</h2>
+    <p>
+      When floor 4 loads on frame 8,422, resume the old controller sequence
+      at its frame 8,445. We moved the rest of the inputs 22 frames earlier
+      and replayed the whole recording from power-on. Thomas defeats the
+      Wizard, knocks out Mr. X on frame 12,939 and keeps walking left.
+      The <a href="/blog/kung-fu-pass/">Wizard skip</a> is a separate, slower run.
+    </p>
+    <p>
+      The <a href="https://www.speedrun.com/api/v1/categories/5dw54ndg">human Game A rules</a>
+      start when Thomas gains control as the level music begins. They stop when
+      he loses control at the far-left edge after Mr. X. We use visible cues for
+      those events. READY disappears on frame 487. The last enemies vanish
+      on frame 13,103, two frames after the stairs take control.
+    </p>
+    <div class="math">
+      <strong>13,103 − 487 = 12,616 frames</strong>
+      <span>12,616 × 59,561 / 3,579,546 = 209.921s</span>
+      <b>3:29.921</b>
+    </div>
+    <p>
+      Two fresh QuickNES runs and the Lemurs replays agreed on the timing cues.
+      The last exit area held 720 foreground pixels on frame 13,102 and none
+      on frame 13,103. Sylvia’s rescue appears on frame 13,843 and confirms
+      the clear. This is a tool-assisted result. The human board excludes
+      movie playback.
+    </p>
+    <h2>Replay the first sub-3:30 input</h2>
+    <p>
+      This schedule contains the opening and the entire first clear. The
+      <a href={source+'Headless/README.md'}>headless runner</a> and QuickNES
+      agreed on all 2,048 working-memory bytes for rows 2 through 14,256.
+      The first startup row differed. You can also
+      <a href={source+'Baseline.md'}>check the input hashes and timing evidence</a>.
+    </p>
+    <RunInputs name="single"/>
+    <h2>The next jump saved another 11 frames</h2>
+    <p>
+      We took the same kind of hit on floor 1. Thomas reached those stairs
+      27 frames later but loaded floor 2 one 11-frame update earlier. We
+      shifted the floor 3 jump forward by the same amount. That combination
+      <a href="/nes/games/kungfu/articles/air-stairs/">finished in 3:29.738</a>.
+    </p>
+    <p>
+      The jump itself has a history. A <a href="https://midilin.cloudfree.jp/midilin/yasuda/famicon_rev/famcon_rev004.php">Japanese Famicom account</a>
+      describes jumping into a high knife at the exit with one hit left.
+      <a href="https://www.youtube.com/watch?v=yenPEP7UOTw">Joecurr’s run</a>
+      led us to test knives from behind. The earlier comparison route builds on
+      <a href="https://tasvideos.org/6908M">eien86 and Phil’s work</a>.
+    </p>
+  </div>
+</article>
+</Site>
+<script>
+for (const panel of document.querySelectorAll<HTMLElement>('[data-rise]')) {
+  const slider=panel.querySelector('input')!;
+  function update(){
+    const y=slider.valueAsNumber;
+    const n=Math.floor((y-64)/8)+1;
+    const gain=(9-n)*24;
+    panel.querySelector('output')!.textContent=y+' px';
+    panel.querySelector('[data-total]')!.textContent=n+' rises to '+(y-n*8)+' px. '+
+      (gain===0?'Same climb time as walking.':Math.abs(gain)+' frames '+(gain>0?'faster':'slower')+' than walking.');
+    for(const b of panel.querySelectorAll('button')) b.setAttribute('aria-pressed',String(Number(b.dataset.y)===y));
+  }
+  slider.oninput=update;
+  for (const b of panel.querySelectorAll('button')) b.onclick=()=>{slider.value=b.dataset.y!;update();};
+  update();
+  panel.querySelector<HTMLElement>('.calc')!.hidden=false;
+}
+</script>
+<style>
+.story{max-width:820px;min-width:0}
+.story .intro{margin-bottom:28px}
+.story .prose{max-width:none}
+.story .prose h2{margin-top:1.7em}
+.story .prose .pick{background:color-mix(in srgb,var(--gold) 32%,transparent)}
+.story td,.story th{line-height:1.35;text-align:left;font-variant-numeric:tabular-nums}
+.climb,.math{background:var(--night);color:var(--cream);text-align:center;padding:clamp(14px,3vw,26px);margin:24px 0;border-top:5px solid var(--gold);font-variant-numeric:tabular-nums}
+.climb strong,.math b{color:var(--gold);font:700 clamp(24px,4vw,36px)/1.15 var(--lemurs-display)}
+.climb p{margin:0 0 9px}
+.calc label,.math{display:grid;gap:10px}
+.calc label{grid-template-columns:auto 80px;align-items:center;text-align:left;margin-top:20px}
+.calc input{grid-column:1/-1;width:100%;height:34px;accent-color:var(--gold)}
+.calc output{text-align:right;font-weight:bold}
+.calc button{background:#ffffff1c;padding:9px 14px;color:inherit;border:none;font:inherit;cursor:pointer;min-height:44px;margin:2px;font-size:16px}
+.calc button:is(:hover,[aria-pressed=true]){background:var(--gold);color:var(--night)}
+.calc p{margin:16px 0 0}
+@media(max-width:570px){.story td,.story th{white-space:normal;font-size:14px;padding:10px 4px}.story table{table-layout:fixed;display:table;width:100%;overflow-wrap:anywhere}}
+</style>

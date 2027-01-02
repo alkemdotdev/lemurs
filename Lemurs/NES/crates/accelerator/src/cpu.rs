@@ -17,7 +17,7 @@ pub(crate) trait Bus {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Cpu {
     pub(crate) pc: u16,
     pub(crate) a: u8,

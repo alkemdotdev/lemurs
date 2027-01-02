@@ -7,8 +7,8 @@ pub(crate) use calm::Deferred;
 
 include!(concat!(env!("OUT_DIR"), "/boot_generated.rs"));
 
-#[cfg_attr(test, derive(Debug, PartialEq))]
-#[derive(Clone, Copy, Default)]
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Poll {
     line: bool,
     pending: bool,
@@ -35,7 +35,7 @@ struct Status {
 }
 
 #[derive(Clone)]
-#[cfg_attr(test, derive(Debug, PartialEq))]
+#[cfg_attr(test, derive(Debug))]
 pub(crate) struct Devices {
     pub(crate) ppu: Ppu,
     pub(crate) event_driven: bool,
@@ -72,6 +72,60 @@ pub(crate) struct Devices {
     out: bool,
     oam: Option<u8>,
 }
+
+/// Two machines are equal if the same buttons lead them to the same pictures,
+/// sound and memory from here on. A deadline or what the bus remembers about
+/// $2002 only saves work, and two ways to one state can leave different ones.
+impl PartialEq for Devices {
+    fn eq(&self, other: &Self) -> bool {
+        // Name every field, so that nobody can add one without a decision.
+        let Self {
+            ppu,
+            event_driven,
+            cycles,
+            video_until: _,
+            sound_until: _,
+            owed_dots,
+            owed_cycles,
+            left: _,
+            status: _,
+            memory,
+            banks,
+            pads,
+            pad2_connected,
+            fault,
+            apu,
+            poll,
+            entry,
+            op,
+            cycle,
+            irq,
+            nmi,
+            open,
+            internal,
+            latched,
+            reading,
+            strobe,
+            out,
+            oam,
+        } = other;
+        self.cycles == *cycles
+            && self.event_driven == *event_driven
+            && (self.owed_dots, self.owed_cycles) == (*owed_dots, *owed_cycles)
+            && (self.entry, self.op, self.cycle) == (*entry, *op, *cycle)
+            && (self.irq, self.nmi, self.poll) == (*irq, *nmi, *poll)
+            && (self.open, self.internal, self.fault) == (*open, *internal, *fault)
+            && (self.pads, self.pad2_connected) == (*pads, *pad2_connected)
+            && (self.latched, self.reading) == (*latched, *reading)
+            && (self.strobe, self.out, self.oam) == (*strobe, *out, *oam)
+            && self.banks == *banks
+            && self.memory == *memory
+            && self.apu == *apu
+            && self.ppu == *ppu
+    }
+}
+
+impl Eq for Devices {}
 
 impl Devices {
     pub(crate) fn new(image: &[u8]) -> Result<Self, String> {
@@ -491,6 +545,29 @@ mod tests {
         let mut rom = vec![0; 16 + 16384];
         rom[..6].copy_from_slice(b"NES\x1a\x01\x00");
         rom
+    }
+
+    #[test]
+    fn machine_equality_separates_forks_with_the_same_hash() {
+        use crate::Machine;
+        use std::hash::{BuildHasher, RandomState};
+
+        let machine = Machine::load_event_driven(&nrom128()).unwrap();
+        let hashes = RandomState::new();
+        let bucket = hashes.hash_one(&machine);
+        let check = |field: &str, change: fn(&mut Devices)| {
+            let mut fork = machine.clone();
+            assert!(fork == machine);
+            change(&mut fork.bus);
+            assert_eq!(hashes.hash_one(&fork), bucket, "{field}");
+            assert!(fork != machine, "missed {field}");
+        };
+        check("controller latch", |bus| bus.latched[1] ^= 1);
+        check("pending interrupt", |bus| bus.poll.pending ^= true);
+        check("sprite DMA", |bus| bus.oam = Some(2));
+        check("cartridge RAM", |bus| bus.ppu.board.wram[0] ^= 1);
+        check("retained video", |bus| bus.ppu.prepare_rows(0, 1));
+        check("audio clock", |bus| bus.apu.enable_audio());
     }
 
     #[test]
