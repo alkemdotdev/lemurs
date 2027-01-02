@@ -40,6 +40,10 @@ For FFV1, check the native pixel format, frame timestamps and time base.
 5. In CI, replay the accepted best. Require a tie or improvement under
    unchanged rules. Give new rules a version and keep the old evidence.
 
+Use [the submission workflow](../../../docs/submitting-runs.md) for timed
+categories. Start from the original grade and both input files. Include
+the game, revision, independent finishes and route review in the proposal.
+
 ## Check a score
 
 Define the time limit, lives, continues, death, pause, difficulty, looping,
