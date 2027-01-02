@@ -20,7 +20,9 @@ Run the last command only from a reviewed checkout of `main`. It updates
 the named rulesets and leaves unrelated rulesets alone.
 
 The [check workflow](../.github/workflows/check.yml) runs on pull requests
-and pushes to `main`. Each change requires a passing check and a code owner
+and pushes to `main`. Five jobs work side by side: files and media, Lean
+proofs and games, Rust, the NES engines against Lean, and the measurements.
+The `check` job passes only if all five did. Each change requires a passing check and a code owner
 review. The designated owner can bypass review through a pull request.
 The history and CI rules have no standing bypass.
 
