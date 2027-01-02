@@ -3,7 +3,7 @@
 **TL;DR** These nine experimental builds run the 105 speed tests that eight [stock emulators](../README.md) cannot perform under the requested output settings.
 
 We compare each build with a fresh, unmodified TetaNES 1.0.0 on the same
-NTSC scene and output. Each row below covers all seven synthetic scenes.
+NTSC scene, output and computer, an Apple M3 Max. Each row below covers all seven synthetic scenes.
 The [stock results](../example/) and [correctness scores](../diagnostics/)
 stay separate.
 
@@ -19,7 +19,8 @@ stay separate.
 
 ![Patched NES state-only throughput for the scrolling scene on an Apple M3 Max, with TetaNES at 1.00×.](example/scroll/state.svg)
 
-Each patched output ran 10 times for 240 frames on one Apple M3 Max.
+Each patched output ran 10 times for 240 frames. The stock results come from
+another computer, so compare ratios and not frames/s between the two.
 The 105 timings used 1,050 trials. We ran TetaNES another 280 times to
 set 28 baselines. The ratios compare different engines running the same
 scene and output. They cannot tell us how much faster a patch made its

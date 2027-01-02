@@ -1,6 +1,7 @@
 ---
 import Site from '../../layouts/Site.astro';
 import NesSpeed from '../../components/NesSpeed.astro';
+import NesStreams from '../../components/NesStreams.astro';
 import DiagnosticResults from '../../components/DiagnosticResults.astro';
 import {repo} from '../../lib/library';
 import {frames, rounds, measured, scenes} from '../../lib/nes-benchmarks';
@@ -23,13 +24,14 @@ const number=(n:number)=>n.toLocaleString('en-US');
     <NesSpeed/>
     <details class="method">
       <summary>How we measure NES speed</summary>
-      <p>Each run starts a fresh emulator, holds A and waits for the cartridge’s 24th video interrupt. We time the next {frames} frames and check six RAM bytes after each one. Compilation, startup and file transfers stay outside the timer.</p>
+      <p>Each run plays one game on one core. It starts a fresh emulator, holds A and waits for the cartridge’s 24th video interrupt. We time the next {frames} frames and check six RAM bytes after each one. Compilation, startup and file transfers stay outside the timer.</p>
       <p>We rotate engine order over {rounds} trials. A result of 2.00× means twice the speed of TetaNES on the same scene and output. RGB formats and audio channel layouts can differ. The dot marks the median. The line spans the slowest and fastest trials.</p>
       <p>We measured {number(measured*rounds)} trials across {measured} combinations. Each untimed row explains why the engine or its adapter could not provide that output. A muted speaker can still cost CPU time. We count state-only playback only when the core skips drawing and mixing.</p>
       <p>Lean advances the hardware one CPU cycle at a time. Lemurs native runs the model’s CPU instructions in Rust. Lemurs fast gives the same results, but lets the CPU run ahead until another chip can matter and then catches up picture and sound in one step. All three Lemurs modes generate 48kHz mono samples when you request audio.</p>
       <p>For raw color codes we call QuickNES, FCEUmm and Nestopia directly. FCEUmm and Nestopia also use that path for RGB without audio. Both paths use the same compiled core. The <a href={source+'direct/README.md'}>adapter checks</a> show how we verified each output.</p>
       <p>These are synthetic cartridges. See <a href="/games/nes/smb1/runs/">Super Mario Bros. recordings</a> for game times.</p>
     </details>
+    <NesStreams/>
     <section class="chapter" id="checks">
       <h2>NES correctness checks</h2>
       <DiagnosticResults/>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1084" viewBox="0 0 1120 1084" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
 <title id="title">NES emulator speed · Four active sound channels</title>
-<desc id="desc">NTSC · RGB video · 2 pulse channels, triangle and noise · TetaNES 1.0.0 = 1.00×. Apple M3 Max · 10 trials · 240 frames per trial. The dot marks the median. The range covers the slowest to fastest trial. Equal distances show equal speed ratios.</desc>
+<desc id="desc">NTSC · RGB video · 2 pulse channels, triangle and noise · TetaNES 1.0.0 = 1.00×. AMD Ryzen Threadripper PRO 9985WX 64-Cores · 10 trials · 240 frames per trial. The dot marks the median. The range covers the slowest to fastest trial. Equal distances show equal speed ratios.</desc>
 <rect width="1120" height="1084" fill="#d7bf9e"/>
 <path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/>
 <g fill="#f0d6ad">
@@ -39,124 +39,124 @@
 <text x="697.00" y="161" text-anchor="middle">64×</text>
 <path d="M697.00 182V842" stroke="#b49a7b" stroke-width="1"/>
 <g transform="translate(0,215)">
-<title>QuickNES 1.0-WIPa3bcb8f · 40.64× · 41,990.6 frames/s</title>
-<text x="34" y="1" font-size="22" font-weight="700">QuickNES</text>
-<text x="34" y="21" font-size="16" fill="#594135">1.0-WIPa3bcb8f</text>
-<path d="M490.50 0H674.45" stroke="#214f50" stroke-width="11"/>
-<path d="M669.55 -10v20m0 -10H674.77m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="674.45" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
-<g text-anchor="end">
-<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">40.64×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">41,990.6 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">38,044.9–42,258.8 frames/s</text>
-</g></g>
-<g transform="translate(0,281)">
-<title>FCEUmm (SVN)dac51b8 · 16.52× · 17,073.3 frames/s</title>
-<text x="34" y="1" font-size="22" font-weight="700">FCEUmm</text>
-<text x="34" y="21" font-size="16" fill="#594135">(SVN)dac51b8</text>
-<path d="M490.50 0H629.77" stroke="#214f50" stroke-width="11"/>
-<path d="M628.66 -10v20m0 -10H629.93m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="629.77" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
-<g text-anchor="end">
-<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">16.52×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">17,073.3 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">16,698.0–17,131.8 frames/s</text>
-</g></g>
-<g transform="translate(0,347)">
-<title>BloodNES 3493200 · 4.25× · 4,390.8 frames/s</title>
-<text x="34" y="1" font-size="22" font-weight="700">BloodNES</text>
-<text x="34" y="21" font-size="16" fill="#594135">3493200</text>
-<path d="M490.50 0H562.34" stroke="#214f50" stroke-width="11"/>
-<path d="M561.57 -10v20m0 -10H563.64m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="562.34" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
-<g text-anchor="end">
-<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">4.25×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">4,390.8 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">4,323.2–4,507.3 frames/s</text>
-</g></g>
-<g transform="translate(0,413)">
-<title>Nestopia 2.0.0f7f5868 · 3.09× · 3,189.2 frames/s</title>
-<text x="34" y="1" font-size="22" font-weight="700">Nestopia</text>
-<text x="34" y="21" font-size="16" fill="#594135">2.0.0f7f5868</text>
-<path d="M490.50 0H546.46" stroke="#214f50" stroke-width="11"/>
-<path d="M544.43 -10v20m0 -10H546.71m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="546.46" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
-<g text-anchor="end">
-<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">3.09×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">3,189.2 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">3,061.7–3,205.6 frames/s</text>
-</g></g>
-<g transform="translate(0,479)">
-<title>Lemurs fast · 1.56× · 1,615.5 frames/s</title>
+<title>Lemurs fast · 56.38× · 55,069.4 frames/s</title>
 <text x="34" y="8" font-size="22" font-weight="700">Lemurs fast</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
-<path d="M490.50 0H512.69" stroke="#214f50" stroke-width="11"/>
-<path d="M510.55 -10v20m0 -10H513.47m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="512.69" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M490.50 0H690.71" stroke="#214f50" stroke-width="11"/>
+<path d="M688.49 -10v20m0 -10H692.27m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="690.71" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
-<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">1.56×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">1,615.5 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">1,547.4–1,640.9 frames/s</text>
+<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">56.38×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">55,069.4 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">52,668.1–56,831.8 frames/s</text>
+</g></g>
+<g transform="translate(0,281)">
+<title>QuickNES 1.0-WIPa3bcb8f · 44.68× · 43,639.9 frames/s</title>
+<text x="34" y="1" font-size="22" font-weight="700">QuickNES</text>
+<text x="34" y="21" font-size="16" fill="#594135">1.0-WIPa3bcb8f</text>
+<path d="M490.50 0H679.16" stroke="#214f50" stroke-width="11"/>
+<path d="M676.99 -10v20m0 -10H681.73m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="679.16" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
+<g text-anchor="end">
+<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">44.68×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">43,639.9 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">41,772.8–45,961.6 frames/s</text>
+</g></g>
+<g transform="translate(0,347)">
+<title>FCEUmm (SVN)dac51b8 · 16.71× · 16,322.8 frames/s</title>
+<text x="34" y="1" font-size="22" font-weight="700">FCEUmm</text>
+<text x="34" y="21" font-size="16" fill="#594135">(SVN)dac51b8</text>
+<path d="M490.50 0H630.33" stroke="#214f50" stroke-width="11"/>
+<path d="M629.08 -10v20m0 -10H633.01m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="630.33" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
+<g text-anchor="end">
+<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">16.71×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">16,322.8 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">15,916.8–17,228.7 frames/s</text>
+</g></g>
+<g transform="translate(0,413)">
+<title>BloodNES 3493200 · 3.62× · 3,530.9 frames/s</title>
+<text x="34" y="1" font-size="22" font-weight="700">BloodNES</text>
+<text x="34" y="21" font-size="16" fill="#594135">3493200</text>
+<path d="M490.50 0H554.31" stroke="#214f50" stroke-width="11"/>
+<path d="M552.31 -10v20m0 -10H556.15m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="554.31" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
+<g text-anchor="end">
+<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">3.62×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">3,530.9 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">3,391.4–3,664.2 frames/s</text>
+</g></g>
+<g transform="translate(0,479)">
+<title>Nestopia 2.0.0f7f5868 · 2.65× · 2,592.7 frames/s</title>
+<text x="34" y="1" font-size="22" font-weight="700">Nestopia</text>
+<text x="34" y="21" font-size="16" fill="#594135">2.0.0f7f5868</text>
+<path d="M490.50 0H538.97" stroke="#214f50" stroke-width="11"/>
+<path d="M537.50 -10v20m0 -10H542.06m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="538.97" cy="0" r="8" fill="#214f50" stroke="#f7e3c1" stroke-width="2"/>
+<g text-anchor="end">
+<text x="864" y="9" fill="#214f50" font-size="26" font-weight="700">2.65×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">2,592.7 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">2,516.9–2,759.1 frames/s</text>
 </g></g>
 <g transform="translate(0,545)">
-<title>TetaNES 1.0.0 · 1.00× · 1,033.3 frames/s</title>
+<title>TetaNES 1.0.0 · 1.00× · 976.7 frames/s</title>
 <text x="34" y="1" font-size="22" font-weight="700">TetaNES</text>
 <text x="34" y="21" font-size="16" fill="#594135">1.0.0</text>
 <path d="M490.50 0H490.50" stroke="#30221f" stroke-width="11"/>
-<path d="M490.08 -10v20m0 -10H491.09m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<path d="M487.76 -10v20m0 -10H492.37m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
 <circle cx="490.50" cy="0" r="8" fill="#30221f" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
 <text x="864" y="9" fill="#30221f" font-size="26" font-weight="700">1.00×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">1,033.3 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">1,024.6–1,045.7 frames/s</text>
+<text x="1086" y="1" font-size="22" font-weight="700">976.7 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">924.2–1,014.1 frames/s</text>
 </g></g>
 <g transform="translate(0,611)">
-<title>x-nes 0.1.2 · 0.92× · 946.1 frames/s</title>
-<text x="34" y="1" font-size="22" font-weight="700">x-nes</text>
-<text x="34" y="21" font-size="16" fill="#594135">0.1.2</text>
-<path d="M490.50 0H486.12" stroke="#8b3326" stroke-width="11"/>
-<path d="M485.33 -10v20m0 -10H486.17m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="0"/>
-<circle cx="486.12" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
-<g text-anchor="end">
-<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.92×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">946.1 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">931.0–947.0 frames/s</text>
-</g></g>
-<g transform="translate(0,677)">
-<title>Lemurs native · 0.79× · 819.5 frames/s</title>
+<title>Lemurs native · 0.89× · 867.4 frames/s</title>
 <text x="34" y="8" font-size="22" font-weight="700">Lemurs native</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
-<path d="M490.50 0H478.99" stroke="#8b3326" stroke-width="11"/>
-<path d="M477.05 -10v20m0 -10H479.32m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="478.99" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M490.50 0H484.61" stroke="#8b3326" stroke-width="11"/>
+<path d="M482.67 -10v20m0 -10H486.26m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="484.61" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
-<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.79×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">819.5 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">788.1–825.0 frames/s</text>
+<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.89×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">867.4 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">834.3–896.9 frames/s</text>
+</g></g>
+<g transform="translate(0,677)">
+<title>x-nes 0.1.2 · 0.85× · 830.8 frames/s</title>
+<text x="34" y="1" font-size="22" font-weight="700">x-nes</text>
+<text x="34" y="21" font-size="16" fill="#594135">0.1.2</text>
+<path d="M490.50 0H482.47" stroke="#8b3326" stroke-width="11"/>
+<path d="M479.98 -10v20m0 -10H484.52m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="482.47" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
+<g text-anchor="end">
+<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.85×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">830.8 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">790.2–865.9 frames/s</text>
 </g></g>
 <g transform="translate(0,743)">
-<title>Monsoon 0.2.5 · 0.29× · 301.0 frames/s</title>
+<title>Monsoon 0.2.5 · 0.31× · 300.4 frames/s</title>
 <text x="34" y="1" font-size="22" font-weight="700">Monsoon</text>
 <text x="34" y="21" font-size="16" fill="#594135">0.2.5</text>
-<path d="M490.50 0H429.26" stroke="#8b3326" stroke-width="11"/>
-<path d="M428.80 -10v20m0 -10H429.76m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="0"/>
-<circle cx="429.26" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M490.50 0H431.96" stroke="#8b3326" stroke-width="11"/>
+<path d="M429.07 -10v20m0 -10H432.24m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="431.96" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
-<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.29×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">301.0 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">298.2–304.0 frames/s</text>
+<text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.31×</text>
+<text x="1086" y="1" font-size="22" font-weight="700">300.4 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">283.4–302.1 frames/s</text>
 </g></g>
 <g transform="translate(0,809)">
-<title>Lemurs Lean · 0.06× · 62.2 frames/s</title>
+<title>Lemurs Lean · 0.06× · 56.1 frames/s</title>
 <text x="34" y="8" font-size="22" font-weight="700">Lemurs Lean</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
-<path d="M490.50 0H350.99" stroke="#8b3326" stroke-width="11"/>
-<path d="M346.46 -10v20m0 -10H351.42m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
-<circle cx="350.99" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
+<path d="M490.50 0H348.65" stroke="#8b3326" stroke-width="11"/>
+<path d="M345.04 -10v20m0 -10H350.46m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>
+<circle cx="348.65" cy="0" r="8" fill="#8b3326" stroke="#f7e3c1" stroke-width="2"/>
 <g text-anchor="end">
 <text x="864" y="9" fill="#8b3326" font-size="26" font-weight="700">0.06×</text>
-<text x="1086" y="1" font-size="22" font-weight="700">62.2 frames/s</text>
-<text x="1086" y="21" font-size="16" fill="#594135">56.8–62.8 frames/s</text>
+<text x="1086" y="1" font-size="22" font-weight="700">56.1 frames/s</text>
+<text x="1086" y="21" font-size="16" fill="#594135">52.2–58.2 frames/s</text>
 </g></g>
 <path d="M18 842H1102" stroke="#785946" stroke-width="2"/>
 <g transform="translate(0,842)">
@@ -183,7 +183,7 @@
 
 <g transform="translate(0,1008)">
 <rect width="1120" height="76" fill="#322826"/>
-<text x="34" y="32" fill="#f0d6ad" font-weight="700">Apple M3 Max · 10 trials · 240 frames per trial</text>
+<text x="34" y="32" fill="#f0d6ad" font-weight="700">AMD Ryzen Threadripper PRO 9985WX 64-Cores · 10 trials · 240 frames per trial</text>
 <text x="34" y="58" fill="#f0d6ad" font-size="17">Log scale · The dot marks the median. The range covers the slowest to fastest trial.</text>
 </g>
 </svg>
