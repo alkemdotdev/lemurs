@@ -92,14 +92,13 @@ impl<'a> Background<'a> {
         }
     }
 
-    /// All that decides the background of a line at `v` besides the setup, which
-    /// appeared on dot `setup`.
+    /// What lines from `v` on show with the setup that appeared on dot `setup`.
     #[inline(always)]
-    pub(super) fn scene(&self, setup: u64, v: u16, fine_x: u8) -> Scene<'_> {
+    pub(super) fn scene(&self, setup: u64, v: u16, fine_x: u8) -> Scene {
         let tiles = [v, v ^ 0x400].map(|v| {
             let page = self.nametables[usize::from(v >> 10) & 3];
-            let names = &page.as_chunks().0[usize::from(v >> 5) & 31];
-            (names, &page[0x3c0..].as_chunks().0[usize::from(v >> 7) & 7])
+            let names = page.as_chunks().0[usize::from(v >> 5) & 31];
+            (names, page[0x3c0..].as_chunks().0[usize::from(v >> 7) & 7])
         });
         Scene {
             setup,

@@ -137,7 +137,7 @@ impl Ppu {
         let mut rows: [Row; 8] = [[backdrop; 34]; 8];
         for (v, band) in bands(self.scroll_at(lines.start), lines) {
             let scene = background.scene(sheets.since, v, self.fine_x);
-            let mut columns = shown.turn_to(&scene, self.frame, band.clone());
+            let mut columns = shown.turn_to(scene, self.frame, band.clone());
             if columns == 0 {
                 continue;
             }

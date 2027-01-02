@@ -6,8 +6,10 @@ use super::super::programs::{Random, difference};
 use crate::{Options, Region, Startup, board::Board, ppu::Ppu};
 
 /// An MMC3 with pattern RAM, so every input of a pixel can change. The picture
-/// shows all four nametables and every palette. Nine sprites share their lines,
-/// so the chip hides the last one.
+/// shows all four nametables and every palette. Every second row of tiles has the
+/// same names, so some lines differ only in their palettes. Nine sprites share
+/// their lines, so the chip hides the last one. Two others overlap, and the second
+/// of them begins in the last column of the first.
 fn busy(vertical: bool) -> Ppu {
     busy_on(Options::default(), vertical)
 }
@@ -19,12 +21,23 @@ fn busy_on(console: Options, vertical: bool) -> Ppu {
     let mut p = Ppu::from_board(Board::load(&image, &console).unwrap());
     let mut r = Random::new(7);
     (0..0x2000).for_each(|i| p.board.ppu_write(i, r.byte()));
-    (0x2000..0x3000).for_each(|i| p.board.ppu_write(i, r.byte()));
+    for i in 0x2000..0x3000 {
+        let repeats = i & 0x3ff < 0x3c0 && i & 0x3ff >= 0x40;
+        let byte = if repeats {
+            p.board.ppu_read(i - 0x40)
+        } else {
+            r.byte()
+        };
+        p.board.ppu_write(i, byte);
+    }
     p.palette = std::array::from_fn(|i| (i * 2 + 1) as u8 & 63);
     for (i, sprite) in p.oam.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let (y, x) = if i < 9 { (60, 28 * i) } else { (3 * i + 50, 0) };
         let x = if i < 9 { x as u8 } else { r.byte() };
         *sprite = [y as u8, r.byte(), r.byte() & 0xe3, x];
+    }
+    for (sprite, x) in [(21, 84), (22, 90)] {
+        (p.oam[4 * sprite], p.oam[4 * sprite + 3]) = (200, x);
     }
     p.warming = false;
     (p.scanline, p.dot, p.cycles) = (241, 5, 1000);
@@ -93,7 +106,7 @@ impl Pair {
 type Change = (&'static str, fn(&mut Ppu));
 
 /// Every input of a pixel, changed by itself. A second time undoes it.
-const CHANGES: [Change; 41] = [
+const CHANGES: [Change; 42] = [
     ("small sprites use the other table", |p| p.ctrl ^= 0x08),
     ("the background uses the other table", |p| p.ctrl ^= 0x10),
     ("sprites change their height", |p| p.ctrl ^= 0x20),
@@ -109,6 +122,7 @@ const CHANGES: [Change; 41] = [
     ("the picture scrolls by a tile", |p| p.t ^= 1),
     ("the picture scrolls by a line", |p| p.t ^= 0x1000),
     ("the picture scrolls by a row", |p| p.t ^= 0x20),
+    ("the picture scrolls by two rows", |p| p.t ^= 0x40),
     ("left and right nametables swap", |p| p.t ^= 0x400),
     ("upper and lower nametables swap", |p| p.t ^= 0x800),
     ("the mirroring turns", |p| {
@@ -142,7 +156,7 @@ const CHANGES: [Change; 41] = [
     }),
     ("a sprite moves down", |p| p.oam[4 * 14] ^= 4),
     ("a sprite shows another tile", |p| p.oam[4 * 15 + 1] ^= 5),
-    ("a sprite uses another palette", |p| p.oam[4 * 16 + 2] ^= 1),
+    ("a sprite uses another palette", |p| p.oam[4 * 21 + 2] ^= 1),
     ("a sprite steps behind", |p| p.oam[4 * 17 + 2] ^= 0x20),
     ("a sprite faces the other way", |p| {
         p.oam[4 * 18 + 2] ^= 0x40
@@ -150,11 +164,7 @@ const CHANGES: [Change; 41] = [
     ("a sprite stands on its head", |p| p.oam[4 * 19 + 2] ^= 0x80),
     ("a sprite moves to the right", |p| p.oam[4 * 20 + 3] ^= 36),
     ("another sprite comes first", |p| {
-        // They overlap, so the first one covers the second.
-        let pair = p.oam[4 * 21..4 * 23].as_chunks_mut::<4>().0;
-        pair.swap(0, 1);
-        (pair[0][0], pair[1][0]) = (200, 200);
-        (pair[0][3], pair[1][3]) = (100, 102);
+        p.oam[4 * 21..4 * 23].rotate_left(4)
     }),
     ("a sprite leaves a crowded line", |p| p.oam[4 * 2] ^= 0x80),
 ];
@@ -280,52 +290,6 @@ fn only_stale_columns_are_drawn() {
     }
 }
 
-/// The scroll position picks one half of each attribute byte. When every row of the
-/// background has the same names, nothing else tells two rows apart.
-#[test]
-fn equal_names_do_not_hide_other_palettes() {
-    let mut pair = Pair::new(busy(false));
-    pair.change(|p| {
-        for table in 0..4 {
-            (0..0x3c0).for_each(|i| p.board.ppu_write(0x2000 + 0x400 * table + i, i as u8 & 31));
-        }
-    });
-    pair.picture("equal rows of names");
-    pair.change(|p| p.t ^= 0x40);
-    pair.picture("the same names with other palettes");
-}
-
-/// A sprite changes its palette. Its neighbor hangs over the right edge of the
-/// columns that need drawing.
-#[test]
-fn a_neighbor_hangs_over_the_stale_columns() {
-    let mut pair = Pair::new(busy(false));
-    pair.change(|p| p.oam[4 * 21..4 * 23].copy_from_slice(&[98, 3, 0, 80, 98, 5, 1, 92]));
-    pair.picture("two sprites");
-    pair.change(|p| p.oam[4 * 21 + 2] ^= 1);
-    pair.picture("one of them changes");
-}
-
-/// As many rows as before, but one line further down.
-#[test]
-fn rows_that_move_stand_for_other_lines() {
-    let mut pair = Pair::new(busy(false));
-    for first in [30, 30, 31] {
-        pair.change(|p| p.prepare_rows(first, first + 70));
-        pair.finish(&format!("rows from {first}"));
-    }
-}
-
-/// Two sprites overlap. The one that comes first in sprite memory covers the other.
-#[test]
-fn overlapping_sprites_trade_places() {
-    let mut pair = Pair::new(busy(false));
-    pair.change(|p| p.oam[4 * 21..4 * 23].copy_from_slice(&[98, 3, 0, 90, 98, 5, 1, 93]));
-    pair.picture("two sprites");
-    pair.change(|p| p.oam[4 * 21..4 * 23].rotate_left(4));
-    pair.picture("the other one comes first");
-}
-
 /// The border appears after the last dot, but the chip goes on with what it covers.
 #[test]
 fn a_border_hides_no_color_from_the_next_picture() {
@@ -411,8 +375,9 @@ fn other_rows_and_pictures_without_output_come_in_between() {
             pair.change(|p| p.prepare_rows(rows.start, rows.end));
             pair.finish(&format!("rows {rows:?}"));
         }
-        // A picture without output still moves sprites and changes names.
-        for _ in 0..i % 3 {
+        // A picture without output still moves sprites and changes names. None comes
+        // before the rows that move by one line.
+        for _ in 0..(i + 2) % 3 {
             pair.change(|p| p.oam[4 * 14] ^= 1 << i);
             pair.change(|p| flip(p, 0x2000 + 32 * 14 + 16 + i as u16));
             pair.run::<false>((240, 0), "no output");

@@ -11,34 +11,24 @@ use std::ops::Range;
 pub(in crate::ppu) type Columns = u32;
 pub(in crate::ppu) const ALL: Columns = Columns::MAX;
 
-/// The background behind lines that cross the same row of tiles.
-pub(super) struct Scene<'a> {
+/// All that decides the background of lines that cross the same row of tiles.
+#[derive(Clone, PartialEq)]
+pub(super) struct Scene {
     /// The dot on which the setup appeared.
     pub(super) setup: u64,
+    /// The scroll position of the first line.
     pub(super) v: u16,
     pub(super) fine_x: u8,
     /// Names and attributes in this nametable and in its horizontal neighbor.
-    pub(super) tiles: [(&'a [u8; 32], &'a [u8; 8]); 2],
+    pub(super) tiles: [([u8; 32], [u8; 8]); 2],
 }
 
-/// Some lines that were drawn together, the scene that they showed, and the
-/// picture that had them last.
+/// Some lines that were drawn together, and the picture that had them last.
 #[derive(Clone)]
 struct Band {
     frame: u64,
     count: usize,
-    setup: u64,
-    v: u16,
-    fine_x: u8,
-    tiles: [([u8; 32], [u8; 8]); 2],
-}
-
-impl Band {
-    fn shows(&self, scene: &Scene) -> bool {
-        let mut tiles = self.tiles.iter().zip(&scene.tiles);
-        (self.setup, self.v, self.fine_x) == (scene.setup, scene.v, scene.fine_x)
-            && tiles.all(|(old, new)| old.0 == *new.0 && old.1 == *new.1)
-    }
+    scene: Scene,
 }
 
 /// What whole lines have drawn into the planes.
@@ -92,35 +82,20 @@ impl Shown {
     /// Show a scene on these lines from now on. Return the columns that need
     /// drawing for that and trust the caller to draw them.
     #[inline(always)]
-    pub(super) fn turn_to(&mut self, scene: &Scene, frame: u64, lines: Range<usize>) -> Columns {
+    pub(super) fn turn_to(&mut self, scene: Scene, frame: u64, lines: Range<usize>) -> Columns {
         let band = &mut self.bands[lines.start];
         let count = lines.len();
-        let known = match band {
-            Some(band) if band.frame + 1 == frame && band.shows(scene) => {
-                band.frame = frame;
-                std::mem::replace(&mut band.count, count)
-            }
-            _ => {
-                let &Scene {
-                    setup,
-                    v,
-                    fine_x,
-                    tiles,
-                } = scene;
-                *band = Some(Band {
-                    frame,
-                    count,
-                    setup,
-                    v,
-                    fine_x,
-                    tiles: tiles.map(|(names, attributes)| (*names, *attributes)),
-                });
-                0
-            }
-        };
+        let still = band.as_ref().is_some_and(|band| {
+            band.frame + 1 == frame && band.count >= count && band.scene == scene
+        });
+        *band = Some(Band {
+            frame,
+            count,
+            scene,
+        });
         let marks = self.stale[lines].iter_mut().map(std::mem::take);
         let marked = marks.fold(0, |any, columns| any | columns);
-        if known < count { ALL } else { marked }
+        if still { marked } else { ALL }
     }
 }
 
