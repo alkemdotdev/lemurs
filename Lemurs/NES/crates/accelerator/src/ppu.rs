@@ -235,7 +235,7 @@ impl Ppu {
             self.video.emphasis = vec![0; size].into_boxed_slice();
             self.video.tint = Some(0);
         }
-        if self.scanline < 240 && self.board.startup() == Startup::Famicom {
+        if self.scanline < 240 && self.board.startup() != Startup::Nes001 {
             // A reset goes on in the middle of a picture, for example after a jam.
             // Show only what the beam still draws.
             self.video.pixels.fill(0);

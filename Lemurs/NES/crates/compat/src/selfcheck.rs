@@ -1,6 +1,10 @@
 //! Play one image on both Lemurs engines in step and name the first field
 //! that differs. The sweep compares digests and calls this for the detail.
-use crate::{console, player::panicked, schedule};
+use crate::{
+    console::{self, Power},
+    player::panicked,
+    schedule,
+};
 use lemurs_nes_accelerator::Frame;
 use serde::{Deserialize, Serialize};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -16,7 +20,7 @@ pub struct Difference {
 /// stop with the same message. That still counts as agreement.
 pub fn check(image: &[u8], steps: u32, lead: u32) -> Option<Difference> {
     let load = |event_driven| {
-        catch_unwind(|| console::load(image, event_driven, None))
+        catch_unwind(|| console::load(image, event_driven, Power::default()))
             .unwrap_or_else(|cause| Err(panicked(&*cause)))
     };
     let (mut native, mut event_driven) = match (load(false), load(true)) {
@@ -24,10 +28,15 @@ pub fn check(image: &[u8], steps: u32, lead: u32) -> Option<Difference> {
         (Err(a), Err(b)) if a == b => return None,
         (a, b) => return Some(results(0, a.err(), b.err())),
     };
+    let mut jammed = false;
     for step in 0..steps {
         let pads = [step.checked_sub(lead).map_or(0, schedule::pad), 0];
         let run = AssertUnwindSafe(|| {
-            let (a, b) = (native.run_frame(pads), event_driven.run_frame(pads));
+            let (a, b) = if jammed {
+                (native.run_jammed(), event_driven.run_jammed())
+            } else {
+                (native.run_frame(pads), event_driven.run_frame(pads))
+            };
             let stopped = a.is_err();
             let detail = match (a, b) {
                 (Ok(a), Ok(b)) => fields(&a, &b),
@@ -45,9 +54,11 @@ pub fn check(image: &[u8], steps: u32, lead: u32) -> Option<Difference> {
         if let Some(detail) = detail.or_else(cartridge) {
             return Some(Difference { step, detail });
         }
-        if stopped {
+        // After a jam the other chips go on. Any other error is the end.
+        if stopped && jammed {
             break;
         }
+        jammed |= stopped;
     }
     None
 }

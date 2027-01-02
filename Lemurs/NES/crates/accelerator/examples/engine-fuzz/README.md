@@ -20,7 +20,7 @@ error.
 | --- | --- |
 | `--mapper mmc3` | Stay on one board: `nrom`, `cnrom`, `mmc3` or `mmc6`. MMC6 plays only on request. |
 | `--region pal` | Play on another console: `ntsc`, `pal` or `dendy`. |
-| `--startup famicom` | Start and reset like a `famicom` or an `nes001`. |
+| `--startup famicom` | Start and reset like a `famicom`, an `nes001` or a `clone`. |
 | `--audio` | Compare PCM in every case. About half have it anyway. |
 | `--frames 120` | Play longer cases. The default is 48 pictures. |
 | `--lean 10` | Play every tenth seed on the Lean console too. |

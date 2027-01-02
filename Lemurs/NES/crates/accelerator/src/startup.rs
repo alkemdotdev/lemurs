@@ -1,5 +1,5 @@
 //! What the power switch and the reset button do. Mirrors `Lemurs/NES/Startup.lean`.
-use crate::{Machine, Options, Output, region::Region};
+use crate::{Machine, Options, Output, bus::Cycles, region::Region};
 use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,7 +9,13 @@ pub enum Startup {
     Nes001,
     /// The video chip is ready before the CPU, and a reset leaves it alone.
     Famicom,
+    /// A Famicom whose frame interrupt stays masked until a program writes $4017.
+    Clone,
 }
+
+/// Frame interrupts in a row that nobody acknowledged. A prototype of Block Out gets
+/// over 334 of them. Two pirate games take 72 in every picture and stay blank.
+const UNANSWERED: u32 = 500;
 
 /// How the clocks of the chips line up when the power comes on. Real consoles start
 /// in any of these phases. A program that counts idle cycles, such as one that
@@ -39,7 +45,7 @@ impl Phase {
 }
 
 impl Startup {
-    pub const ALL: [Self; 2] = [Self::Nes001, Self::Famicom];
+    pub const ALL: [Self; 3] = [Self::Nes001, Self::Famicom, Self::Clone];
 
     /// The usual console of a region. The one for a Dendy is inferred, not
     /// documented. Startup.lean gives the evidence.
@@ -56,6 +62,10 @@ impl Startup {
     /// obeys. An NES-001 ignores them until its first pre-render line, and some then
     /// stay blank. So this plays two pictures on an NES-001 and asks whether a write
     /// got lost. A program that waits for the chip runs on both.
+    ///
+    /// Others enable interrupts and never acknowledge the one that the sound chip
+    /// raises in each picture. A genuine console then runs little but their handler.
+    /// They were written for a clone that keeps this interrupt masked.
     pub fn suggested(image: &[u8], options: &Options) -> Result<Self, String> {
         let usual = Options {
             startup: None,
@@ -69,11 +79,45 @@ impl Startup {
                     break;
                 }
             }
-            if machine.bus.ppu.lost_write {
-                return Ok(Self::Famicom);
+        }
+        let startup = if machine.bus.ppu.lost_write {
+            Self::Famicom
+        } else {
+            machine.startup()
+        };
+        let given = Options {
+            startup: Some(startup),
+            ..*options
+        };
+        let drowns = Machine::load_with(image, &given)?.drowns_in_interrupts();
+        Ok(if drowns { Self::Clone } else { startup })
+    }
+}
+
+impl Machine {
+    /// Play some pictures on the scalar engine, which shows every interrupt.
+    fn drowns_in_interrupts(&mut self) -> bool {
+        let Self { cpu, bus, .. } = self;
+        let end = bus.completed() + 14;
+        let mut unanswered = 0;
+        while bus.completed() < end {
+            if !bus.apu.frame_irq() {
+                unanswered = 0;
+            } else if bus.enters_frame_interrupt() {
+                unanswered += 1;
+                if unanswered > UNANSWERED {
+                    return true;
+                }
+            }
+            let (old, interrupt) = (cpu.p, bus.interrupt());
+            bus.begin(interrupt);
+            let step = Self::step(cpu, &mut Cycles::<false>(bus), interrupt);
+            // A program that crashes this early has shown what it does.
+            if step.and_then(|()| bus.end(old, cpu.p)).is_err() {
+                return false;
             }
         }
-        Ok(machine.startup())
+        false
     }
 }
 
@@ -84,8 +128,9 @@ impl FromStr for Startup {
         match text {
             "nes001" => Ok(Self::Nes001),
             "famicom" => Ok(Self::Famicom),
+            "clone" => Ok(Self::Clone),
             _ => Err(format!(
-                "unknown startup '{text}', expected nes001 or famicom"
+                "unknown startup '{text}', expected nes001, famicom or clone"
             )),
         }
     }
@@ -131,6 +176,15 @@ mod tests {
         let machine = Machine::load_with(&at_once(0x80), &options).unwrap();
         assert_eq!(machine.ram(), &[0; 2048]);
         assert_ne!(Machine::load(&patient).unwrap().ram(), &[0; 2048]);
+        // Enable interrupts and wait. This handler never looks at $4015.
+        let mut storm = image(&[0x58]);
+        let handler = 16 + 0x100;
+        storm[handler] = 0x40;
+        storm[16 + 0x7ffe..16 + 0x8000].copy_from_slice(&[0, 0x81]);
+        assert_eq!(suggest(&storm, options), Startup::Clone);
+        // LDA $4015, RTI
+        storm[handler..handler + 4].copy_from_slice(&[0xad, 0x15, 0x40, 0x40]);
+        assert_eq!(suggest(&storm, options), Startup::Nes001);
         // A Dendy starts like a Famicom whatever the program does.
         let dendy = Options {
             region: Some(Region::Dendy),

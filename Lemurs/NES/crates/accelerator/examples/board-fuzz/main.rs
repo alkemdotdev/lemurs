@@ -104,7 +104,12 @@ impl Play {
         let mut rom = program::image(rng, &self.board, self.submapper);
         // Byte 12 names the region. Half of the programs play on an NTSC console.
         rom[12] = rng.pick(&[0, 0, 1, 3]);
-        let startup = rng.pick(&[None, Some(Startup::Nes001), Some(Startup::Famicom)]);
+        let startup = rng.pick(&[
+            None,
+            Some(Startup::Nes001),
+            Some(Startup::Famicom),
+            Some(Startup::Clone),
+        ]);
         let steps = (0..frames)
             .map(|i| Step {
                 reset: i > 0 && rng.one_in(10),

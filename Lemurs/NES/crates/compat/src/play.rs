@@ -1,12 +1,11 @@
 //! The body of one worker process: one image on one engine.
 use crate::{
     calibration::Calibration,
-    console,
+    console::{self, Power},
     player::{Engine, Shown, start},
     recording::{Meta, Recording, Stop, digest, hide_unshared},
     schedule,
 };
-use lemurs_nes_accelerator::Startup;
 use std::collections::HashMap;
 
 /// Which pictures to keep, besides the digest of every one.
@@ -18,8 +17,7 @@ pub struct Plan {
     pub window: u32,
     /// Steps before script frame 0.
     pub lead: u32,
-    /// The console to start as. None leaves the choice to Lemurs.
-    pub startup: Option<Startup>,
+    pub power: Power,
 }
 
 impl Plan {
@@ -39,7 +37,7 @@ pub unsafe fn play(
     plan: &Plan,
 ) -> Recording {
     // SAFETY: forwarded from the caller.
-    let mut player = match unsafe { start(engine, image, calibration, plan.startup) } {
+    let mut player = match unsafe { start(engine, image, calibration, plan.power) } {
         Ok(player) => player,
         Err(error) => return Recording::rejected(engine.label(), error.to_string()),
     };
@@ -58,12 +56,16 @@ pub unsafe fn play(
         let frame = step.checked_sub(meta.lead);
         let pad = frame.map_or(0, schedule::pad);
         if let Err(fault) = player.step(pad, &mut shown) {
-            meta.stop = Some(Stop::Fault {
+            let goes_on = fault.jam && meta.stop.is_none();
+            meta.stop = meta.stop.or(Some(Stop::Fault {
                 frame: frame.unwrap_or(0),
                 pc: fault.pc,
                 reason: fault.reason,
-            });
-            break;
+            }));
+            // References freeze on a picture after a jam. Show ours as well.
+            if !goes_on || player.step(pad, &mut shown).is_err() {
+                break;
+            }
         }
         hide_unshared(&mut shown.colors, meta.ntsc);
         let key = digest(&[&shown.colors]);
@@ -94,12 +96,13 @@ pub unsafe fn ram(
     plan: &Plan,
 ) -> anyhow::Result<Vec<u8>> {
     // SAFETY: forwarded from the caller.
-    let mut player = unsafe { start(engine, image, calibration, plan.startup)? };
+    let mut player = unsafe { start(engine, image, calibration, plan.power)? };
     let mut shown = Shown::default();
     let mut bytes = Vec::new();
     for step in 0..plan.lead + plan.frames {
         let pad = (step.checked_sub(plan.lead)).map_or(0, schedule::pad);
-        if player.step(pad, &mut shown).is_err() {
+        let step = player.step(pad, &mut shown);
+        if step.is_err_and(|fault| !fault.jam || player.step(pad, &mut shown).is_err()) {
             break;
         }
         bytes.extend(player.ram()?);
@@ -121,7 +124,7 @@ mod tests {
                 moments: vec![20, 80],
                 window: 2,
                 lead: calibration.lead,
-                startup: None,
+                power: Power::default(),
             };
             play(&Engine::Native, image, &calibration, &plan)
         }
@@ -150,6 +153,7 @@ mod tests {
             panic!("expected a fault");
         };
         assert_eq!((frame, pc), (0, Some(0x8100)));
+        assert_eq!(run(&image).frames(), 100);
         image.truncate(1000);
         let refused = run(&image);
         assert!(matches!(refused.meta.stop, Some(Stop::Rejected { .. })));

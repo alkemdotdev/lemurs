@@ -31,8 +31,24 @@ $COMPAT report --sweep .local/compat/run1 --json counts.json \
   limit counts 120s of wall time per image and engine.
 - Leave out `--mapper` to play every board.
 
-An image takes about 4s of processor time with three cores. An image that
+An image that matches takes about 4s of processor time with three cores, and
+one without a match takes about 10s. An image that
 Lemurs refuses takes a few milliseconds, since no core runs.
+
+## Check a new build without a full sweep
+
+`recheck` keeps the matches of an older sweep and plays its other images again
+with the current build. It writes a complete new directory. The older sweep may
+still run.
+
+```sh
+$COMPAT recheck --from .local/compat/run1 --out .local/compat/run2 \
+  --index .local/compat/index.json --core "$CORES/mesen_libretro.dylib" --jobs 3
+```
+
+Repeat the same command to resume, or to take in results that the older sweep
+added since. The report lists how many images each build judged. A kept match
+says that the older build matched. It does not test the new one.
 
 **Keep the index, the results and the pictures in `.local/`.** They name your
 files. `report` prints counts only. Its `--json` file holds no digest, name
@@ -45,10 +61,13 @@ Each image gets exactly one verdict.
 | Verdict | Meaning |
 | --- | --- |
 | `rejected` | Lemurs refuses the image and gives a reason. |
-| `fault` | Playback stops. The record holds the script frame, the PC and the message. |
+| `fault` | Playback stops. The record holds the script frame, the PC and the message. After a jam the picture chip draws on, as on a console. |
+| `jams_alike` | The CPU jams, and one reference shows the same pictures before and after. The program crashes there too. |
 | `failed` | The Lemurs process crashed or ran out of time. |
 | `blank` | Lemurs shows one color at all 18 moments and most references show more. |
 | `matches` | One reference shows the same picture at every moment, and at least one picture has more than one color. |
+| `matches_in_phase` | The usual start matches no reference. In another power-on phase Lemurs matches one at every moment. |
+| `matches_with_pads` | No match with the controllers that the header names, and one with two standard pads. |
 | `similar` | Two references match each other. Lemurs agrees on at least 90% of the drawn pixels. |
 | `differs` | Two references match each other. Lemurs agrees on less than that. |
 | `references_disagree` | Lemurs matches no reference, and no two references match either. |
@@ -57,6 +76,12 @@ Each image gets exactly one verdict.
 
 A missing run never counts as a match. The reference table lists refusals,
 stops and lost processes for each core.
+
+`matches_in_phase` stays apart from `matches`. A console can show these
+pictures, since real ones start in any of the six phases. The start that Lemurs
+picks by default shows something else. The record names the phase, such as
+`1-put`. The number counts the dots that the video chip is ahead of the CPU.
+The word tells whether the DMA unit may read (`get`) or write (`put`) first.
 
 `matches` allows a picture to appear up to 60 frames earlier or later. The
 offset in the record is the median. `similar` and `differs` compare the best
@@ -69,8 +94,8 @@ at any moment.
 ## Find the console that an image needs
 
 An NES-001 ignores writes to `$2000`, `$2001`, `$2005` and `$2006` until the
-first pre-render line. A Famicom accepts them at once. Each image that Lemurs
-loads also plays on the console that its board does not default to.
+first pre-render line. A Famicom accepts them at once. Lemurs suggests a console
+for each image, and the harness uses it. Then the image plays on the other one.
 
 | Column | Meaning |
 | --- | --- |
@@ -85,8 +110,22 @@ The report lists the boards where the console matters. Add
 
 ## Follow a difference to its cause
 
-1. Open the private list. Engine suspects come first. `first_outvoted` is the
-   first moment where two references agree against Lemurs.
+1. Print the groups. They hold every image that matches in no run.
+
+   ```sh
+   $COMPAT triage --sweep .local/compat/run1 --private .local/compat/groups.json
+   ```
+
+   | Evidence | Meaning |
+   | --- | --- |
+   | `strong` | Three references show one steady picture. Lemurs shows it on neither console and in no phase. |
+   | `medium` | The same with two references. The third is missing or shows something else again. |
+   | `unsteady` | References agree, but their picture changes with work RAM or a later script. |
+   | `open` | No two references agree against Lemurs. |
+
+   Strong and medium groups share a board. The others share only the kind of
+   difference. `Work RAM` tells whether RAM still agrees when the picture first
+   differs.
 2. Draw the image. Lemurs is row 1. The command also prints where each
    picture differs.
 
@@ -113,12 +152,10 @@ frame 120, where the first input arrives, points at the start of the machine.
 | The game starts from 1 to 3 frames apart | It measures the shift and moves the input script. |
 | Lag | It looks up to 60 frames either way for the same picture. |
 | Display colors | Cores report color numbers. No RGB value is compared. |
-| Work RAM at power on | Every engine gets the same bytes. |
+| Work RAM at power on | Every engine starts with zeros. |
 | Pixels that only Lemurs models | It leaves them out of every picture. See the limits. |
-| Phase between the chips | It cannot remove this. An image that no two references agree on counts as `references_disagree`. |
-
-A failure worth a look has `first_outvoted` set. Two references then show the
-same picture and Lemurs shows it nowhere near.
+| Phase between the chips | An image without a match plays in the other five phases too. |
+| Random numbers from idle time | Each reference also plays with work RAM full of `$FF` and with the script one frame later. A picture that changes is no evidence. |
 
 ## How the comparison stays fair
 
@@ -127,8 +164,10 @@ same picture and Lemurs shows it nowhere near.
 - **One input script.** [The schedule](src/schedule.rs) waits 120 frames, taps
   Start five times and then mixes A, B and the directions until frame 900.
   It samples 18 pictures. The first four precede any input.
-- **The same start.** Every core begins with the work RAM that Lemurs powers
-  on with. Cartridge RAM starts at zero.
+- **The same start.** Work RAM and cartridge RAM hold zeros in every emulator.
+- **The controllers that the header names.** Lemurs plugs them in, as the
+  references do for most of them. The script presses buttons in the first port,
+  so a light gun there gives way to a pad.
 - **The same frame zero.** [An original cartridge](src/cart.rs) counts vertical
   interrupts and logs the pad that each one reads. This gives each engine's
   lead, 3 or 4 frames. The script starts after it.
@@ -152,12 +191,32 @@ same picture and Lemurs shows it nowhere near.
   50 frames/s they are line 0 and two columns on each side, the
   [black border](../../Region.lean) of a PAL picture chip.
 - References share code and habits. Two of them can agree and be wrong.
-- Lemurs has one power-on phase between its chips. A game that polls `$2002`
-  while interrupts are on can take another path in another phase.
+- The harness tries one change at a time. It does not combine the other
+  console with the other phases.
 - A reference that runs at another video rate than Lemurs is left out.
 - The index holds `.nes` files. It skips disk images.
 - Emphasis bits are recorded for each moment. They don't change a verdict.
 - The index reads what a header claims. It does not check the claim.
+
+## Know where the references simplify
+
+Each of these made references agree against Lemurs. One change to a scratch
+engine then made Lemurs match them at every moment, or the boards' own documents
+explain the difference.
+
+- **A taken branch delays an NMI.** The CPU skips the interrupt poll before the
+  third cycle of a [taken branch](https://www.nesdev.org/wiki/CPU_interrupts#Branch_instructions_and_interrupts).
+  A loop of `LDA $2002` and `BPL` then sees the vertical blank flag more often
+  before the NMI handler runs. The references behave as if only an IRQ waited.
+- **An MMC3 forgets reload requests.** After a clock that reloads the counter,
+  every write to `$C001` is lost until the next clock. The
+  [schematic of the die](https://github.com/furrtek/SiliconRE/tree/master/Nintendo/MMC3C)
+  shows flip-flop K50 holding the request latch in reset for that long.
+- **Some boards steer uploads too.** On [mapper 163](https://www.nesdev.org/wiki/INES_Mapper_163)
+  the automatic pattern switch also moves what the CPU writes through `$2007`.
+  FCEUmm and Nestopia switch banks at fixed lines instead.
+- **Solder pads pick a menu.** The pads of [mapper 242](https://www.nesdev.org/wiki/INES_Mapper_242)
+  select one of 32 menus. No header names them.
 
 ## Test the harness
 
