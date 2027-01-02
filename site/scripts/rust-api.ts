@@ -39,6 +39,15 @@ function article(file: string) {
   return { crate, kind, name, path: [crate, ...parts, name].join('::'), route: [crate, ...parts, kind, name].join('/') };
 }
 
+// Rustdoc links a type of another crate at the module that defines it. If that
+// module is private, the file there only redirects to the public page.
+function publicFile(docRoot: string, file: string) {
+  const path = join(docRoot, file);
+  if (!existsSync(path)) return '';
+  const to = readFileSync(path, 'utf8').match(/<meta http-equiv="refresh" content="0;URL=([^"#]+)/);
+  return to ? posix.join(posix.dirname(file), to[1]) : file;
+}
+
 function pagesFor(docRoot: string, libraries: Library[], sha: string) {
   const published: RustPage[] = [];
   const known = new Map(libraries.map(l => [l.crate, l]));
@@ -77,7 +86,10 @@ function pagesFor(docRoot: string, libraries: Library[], sha: string) {
         const lines = fragment?.match(/^(\d+)(?:-(\d+))?$/);
         return repo + sha + '/' + path + (lines ? '#L' + lines[1] + (lines[2] ? '-L' + lines[2] : '') : '');
       }
-      if (base.endsWith('.html') && known.has(name.split('/')[0])) return root + article(name).route + '/' + hash;
+      if (base.endsWith('.html') && known.has(name.split('/')[0])) {
+        const page = publicFile(docRoot, name);
+        return page && root + article(page).route + '/' + hash;
+      }
       // Relative links in crate-level README examples refer to the crate root.
       if (/^[\w/.-]+\.(rs|md|json)$/.test(base)) {
         const path = posix.join(posix.dirname(posix.dirname(lib.source)), base);
@@ -154,9 +166,13 @@ if (import.meta.main) {
     .map(t => ({name:pkg.name, crate:t.name, version:pkg.version, source:relative('.',t.src_path).replaceAll('\\','/')})))
     .sort((a,b)=>a.name.localeCompare(b.name, 'en'));
   if (!libraries.length || libraries.some(l => !/^(?:\w[\w-]*\/)+[\w-]+\.rs$/.test(l.source))) throw Error('Invalid Cargo library inventory');
+  // Cargo documents the crates in parallel. Rustdoc links to another crate only
+  // if its folder exists by then, so create all of them first.
+  const docRoot = join(meta.target_directory,'doc');
+  for (const lib of libraries) mkdirSync(join(docRoot,lib.crate),{recursive:true});
   execFileSync('cargo', ['doc','--locked','--workspace','--lib','--no-deps','--quiet'],
     {stdio:'inherit', env:{...process.env, LEMURS_RUSTDOC:'1'}});
-  const pages = pagesFor(join(meta.target_directory,'doc'),libraries,revision());
+  const pages = pagesFor(docRoot,libraries,revision());
   const catalog: RustApi = {libraries, pages};
   const data = JSON.stringify(catalog);
   const output = 'site/src/generated/rust-api.json';
