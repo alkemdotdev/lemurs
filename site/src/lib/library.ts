@@ -33,7 +33,9 @@ export const pageLinks = [
   ['/docs/replay/', 'Switchback replay data', 'Inspect a recorded frame, input masks, progress and timer values.'],
   ['/docs/lean/', 'Lean reference', 'Search the source for hardware, game models, algorithms and proofs.'],
   ['/docs/lean/dash/', 'Dash in Lean', 'Read Model.lean and TraceExample.lean with links to the definitions and proofs.'],
-  ['/docs/rust/', 'Rust — Run a game check', 'Use the command line and the workspace library.'],
+  ['/docs/cli/', 'Lemurs command line', 'Search commands and flags, build a replay or grading command and download the catalog.'],
+  ['/docs/rust/api/', 'Rust API', 'Browse the public libraries, types, methods and source for developers.'],
+  ['/docs/rust/', 'Check Dash with Rust and Lean', 'Run two complete examples and see which change breaks the result.'],
   ['/style/', 'Lemurs style manual', 'Explore the Ember palette, type, game art and writing.'],
   ['/style/reference/', 'Ember quick reference', 'Print the one-page reference for Lemurs.'],
 ] as const;

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 pub enum MovieCommand {
     /// Show timing, ports and command counts for .fm2, .fcm, .bk2 or .json.
     Inspect {
+        /// Local movie in FM2, FCM, BK2 or JSON format.
         input: PathBuf,
         /// Include the input at this zero-based frame index.
         #[arg(long)]
@@ -17,6 +18,7 @@ pub enum MovieCommand {
     },
     /// Convert by extension and verify every input before creating a new file.
     Convert {
+        /// Local movie in FM2, FCM, BK2 or JSON format.
         input: PathBuf,
         /// New .fm2, .fcm, .bk2 or .json file. JSON retains the decoded headers.
         output: PathBuf,

@@ -1,0 +1,123 @@
+---
+import registry from '../generated/registry.json';
+import { cliHref, type Command } from '../lib/cli-reference';
+interface Props { command: Command }
+const {command} = Astro.props;
+const mode = command.topic ?? 'check';
+type Engine = { display_name: string; provides: string[]; compare?: string };
+type Game = {
+  id: string; display_name: string; commands: { check?: string; replay?: string };
+  replay: {engines: boolean}; site?: {page:string;category_order?: string[]};
+  categories: Record<string, { display_name: string; grader?: string }>;
+  graders: Record<string, { requires: string[] }>;
+};
+type Platform = { engines:Record<string,Engine>; games:Record<string,Game>; replay?:{reference:string} };
+const systems: Record<string,Platform> = registry.platforms;
+const games = Object.values(systems).flatMap(p => Object.values(p.games).flatMap(g => {
+  const categories = (g.site?.category_order ?? Object.keys(g.categories).sort())
+    .filter(id=>g.categories[id].grader)
+    .map(id=>({id,title:g.categories[id].display_name,needs:g.graders[g.categories[id].grader!].requires}));
+  if (!(mode === 'grade' ? categories.length : mode === 'replay' ? g.commands.replay : g.commands.check)) return [];
+  const engines = mode==='grade' || (mode==='replay' && g.replay.engines)
+    ? Object.entries(p.engines).map(([id,e])=>({id,title:e.display_name,compare:!!e.compare,offers:e.provides})) : [];
+  return [{id:g.id,title:g.display_name,categories,engines,reference:p.replay?.reference}];
+}));
+const initial = games.find(g => g.id === (mode==='check'?'toy/dash':'nes/smb1')) ?? games[0];
+const demo = initial && ['check','grade','replay'].includes(mode);
+---
+{demo && <section class="builder" aria-label="Build a command" data-command-builder data-mode={mode} data-games={JSON.stringify(games)} hidden>
+  <div class="controls">
+    <label class="game">Game<select data-game>{games.map(g=><option value={g.id} selected={g.id===initial.id}>{g.title}</option>)}</select></label>
+    {mode === 'grade' && <label>Category<select data-category></select></label>}
+    {mode !== 'check' && <label class="engine">Replay engine<select data-engine></select></label>}
+    <label class="runner">Run from<select data-runner>
+      <option value="cargo ">Checkout</option><option value="">Installed CLI</option>
+    </select></label>
+    {mode !== 'check' && <div class="checks">
+      <label><input type="checkbox" data-compare/> Compare with <span data-reference>the reference</span></label>
+      <label><input type="checkbox" data-headless/> Headless</label>
+    </div>}
+  </div>
+  <div class="terminal">
+    <code aria-live="polite" data-command></code>
+    <button type="button" data-copy>Copy</button>
+  </div>
+  <div class="under">
+    <span data-notice></span>
+    <button type="button" data-reset>Reset</button>
+  </div>
+  {command.depth === 0 && <a href={cliHref('lemurs check')}>How model checks work →</a>}
+</section>}
+{!demo && command.examples.length>0 && <section class="samples" aria-label="Examples">
+  {command.examples.map(example=><div>
+    <div class="terminal">
+      <code>{example.shell.split(' ').map((word,i)=><>{i ? ' ' : ''}<span>{word}</span></>)}</code>
+      <button type="button" data-copy hidden>Copy</button>
+    </div>
+    <p>{example.note}</p>
+  </div>)}
+</section>}
+{demo && <noscript>{command.examples.map(example=><div>
+  <pre><code>{example.shell}</code></pre><p>{example.note}</p>
+</div>)}</noscript>}
+
+<script>
+  import { mountCommandBuilder } from '../scripts/cli-builder';
+  const panel=document.querySelector<HTMLElement>('[data-command-builder]');
+  if (panel) mountCommandBuilder(panel);
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.terminal [data-copy]')) {
+    if (!navigator.clipboard) { button.hidden=true; continue; }
+    button.hidden=false;
+    let timer:number;
+    button.addEventListener('click',async()=>{
+      const code = button.parentElement!.querySelector('code')!;
+      try {
+        await navigator.clipboard.writeText(code.textContent!);
+        button.textContent='Copied';
+      } catch {
+        const selection=window.getSelection();
+        selection?.selectAllChildren(code);
+        button.textContent='Selected';
+      }
+      clearTimeout(timer);
+      timer=window.setTimeout(()=>button.textContent='Copy',1500);
+    });
+  }
+</script>
+<style>
+  .controls,.checks,.under{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px 18px}
+  .controls{margin:20px 0 16px}
+  .controls>label{display:grid;gap:4px;font-size:16px;font-weight:620;flex:1 1 145px;min-width:0}
+  select{width:100%;padding:9px 6px;min-height:44px;border-radius:4px;border:1.5px solid var(--ink);background:transparent;font-weight:410}
+  .controls>.engine{flex-basis:225px}
+  .controls>.game{flex-basis:160px}
+  .controls>.runner{flex-basis:132px}
+  .checks{flex-basis:100%;font-size:16px}
+  .checks [data-reference]{margin-left:-4px}
+  .checks label{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .checks input{accent-color:var(--red);margin:0;width:18px;height:18px}
+  .terminal{display:flex;gap:16px;justify-content:space-between;align-items:start;padding:14px 18px;background:var(--night);color:var(--cream);border-radius:5px;box-shadow:3px 4px 0 var(--shadow);border-top:4px solid var(--gold)}
+  .terminal code{font-size:16px;line-height:1.6;overflow-wrap:anywhere;letter-spacing:0;align-self:center;padding:6px 0}
+  .terminal code :global(span){display:inline-block;max-width:100%}
+  .terminal button,.under button{font-size:16px;text-decoration:underline;text-underline-offset:.18em;min-height:42px}
+  .terminal button{color:#ffca7a}
+  .terminal button:focus-visible{outline-color:var(--gold)}
+  .under{margin-top:10px;justify-content:space-between;gap:6px}
+  .under span{flex:1;font-size:16px}
+  .under button{color:var(--red)}
+  .builder>a{font-size:16px}
+  .samples{margin-top:18px}
+  .samples p{margin:15px 0 0;font-size:16px}
+  .samples>div+div{margin-top:22px}
+  @media(max-width:600px) {
+    .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 12px;margin:14px 0 10px}
+    .controls>.game,.controls>.engine{grid-column:1/-1}
+    .controls>.engine{grid-row:3}
+    .builder[data-mode="replay"] .runner{grid-column:1/-1}
+    .builder[data-mode="check"] .runner{grid-column:1/-1}
+    .checks{grid-column:1/-1}
+    .controls>label{font-size:15px;gap:1px}
+    select{font-size:16px;min-height:41px;padding-block:7px}
+  }
+  @media(max-width:525px){.terminal{padding:10px 14px;gap:10px;display:grid;grid-template-columns:minmax(0,1fr) auto}.terminal code{font-size:14px}.checks{gap:3px 12px;font-size:15px}.checks label{min-height:35px}}
+</style>

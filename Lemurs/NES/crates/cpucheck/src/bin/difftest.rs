@@ -18,7 +18,7 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Check {
-    /// One recorded cycle-by-cycle test for every opcode on each chip.
+    /// Check one bus trace for every opcode on each chip.
     Smoke,
     /// Run pinned SingleStepTests v1 files from an external directory.
     Vectors {
@@ -28,16 +28,19 @@ enum Check {
         /// Download missing selected files with curl. Reuse only verified files.
         #[arg(long)]
         fetch: bool,
+        /// Select the chip profile to check.
         #[arg(long,default_value="both",value_parser=["6502","nes6502","both"])]
         profile: String,
         /// Two hexadecimal digits, e.g. 6c.
         #[arg(long,value_parser=parse_opcode)]
         opcode: Option<u8>,
+        /// Compare each instruction or each bus cycle.
         #[arg(long, value_enum, default_value = "cycle")]
         level: Level,
         /// Compare only this field (repeatable). Halt status is always checked.
         #[arg(long = "field", value_enum)]
         fields: Vec<Field>,
+        /// Number of parallel workers, from 1 to 32.
         #[arg(long, default_value_t = 4)]
         jobs: usize,
     },
@@ -45,10 +48,13 @@ enum Check {
     Console(console::Options),
     /// Compare deterministic NES programs against TetaNES after each instruction.
     Random {
+        /// Reuse a seed to repeat the same generated programs.
         #[arg(long, default_value_t = 0)]
         seed: u64,
+        /// Number of programs to generate.
         #[arg(long, default_value_t = 16)]
         programs: usize,
+        /// Number of steps per program.
         #[arg(long, default_value_t = 128)]
         steps: usize,
         /// Choose pc, s, a, x, y, p, c, z, i, d, v, n, cycles or ram (repeatable).
@@ -101,4 +107,21 @@ fn main() -> Result<()> {
             fields,
         } => programs::check(oracle, seed, count, steps, &fields),
     }
+}
+
+#[cfg(test)]
+#[path = "../../../../../../infra/cli_reference.rs"]
+mod cli_reference;
+
+#[test]
+fn cli_reference_matches_the_parser() {
+    use clap::CommandFactory;
+    // The wrapper has already supplied the oracle executable.
+    let command = Args::command()
+        .mut_arg("oracle", |arg| arg.hide(true))
+        // Private cache paths never go in the public bundle.
+        .mut_subcommand("vectors", |cmd| {
+            cmd.mut_arg("directory", |a| a.hide_default_value(true))
+        });
+    cli_reference::check(command, "lemurs difftest");
 }
