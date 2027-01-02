@@ -83,8 +83,17 @@ function track(name: keyof typeof trials) {
 const timelines = Object.fromEntries(
   (Object.keys(trials) as (keyof typeof trials)[]).map((id) => [id === 'skim' ? 'run' : id, track(id)]),
 );
-const path = new URL('events.json', import.meta.url);
-const bytes = JSON.stringify(timelines) + '\n';
-if (process.argv[3] === '--check')
-  assert.equal(readFileSync(path, 'utf8'), bytes, 'public readings have changed');
-else writeFileSync(path, bytes);
+// Only the displayed samples. X alone cannot distinguish the two carry states.
+const frames = [7292, 7312, 7313, ...Array.from({ length: 9 }, (_, i) => 7340 + i)];
+const walking = frames.map((frame) => {
+  const [, floor, mode, , , , x, fraction] = original.rows[frame - 1];
+  assert.deepEqual([floor, mode], [2, 2]);
+  return { frame, x, fraction };
+});
+for (const [name, content] of Object.entries({ events: timelines, walking })) {
+  const path = new URL(name + '.json', import.meta.url);
+  const bytes = JSON.stringify(content) + '\n';
+  if (process.argv[3] === '--check')
+    assert.equal(readFileSync(path, 'utf8'), bytes, name + ' readings have changed');
+  else writeFileSync(path, bytes);
+}

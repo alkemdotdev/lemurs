@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { codeToTokens, type ThemeRegistration } from 'shiki';
+import { leanTokens } from './lean-theme';
 import { revision } from '../../scripts/debugger-build';
 
 export type Declaration = { name: string; line: number; end: number; kind: string; uses: string[] };
@@ -37,17 +37,6 @@ function reference(name: string) {
   if (!target) throw Error('Missing declaration for ' + name);
   return { name, href: declarationHref(target.file.path, name) };
 }
-
-const ember: ThemeRegistration = {
-  name: 'ember', type: 'dark',
-  colors: { 'editor.background': '#211b19', 'editor.foreground': '#f2ddbf' },
-  tokenColors: [
-    { scope: 'comment', settings: { foreground: '#b5b0a0' } },
-    { scope: ['keyword', 'storage'], settings: { foreground: '#fa997b' } },
-    { scope: 'entity.name', settings: { foreground: '#f5c379' } },
-    { scope: 'constant', settings: { foreground: '#98cbd1' } },
-  ],
-};
 
 type Jump = { start: number; end: number; href: string; title: string };
 type Piece = { value: string; color?: string; href?: string; title?: string };
@@ -101,7 +90,7 @@ export async function readModule(file: LeanModule, repo: string) {
   }
 
   const lines = source.split('\n');
-  const { tokens } = await codeToTokens(source, { lang: 'lean4', theme: ember });
+  const tokens = await leanTokens(source);
   const rows = tokens.slice(0, lines.length - Number(source.endsWith('\n'))).map((row, i) => {
     const number = i + 1;
     const jumps = links.get(number) ?? [];

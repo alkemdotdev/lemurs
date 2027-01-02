@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { codeToTokens, type ThemeRegistration } from 'shiki';
+import { leanTokens } from './lean-theme';
 import generated from './dash-docs.json';
 import { dashSource } from './library';
 
@@ -9,18 +9,6 @@ const modules = [
   ['Model', 'a246d509cccc23d7a1544a70889b1502a767b1f9e8b255ab036ef2f58d902fb0'],
   ['TraceExample', 'd45ae3870599a7b3039c91679ea18ea6c334fe7df061c9ecb3f70d1036867a2c'],
 ] as const;
-
-// Highlight at build time. The reader needs no editor runtime or network request.
-const ember: ThemeRegistration = {
-  name: 'ember', type: 'dark',
-  colors: { 'editor.background': '#211b19', 'editor.foreground': '#f2ddbf' },
-  tokenColors: [
-    { scope: 'comment', settings: { foreground: '#b5b0a0' } },
-    { scope: ['keyword', 'storage'], settings: { foreground: '#fa997b' } },
-    { scope: 'entity.name', settings: { foreground: '#f5c379' } },
-    { scope: 'constant', settings: { foreground: '#98cbd1' } },
-  ],
-};
 
 type Declaration = typeof generated.declarations[number];
 
@@ -39,11 +27,7 @@ async function readModule([file, expected]: typeof modules[number]) {
       throw new Error(`Check the Lean source range for ${d.name} in ${path}.`);
     }
   }
-  const { tokens } = await codeToTokens(text, { lang: 'lean4', theme: ember });
-  // Keep whitespace, module comments, attributes and imports exactly as checked in.
-  if (tokens.map(row => row.map(t => t.content).join('')).join('\n') !== text) {
-    throw new Error(`Highlighting changed ${path}.`);
-  }
+  const tokens = await leanTokens(text);
   const rows = tokens.slice(0, lines.length - Number(text.endsWith('\n'))).map((row, i) => {
     const number = i + 1;
     const entry = entries.find(d => d.line <= number && number <= d.end);
