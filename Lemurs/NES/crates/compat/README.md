@@ -226,7 +226,8 @@ explain the difference.
   and draw another random map.
 - **A stopped picture can cost sprites.** If a program stops drawing within a line and
   leaves it at that, [one row of sprite memory changes](https://www.nesdev.org/wiki/Errata)
-  before the next picture. The references leave sprite memory alone.
+  before the next picture. [Tests on hardware](https://www.nesdev.org/wiki/User:Fiskbit)
+  found the dots where it happens. The references leave sprite memory alone.
 - **A byte sent to `$2007` while the chip draws goes astray.** It lands [somewhere
   else in video memory](https://www.nesdev.org/wiki/PPU_registers#PPUDATA). Mesen
   and Nestopia lose it too, but not in the same place. FCEUmm stores it where the

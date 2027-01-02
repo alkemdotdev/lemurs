@@ -72,7 +72,9 @@ or resumes. This model leaves that out.
 * https://www.nesdev.org/wiki/Errata describes all three cases under "Sprites".
 * https://www.nesdev.org/wiki/PPU_signals tells how the address moves. Its step on dot 321
   opens the window in which a program can stop "without setting up the conditions for OAM
-  corruption later on". -/
+  corruption later on".
+* https://www.nesdev.org/wiki/User:Fiskbit tested when a program stops. At about dots 0 to 125
+  and 254 to 318 it loses one row at the next start, and dots 319 to 340 are safe. -/
 private def refreshRow (s : State) : State :=
   let src := s.oamAddr >>> 3
   let dst := s.pixels.oam2Addr
