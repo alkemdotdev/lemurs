@@ -412,6 +412,30 @@ def nesemu_cell(report, engine, mode):
     return result, median
 
 
+def with_current_names(report):
+    """Read an archived record under the engine names of today.
+
+    The archive never changes, but an engine can get a new name. TetaNES and both
+    Rust engines share one executable. If it holds exactly one name that is unknown
+    today and one of today's engines is missing, both are the same engine.
+    """
+    engines = report["engines"]
+    host = {e["sha256"] for e in engines if e["name"] == NESEMU_BASELINE}
+    former = {e["name"] for e in engines if e["sha256"] in host} - NESEMU_BUILTINS
+    missing = NESEMU_ACCELERATORS - {e["name"] for e in engines}
+    if len(former) != 1 or len(missing) != 1:
+        return report
+    [old], [new] = former, missing
+
+    def rename(row):
+        return {**row, "name": new} if row["name"] == old else row
+
+    engines = [
+        {**rename(e), "samples": [rename(row) for row in e["samples"]]} for e in engines
+    ]
+    return {**report, "engines": engines}
+
+
 def nesemu_history(report, revision):
     """Group trials by scene and output before looking up a baseline."""
     schema = report["schema"]
@@ -436,6 +460,7 @@ def nesemu_history(report, revision):
         or not report["engines"]
     ):
         raise ValueError("incompatible NES emulator measurement")
+    report = with_current_names(report)
     if matrix:
         for field in ("cpu", "platform", "rustc", "lean"):
             value = report.get(field)

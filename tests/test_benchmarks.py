@@ -299,7 +299,12 @@ class BenchmarkTest(unittest.TestCase):
         self.assertNotIn("speed_ratio", result)
 
     def nesemu_matrix(self, extra=False, native_audio=False, direct=()):
-        engines = ["TetaNES 1.0.0", "Lemurs Lean", "Lemurs native", "Lemurs event-driven"]
+        engines = [
+            "TetaNES 1.0.0",
+            "Lemurs Lean",
+            "Lemurs native",
+            "Lemurs event-driven",
+        ]
         if extra:
             engines.extend(["BloodNES 3493200", "Worker"])
         if direct:
@@ -416,6 +421,21 @@ class BenchmarkTest(unittest.TestCase):
             self.assertTrue(entry["reason"])
             self.assertNotIn("speed_ratio", entry)
             self.assertNotIn("frames_per_second", entry)
+
+    def test_archived_record_keeps_its_engine_after_a_rename(self):
+        cases = self.nesemu_matrix(native_audio=True)
+        expected = bench.nesemu_cases_history(cases, "a" * 40)
+        text = json.dumps(cases)
+        former = json.loads(text.replace("Lemurs event-driven", "Lemurs first draft"))
+        self.assertEqual(bench.nesemu_cases_history(former, "a" * 40), expected)
+        # Two unknown names in the shared executable cannot be told apart.
+        unclear = json.loads(
+            text.replace("Lemurs event-driven", "Lemurs first draft").replace(
+                "Lemurs native", "Lemurs second draft"
+            )
+        )
+        with self.assertRaises(ValueError):
+            bench.nesemu_cases_history(unclear, "a" * 40)
 
     def test_native_mixer_requires_both_accelerators(self):
         cases = self.nesemu_matrix(native_audio=True)
