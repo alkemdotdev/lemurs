@@ -22,33 +22,52 @@ is busy.
 
 ## Add a game page
 
-Work in the game directory. Astro discovers [Super Mario Bros.](../Lemurs/NES/Games/SMB1/overview.json)
-under `Lemurs/NES/Games/SMB1/` and builds `/games/nes/smb1/`, the Games
-listing and search links. Use the same structure for another game.
+Register the game in its [platform manifest](../Lemurs/NES/platform.toml).
+The platform and game keys set the URL. For example, `nes` and `smb1` give
+[Super Mario Bros.](../Lemurs/NES/Games/SMB1/game.toml) the address
+`/games/nes/smb1/`. Keep the title, rules, credits and articles in the game
+directory. The site generates its registry from the manifests before each
+`npm run dev`, `npm run check` and `npm run build`. Restart the dev server
+after changing a manifest.
 
 | File | What it supplies |
 | --- | --- |
-| `overview.json` | Game title, one-sentence summary, system, publisher, year, article titles in reading order and resource links |
-| `cover.astro` | Optional decorative illustration for the game and directory |
+| `game.toml` | Title, summary, publisher, year, categories, article index, credits and links |
+| `cover.astro` | Optional illustration for the game and directory |
 | `articles/<slug>.astro` | Article body and exported one-sentence `summary` for the page and search |
-| `runs.json` | Optional dated snapshot of categories and individual recordings with credits and sources |
+| `runs.json` | Optional dated snapshot of individual recordings with credits and sources |
 
-Start with empty `articles` and `links` objects if necessary. Use the filename
-without its extension as the key. [State the action or finding](../AGENTS.md#start-with-the-answer)
-in the link. For example, `"bonus": "One late step costs 11 frames on floor 3"`
-links to [the article](../Lemurs/NES/Games/KungFu/articles/bonus.astro).
+Use `page = "overview"` under `[site]` to build a game page. Set
+`category_order` to list each category key once in display order.
+Without it, the site sorts by key. A game with a custom route can use
+`page = "custom"`. A game with a dedicated proof page can point there
+directly, as [Dash](../Lemurs/Toy/Games/Dash/game.toml) does.
+
+List articles in reading order. Use the filename without its extension as
+the slug. [State the action or finding](../AGENTS.md#start-with-the-answer)
+in the link. For example, [Kung Fu](../Lemurs/NES/Games/KungFu/game.toml)
+links to [this article](../Lemurs/NES/Games/KungFu/articles/bonus.astro)
+with the following entry.
+
+```toml
+[[articles]]
+slug = "bonus"
+display_name = "One late step costs 11 frames on floor 3"
+```
+
 The heading, browser title and search result add “Kung Fu — ” automatically.
 Export a separate `title` only if the page needs different wording.
-Use `legacyFrameArticle` only when moving a comparison with existing frame URLs.
+Use `legacy_frame_article` under `[site]` only when moving a comparison with
+existing frame URLs.
 
 For a new leaderboard, [survey the sources](../.agents/skills/lemurs-baseline/SKILL.md)
 first. Keep the [dated comparison](../Lemurs/NES/Games/SMB1/Baseline.md)
 and [run data](../Lemurs/NES/Games/SMB1/runs.json) with the game.
 
-- Give each category, version and clock its own metric ID. Record integer
+- Use the category key as each run’s `metric` in `runs.json`. Record integer
   frames and milliseconds. Use `movieFrames` and `movieMs` for a recording
-  or `elapsedFrames` and `elapsedMs` for a timed interval. Use `clock: "elapsed"`
-  to count both endpoint frames or `clock: "edges"` to subtract the start
+  or `elapsedFrames` and `elapsedMs` for a timed interval. Use `clock = "elapsed"`
+  to count both endpoint frames or `clock = "edges"` to subtract the start
   picture from the stop picture as in [Kung Fu](../Lemurs/NES/Games/KungFu/).
   If the exit follows the final input, record how many additional pictures
   ran with both controllers released in `replay.neutralFrames`. Only an
@@ -155,7 +174,7 @@ count from 1, including the neutral setup row.
 - Scrub, step or play without a cartridge. The highlighted column gives
   the current buttons. Both controllers change together on row 3,426.
 - Open your own World cartridge for video. The browser verifies it locally
-  and runs the Lemurs batched engine in a worker with sound off. Remembering
+  and runs the batched Rust engine in a worker with sound off. Remembering
   a ROM uses the same slot as the NES debugger.
 - Check Victory on row 3,430. The recording ends on row 4,090. With both
   pads released, the closing prompt appears on row 4,159. The extra pictures

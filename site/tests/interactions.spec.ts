@@ -48,6 +48,15 @@ test('home comparison and search', async ({ page }) => {
 
 test('game filters combine and clear', async ({ page }) => {
   await page.goto('/games/');
+  // The directory includes shared pages, custom games and links to proofs.
+  for (const [href, title] of [
+    ['/games/nes/kungfu/', 'Kung Fu'],
+    ['/games/nes/smb1/', 'Super Mario Bros.'],
+    ['/games/nes/switchback/', 'Switchback'],
+    ['/docs/lean/', 'Dash'],
+  ]) {
+    await expect(page.locator(`main a.game[href="${href}"] h2`)).toHaveText(title);
+  }
   const item = page.getByRole('link', { name: /Switchback/ });
   const mario = page.getByRole('link', { name: /Super Mario Bros/ });
   const dash = page.getByRole('link', { name: /Dash/ });
