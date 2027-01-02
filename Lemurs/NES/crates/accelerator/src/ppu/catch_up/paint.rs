@@ -37,7 +37,7 @@ pub(super) fn leading(count: usize) -> u64 {
 /// Four colors, kept as the first one and three differences. The two planes of
 /// a tile then choose between them without a lookup for each pixel. Lean
 /// checks the identity beside the table of planes.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(super) struct Colors([u64; 4]);
 
 impl Colors {
@@ -127,7 +127,7 @@ impl<'a> Background<'a> {
         v: u16,
         lines: Range<usize>,
         band: &mut [Row; 8],
-        known: &mut KnownTiles,
+        known: &mut TileSheet,
     ) {
         if lines == (0..8) {
             self.each_tile(v, 0..33, |column, name, palette| {
@@ -157,59 +157,183 @@ impl<'a> Background<'a> {
     }
 }
 
-/// Tiles that were painted before. Most pictures repeat a few of them.
-pub(super) struct KnownTiles {
-    keys: [u16; Self::SIZE],
-    tiles: [[u64; 8]; Self::SIZE],
+/// What decides how a tile looks besides its name: the patterns on the board
+/// and four palettes as the mask register shows them.
+#[derive(Clone, PartialEq)]
+pub(super) struct Look {
+    pub(super) patterns: ([usize; 8], u64),
+    pub(super) colors: [Colors; 4],
 }
 
-impl KnownTiles {
-    const SIZE: usize = 128;
+/// Painted tiles. Most pictures repeat those of the one before, so they last
+/// until their look changes.
+pub(in crate::ppu) struct Sheets {
+    /// The background tiles of the low and the high pattern table.
+    pub(super) tiles: [TileSheet; 2],
+    pub(super) sprites: SpriteSheet,
+}
 
-    pub(super) fn new() -> Self {
+impl Sheets {
+    pub(super) fn new() -> Box<Self> {
+        Box::new(Self {
+            tiles: [TileSheet::new(), TileSheet::new()],
+            sprites: SpriteSheet::new(),
+        })
+    }
+}
+
+/// An array on the heap that never visits the stack.
+fn boxed<T: Clone, const N: usize>(value: T) -> Box<[T; N]> {
+    let values: Box<[T]> = vec![value; N].into();
+    values.try_into().ok().expect("N values")
+}
+
+/// Every tile of one pattern table in each of the four palettes.
+pub(super) struct TileSheet {
+    look: Option<Look>,
+    known: Box<[bool; 1024]>,
+    tiles: Box<[[u64; 8]; 1024]>,
+}
+
+impl TileSheet {
+    fn new() -> Self {
         Self {
-            keys: [u16::MAX; Self::SIZE],
-            tiles: [[0; 8]; Self::SIZE],
+            look: None,
+            known: boxed(false),
+            tiles: boxed([0; 8]),
         }
     }
 
-    /// The eight rows of a tile. Paint them unless they are still known.
+    /// Forget all tiles unless they still look like this.
+    pub(super) fn renew(&mut self, look: Look) {
+        if self.look.as_ref() != Some(&look) {
+            self.look = Some(look);
+            self.known.fill(false);
+        }
+    }
+
+    /// The eight rows of a tile.
     #[inline(always)]
     fn tile(&mut self, background: &Background<'_>, name: u8, palette: u8) -> &[u64; 8] {
-        let key = u16::from(name) | (u16::from(palette) << 8);
-        let place = usize::from(name ^ (palette << 5)) % Self::SIZE;
-        if self.keys[place] != key {
-            self.keys[place] = key;
+        let place = usize::from(palette & 3) << 8 | usize::from(name);
+        if !self.known[place] {
+            self.known[place] = true;
             self.tiles[place] = std::array::from_fn(|y| background.pixels(name, palette, y));
         }
         &self.tiles[place]
     }
 }
 
-/// Eight pixels of one sprite on one line, already flipped.
+/// Eight pixels of a sprite, leftmost in the lowest byte.
+#[derive(Clone, Copy)]
 pub(super) struct Strip {
-    pub(super) lo: u64,
-    pub(super) hi: u64,
-    pub(super) behind: bool,
-    pub(super) colors: Colors,
+    color: u64,
+    /// $ff in each pixel that the sprite does not leave open.
+    opaque: u64,
 }
 
 impl Strip {
-    /// Lay the strip over a row at `x`. Only `allowed` pixels can show or hide
-    /// other sprites. Return the ones that meet an opaque background.
     #[inline(always)]
-    pub(super) fn cover(&self, row: &mut [u8; 264], x: usize, allowed: u64) -> u64 {
+    pub(super) fn new(lo: u64, hi: u64, colors: &Colors) -> Self {
+        Self {
+            color: colors.choose(lo, hi),
+            opaque: lo | hi,
+        }
+    }
+
+    /// Lay the strip over a row at `x`, or behind its background. Only `allowed`
+    /// pixels can show or hide other sprites. Return the ones that meet an
+    /// opaque background.
+    #[inline(always)]
+    pub(super) fn cover(&self, row: &mut [u8; 264], x: usize, behind: bool, allowed: u64) -> u64 {
         let pixels: &mut [u8; 8] = row[x..x + 8].as_mut_array().expect("eight pixels");
         let under = u64::from_le_bytes(*pixels);
         let claimed = ((under & CLAIMED) >> 7) * 0xff;
         let clear = ((under & CLEAR) >> 6) * 0xff;
         // The first opaque sprite claims a pixel even if the background hides it.
-        let opaque = (self.lo | self.hi) & allowed & !claimed;
-        let shown = if self.behind { opaque & clear } else { opaque };
-        let color = self.colors.choose(self.lo, self.hi);
-        *pixels = ((under & !shown) | (color & shown) | (opaque & CLAIMED)).to_le_bytes();
+        let opaque = self.opaque & allowed & !claimed;
+        let shown = if behind { opaque & clear } else { opaque };
+        *pixels = ((under & !shown) | (self.color & shown) | (opaque & CLAIMED)).to_le_bytes();
         opaque & !clear
     }
+}
+
+/// Sprite tiles as they were last shown, in color and already flipped.
+pub(super) struct SpriteSheet {
+    look: Option<Look>,
+    keys: Box<[u16; 256]>,
+    tiles: Box<[[Strip; 8]; 256]>,
+}
+
+impl SpriteSheet {
+    const UNKNOWN: u16 = u16::MAX;
+
+    fn new() -> Self {
+        let strip = Strip {
+            color: 0,
+            opaque: 0,
+        };
+        Self {
+            look: None,
+            keys: boxed(Self::UNKNOWN),
+            tiles: boxed([strip; 8]),
+        }
+    }
+
+    /// Forget all tiles unless they still look like this.
+    pub(super) fn renew(&mut self, look: Look) {
+        if self.look.as_ref() != Some(&look) {
+            self.look = Some(look);
+            self.keys.fill(Self::UNKNOWN);
+        }
+    }
+
+    /// Paint a tile with the palette and the flips of an attribute byte, unless
+    /// it is still there. Return its place. Two tiles of one tall sprite never
+    /// share one, because their names differ only in the lowest bit.
+    #[inline(always)]
+    pub(super) fn paint(
+        &mut self,
+        board: &Board,
+        high: bool,
+        name: u8,
+        attr: u8,
+        colors: &[Colors; 4],
+    ) -> usize {
+        let style = attr >> 6 << 2 | attr & 3 | if high { 16 } else { 0 };
+        let key = u16::from(style) << 8 | u16::from(name);
+        let place = usize::from(name ^ style << 1);
+        if self.keys[place] != key {
+            self.keys[place] = key;
+            let tile = board.tile(high, name);
+            let colors = &colors[usize::from(attr & 3)];
+            self.tiles[place] = std::array::from_fn(|y| {
+                let y = if attr & 0x80 == 0 { y } else { 7 - y };
+                let [lo, hi] = sprite_planes(tile, y, attr);
+                Strip::new(lo, hi, colors)
+            });
+        }
+        place
+    }
+
+    #[inline(always)]
+    pub(super) fn tile(&self, place: usize) -> &[Strip; 8] {
+        &self.tiles[place & 255]
+    }
+}
+
+/// Both planes of a row of a sprite's tile, flipped from left to right if its
+/// attribute byte says so.
+#[inline(always)]
+pub(super) fn sprite_planes(tile: &[u8; 16], y: usize, attr: u8) -> [u64; 2] {
+    [y & 7, y & 7 | 8].map(|byte| {
+        let pixels = spread(tile[byte]);
+        if attr & 0x40 == 0 {
+            pixels
+        } else {
+            pixels.swap_bytes()
+        }
+    })
 }
 
 impl Ppu {

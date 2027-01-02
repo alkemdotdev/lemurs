@@ -58,13 +58,13 @@ fn event_driven_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes
         let mut p = Ppu::new(&chr, vertical);
         p.warming = false;
         p.scanline = (1 + next() % 239) as u16;
-        p.prepare_rows(p.scanline, p.scanline + 1);
         p.frame = u64::from(next());
         p.odd = p.frame & 1 != 0;
         p.mask = next() as u8;
         if p.mask & 0x18 == 0 {
             p.mask |= 8;
         }
+        p.prepare_rows(p.scanline, p.scanline + 1);
         p.ctrl = next() as u8;
         p.v = next() as u16 & 0x7fff;
         p.t = next() as u16 & 0x7fff;
@@ -132,6 +132,52 @@ fn pending_mask_address_and_data_refill_keep_their_dot_boundaries() {
             compare::<true>(&pending, dots, case);
         }
     }
+}
+
+#[test]
+fn new_planes_get_the_emphasis_that_the_old_ones_had() {
+    let mut scalar = Ppu::new(&[0xff; 8192], true);
+    scalar.warming = false;
+    scalar.mask = 0x3e;
+    let mut event_driven = scalar.clone();
+    for end in [240, 240, 120] {
+        for chip in [&mut scalar, &mut event_driven] {
+            chip.prepare_rows(0, end);
+        }
+        (0..341 * 262).for_each(|_| scalar.tick::<true>());
+        event_driven.catch_up::<true>(341 * 262);
+        assert!(scalar.video == event_driven.video, "{end} rows");
+        assert!(scalar.video.emphasis.iter().all(|&byte| byte == 1));
+    }
+}
+
+#[test]
+fn a_short_emphasis_leaves_no_trace_in_the_next_picture() {
+    let mut scalar = Ppu::new(&[0xff; 8192], true);
+    scalar.warming = false;
+    scalar.mask = 0x1e;
+    scalar.prepare_video();
+    let mut event_driven = scalar.clone();
+    // At a deadline the bus ticks the chip itself. Change the emphasis and
+    // change it back between two of its whole spans.
+    for (write, dots, ticks) in [(0x3e, 341 * 60, 6), (0x1e, 0, 6), (0x1e, 341 * 262, 0)] {
+        for chip in [&mut scalar, &mut event_driven] {
+            if chip.scanline == 60 && dots != 0 {
+                chip.prepare_video();
+            }
+        }
+        (0..dots).for_each(|_| scalar.tick::<true>());
+        event_driven.catch_up::<true>(dots);
+        for chip in [&mut scalar, &mut event_driven] {
+            chip.cpu_write(0x2001, write);
+            (0..ticks).for_each(|_| chip.tick::<true>());
+        }
+        assert!(
+            scalar.video == event_driven.video,
+            "after writing ${write:02x}"
+        );
+    }
+    assert!(scalar.video.emphasis.iter().all(|&byte| byte == 0));
 }
 
 #[test]

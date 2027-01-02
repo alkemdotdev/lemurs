@@ -230,7 +230,7 @@ impl Ppu {
             for (out, pixel) in out.iter_mut().zip(&*pixels) {
                 *out = pixel & COLOR;
             }
-            self.video.emphasis[start..start + dots].fill(self.mask >> 5);
+            self.emphasize(start..start + dots);
         }
     }
 
@@ -245,13 +245,10 @@ impl Ppu {
             if lo[unit] | hi[unit] == 0 || wait >= dots {
                 continue;
             }
-            let strip = Strip {
-                lo: spread(lo[unit]),
-                hi: spread(hi[unit]),
-                behind: flags[unit] & 0x20 != 0,
-                colors: self.sprite_colors(flags[unit] >> 2 & 7),
-            };
-            let met = strip.cover(pixels, wait, self.sprite_window(first + wait));
+            let colors = self.sprite_colors(flags[unit] >> 2 & 7);
+            let strip = Strip::new(spread(lo[unit]), spread(hi[unit]), &colors);
+            let behind = flags[unit] & 0x20 != 0;
+            let met = strip.cover(pixels, wait, behind, self.sprite_window(first + wait));
             if flags[unit] & 0x40 != 0 {
                 self.collide(met & leading(255 - first - wait), dots - wait);
             }
