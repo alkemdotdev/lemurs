@@ -2,7 +2,6 @@
 import Frame from './Frame.astro';
 import Scenes from './Scenes.astro';
 import Lean from './Lean.astro';
-import modes from '../Physics/Modes.lean?raw';
 import splits from '../splits.json';
 
 export const chapter = {
@@ -23,7 +22,7 @@ const pictures = [
   'Thomas and Sylvia embrace under the congratulations message.',
 ];
 const n = (value: number) => value.toLocaleString('en-US');
-const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+const replay = (frame: number) => '/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
 ---
 <p>
   Pause when Sylvia first calls for help. One byte of memory still says
@@ -60,7 +59,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   </div>
 </fieldset>
 <p>
-  These are the five exits in our <a href="/games/nes/kungfu/articles/first-clear/">3:30.287 run</a>.
+  These are the five exits in our <a href="/nes/kungfu/articles/first-clear/">3:30.287 run</a>.
   The pictures use the recording’s frame numbers, starting at 1. We read memory
   after each frame. Both bytes count from zero, so a value of 2 means floor 3.
 </p>
@@ -100,7 +99,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   tick on frame 19, so both timers reached zero on frame 30. That’s when
   the game began setting up the floor.
 </p>
-<Lean source={modes} names={['timers', 'prepare', 'title']} title="Follow Start from the title to the two-tick wait in Lean" />
+<Lean file="Physics/Modes.lean" names={['timers', 'prepare', 'title']} title="Follow Start from the title to the two-tick wait in Lean" />
 
 <h2>Thomas can climb with zero health</h2>
 <p>
@@ -118,11 +117,11 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   <a href={replay(4481)}>reaches the stairs</a> on frame 4,481 with all 3 lives.
   A replay checker that calls zero health a death would reject this clear.
 </p>
-<Lean source={modes} names={['loseLife', 'play']} title="Check the fall and the remaining lives in Lean" />
+<Lean file="Physics/Modes.lean" names={['loseLife', 'play']} title="Check the fall and the remaining lives in Lean" />
 
 <h2>The intermission adds 500 frames</h2>
 <p>
-  After the <a href="/games/nes/kungfu/articles/bonus/">bonus count</a>, the
+  After the <a href="/nes/kungfu/articles/bonus/">bonus count</a>, the
   game writes the next floor into the player’s record. On floors 1 and 3,
   it starts preparing the entrance immediately. The loaded floor catches up
   23 frames later.
@@ -141,7 +140,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   The function models that choice once the bonus ends. The frame counts
   above come from the replay.
 </p>
-<Lean source={modes} names={['advanceFloor']} title="Choose the next scene in Lean" expanded />
+<Lean file="Physics/Modes.lean" names={['advanceFloor']} title="Choose the next scene in Lean" expanded />
 
 <h2>The rescue sets up another climb</h2>
 <p>

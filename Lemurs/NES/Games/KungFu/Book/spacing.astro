@@ -1,10 +1,6 @@
 ---
 import Scenes from './Scenes.astro';
 import Lean from './Lean.astro';
-import geometry from '../Physics/Geometry.lean?raw';
-import bytes from '../Physics/Bytes.lean?raw';
-import walk from '../Physics/Walk.lean?raw';
-import proof from '../Decomp/Proof.lean.inc?raw';
 
 export const chapter = {
   title: 'The same 256 px gap can store 255 or 511',
@@ -12,7 +8,7 @@ export const chapter = {
   frame: 4301,
   alt: 'Thomas jumps toward the boomerang thrower on floor 2.',
 };
-const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+const replay = (frame: number) => '/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
 const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant', 'Wizard', 'Mr. X', 'Wizard’s double'];
 ---
 <p>
@@ -29,7 +25,7 @@ const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant
 ]} />
 <p>
   We read both positions from QuickNES memory after each frame of the{' '}
-  <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a> in NTSC Game A.
+  <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a> in NTSC Game A.
   The game measures between two points along the floor. Counting empty
   pixels between the fighters’ shoes would give a different answer.
 </p>
@@ -138,13 +134,13 @@ const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant
   of pixels, <strong>g − 1 &lt; limit</strong> means exactly{' '}
   <strong>g ≤ limit</strong>.
 </p>
-<Lean source={geometry} names={['stored', 'blocks']} title="Turn the two byte operations into one rule for positions" />
+<Lean file="Physics/Geometry.lean" names={['stored', 'blocks']} title="Turn the two byte operations into one rule for positions" />
 <p>
   In Lean, <code>~~~</code> flips bits. Converting to <code>UInt8</code>{' '}
   keeps just the low byte. The second definition skips all that arithmetic.
   It asks whether the opponent is strictly ahead and within range.
 </p>
-<Lean source={geometry} names={['limit_bound', 'below_iff', 'blocks_iff', 'permitted', 'permitted_eq']} title="Prove the same decision for one opponent and all six slots" />
+<Lean file="Physics/Geometry.lean" names={['limit_bound', 'below_iff', 'blocks_iff', 'permitted', 'permitted_eq']} title="Prove the same decision for one opponent and all six slots" />
 <p>
   The double arrow <code>↔</code> gives both directions. Every block
   found using the stored bytes also follows from the positions, and every
@@ -157,7 +153,7 @@ const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant
   The game checks up to six opponents and stops at the first block.
   One match suffices, so the result survives a change in scan order.
   This tells us whether a step passes the opponents. It leaves the{' '}
-  <a href="/games/nes/kungfu/articles/spacing/">choice of direction</a>{' '}
+  <a href="/nes/kungfu/articles/spacing/">choice of direction</a>{' '}
   and the reach of a punch to other routines.
 </p>
 <h2>Check the two bytes against the cartridge</h2>
@@ -168,9 +164,9 @@ const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant
   With ordinary memory and no interrupt, it proves that both output bytes
   agree with <code>stored</code> for every pair of 16-bit positions.
 </p>
-<Lean source={walk} names={['limit', 'blocks']} title="Read the seven limits and the side check" />
-<Lean source={bytes} names={['sbc_a', 'sbc_carry']} title="Check the subtraction and carry on the NES CPU" />
-<Lean source={proof} names={['distance_exact']} title="Follow both branches to the two stored bytes" />
+<Lean file="Physics/Walk.lean" names={['limit', 'blocks']} title="Read the seven limits and the side check" />
+<Lean file="Physics/Bytes.lean" names={['sbc_a', 'sbc_carry']} title="Check the subtraction and carry on the NES CPU" />
+<Lean file="Decomp/Proof.lean.inc" names={['distance_exact']} title="Follow both branches to the two stored bytes" />
 <script>
   // One slot, with the player's X fixed to the post-frame reading at 4,109.
   function measure(gap: number, left: boolean, stepLeft: boolean, kind: number) {

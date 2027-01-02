@@ -1,0 +1,120 @@
+---
+import Probe from './Probe.astro';
+export const title = 'NES MMC2 graphics bank switching';
+export const summary = 'On a read at $0FE8, Lean returns a byte from the old graphics bank and TetaNES returns one from the new bank.';
+
+// RAM offsets 5, 6 and 7 in Tests/MMC2.lean and crates/lemurs-tetanes/examples/mmc2.rs.
+// The first test points at the trigger but reads elsewhere. The probe then resets
+// the latch by reading $0FD8 before taking the second and third samples.
+const samples = [
+  { id: 'address', action: 'Set address', address: '$0000', ram: '$0005', lean: 1, tetanes: 2,
+    text: 'The probe points to $0FE8, then reads $0000 instead. TetaNES has already switched banks.' },
+  { id: 'trigger', action: 'Read $0FE8', address: '$0FE8', ram: '$0006', lean: 1, tetanes: 2,
+    text: 'The probe selects bank 1 again and reads $0FE8. Lean switches to bank 2 after returning this byte.' },
+  { id: 'next', action: 'Read $0FE9', address: '$0FE9', ram: '$0007', lean: 2, tetanes: 2,
+    text: 'The very next byte comes from bank 2 in both emulators.' },
+];
+const source = '/docs/lean/Lemurs/NES/Cartridge/#Lemurs.NES.Cartridge.';
+const checker = 'https://github.com/alkemdotdev/lemurs/blob/f850fa0574aa35106b97741b37d3ab4257a75f3a/Lemurs/NES/crates/lemurs-tetanes/examples/mmc2.rs';
+---
+<p>
+  An MMC2 cartridge gives the NES video chip (PPU) two sets of tile graphics for
+  each half of its pattern memory. It switches between these banks as the chip
+  reads tiles. The test cartridge fills every byte in a bank with the bank number,
+  so a single read shows which bank supplied it.
+</p>
+
+<Probe name="mmc2-sample" selected="trigger"
+  title="NES MMC2 bank reads"
+  subtitle="NTSC · Lower pattern table · Bank 1 selected before each test"
+  legend="Choose a recorded sample"
+  choices={samples.map(s => ({ value: s.id, label: s.action }))}>
+  {samples.map(s => (
+    <div class="sample" data-sample={s.id}>
+      <p>Read <strong>{s.address}</strong> · Sample in RAM <strong>{s.ram}</strong></p>
+      <div class="banks">
+        {['Lean', 'TetaNES'].map((name, index) => (
+          <div>
+            <strong>{name}</strong>
+            <div class="pair">
+              {[1, 2].map(bank => {
+                const active = bank === (index ? s.tetanes : s.lean);
+                return <span class:list={{active}}>
+                  Bank {bank}
+                  {active && <small> Read</small>}
+                </span>;
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p>{s.text}</p>
+    </div>
+  ))}
+  <Fragment slot="caption">
+    Frame 4 of the synthetic cartridge. The highlighted bank supplied the byte.
+    The first sample tests an address change alone. The next two samples come
+    from consecutive reads.
+  </Fragment>
+</Probe>
+
+<h2>Why the first byte differs</h2>
+<p>
+  The CPU writes an address to <code>$2006</code> and reads data through <code>$2007</code>.
+  TetaNES 1.0.0 <a href="https://github.com/lukexor/tetanes/blob/515b40f50af02a0399aac0efc02f86c80e7bf015/tetanes-core/src/ppu.rs#L1785-L1792">reports
+  the address change</a> to the cartridge before the read. Lean follows
+  <a href="https://www.nesdev.org/wiki/MMC2#CHR_banking">NESdev’s read order</a>.
+</p>
+<ol>
+  <li><a href={source + 'ppuRead'}><code>ppuRead</code></a> looks up the byte in the current bank.</li>
+  <li><a href={source + 'ppuFetch'}><code>ppuFetch</code></a> returns that byte and updates the bank selection for the next read.</li>
+</ol>
+<table aria-label="NES MMC2 addresses that select each graphics bank in Lean">
+  <thead><tr><th scope="col">Pattern table</th><th scope="col">Select FD</th><th scope="col">Select FE</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Lower</th><td>$0FD8</td><td>$0FE8</td></tr>
+    <tr><th scope="row">Upper</th><td>$1FD8–<wbr/>$1FDF</td><td>$1FE8–<wbr/>$1FEF</td></tr>
+  </tbody>
+</table>
+<p>
+  FD and FE name the two choices in each table. This cartridge assigns banks 1 and 2
+  to the lower table and banks 3 and 31 to the upper table.
+</p>
+
+<h2>All 61,440 pixels matched</h2>
+<p>
+  Both emulators drew the same picture on frame 4. Only <strong>15 of 22 bank samples</strong>
+  matched. The address-only test and 6 reads that change banks account for all
+  7 differences. A screen comparison alone would miss every one.
+</p>
+<p>
+  Read the <a href="/docs/lean/Lemurs/NES/Tests/MMC2/">Lean test program</a>
+  and the <a href={checker}>Rust comparison</a>. We haven’t measured the
+  read order on a physical cartridge.
+</p>
+<details>
+  <summary>Reproduce the 22 samples without a game image</summary>
+  <p>Run these commands from the repository root. Both machines start from power-on with both controllers released.</p>
+  <pre><code>{`set -o pipefail
+lake build Lemurs.NES.Console
+lake env lean --run Lemurs/NES/Tests/MMC2.lean |
+  cargo run --quiet --locked -p lemurs-nes-tetanes --example mmc2`}</code></pre>
+  <p>The checker expects these 7 differences. It fails if a value changes, a new difference appears or any pixel differs.</p>
+</details>
+
+<style>
+  :global(.probe:has([value="address"]:checked)) .sample:not([data-sample="address"]),
+  :global(.probe:has([value="trigger"]:checked)) .sample:not([data-sample="trigger"]),
+  :global(.probe:has([value="next"]:checked)) .sample:not([data-sample="next"]) { display:none }
+  .banks { display:grid; grid-template-columns:1fr 1fr; gap:6%; margin:14px 0 20px }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px }
+  .pair span { position:relative; display:grid; justify-content:center; align-content:center; min-height:82px; font-size:clamp(15px,2.7vw,21px); border:1px solid var(--smoke); border-radius:3px }
+  .pair .active { color:var(--night); background:var(--gold); font-weight:680; border-color:var(--gold) }
+  .pair small { font-size:14px; text-align:center; font-weight:500 }
+  details > *+* { margin-top:14px }
+  @media(max-width:540px) {
+    .banks { grid-template-columns:1fr; gap:8px }
+    .pair span { min-height:56px }
+    th,td { padding-inline:5px; font-size:15px }
+  }
+</style>

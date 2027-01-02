@@ -1,12 +1,19 @@
 ---
 import { leanTokens } from '../../../../../site/src/lib/lean-theme';
+import { modules, declarationHref, moduleHref } from '../../../../../site/src/lib/lean-reference';
+import { readFileSync } from 'node:fs';
 interface Props {
-  source: string;
+  file: string;
   title: string;
   names?: string[];
   expanded?: boolean;
 }
-const { source, title, names, expanded = false }: Props = Astro.props;
+const { file, title, names, expanded = false }: Props = Astro.props;
+const path = file.startsWith('Lemurs/') ? file : 'Lemurs/NES/Games/KungFu/' + file;
+const indexed = modules.find(m => m.path === path);
+const template = /^Decomp\/(Proof|Pixel|Dispatch)\.lean\.inc$/.test(file);
+if (!indexed && !template) throw new Error('Unindexed Lean source ' + file);
+const source = readFileSync('../' + path, 'utf8').replaceAll('\r\n','\n');
 if (source.includes('REPLACE_') && !names?.length) throw new Error('Select the public theorem in ' + title);
 const lines = source.split('\n');
 const declarations: {name: string; start: number; end: number}[] = [];
@@ -32,13 +39,18 @@ const selection = names?.map(name => {
 const excerpt = selection?.map(({start,end}) => lines.slice(start,end).join('\n').trimEnd()).join('\n\n') ?? source.trimEnd();
 if (excerpt.includes('REPLACE_')) throw new Error('Template data cannot appear in ' + title);
 const tokens = await leanTokens(excerpt);
+const first = selection?.[0];
+const declaration = first && indexed?.declarations.find(d => first.start < d.line && d.line <= first.end);
+const href = declaration ? declarationHref(path, declaration.name) : moduleHref(path);
 ---
 <details class="lean-reading" open={expanded}>
   <summary>{title}</summary>
   <pre tabindex="0" aria-label={title}><code>{tokens.map((line,i) => <>{i>0 && '\n'}{line.map(t => <span style={{color:t.color}}>{t.content}</span>)}</>)}</code></pre>
+  {indexed && <a class="original" href={href}>Read {file.split('/').pop()} in the Lean reference →</a>}
 </details>
 <style>
   .lean-reading {max-width:100%;min-width:0}
+  .original {display:inline-block;margin-top:10px;font-size:16px}
   summary {display:list-item}
   pre {max-width:100%;tab-size:2;font-size:15px;line-height:1.5}
   code {font-size:inherit;line-height:inherit;white-space:pre}

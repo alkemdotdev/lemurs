@@ -1,7 +1,6 @@
 ---
 import Scenes from './Scenes.astro';
 import Lean from './Lean.astro';
-import model from '../Physics/Knife.lean?raw';
 import splits from '../splits.json';
 
 export const chapter = {
@@ -26,7 +25,7 @@ const lost = stairs.loads[2] - control.loads[2];
 <p>
   Watch the knife as Thomas comes down from his kick. It disappears into the white
   of his sleeve before he takes damage. These pictures come from the{' '}
-  <a href="/games/nes/kungfu/runs/#Skim">two-frame turn run</a> in NTSC Game A.
+  <a href="/nes/kungfu/runs/#Skim">two-frame turn run</a> in NTSC Game A.
   We’ll use a different run to catch the next knife on the stairs.
 </p>
 <Scenes title="The knife catches Thomas as he lands" crop={[88, 104, 88, 88]} items={[
@@ -92,14 +91,14 @@ const lost = stairs.loads[2] - control.loads[2];
   contact test below, assuming the screen coordinates stay clear of byte
   wraparound. The replay supplies the positions and the jump pose.
 </p>
-<Lean source={model} names={['Body', 'overlaps', 'airBounds', 'vertical', 'contact', 'standing_iff', 'vertical_iff', 'jump_iff']}
+<Lean file="Physics/Knife.lean" names={['Body', 'overlaps', 'airBounds', 'vertical', 'contact', 'standing_iff', 'vertical_iff', 'jump_iff']}
   title="Check which columns and jump phases can touch" />
 
 <h2>One more frame puts the hit on the stairs</h2>
 <p>
-  In the pictured run, Thomas <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=7529#watch">reaches the stairs on frame 7,529</a>{' '}
+  In the pictured run, Thomas <a href="/nes/kungfu/articles/fights/?scene=full&frame=7529#watch">reaches the stairs on frame 7,529</a>{' '}
   with the second knife still well behind him. For the timing test we used
-  the <a href="/games/nes/kungfu/runs/#Lapis">run with a hit on frame 7,384</a>.
+  the <a href="/nes/kungfu/runs/#Lapis">run with a hit on frame 7,384</a>.
   The following measurements all start from that recording.
 </p>
 <ol>
@@ -117,7 +116,7 @@ const lost = stairs.loads[2] - control.loads[2];
   </tbody>
 </table>
 <p>
-  On the <a href="/games/nes/kungfu/runs/#Ghost">17-frame wait</a>, Thomas is
+  On the <a href="/nes/kungfu/runs/#Ghost">17-frame wait</a>, Thomas is
   standing. His right edge now extends 5 px from his position.
   On frame 7,567 his position is 17 px, so that edge sits at 22 px.
   The knife’s left edge is at 23 px. On frame 7,568 Thomas steps left
@@ -131,7 +130,7 @@ const lost = stairs.loads[2] - control.loads[2];
   writes <strong>255</strong> at instruction <code>$C52E</code>.
   Exactly 12 health points would leave Thomas at zero and skip that write.
 </p>
-<Lean source={model} names={['damage', 'stairs_control']} title="Check the two stair frames and the lethal damage threshold" />
+<Lean file="Physics/Knife.lean" names={['damage', 'stairs_control']} title="Check the two stair frames and the lethal damage threshold" />
 <p>
   The proof stops at the health value. We followed the replay to see what
   happened to Thomas. He kept all 3 lives through the hit. On floor 4
@@ -139,7 +138,7 @@ const lost = stairs.loads[2] - control.loads[2];
   the wait cost {stairs.stairs[2] - control.stairs[2]} frames
   at the stairs and <strong>{lost} frames by the next load</strong>.
   The full run kept that same {stairs.finish - control.finish}-frame deficit
-  through the <a href="/games/nes/kungfu/articles/first-clear/">visible finish</a>.
+  through the <a href="/nes/kungfu/articles/first-clear/">visible finish</a>.
 </p>
 
 <style>

@@ -2,8 +2,6 @@
 import Frame from './Frame.astro';
 import Scenes from './Scenes.astro';
 import Lean from './Lean.astro';
-import arc from '../Physics/Arc.lean?raw';
-import jump from '../Physics/Jump.lean?raw';
 
 export const chapter = {
   title: 'Thomas lands 17 frames after the kick',
@@ -77,9 +75,9 @@ function picture(offset: number, kick: number) {
 
 <h2>The kick replaces the rest of the jump</h2>
 <p>
-  In our <a href="/games/nes/kungfu/runs/#Skim">3:30.287 Game A run</a>,
+  In our <a href="/nes/kungfu/runs/#Skim">3:30.287 Game A run</a>,
   Thomas makes an ordinary jump on floor 1. He takes off on{' '}
-  <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=1262#watch">frame 1,262</a>{' '}
+  <a href="/nes/kungfu/articles/fights/?scene=full&frame=1262#watch">frame 1,262</a>{' '}
   and lands on frame 1,295. Count takeoff as frame 0 and that’s a jump of 33 frames.
 </p>
 <p>
@@ -100,7 +98,7 @@ function picture(offset: number, kick: number) {
   3 frames at 15 px, 2 frames at 11 px and 2 frames at 3 px.
   Add them up and Thomas lands <strong>17 frames after the game accepts the kick</strong>.
 </p>
-<Lean source={arc} names={['tick', 'strike']} title="Follow the two branches that keep the old height" />
+<Lean file="Physics/Arc.lean" names={['tick', 'strike']} title="Follow the two branches that keep the old height" />
 
 <h2>Kick 16 frames after takeoff to match the ordinary jump</h2>
 <p>
@@ -126,9 +124,9 @@ function picture(offset: number, kick: number) {
 <p>
   Thomas stays at the peak for 22 frames against the Giant and 12 frames
   against Mr. X. To check which press starts the count,{' '}
-  <a href="/games/nes/kungfu/articles/fights/?scene=early&frame=12958#watch">remove the first frame of B</a>.
+  <a href="/nes/kungfu/articles/fights/?scene=early&frame=12958#watch">remove the first frame of B</a>.
   The second still beats Mr. X.{' '}
-  <a href="/games/nes/kungfu/articles/fights/?scene=final&frame=12959#watch">Remove the second frame</a>{' '}
+  <a href="/nes/kungfu/articles/fights/?scene=final&frame=12959#watch">Remove the second frame</a>{' '}
   and Thomas misses.
 </p>
 <p>
@@ -136,7 +134,7 @@ function picture(offset: number, kick: number) {
   jump frame 10 or 11 holds Thomas at 23 px. A kick from jump frame
   13 through jump frame 23 holds him at 27 px.
 </p>
-<Lean source={jump} names={['air_window', 'skip_control']} title="Check every chance to kick in an uninterrupted jump" />
+<Lean file="Physics/Jump.lean" names={['air_window', 'skip_control']} title="Check every chance to kick in an uninterrupted jump" />
 
 <h2>The same pose hides 4 px of height</h2>
 <Scenes title="Compare Thomas’s head and foot against the Giant" crop={[72, 96, 96, 96]} items={[
@@ -161,18 +159,18 @@ function picture(offset: number, kick: number) {
   Count forward 17 frames and Thomas lands on frame 7,357, just
   28 frames after takeoff. The same rule works at both heights.
 </p>
-<Lean source={arc} names={['plain_arc', 'strike_height', 'strike_arc']} title="Prove the first landing at either kick height" />
+<Lean file="Physics/Arc.lean" names={['plain_arc', 'strike_height', 'strike_arc']} title="Prove the first landing at either kick height" />
 <p>
   In <code>strike_arc</code>, <code>Fin 17</code> covers offsets 0
   through 16. Lean checks that Thomas is airborne at each one, then
   checks that he lands at offset 17. Each update
   takes one frame in these jumps. The proof assumes Thomas can keep
   moving without a freeze or a hit. It leaves the question of whether
-  his foot reaches the enemy to the <a href="/games/nes/kungfu/articles/fights/#watch">fight replay</a>.
+  his foot reaches the enemy to the <a href="/nes/kungfu/articles/fights/#watch">fight replay</a>.
 </p>
 <p>
   Watch what happens between those two kicks at the Giant. Thomas{' '}
-  <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=7308#watch">jumps on frame 7,308</a>.
+  <a href="/nes/kungfu/articles/fights/?scene=full&frame=7308#watch">jumps on frame 7,308</a>.
   He loses 21 health points on frame 7,309. In the model the hit sends
   him straight from step 9 to step 0. His entire jump lasts 1 frame.
 </p>

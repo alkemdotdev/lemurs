@@ -18,14 +18,19 @@ export function checkOutput(root: string, directory = '') {
       continue;
     }
     if (!entry.isFile()) throw new Error(`Expected a regular file at /${route}`);
-    if (route !== latch && !publicFormat.test(route)) {
+    if (route !== latch && route !== '_redirects' && !publicFormat.test(route)) {
       throw new Error(`Unexpected public file type at /${route}`);
     }
 
     const bytes = readFileSync(join(root, route));
     // Preserve byte values, including paths embedded in WebAssembly.
     const data = bytes.toString('latin1');
-    if (route === latch) {
+    if (route === '_redirects') {
+      // Keep legacy links on this origin. Never admit arbitrary redirect rules.
+      if (data.trim().replaceAll('\r\n', '\n') !== '/games/nes /nes/ 301\n/games/nes/* /nes/:splat 301') {
+        throw new Error('Unexpected game redirects');
+      }
+    } else if (route === latch) {
       if (createHash('sha256').update(bytes).digest('hex') !== latchDigest) {
         throw new Error(`Unexpected cartridge SHA-256 at /${route}`);
       }

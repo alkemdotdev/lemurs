@@ -31,7 +31,7 @@ const sheet = sheets[scene][Math.floor(index / 64)];
 const [x, y, w, h] = crop;
 const left = (index % 8) * 256 + x;
 const top = (Math.floor(index / 8) % 8) * 240 + y;
-const href = `/games/nes/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
+const href = `/nes/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
 const label = 'Frame ' + frame.toLocaleString('en-US');
 ---
 <span class="plate">

@@ -1,7 +1,6 @@
 ---
 import Frame from './Frame.astro';
 import Lean from './Lean.astro';
-import model from '../Physics/Spawns.lean?raw';
 
 export const chapter = {
   title: 'Four occupied slots hold up the next wave',
@@ -52,7 +51,7 @@ const moments: Moment[] = [
     slots: [['Gripper', 939, 135], ['Short', 927, 135], ['Gripper', 1058, 135], ['Gripper', 1047, 135]],
   },
 ];
-const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+const replay = (frame: number) => '/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
 ---
 <fieldset>
   <legend>Follow the two grippers in slots 2 and 3</legend>
@@ -82,14 +81,14 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
     </>)}
   </div>
   <p class="key">
-    Floor 3 of the <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a>.
+    Floor 3 of the <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a>.
     X runs along the floor. Y increases downward. Each row shows the slot after the frame.
     The crop starts at x = 96 px, y = 108 px from the top left and measures 160 px × 132 px.
   </p>
 </fieldset>
 <p>
   Each slot holds one fighter’s position and current action. The{' '}
-  <a href="/games/nes/kungfu/articles/spacing/">walking check</a> looks at six
+  <a href="/nes/kungfu/articles/spacing/">walking check</a> looks at six
   slots, but ordinary waves can use only slots 0 through 3. After Thomas
   knocks out a gripper, the game keeps updating his position so it can
   draw him falling off the screen.
@@ -116,7 +115,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   <a href={replay(6138)}>frame 6,138</a>. We predicted slot 1. The game
   reused slot 3.
 </p>
-<Lean source={model} names={['allocate', 'full', 'highest']} title="Why slot 3 wins when two slots open together" />
+<Lean file="Physics/Spawns.lean" names={['allocate', 'full', 'highest']} title="Why slot 3 wins when two slots open together" />
 
 <h2>Thomas crosses four sectors while the wave waits</h2>
 <p>
@@ -141,7 +140,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   The twelfth takes slot 1 on <a href={replay(1287)}>frame 1,287</a>.
   By <a href={replay(1330)}>frame 1,330</a> his knife is in the air.
 </p>
-<Lean source={model} names={['Group', 'Arrival', 'Scene', 'Scene.edge', 'step']} title="How the game chooses a side, a fighter and a delay" />
+<Lean file="Physics/Spawns.lean" names={['Group', 'Arrival', 'Scene', 'Scene.edge', 'step']} title="How the game chooses a side, a fighter and a delay" />
 
 <h2>Two timers can tick on the same frame</h2>
 <p>
@@ -165,7 +164,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   same or grow. With no interruptions, <code>uninterrupted</code> proves
   that the timers allow a decision on call 184 in this example.
 </p>
-<Lean source={model} names={['Clock', 'wait', 'debt', 'ready', 'no_early_decision', 'uninterrupted']} title="Why a boss can’t shorten the wait" />
+<Lean file="Physics/Spawns.lean" names={['Clock', 'wait', 'debt', 'ready', 'no_early_decision', 'uninterrupted']} title="Why a boss can’t shorten the wait" />
 <p>
   We fed the Lean model the US cartridge tables and the scene at each
   call to the ordinary wave routine. It matched the wave state and arrivals

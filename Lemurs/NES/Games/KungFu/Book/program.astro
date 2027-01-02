@@ -2,7 +2,6 @@
 import Index from './Index.astro';
 import Scenes from './Scenes.astro';
 import Lean from './Lean.astro';
-import reference from '../../../../Hardware/MOS6502/Step.lean?raw';
 import visits from '../Decomp/Visits.json';
 export const chapter = {
   title: 'Rebuilding the US cartridge from 8,355 instructions and its data',
@@ -87,7 +86,7 @@ const images = [
 </p>
 <h2>One extra press of B sends Mr. X down a different path</h2>
 <p>
-  We went back to <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=12899#watch">frame 12,899</a>
+  We went back to <a href="/nes/kungfu/articles/fights/?scene=full&frame=12899#watch">frame 12,899</a>
   {' '}of the original replay. Thomas is holding Left. In a separate test we added B
   for that frame, then restored the original controls. The kick gets
   Mr. X’s attention but ends before the next damage check.
@@ -111,7 +110,7 @@ const images = [
   has to match our Lean CPU on the final registers and on every read and
   write in order. All 5,088 tests passed. Then we tried the actual game.
 </p>
-<Lean source={reference} names={['stepWithNmi','step']} title="See how the Lean CPU executes one instruction"/>
+<Lean file="Lemurs/Hardware/MOS6502/Step.lean" names={['stepWithNmi','step']} title="See how the Lean CPU executes one instruction"/>
 <p>
   On picture 824 after power-on, the CPU started a read at <code>$B60C</code>.
   A memory transfer held it up. By the time the CPU could finish, the
@@ -125,8 +124,8 @@ const images = [
 </p>
 <p>
   The corrected translation matched all 295,590,690 instructions across
-  the <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a> and
-  the <a href="/games/nes/kungfu/runs/#Lapis">3:30.653 run</a>.
+  the <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a> and
+  the <a href="/nes/kungfu/runs/#Lapis">3:30.653 run</a>.
   Lemurs supplied the device reads and decided when to interrupt the CPU.
   The C code rebuilt working memory from its own writes. All 2,048 bytes
   matched after every picture. Repeating the test on the full group of ten

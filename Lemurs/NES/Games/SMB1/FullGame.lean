@@ -24,18 +24,6 @@ structure Listing where
   elapsedFrames : Option Nat := none
   deriving Lean.FromJson
 
-structure Metric where
-  id : String
-  version : String
-  clock : String
-  unit : String
-  deriving Lean.FromJson
-
-structure Catalog where
-  metrics : Array Metric
-  runs : Array Listing
-  deriving Lean.FromJson
-
 inductive Route where
   | any | axe | warpless
   deriving BEq, Repr
@@ -51,15 +39,37 @@ inductive Clock where
   | elapsed | movie
   deriving BEq
 
+def Clock.id : Clock → String
+  | .elapsed => "elapsed"
+  | .movie => "movie"
+
+def Route.clock : Route → Clock
+  | .any => .elapsed
+  | .axe | .warpless => .movie
+
+/-- This judge implements one ruleset for the NTSC World revision. -/
+def ruleVersion : Nat := 1
+def revisionId := "world"
+def videoStandard := "NTSC"
+
+structure Metric where
+  id : String
+  clock : Clock
+
+structure Catalog where
+  metrics : Array Metric
+  runs : Array Listing
+
 def clockFor (catalog : Catalog) (listing : Listing) : Except String Clock := do
   let [metric] := catalog.metrics.toList.filter (·.id == listing.metric)
     | throw s!"expected one timing rule for {listing.metric}"
-  unless metric.version == "NTSC" && metric.unit == "ms" do
-    throw s!"{metric.id}: expected an NTSC timing category"
-  match ← route metric.id, metric.clock, listing.movieFrames, listing.elapsedFrames with
-  | .any, "elapsed", none, some _ => return .elapsed
-  | .axe, "movie", some _, none | .warpless, "movie", some _, none => return .movie
-  | _, _, _, _ => throw s!"{listing.id}: frame count does not match clock '{metric.clock}'"
+  let expected := (← route metric.id).clock
+  unless expected == metric.clock do
+    throw s!"{metric.id}: expected clock {expected.id}, got {metric.clock.id}"
+  match metric.clock, listing.movieFrames, listing.elapsedFrames with
+  | .elapsed, none, some _ => return .elapsed
+  | .movie, some _, none => return .movie
+  | _, _, _ => throw s!"{listing.id}: frame count does not match clock '{metric.clock.id}'"
 
 private def validate (catalog : Catalog) (r : Listing) : Except String (Reference × Clock) := do
   if r.excluded == some true then throw s!"{r.id}: excluded from ranking"
@@ -212,6 +222,10 @@ structure Receipt where
   input_sha256 : String
   profile : String
   clock : String
+  clock_id : String
+  rule_version : Nat := ruleVersion
+  revision : String := revisionId
+  timing : String := videoStandard
   value_frames : Nat
   movie_rows : Nat
   pictures : Nat
@@ -353,7 +367,7 @@ def replay (rom rows : ByteArray) (gameSha : String) (target : Target)
   let receipt : Receipt := {
     recording := target.id, metric := target.metric, engine := engine.name, headless, pad2_connected := pad2Connected
     game_sha256 := gameSha, input_sha256 := target.sha
-    profile := profileLabel rows, clock := clockLabel target.clock
+    profile := profileLabel rows, clock := clockLabel target.clock, clock_id := target.clock.id
     value_frames := timing.value, movie_rows := count, pictures := state.last
     start_row := start + 1, victory_row := timing.victory_row
     start_picture := start, victory_picture := victory, prompt_picture := timing.prompt_picture

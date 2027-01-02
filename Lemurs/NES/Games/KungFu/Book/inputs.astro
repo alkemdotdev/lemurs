@@ -1,8 +1,6 @@
 ---
 import Frame from './Frame.astro';
 import Lean from './Lean.astro';
-import jump from '../Physics/Jump.lean?raw';
-import machine from '../Decomp/Dispatch.lean.inc?raw';
 import events from '../film/events.json';
 
 export const chapter = {
@@ -23,7 +21,7 @@ const stages = [
   { frame: 12964, note: 'Look for the 10,000 points over Mr. X. Holding B for both frames and tapping it on the second give the same picture.' },
 ];
 const replay = (scene: string, frame: number) =>
-  `/games/nes/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
+  `/nes/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
 function boss(scene: (typeof runs)[number]['scene'], frame: number) {
   const reading = events[scene].changes.findLast(row => Number(row[0]) <= frame);
   if (!reading?.[4]) throw new Error(`Missing Mr. X reading in ${scene} on frame ${frame}`);
@@ -105,7 +103,7 @@ function boss(scene: (typeof runs)[number]['scene'], frame: number) {
   when the numbers match. The Lean model assumes that two routines
   between the comparison and the call return with that flag intact.
 </p>
-<Lean source={jump} names={['dispatch', 'dispatch_iff']} title="The pose and step must both match" />
+<Lean file="Physics/Jump.lean" names={['dispatch', 'dispatch_iff']} title="The pose and step must both match" />
 
 <h2>Holding B can still count as a new press</h2>
 <p>
@@ -123,7 +121,7 @@ function boss(scene: (typeof runs)[number]['scene'], frame: number) {
   the attack routine sees B down with the bit still clear. It treats B
   as fresh. The frame ends with the kick active and the B bit set.
 </p>
-<Lean source={jump} expanded names={['poll', 'fresh', 'fresh_iff', 'release_on_skip', 'hold_on_skip']}
+<Lean file="Physics/Jump.lean" expanded names={['poll', 'fresh', 'fresh_iff', 'release_on_skip', 'hold_on_skip']}
   title="Release a button on a skipped frame to make the next press fresh" />
 
 <h2>A release still counts when the game skips a check</h2>
@@ -151,7 +149,7 @@ function boss(scene: (typeof runs)[number]['scene'], frame: number) {
   answer as <code>fresh</code> above, provided the attack check gets
   the same buttons and the latch survives between the two routines.
 </p>
-<Lean source={machine} names={['edges', 'fresh_exact']} title="Check the attack mask one bit at a time" />
+<Lean file="Decomp/Dispatch.lean.inc" names={['edges', 'fresh_exact']} title="Check the attack mask one bit at a time" />
 <p>
   A fresh press still needs an open attack window and a target in reach.
   The proof covers the button test. The{' '}

@@ -1,6 +1,73 @@
-id = "nes/kungfu"
-target = "kungfu-model"
+display_name = "Kung Fu"
+publisher = "Nintendo"
+year = 1985
+summary = "Thomas fights through five floors, defeats Mr. X and climbs the last stairs to rescue Sylvia."
+
+[site]
+page = "overview"
+
+[commands]
+check = "kungfu-model"
 replay = "nes-kungfu"
+
+[revisions]
+usa = "cartridge.json"
+
+[categories.game-a]
+display_name = "Any% (Game A)"
+rule_version = 1
+revision = "usa"
+timing = "NTSC"
+clock = "edges"
+label = "First clear"
+unit = "ms"
+direction = "min"
+rule = "Take control as the music starts. Beat Mr. X and continue left until the game takes over. We time the first picture without READY to the first picture without enemies at the last stairs. The rescue confirms the clear. Use one player, a standard D-pad, no resets and no deaths."
+
+[[articles]]
+slug = "fights"
+display_name = "Beat all five bosses in Game A"
+
+[[articles]]
+slug = "first-clear"
+display_name = "The first four floors save 165 frames"
+
+[[articles]]
+slug = "technique"
+display_name = "Turn right for 2 frames to pass the knife thrower"
+
+[[articles]]
+slug = "bonus"
+display_name = "One late step costs 11 frames on floor 3"
+
+[[articles]]
+slug = "movement"
+display_name = "Thomas walks 9 pixels in 8 steps"
+
+[[articles]]
+slug = "giant"
+display_name = "Aim for the floor 3 stairs by frame 7,507"
+
+[[articles]]
+slug = "spacing"
+display_name = "Mr. X stops Thomas from 18 pixels away"
+
+[[articles]]
+slug = "camera"
+display_name = "One more pixel starts the stairs"
+
+[[credits]]
+name = "bootgod"
+role = "Cartridge scan"
+source = "https://nescartdb.com/profile/view/1142/kung-fu"
+
+[links]
+"Taking apart Kung Fu on the NES" = "/blog/kung-fu/"
+"Lean timing model" = "/docs/lean/Lemurs/NES/Games/KungFu/Timing/"
+"Speedrun.com rules" = "https://www.speedrun.com/api/v1/categories/5dw54ndg"
+"Replay a run" = "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/KungFu"
+"Search tools" = "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md"
+"Physics and proofs" = "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Physics.md"
 
 # The two bosses are 18 pixels away. A positive request moves right.
 

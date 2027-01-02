@@ -1,7 +1,6 @@
 ---
 import Scenes from './Scenes.astro';
 import Lean from './Lean.astro';
-import model from '../Physics/Score.lean?raw';
 
 export const chapter = {
   title: 'The fourth life appears while the score still reads 49,920',
@@ -39,7 +38,7 @@ if (digits.map(d => d.digit).join('') !== '0050000')
 ]} />
 
 <p>
-  We replayed the <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a>{' '}
+  We replayed the <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a>{' '}
   in QuickNES and read memory after each frame, counting from frame 1 at power-on.
   On frame 8,266 the live score holds 49,920 points. The next 8 ticks of time
   pay 10 points each. On frame 8,267 the score reaches exactly 50,000 points,
@@ -50,7 +49,7 @@ if (digits.map(d => d.digit).join('') !== '0050000')
   On frame 8,267 the game queues a 3 for the reserve counter at video
   address <code>$20F1</code>. The score gets its turn on frame 8,268.
   By then another 80 points have come in. Step forward once from{' '}
-  <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=8268#watch">frame 8,268</a>
+  <a href="/nes/kungfu/articles/fights/?scene=full&frame=8268#watch">frame 8,268</a>
   {' '}to see all six digits arrive together.
 </p>
 
@@ -104,7 +103,7 @@ if (digits.map(d => d.digit).join('') !== '0050000')
   Applying the arithmetic to the game assumes valid decimal digits and
   no overflow in the high byte. The proof says nothing about when the screen refreshes.
 </p>
-<Lean source={model} names={['nesColumn', 'nes_column', 'cascade', 'cascade_eq', 'visible_add']}
+<Lean file="Physics/Score.lean" names={['nesColumn', 'nes_column', 'cascade', 'cascade_eq', 'visible_add']}
   title="Check the carry and the six visible digits in Lean" />
 
 <h2>Why the rule needs an upper bound</h2>
@@ -121,7 +120,7 @@ if (digits.map(d => d.digit).join('') !== '0050000')
   These are independent inputs to the rule. We haven’t shown that a player
   can reach 100,000 points with the flag clear.
 </p>
-<Lean source={model} names={['Stock', 'extraLife', 'first_award', 'once']}
+<Lean file="Physics/Score.lean" names={['Stock', 'extraLife', 'first_award', 'once']}
   title="Read the one-digit test and the bound in Lean" expanded />
 <p>
   That’s why <code>first_award</code> assumes <code>score &lt; 100000</code>.
@@ -129,7 +128,7 @@ if (digits.map(d => d.digit).join('') !== '0050000')
   player. Once the flag is set, even losing a life and retrying the floor
   leaves it set in the one-player model. Thomas never dies in this run.
 </p>
-<Lean source={model} names={['retry', 'retry_preserves_award']}
+<Lean file="Physics/Score.lean" names={['retry', 'retry_preserves_award']}
   title="Check which part of the award survives a retry" />
 
 <style>

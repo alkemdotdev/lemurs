@@ -2,9 +2,6 @@
 import Frame from './Frame.astro';
 import Scenes from './Scenes.astro';
 import Lean from './Lean.astro';
-import boss from '../Physics/Boss.lean?raw';
-import contact from '../Physics/Contact.lean?raw';
-import bonus from '../Model.lean?raw';
 
 export const chapter = {
   title: 'Taking 9 extra damage cuts 22 frames off the bonus',
@@ -31,7 +28,7 @@ const moments = [
     note: 'The bar shrinks by 12 px. This time the display took just 1 frame to catch up.'},
 ];
 const n = (value: number) => value.toLocaleString('en-US');
-const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+const replay = (frame: number) => '/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
 ---
 <p>
   The Giant holds out one leg. Thomas takes two hits, 6 frames apart.
@@ -62,7 +59,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   <summary>Measure both crops in the replay</summary>
   <p>
     Open the frame link for the full picture from our{' '}
-    <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a>.
+    <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a>.
     We count completed QuickNES frames from power-on, starting at 1.
     From the top left, the fight covers 88 px × 64 px at x = 88 px,
     y = 128 px. The bar crop covers 96 px × 16 px at x = 16 px, y = 36 px.
@@ -102,7 +99,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   that left the 12 intact. The first difference in RAM came on frame
   7,309. Only Thomas’s health changed, from 25 HP to 34 HP.
 </p>
-<Lean source={boss} names={['damage', 'State', 'strike', 'spent_punch', 'Player', 'defend', 'giant_counter']}
+<Lean file="Physics/Boss.lean" names={['damage', 'State', 'strike', 'spent_punch', 'Player', 'defend', 'giant_counter']}
   title="Check how the punch leaves 9 points for the kick in Lean" />
 
 <h2>A jump lets the same kick hit twice</h2>
@@ -126,7 +123,7 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
   byte, so this one costs just 12 HP. Lean checks both hits and the miss
   between them given these poses and positions.
 </p>
-<Lean source={boss} names={['touches', 'melee', 'playerBox', 'rearm']}
+<Lean file="Physics/Boss.lean" names={['touches', 'melee', 'playerBox', 'rearm']}
   title="Follow the two hits and the missed check in Lean" />
 <p>
   We replayed the fight without that tap of Up. The flag stayed set.
@@ -136,12 +133,12 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
 <p>
   In the original run both hits find Thomas airborne. His recovery counter stays at zero.
   Hold <kbd>Left</kbd> from frame 7,314 through frame 7,319 and he{' '}
-  <a href="/games/nes/kungfu/articles/spacing/">moves on frame 7,318</a>,
+  <a href="/nes/kungfu/articles/spacing/">moves on frame 7,318</a>,
   3 frames after the second hit. For comparison, a grounded hit on frame
-  9,922 of our <a href="/games/nes/kungfu/runs/#Onyx">3:30.836 run</a>{' '}
+  9,922 of our <a href="/nes/kungfu/runs/#Onyx">3:30.836 run</a>{' '}
   sets the counter to 10. With Right held, Thomas moves again 13 frames later.
 </p>
-<Lean source={contact} names={['Hit', 'recovery', 'remaining', 'onyx_controls']}
+<Lean file="Physics/Contact.lean" names={['Hit', 'recovery', 'remaining', 'onyx_controls']}
   title="Compare ordinary recovery on the ground and in the air" />
 
 <h2>The shorter bonus saves 22 frames at the finish</h2>
@@ -164,12 +161,12 @@ const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full
 </table>
 <p>
   Each extra point takes 2 frames. Counting 9 more takes 18 frames.
-  The <a href="/games/nes/kungfu/articles/bonus/">bonus</a> then waits
+  The <a href="/nes/kungfu/articles/bonus/">bonus</a> then waits
   for the next update on an 11-frame cycle. The shorter count waits
   1 frame and the longer count waits 5 frames. That adds another 4 frames
   to the gap.
 </p>
-<Lean source={bonus} names={['align', 'first_update', 'events']}
+<Lean file="Model.lean" names={['align', 'first_update', 'events']}
   title="Check how the bonus rounds up to the next update" />
 <p>
   Keeping every later input on its original frame sends Thomas into

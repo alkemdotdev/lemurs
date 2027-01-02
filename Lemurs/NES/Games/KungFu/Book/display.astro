@@ -1,7 +1,6 @@
 ---
 import Frame from './Frame.astro';
 import Lean from './Lean.astro';
-import model from '../Physics/Display.lean?raw';
 
 export const chapter = {
   title: 'Mr. X’s bar empties 5 frames after the knockout',
@@ -76,7 +75,7 @@ const tiles = kickRows.flatMap(([start, length], row) =>
 
 <p>
   Go back to the kick on frame 12,961 of
-  the <a href="/games/nes/kungfu/runs/#Skim">two-frame turn run</a>.
+  the <a href="/nes/kungfu/runs/#Skim">two-frame turn run</a>.
   The game has just changed Mr. X’s health at <code>$04A5</code> from 24 points
   to the knockout value <code>$FF</code> (255). Count the gold columns beside ENEMY
   and you get 25. Step forward once and you get 24. The kick took just
@@ -124,7 +123,7 @@ const tiles = kickRows.flatMap(([start, length], row) =>
     {pictures.slice(1).map(({ frame, job, width }) => <tr>
       <th scope="row">{count(frame - 1)}</th>
       <td>{job}</td>
-      <td><a href={`/games/nes/kungfu/articles/fights/?scene=full&frame=${frame}#watch`}>{count(frame)}</a></td>
+      <td><a href={`/nes/kungfu/articles/fights/?scene=full&frame=${frame}#watch`}>{count(frame)}</a></td>
       <td>{width} px</td>
     </tr>)}
   </tbody>
@@ -157,7 +156,7 @@ const tiles = kickRows.flatMap(([start, length], row) =>
     </svg>
   </div>
   <figcaption>
-    <strong><a href="/games/nes/kungfu/articles/fights/?scene=full&frame=12961#watch">Frame 12,961</a></strong>
+    <strong><a href="/nes/kungfu/articles/fights/?scene=full&frame=12961#watch">Frame 12,961</a></strong>
     <label><input type="checkbox" checked /> Show guides</label>
     <p>The squares cover 832 pixels. Decoding the tiles gives 362 pixels of
       Thomas and 470 violet pixels. No sprite contributes a pixel there.</p>
@@ -182,7 +181,7 @@ const tiles = kickRows.flatMap(([start, length], row) =>
   alone and <code>both</code> refreshes both layers. Let the first bar write through
   instead and the model predicts an empty bar on frame 12,962.
 </p>
-<Lean source={model} names={['Bar', 'gold', 'columns', 'draw', 'fresh', 'Update', 'next', 'stale', 'widths', 'mrX']}
+<Lean file="Physics/Display.lean" names={['Bar', 'gold', 'columns', 'draw', 'fresh', 'Update', 'next', 'stale', 'widths', 'mrX']}
   title="Check the five updates and the immediate redraw in Lean" />
 <p>
   We also checked the model against the recording. Starting after the
@@ -190,14 +189,14 @@ const tiles = kickRows.flatMap(([start, length], row) =>
   the ENEMY bar in 7,331 pictures during play. Every pixel matched.
 </p>
 <p>
-  Try the <a href="/games/nes/kungfu/articles/fights/?scene=final&frame=12966#watch">same jump without B on frame 12,959</a>.
+  Try the <a href="/nes/kungfu/articles/fights/?scene=final&frame=12966#watch">same jump without B on frame 12,959</a>.
   Thomas misses. On frame 12,961 the two bars match pixel for pixel, even
   though the game records a knockout only in the original. By frame 12,966 the missed kick
   still shows 25 gold columns and the successful kick shows none.
 </p>
 <p>
   Even a clean hit gives no fixed delay.
-  The <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=1771#watch">staff fighter’s bar</a> empties
+  The <a href="/nes/kungfu/articles/fights/?scene=full&frame=1771#watch">staff fighter’s bar</a> empties
   on frame 1,771, just 2 frames after his knockout. To time a hit,
   watch the boss’s health in the replay. To time the player’s first glimpse
   of an empty bar, count the pixels.

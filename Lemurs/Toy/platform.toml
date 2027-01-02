@@ -1,0 +1,4 @@
+display_name = "Toy machine"
+
+[games.dash]
+manifest = "Games/Dash/game.toml"
