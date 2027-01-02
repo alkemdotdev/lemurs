@@ -1,9 +1,10 @@
 //! Play many images for a while and draw their last pictures side by side.
 //! Names come from standard input, one path on each line. Use it to look at a
-//! new board before the sweep compares it with other emulators.
+//! new board before the sweep compares it with other emulators. An NES 2.0 header
+//! can ask for a light gun, a mat or another device, which then gets simple input.
 //!
 //! cargo run --release -p lemurs-nes-accelerator --example contact-sheet -- 900 sheet.ppm < list
-use lemurs_nes_accelerator::{AREA, Machine, Options, VideoChip};
+use lemurs_nes_accelerator::{AREA, Device, Frame, Input, Machine, Options, Output, VideoChip};
 use std::{
     env, fs, io,
     sync::{
@@ -44,11 +45,64 @@ fn buttons(frame: u32, arcade: bool) -> u8 {
     }
 }
 
+/// Press the same pad buttons wherever there is a pad. Sweep or pulse the rest.
+fn hands(device: Device, socket: usize, frame: u32) -> Input {
+    let pulse = frame > 300 && frame % 60 < 6;
+    let count = device.buttons().len() as u32;
+    match device {
+        Device::Pad | Device::SnesPad if socket == 1 => Input::Idle,
+        Device::Pad | Device::SnesPad | Device::FourScore => {
+            Input::Buttons(buttons(frame, false).into())
+        }
+        // The dial sits above the pad buttons.
+        Device::Pachinko => Input::Buttons(0x4000 | u32::from(buttons(frame, false))),
+        Device::Zapper | Device::BandaiHyperShot | Device::VsZapper => Input::Gun {
+            aim: Some((128, (frame % 200) as u8 + 20)),
+            trigger: pulse,
+            buttons: 0,
+        },
+        Device::Paddle => Input::Knob {
+            position: 200 + (frame % 240) as u16,
+            fire: pulse,
+        },
+        Device::Mouse | Device::SuborMouse => Input::Motion {
+            right: if frame % 120 < 60 { 2 } else { -2 },
+            down: if frame % 200 < 100 { 1 } else { -1 },
+            left_button: pulse,
+            right_button: false,
+        },
+        Device::Tablet => Input::Stylus {
+            x: (frame % 240) as u8,
+            y: 128,
+            touch: true,
+            click: pulse,
+        },
+        Device::Barcode if frame == 600 => Input::Barcode(*b"4902776802152EPOCH\r\n"),
+        _ if pulse && count != 0 => Input::Buttons(1 << (frame / 60 % count)),
+        _ => Input::Idle,
+    }
+}
+
+fn step(
+    machine: &mut Machine,
+    devices: Option<[Device; 4]>,
+    frame: u32,
+    arcade: bool,
+) -> Result<Frame<'_>, String> {
+    let Some([a, b, c, d]) = devices else {
+        return machine.run_frame([buttons(frame, arcade), 0]);
+    };
+    let inputs = [(a, 0), (b, 1), (c, 2), (d, 3)].map(|(d, socket)| hands(d, socket, frame));
+    machine.play(&inputs, Output::Full)
+}
+
 /// The colors of a picture, as its own chip shows them if that is known.
 type Picture = Vec<[u8; 3]>;
 
 fn play(path: &str, frames: u32) -> Result<(Picture, String), String> {
     let image = fs::read(path).map_err(|e| e.to_string())?;
+    let pads = [Device::Pad, Device::Pad, Device::Empty, Device::Empty];
+    let devices = Device::suggested(&image).filter(|&devices| devices != pads);
     let options = Options::suggested(&image)?;
     let load = |event_driven| {
         Machine::load_with(
@@ -60,17 +114,21 @@ fn play(path: &str, frames: u32) -> Result<(Picture, String), String> {
         )
     };
     let (mut native, mut event_driven) = (load(false)?, load(true)?);
+    for machine in [&mut native, &mut event_driven] {
+        if let Some(devices) = devices {
+            machine.connect(devices)?;
+        }
+    }
     let mut note = String::new();
     let mut last = vec![15; AREA];
     let chip = native.video_chip();
     let arcade = chip != VideoChip::Composite;
     for i in 0..frames {
-        let pads = [buttons(i, arcade), 0];
         // A coin holds its line for 4 pictures. Only a Vs. System looks at it.
         for machine in [&mut native, &mut event_driven] {
             machine.set_panel([i >= 150 && i % 200 < 4, false], false);
         }
-        let a = match native.run_frame(pads) {
+        let a = match step(&mut native, devices, i, arcade) {
             Ok(frame) => frame,
             Err(error) => {
                 note = format!("frame {i}: {error}");
@@ -79,7 +137,7 @@ fn play(path: &str, frames: u32) -> Result<(Picture, String), String> {
         };
         let (cycles, pc, ram) = (a.cycles, a.pc, *a.ram);
         last.copy_from_slice(a.colors);
-        let b = event_driven.run_frame(pads)?;
+        let b = step(&mut event_driven, devices, i, arcade)?;
         if (b.cycles, b.pc, b.ram) != (cycles, pc, &ram) || b.colors != last {
             note = format!("frame {i}: the event-driven engine differs");
             break;
@@ -88,6 +146,9 @@ fn play(path: &str, frames: u32) -> Result<(Picture, String), String> {
     let mut seen = [false; 64];
     last.iter().for_each(|&c| seen[usize::from(c & 63)] = true);
     let colors = seen.iter().filter(|&&s| s).count();
+    let plugs = devices.map_or(String::new(), |devices| {
+        format!("with {} ", devices.map(Device::name).join(" + "))
+    });
     let approximate = |code: u8| {
         RGB[usize::from(code & 63)].to_be_bytes()[1..]
             .try_into()
@@ -96,7 +157,7 @@ fn play(path: &str, frames: u32) -> Result<(Picture, String), String> {
     let show = |&code: &u8| chip.rgb(code, 0).unwrap_or_else(|| approximate(code));
     Ok((
         last.iter().map(show).collect(),
-        format!("{colors} colors {note}"),
+        format!("{colors} colors {plugs}{note}"),
     ))
 }
 

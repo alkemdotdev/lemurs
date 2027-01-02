@@ -1,6 +1,7 @@
 import Lemurs.NES.Bus
 import Lemurs.NES.PPU
 import Lemurs.NES.APU
+import Lemurs.NES.Ports
 
 /-! The console of one region. Every CPU access, including a DMA access, clocks the same
     devices. The cartridge owns both CPU and PPU address translation. -/
@@ -24,6 +25,9 @@ structure Devices where
   out0 : Bool := false
   strobe : Bool := false
   reading : Nat := 0
+  -- Anything but two standard pads in the controller ports. It then answers for
+  -- them as well, and the pads and latches above rest.
+  ports : Option Ports := none
   oamPage : Option UInt8 := none
   dma : Option Bus.DmaSample := none
   irq : Bool := false
@@ -39,9 +43,17 @@ structure Devices where
 
 abbrev State := Bus.Machine Devices
 
+@[inline] private def onPorts (s : Devices) (change : Ports → Ports) : Devices :=
+  match s.ports with
+  | none => s
+  -- Take the devices out first, so a storage device changes in place.
+  | some ports => let s := { s with ports := none }; { s with ports := some (change ports) }
+
 -- The NES-001 clocks a pad when /OE rises. A repeated read holds the line low.
 @[inline] private def release (s : Devices) (addr : Nat) : Devices :=
   if s.reading == 0 || s.reading == addr then s else
+  if s.ports.isSome then
+    onPorts { s with reading := 0 } (·.clock (s.reading - 0x4016) s.cycles) else
   let shift := fun (v : UInt8) => (v >>> 1) ||| 0x80
   if s.strobe then { s with reading := 0 }
   else if s.reading == 0x4016 then { s with reading := 0, latch1 := shift s.latch1 }
@@ -64,6 +76,13 @@ private def externalRead (s : Devices) (a : Nat) : UInt8 × Devices :=
     let (v, cart) := Cartridge.cpuFetch s.ppu.cart a s.openBus s.cycles.toUInt32
     (v, { s with ppu := { s.ppu with cart } })
 
+/-- D0 to D4 of a register when `ports` answers. -/
+@[noinline] private def portLines (s : Devices) (port : Nat) : UInt8 :=
+  match s.ports with
+  | none => 0
+  | some ports => ports.lines (port - 0x4016) s.cycles fun socket ↦
+      s.ppu.cycles < (s.ppu.sensors.getD socket {}).litUntil
+
 /-- During DMA the 2A03 still decodes the top 11 bits of the halted CPU address.
     The DMA address supplies the low five bits. During a pad conflict the pad
     drives D0..4 longer than the cartridge. The sampled and retained values differ.
@@ -77,12 +96,13 @@ private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
                    -- https://www.nesdev.org/wiki/NES_controller
                    else if !s.pad2Connected then 0
                    else if s.strobe then s.pad2 else s.latch2
+    let lines := if s.ports.isSome then portLines s port else buttons &&& 1
     -- Undriven reads already see the controller, including its $20-spaced mirrors.
     let arcade := s.ppu.cart.pins.arcade
-    let pins := if arcade then panelLines s port ||| (buttons &&& 1)
-      else (s.openBus &&& 0xe0) ||| (buttons &&& 1)
+    let pins := if arcade then panelLines s port ||| (lines &&& 1)
+      else (s.openBus &&& 0xe0) ||| lines
     let (data, s) := externalRead { s with openBus := pins } addr
-    let held := if arcade then pins else (data &&& 0xe0) ||| (pins &&& 1)
+    let held := if arcade then pins else (data &&& 0xe0) ||| lines
     let sample := data &&& held
     (sample, { s with reading := port, openBus := held, internalBus := sample })
   else
@@ -104,7 +124,7 @@ private def writeConsole (s : Devices) (a : Nat) (v : UInt8) : Devices :=
     if 0x2007 < s.ppu.cart.board.writesFrom && s.ppu.cart.board.writesFrom <= a && a < 0x2020 then s
     else { s with ppu := PPU.cpuWrite s.ppu (s.ppu.cart.video.register a) v }
   else if a == 0x4014 then { s with oamPage := some v }
-  else if a == 0x4016 then { s with out0 := v &&& 1 != 0 }
+  else if a == 0x4016 then onPorts { s with out0 := v &&& 1 != 0 } ({ · with written := v &&& 7 })
   else { s with apu := APU.write s.apu a v }
 
 private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
@@ -119,6 +139,7 @@ private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   -- OUT0 reaches the pad on the get-to-put edge. While high both pads reload.
   let strobe := if s.apu.even then s.out0 else s.strobe
   let s := if strobe || s.strobe then { s with strobe, latch1 := s.pad1, latch2 := s.pad2 } else s
+  let s := if s.apu.even then onPorts s (·.settle s.cycles) else s
   let ppu := PPU.tick s.ppu
   let ppu := if s.ppu.region.hasFourthDot s.cycles then PPU.tick ppu else ppu
   let irq := APU.irq s.apu || Cartridge.irq ppu.cart
@@ -292,6 +313,7 @@ def step (s : State) : State := ((Bus.step interface).run s).2
     next scanline 240 dot 0. Hold input through any DMA stalls. -/
 def runFrameOrJam (s : State) (pad1 pad2 : UInt8) : Except String State := do
   unless s.bus.pad2Connected || pad2 == 0 do throw "controller 2 is disconnected"
+  unless s.bus.ports.isNone || pad1 ||| pad2 == 0 do throw "hand the connected devices their input with press"
   let completed := fun (p : PPU.State) => p.frame + (if p.scanline >= 240 then 1 else 0)
   let startFrame := completed s.bus.ppu
   let mut current := {s with bus := s.bus.hold pad1 pad2}
@@ -303,26 +325,42 @@ def runFrameOrJam (s : State) (pad1 pad2 : UInt8) : Except String State := do
     if completed current.bus.ppu != startFrame then return current
   throw "no frame boundary within 18000 instructions"
 
+/-- Plug in other devices, one for each socket. Do this right after power-on. -/
+def connect (s : State) (devices : List Ports.Device) : Except String State := do
+  let ports ← Ports.connect devices
+  return { s with bus := { s.bus with ports := some ports, ppu.sensors := ports.sensors #[] } }
+
+/-- Hand each connected device its input for the next picture. -/
+def press (s : State) (inputs : List Ports.Input) : Except String State := do
+  let some ports := s.bus.ports | throw "connect the devices first"
+  let ports ← ports.press inputs s.bus.cycles
+  return { s with bus := { s.bus with ports := some ports, ppu.sensors := ports.sensors s.bus.ppu.sensors } }
+
 /-- A jam is a terminal CPU state. Ordinary callers require a complete picture. -/
 def runFrame (s : State) (pad1 pad2 : UInt8) : Except String State := do
   let state ← runFrameOrJam s pad1 pad2
   if state.jammed then throw s!"CPU jam after {state.bus.cycles} cycles"
   return state
 
+private theorem onPorts_cycles (s : Devices) (change : Ports → Ports) :
+    (onPorts s change).cycles = s.cycles := by
+  unfold onPorts
+  split <;> rfl
+
 private theorem release_cycles (s : Devices) (a : Nat) :
     (release s a).cycles = s.cycles := by
   unfold release
-  repeat' first | rfl | split
+  repeat' first | rfl | rw [onPorts_cycles] | split
 
 private theorem write_cycles (s : Devices) (a : Nat) (v : UInt8) :
     (write s a v).cycles = s.cycles := by
   unfold write writeConsole writeCart
-  repeat' first | rfl | split
+  repeat' first | rfl | rw [onPorts_cycles] | split
 
 private theorem after_cycles (s : Devices) : (after s).cycles = s.cycles + 1 := by
   unfold after
   dsimp only
-  repeat' first | rfl | split
+  repeat' first | rfl | rw [onPorts_cycles] | split
 
 /-- Even a pending DMA must wait for a read. No CPU write takes a second cycle. -/
 theorem cpuWrite_cycles (s : Devices) (a : Nat) (v : UInt8) :
