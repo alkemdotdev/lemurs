@@ -41,7 +41,7 @@ impl Apu {
         self.phase += cycles as u16;
         // The acknowledged status bit lasts until the next get.
         self.frame_hold &= self.even && cycles == 1;
-        self.even ^= cycles % 2 != 0;
+        self.even ^= !cycles.is_multiple_of(2);
         self.dmc.advance(cycles);
     }
 
