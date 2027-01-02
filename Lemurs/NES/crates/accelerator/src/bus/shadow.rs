@@ -1,8 +1,8 @@
 //! Step a scalar twin beside the event-driven engine and compare complete device
-//! state wherever delayed work catches up, not only at the end of a picture.
+//! state where delayed work catches up, not only at the end of a picture.
 //!
-//! The engine calls three hooks in test builds. `video` keeps a copy of the
-//! PPU each time it catches up, even in the middle of an instruction.
+//! The engine calls three hooks in test builds. `video` copies the PPU one time
+//! in eight that it catches up, even in the middle of an instruction.
 //! `boundary` then steps the twin to the same CPU cycle. On the way, `dot`
 //! compares each copy when the twin reaches the same dot.
 use super::{Cycles, Devices};
@@ -70,7 +70,7 @@ pub(super) fn dot(bus: &Devices) {
     }
 }
 
-/// The event-driven engine finished an instruction or skipped a wait.
+/// The event-driven engine finished a calm window or a precise instruction.
 pub(crate) fn boundary<const VIDEO: bool>(cpu: &Cpu, bus: &mut Devices) {
     if !bus.event_driven || !watching() {
         return;

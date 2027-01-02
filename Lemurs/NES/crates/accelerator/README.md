@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `--engine lean` (default) | Lean CPU, bus, video and audio logic | Reference execution and game judge |
 | `--engine native` | Lean-generated CPU dispatch, lookup tables and a Rust execution loop | Same Lean game judge and published counters |
-| `--engine event-driven` | Group stable video lines and repeated CPU waits in Rust | Experimental, same Lean game judge |
+| `--engine event-driven` | Run the CPU ahead in Rust and let each chip catch up for an event or a register access | Experimental, same Lean game judge |
 | `--engine compare` | Lean and native playback with identical inputs | Fail at the first different observation |
 | `--engine compare-event-driven` | Lean and the event-driven engine with identical inputs | Fail at the first different observation |
 | `--headless` | Each engine can leave pixel storage empty until a judge requests specific rows | Same clock, stage sequence, finish and confirmation |
@@ -136,7 +136,7 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   The [random register programs](src/apu/advance_tests.rs) compare every
   sample and the complete state with single ticks.
 
-The video chip catches up before a write to pattern RAM or a bank register.
+The video chip catches up before a write to pattern RAM or a pattern bank register.
 On MMC3 every picture-processor address matters, because a rise of A12
 clocks the interrupt counter. While the registers hold still, the order of
 pattern tables on a line decides which rises pass the filter. The
@@ -163,8 +163,9 @@ from random states. Lean runs 12 states of every opcode, and [both executors](sr
 have to match its registers, memory and cycle counts.
 
 The [shadow test](src/bus/shadow.rs) steps a scalar twin beside the event-driven
-engine. It compares every field of both chips at sampled instructions and
-wherever the video chip catches up. Add programs like this.
+engine. The CPU has to agree after every window. Samples compare every field
+of both chips there and of the video chip where it catches up. Add programs
+like this.
 
 ```sh
 SHADOW_SEED=1000 SHADOW_CASES=400 \

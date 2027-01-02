@@ -12,7 +12,8 @@ impl Ppu {
     /// flags repeat the last byte on the bus until its charge decays.
     pub(crate) fn change_of_status_byte(&self, flags: u64) -> u64 {
         if (self.latch ^ self.status) & 0xe0 != 0 {
-            // A flag rose on the last dot of that read, which missed it.
+            // That read cleared the vertical blank flag, or it missed a flag that
+            // rose on its last dot.
             return 0;
         }
         let decay = self.low_at + DECAY_DOTS;

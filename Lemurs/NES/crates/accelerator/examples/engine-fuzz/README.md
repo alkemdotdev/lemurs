@@ -86,9 +86,10 @@ the last byte of a bank and continues in the next window.
 
 The release engines only show the end of a picture. In test builds the
 [shadow test](../../src/bus/shadow.rs) steps a scalar twin beside the event-driven
-engine. The CPU must agree after every instruction. At a sample of those
-boundaries the test compares every field of every device. It also samples the
-picture unit where delayed video catches up inside an instruction.
+engine. The CPU must agree after every calm window and every precise
+instruction. At a sample of those boundaries the test compares every field of
+every device. It also samples the picture unit where delayed video catches up
+inside an instruction.
 
 ```sh
 SHADOW_SEED=1000 SHADOW_CASES=300 \
