@@ -87,42 +87,42 @@ fn fields(line: &str, planes: bool) -> Vec<&str> {
     wanted.map(|(_, field)| field).collect()
 }
 
-/// Silent native and batched runs, then the same pair with sound.
-fn play_all(scenarios: Vec<Scenario>) -> Vec<(Scenario, [Run; 4])> {
-    let one = |s: &Scenario| {
-        [
-            play(Machine::load(&s.rom).unwrap(), &s.script),
-            play(Machine::load_batched(&s.rom).unwrap(), &s.script),
-            play(Machine::load_with_audio(&s.rom, false).unwrap(), &s.script),
-            play(Machine::load_with_audio(&s.rom, true).unwrap(), &s.script),
-        ]
-    };
-    let size = scenarios.len().div_ceil(4).max(1);
-    let runs: Vec<[Run; 4]> = std::thread::scope(|scope| {
+/// Play a cartridge on both engines, silent and with sound. Return the silent
+/// scalar run and a line for each pair that differs.
+fn play_both(s: &Scenario) -> (Run, Vec<String>) {
+    let [scalar, batched, loud, both] = [
+        Machine::load(&s.rom),
+        Machine::load_batched(&s.rom),
+        Machine::load_with_audio(&s.rom, false),
+        Machine::load_with_audio(&s.rom, true),
+    ]
+    .map(|machine| play(machine.unwrap(), &s.script));
+    let silent = same(&s.name, &scalar, &batched);
+    let sound = same(&format!("{} with sound", s.name), &loud, &both);
+    let differences = [silent, sound].into_iter().filter_map(Result::err);
+    (scalar, differences.collect())
+}
+
+/// Compare the scalar and batched engines on four threads. Return the scalar
+/// runs so each group can prove that its cartridges hit their target.
+fn run(group: &str, scenarios: Vec<Scenario>) -> Vec<(Scenario, Run)> {
+    let names: BTreeSet<_> = scenarios.iter().map(|s| &s.name).collect();
+    assert_eq!(names.len(), scenarios.len(), "{group} repeats a name");
+    let played: Vec<_> = std::thread::scope(|scope| {
         let workers: Vec<_> = scenarios
-            .chunks(size)
-            .map(|chunk| scope.spawn(move || chunk.iter().map(one).collect::<Vec<_>>()))
+            .chunks(scenarios.len().div_ceil(4))
+            .map(|part| scope.spawn(|| part.iter().map(play_both).collect::<Vec<_>>()))
             .collect();
         workers
             .into_iter()
             .flat_map(|w| w.join().unwrap())
             .collect()
     });
-    scenarios.into_iter().zip(runs).collect()
-}
-
-/// Compare the scalar and batched engines, silent and with sound. Return the
-/// scalar runs so each group can prove that its cartridges hit their target.
-fn run(group: &str, scenarios: Vec<Scenario>) -> Vec<(Scenario, Run)> {
-    let mut names = BTreeSet::new();
     let mut failures = vec![];
     let mut runs = vec![];
-    for (s, [native, batched, loud, both]) in play_all(scenarios) {
-        assert!(names.insert(s.name.clone()), "duplicate {}", s.name);
-        for (sound, a, b) in [("", &native, &batched), (" with sound", &loud, &both)] {
-            failures.extend(same(&format!("{}{sound}", s.name), a, b).err());
-        }
-        runs.push((s, native));
+    for (s, (scalar, differences)) in scenarios.into_iter().zip(played) {
+        failures.extend(differences);
+        runs.push((s, scalar));
     }
     if let Some(dir) = std::env::var_os("LITMUS_LEAN") {
         // Lean needs most of the time, so give it four processes.
