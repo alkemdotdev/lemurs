@@ -3,7 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Include PRs in a stack and re-evaluate edits that change the base.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
     inputs:
       compare_libretro:
@@ -11,12 +12,39 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
-  repository:
-    name: Files, media and the latch cartridge
+  plan:
+    name: Source files and the plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
+      full: ${{ steps.plan.outputs.full }}
+      core: ${{ steps.plan.outputs.core }}
+      media: ${{ steps.plan.outputs.media }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: ./check
+      - name: Review the change and select checks
+        id: plan
+        env:
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: python3 -m infra.ci_plan --base "$CHECK_BASE"
+
+  media:
+    name: Media and the latch cartridge
+    needs: plan
+    if: needs.plan.outputs.core != 'false' || needs.plan.outputs.media != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -24,10 +52,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - run: ./check
       - name: Install WebP tools, the NES assembler and JSON Schema validator
         run: sudo apt-get update && sudo apt-get install -y webp cc65 python3-jsonschema
+      - name: Check Ember figure examples on scoped media edits
+        if: needs.plan.outputs.full == 'false' && needs.plan.outputs.media == 'true'
+        run: python3 -m unittest discover -s tests -p test_figures.py
       - name: Verify media and report changes
+        if: needs.plan.outputs.media != 'false'
         shell: bash
         run: |
           args=()
@@ -38,12 +69,14 @@ jobs:
           cargo run --quiet --locked --release -p lemurs-cli -- media check "${args[@]}"
           cargo run --quiet --locked --release -p lemurs-cli -- media stats "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        if: needs.plan.outputs.full != 'false'
         with:
           auto-config: false
           use-github-cache: false
           use-mathlib-cache: false
           build: true
       - name: Build the NTSC latch cartridge and check both readouts
+        if: needs.plan.outputs.full != 'false'
         run: |
           probe=Lemurs/NES/Instruments/Latch
           /usr/bin/python3 "$probe/test_record.py"
@@ -51,6 +84,7 @@ jobs:
           /usr/bin/python3 "$probe/verify.py" "$RUNNER_TEMP/latch.nes"
           (cd "$RUNNER_TEMP" && sha256sum latch.nes > latch.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.plan.outputs.full != 'false'
         with:
           name: nes-latch-v1-${{ github.sha }}
           path: |
@@ -61,6 +95,8 @@ jobs:
 
   lean:
     name: Proofs, games and CPU traces
+    needs: plan
+    if: needs.plan.outputs.core != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -75,33 +111,38 @@ jobs:
           use-mathlib-cache: false
           build: true
       - name: Compare the browser NES sources with the Lean generator
+        if: needs.plan.outputs.full != 'false'
         run: |
           mkdir "$RUNNER_TEMP/nes-source"
           lake exe nes-codegen "$RUNNER_TEMP/nes-source"
           diff -qr Lemurs/NES/crates/accelerator/wasm "$RUNNER_TEMP/nes-source"
       - name: Audit Lean axioms and replay the shared imports in a fresh kernel
         run: lake env lean --run infra/ProofAudit.lean
-      - name: Check Dash documentation and CPU programs
+      - name: Check the Lean index and the Dash documentation
         run: |
           set -o pipefail
           lake env lean --run infra/LeanIndex.lean | diff -u site/src/lib/lean-index.json -
           lake env lean Lemurs/Toy/Games/Dash/Docs.lean | diff -u site/src/lib/dash-docs.json -
-          lake exe mos6502-functional --fetch
-          lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck
       - name: Check registered games against the event base
         env:
-          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          CHECK_BASE: ${{ needs.plan.outputs.scope == 'game' && github.event.pull_request.base.sha || '' }}
         run: python3 infra/game_checks.py --base "$CHECK_BASE"
       - name: Compare 512 bus traces and 4,096 seeded instructions
+        if: needs.plan.outputs.full != 'false'
         run: |
+          set -o pipefail
+          lake exe mos6502-functional --fetch
+          lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck
           lake build mos6502-oracle nestest
           cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- smoke
           cargo run --quiet --locked -p lemurs-nes-cpucheck --bin difftest -- random --seed 24 --programs 16 --steps 256
       - name: Compare NES consoles at instruction boundaries
+        if: needs.plan.outputs.full != 'false'
         run: |
           lake build nes-instructions
           cargo test --locked -p lemurs-nes-cpucheck --test console -- --ignored
       - name: Check the console figure and build NES test runners
+        if: needs.plan.outputs.full != 'false'
         run: |
           set -o pipefail
           lake env lean --run Lemurs/NES/ConsoleFigure.lean | diff -u Lemurs/NES/console-figure.svg -
@@ -115,6 +156,7 @@ jobs:
           game=Lemurs/NES/Games/SMB1
           lake env lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" | diff -u "$game/opening-comparison.svg" -
       - name: Check the pinned CPU programs
+        if: needs.plan.outputs.full != 'false'
         run: |
           raw=https://raw.githubusercontent.com
           nes=95d8f621ae55cee0d09b91519a8989ae0e64753b
@@ -125,6 +167,8 @@ jobs:
 
   rust:
     name: Rust and CI helpers
+    needs: plan
+    if: needs.plan.outputs.core != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -140,7 +184,6 @@ jobs:
           build: true
       - name: Format, lint and test Rust
         run: |
-          set -o pipefail
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           lake build nes-playback
@@ -150,10 +193,13 @@ jobs:
           cargo clippy --manifest-path "$workers" --locked --all-targets -- -D warnings
           cargo test --manifest-path "$workers" --locked
       - name: Test CI helpers
+        if: needs.plan.outputs.full != 'false'
         run: python3 -m unittest discover -s tests
 
   nes:
     name: NES engines against Lean and 231 public checks
+    needs: plan
+    if: needs.plan.outputs.full != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -175,6 +221,7 @@ jobs:
           lake env lean --run Lemurs/NES/SpriteEdges.lean "${CARGO_TARGET_DIR:-target}/debug/examples/sprite-edges" |
             diff -u Lemurs/NES/sprite-edges.svg -
       - name: Require 231 NES passes on Lean, native and batched
+        id: diagnostics
         run: |
           revision=725a87f04f9162a46c665d032056f3b1858281cb
           base="https://raw.githubusercontent.com/100thCoin/AccuracyCoin/$revision"
@@ -191,7 +238,7 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (steps.diagnostics.outcome == 'success' || steps.diagnostics.outcome == 'failure') }}
         with:
           name: nes-diagnostics-${{ github.sha }}
           path: ${{ runner.temp }}/lemurs-diagnostics/
@@ -202,6 +249,8 @@ jobs:
 
   bench:
     name: NES and Lean measurements
+    needs: plan
+    if: needs.plan.outputs.full != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.compare_libretro && 120 || 30 }}
     outputs:
@@ -281,20 +330,29 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  # The branch rules require this name. It passes only if every job above did.
+  # The branch rules require this name. It passes only if the plan and every job
+  # that it asked for passed. A job may be skipped only where the plan says so.
   check:
     name: check
-    needs: [repository, lean, rust, nes, bench]
+    needs: [plan, media, lean, rust, nes, bench]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require every job
+      - name: Require every job that the plan asked for
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "$RESULTS"
-          [[ "$RESULTS" == "success success success success success" ]]
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e '
+            .plan.outputs as $plan |
+            def wanted($keys): any($keys[]; $plan[.] != "false");
+            {plan: true, media: wanted(["core", "media"]), lean: wanted(["core"]),
+             rust: wanted(["core"]), nes: wanted(["full"]), bench: wanted(["full"])} as $wanted |
+            keys == ($wanted | keys) and
+            all(to_entries[]; .value.result == "success" or
+              (.value.result == "skipped" and ($wanted[.key] | not)))
+          ' <<< "$NEEDS" > /dev/null
 
   history:
     name: Archive main measurements
