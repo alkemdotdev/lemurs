@@ -18,7 +18,7 @@ error.
 
 | Option | Use it to |
 | --- | --- |
-| `--mapper mmc3` | Stay on one board: `nrom`, `cnrom` or `mmc3`. |
+| `--mapper mmc3` | Stay on one board: `nrom`, `cnrom`, `mmc3` or `mmc6`. MMC6 plays only on request. |
 | `--audio` | Compare PCM in every case. About half have it anyway. |
 | `--frames 120` | Play longer cases. The default is 48 pictures. |
 | `--lean 10` | Play every tenth seed on the Lean console too. |

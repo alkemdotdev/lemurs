@@ -9,6 +9,16 @@ pub enum Mapper {
     Nrom,
     Cnrom,
     Mmc3,
+    /// An MMC3 with 1 KiB of RAM inside. It plays only on request, so that
+    /// every seed without `--mapper` keeps its cartridge.
+    Mmc6,
+}
+
+impl Mapper {
+    /// Bank registers and a scanline counter.
+    pub fn is_mmc3(self) -> bool {
+        matches!(self, Self::Mmc3 | Self::Mmc6)
+    }
 }
 
 impl FromStr for Mapper {
@@ -20,7 +30,8 @@ impl FromStr for Mapper {
             "nrom" | "0" => Ok(Self::Nrom),
             "cnrom" | "3" => Ok(Self::Cnrom),
             "mmc3" | "4" => Ok(Self::Mmc3),
-            _ => Err(format!("expected nrom, cnrom or mmc3, got {text}")),
+            "mmc6" => Ok(Self::Mmc6),
+            _ => Err(format!("expected nrom, cnrom, mmc3 or mmc6, got {text}")),
         }
     }
 }
@@ -110,8 +121,20 @@ impl Board {
                 board.pattern = rng.pick(&[8, 16, 32, 64, 128, 256]) * KIB;
                 board.options(rng);
             }
+            Mapper::Mmc6 => {
+                board.submapper = 1;
+                board.program = rng.pick(&[32, 64, 128, 256, 512]) * KIB;
+                board.pattern = rng.pick(&[8, 64, 256]) * KIB;
+                board.options(rng);
+                (board.work_ram, board.four_screen) = (KIB, false);
+            }
         }
         board
+    }
+
+    /// Whether a program can use cartridge RAM at $6000 without asking first.
+    pub fn has_open_ram(&self) -> bool {
+        self.work_ram > 0 && self.mapper != Mapper::Mmc6
     }
 
     fn options(&mut self, rng: &mut Rng) {
@@ -146,7 +169,7 @@ impl Board {
         let number = match self.mapper {
             Mapper::Nrom => 0,
             Mapper::Cnrom => 3,
-            Mapper::Mmc3 => 4,
+            Mapper::Mmc3 | Mapper::Mmc6 => 4,
         };
         let mut header = b"NES\x1a".to_vec();
         let pattern_rom = if self.pattern_ram { 0 } else { self.pattern };

@@ -33,7 +33,7 @@ Play random cartridges on the scalar and batched NES engines and compare them.
   --cases N   Cartridges to play, 256 by default.
   --frames N  Pictures per cartridge, 48 by default.
   --jobs N    Worker threads, 4 by default.
-  --mapper M  Use only nrom, cnrom or mmc3 boards.
+  --mapper M  Use only nrom, cnrom, mmc3 or mmc6 boards.
   --audio     Compare PCM in every case instead of half of them.
   --lean N    Also play every Nth seed on the Lean console.
   --reduce    Shrink a failing case before printing it.
