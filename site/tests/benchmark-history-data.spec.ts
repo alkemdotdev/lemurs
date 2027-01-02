@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 import snapshot from '../src/lib/benchmark-history.json' with {type: 'json'};
 import {exportHistory, groupFor, historyCsv, median, readHistory} from '../src/lib/history-data';
+import {allSeries, resolve} from '../src/lib/benchmark-series';
 
 test('the published benchmark JSON and a single-series selection both round-trip', () => {
   const data = readHistory(snapshot);
@@ -66,4 +67,24 @@ test('input file order does not change chronological CSV export', () => {
   const reversed = readHistory({schema:1,runs:[late,early]});
   expect(reversed.runs[0].revision).toBe(early.revision);
   expect(historyCsv(reversed)).toBe(historyCsv(forward));
+});
+
+test('the chart opens on the newest setup that has at least three commits', () => {
+  const run = snapshot.runs.find(r=>r.cpu && r.measurements.some(m=>m.mode==='av'))!;
+  const sample = run.measurements.find(m=>m.mode==='av' && m.engine==='Lemurs native')!;
+  const commits = (cpu:string, day:number, count:number) => Array.from({length:count},(_,i)=>({
+    ...run, cpu, base:null, asset:null, measurements:[sample],
+    revision:(day+i).toString(16).padStart(40,'0'),
+    measured_at:new Date(Date.UTC(2027,0,day,i)).toISOString(),
+  }));
+  const open = (...runs:unknown[][]) => {
+    const view = resolve(allSeries(readHistory({schema:1,runs:runs.flat()})),{engine:sample.engine});
+    return [view.points[0].run.cpu, view.points.length];
+  };
+  // More commits on an old setup no longer hide the latest measurements.
+  expect(open(commits('Old',1,9),commits('New',11,3))).toEqual(['New',3]);
+  // Two commits show no trend yet, so the page keeps the longer series.
+  expect(open(commits('Old',1,9),commits('New',11,2))).toEqual(['Old',9]);
+  // Without any trend, the longer series still comes first.
+  expect(open(commits('Old',1,2),commits('New',11,1))).toEqual(['Old',2]);
 });
