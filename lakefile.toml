@@ -64,7 +64,17 @@ root = "Lemurs.NES.Games.KungFu.Replay"
 [[lean_exe]]
 name = "punchout-model"
 root = "Lemurs.NES.Games.PunchOut.Main"
-needs = ["punchoutSplits"]
+needs = ["punchoutFights", "punchoutMechanics", "punchoutSplits"]
+
+[[input_file]]
+name = "punchoutFights"
+path = "Lemurs/NES/Games/PunchOut/Mechanics/fights.csv"
+text = true
+
+[[input_file]]
+name = "punchoutMechanics"
+path = "Lemurs/NES/Games/PunchOut/Mechanics/mechanics.json"
+text = true
 
 [[input_file]]
 name = "punchoutSplits"
@@ -74,6 +84,10 @@ text = true
 [[lean_exe]]
 name = "nes-punchout"
 root = "Lemurs.NES.Games.PunchOut.Replay"
+
+[[lean_exe]]
+name = "nes-punchout-mechanics"
+root = "Lemurs.NES.Games.PunchOut.Mechanics.Verify"
 
 [[lean_exe]]
 name = "bench-dash"

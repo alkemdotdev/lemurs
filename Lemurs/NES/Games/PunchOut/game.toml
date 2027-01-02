@@ -90,3 +90,35 @@ response = { version = 1, memory = "2:16.46", drawn = "2:16.48" }
 [[cases]]
 request = { version = 1, check = "splits" }
 response = { version = 1, readings = 271, knockdowns = 107, missedAtOneRate = 45, drawn = { M100292 = "13:36.58", CyclePerfect = "13:22.36", M4226 = "12:55.73" } }
+
+# The random byte that gives Mike Tyson's short delay before his second uppercut in 4226M.
+
+[[cases]]
+request = { version = 1, check = "luck", counter = 114, sum = 231, buttons = 0 }
+response = { version = 1, byte = 114, sum = 231, coin = "first", eighth = 2 }
+
+# A follow-up takes 1 point during a stun and 5 points on the picture where it ends.
+
+[[cases]]
+request = { version = 1, check = "punch", strength = 5, guard = 0, followUp = true, stun = 1, combo = 1 }
+response = { version = 1, damage = 1 }
+
+[[cases]]
+request = { version = 1, check = "punch", strength = 5, guard = 0, followUp = true, stun = 0, combo = 1 }
+response = { version = 1, damage = 5 }
+
+# Mike Tyson rises with 56 points if Little Mac has all 96. One lost point leaves it to luck.
+
+[[cases]]
+request = { version = 1, check = "rise", fall = 1, macHealth = 96, luck = 2 }
+response = { version = 1, health = 56, count = 2 }
+
+[[cases]]
+request = { version = 1, check = "rise", fall = 1, macHealth = 95, luck = 2 }
+response = { version = 1, health = 88, count = 8 }
+
+# Derive mechanics.json again and predict all 19 random choices of 4226M's last fight.
+
+[[cases]]
+request = { version = 1, check = "mechanics" }
+response = { choices = 19, fights = 14, plans = [{ longest = 345, median = 187, odds = [121, 32768], p90 = 297, plan = "first knockdown", punches = 10, shortest = 82 }, { longest = 141, median = 77, odds = [11, 128], p90 = 108, plan = "second knockdown", punches = 6, shortest = 45 }, { longest = 125, median = 95, odds = [3, 256], p90 = 117, plan = "last 30 points after 1:30", punches = 6, shortest = 68 }], version = 1 }
