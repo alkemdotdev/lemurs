@@ -1,16 +1,59 @@
-# Kung Fu · The first four floors account for all 165 frames saved
+# Kung Fu · Jump into two knives to save 33 frames
 
-**TL;DR** Our three fastest Game A runs finish in 12,638 frames (3:30.287), 165 frames ahead of our replay of TASVideos 6908M.
+**TL;DR** Thomas survives a knife hit at each of two stair entrances and clears Game A in 12,605 frames (3:29.738), 33 frames ahead of our earlier 3:30.287 replay.
 
 We timed [tool-assisted NTSC replays](Baseline.md) from the first picture
 without READY to the first picture without enemies at the final stairs
 after Mr. X. We checked the rescue separately. Count completed QuickNES
 frames from power-on, starting at 1. Every run below starts on frame 487.
 
-## Floor 1 saves 77 of the 165 frames
+## Jump into the high knife on two floors
+
+A [Famicom account by ファミコン魂 in reply to 藤原光成](https://midilin.cloudfree.jp/midilin/yasuda/famicon_rev/famcon_rev004.php)
+describes jumping into a high knife with one hit left at the exit.
+The two runs below time this technique on the US NTSC cartridge.
+[Watch both jumps](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/).
+
+| Stair approach | Floor 1 stairs | Floor 2 loads | Floor 3 stairs | Floor 4 loads | Visible exit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Earlier 3:30.287 clear | frame 1,969 | frame 2,885 | frame 7,529 | frame 8,444 | frame 13,125 |
+| Jump on floor 3 | frame 1,969 | frame 2,885 | frame 7,551 | frame 8,422 | frame 13,103 |
+| Jump on floors 1 and 3 | frame 1,996 | frame 2,874 | frame 7,540 | frame 8,411 | frame 13,092 |
+
+On floor 3 the jump brings Thomas into the stair sequence at y = 116 px
+instead of y = 135 px. The game spends 7 rises of 8 px each getting him
+to the top instead of 9 rises. Each rise takes 24 frames. He reaches
+the stairs 22 frames late and loads floor 4 **22 frames early**. The
+earlier [grounded hit](#floor-3--taking-the-knife-at-the-stairs-costs-55-frames)
+left him below the usual height and missed this saving.
+
+Start with the [earlier two-frame turn](Tools.md) extended to 14,256
+controller rows. Keep controller 2 neutral. Count completed input rows
+from 1 and include both endpoints of every range.
+
+1. **Make the 3:29.921 run.** Keep frames 1–7,453. Release all buttons
+   through frame 7,475. Hold Left on frames 7,476–7,551, adding Up on
+   frames 7,533 and 7,534. Release through frame 8,422. Resume the
+   original recording at frame 8,445 and append 22 neutral frames.
+2. **Make the 3:29.738 run.** Edit that first result. Keep frames 1–1,904.
+   Release through frame 1,931. Hold Left on frames 1,932–1,996, adding
+   Up on frames 1,978 and 1,979. Release through frame 2,874. Resume the
+   first result at frame 2,886 and append 11 neutral frames. The floor 3
+   jump now starts on frame 7,522.
+
+Two cold QuickNES replays per input agreed with the Lemurs native and
+fast engines on all five knockouts and the visible exit. The final
+enemies occupy 720 pixels of the exit region on frame 13,091 of the
+two-jump run. They disappear on frame 13,092. The rescue line first
+appears on frame 13,832 and stays visible for at least 41 frames.
+Neither replay loses a life. Check the [input and RAM digests](splits.json)
+against the [timing receipts](runs.json). The last 11 neutral frames
+of the two-jump input keep its length at 14,256 rows.
+
+## The first four floors save 198 frames against 6908M
 
 Compared with [6908M by eien86 and Phil](https://tasvideos.org/6908M), the
-fastest runs save 77 frames on floor 1, 22 frames on floor 2, 55 frames on
+two-jump run saves 88 frames on floor 1, 22 frames on floor 2, 77 frames on
 floor 3 and 11 frames on floor 4. Floor 5 ties at 1,465 frames. Each of
 the first four splits includes the bonus and ends when READY disappears
 on the next floor.
@@ -29,6 +72,8 @@ Each row compares a complete run with the row above. Some runs combine edits.
 | Jump left earlier against the Giant. Three different inputs tie. | 12,649 frames | Saved 11 frames |
 | Hold Right for 2 frames after the staff fight. Shift the remaining floors 11 frames earlier. | 12,638 frames | Saved 11 frames |
 | [Turn for 1 frame or start the turn 43 frames later](Tools.md). | 12,638 frames | Tied |
+| Jump into the knife at the floor 3 stairs. | 12,616 frames | Saved 22 frames |
+| Also jump into the knife at the floor 1 stairs. | 12,605 frames | Saved 11 frames |
 
 ## Check the next floor before keeping a faster split
 
@@ -177,6 +222,6 @@ the final stairs entered on frame 13,123. Their 404 distinct input streams
 stop 2 frames later. The search did not check the exit pictures or rescue
 for each stream, so these are checkpoint ties.
 
-Breaking 3:30.000 takes at most 12,620 frames on this clock. The fastest
-runs need 18 fewer frames. Saving one 11-frame cycle would leave 7 frames
-to find.
+Breaking 3:30.000 takes at most 12,620 frames on this clock. The
+earlier 3:30.287 clear needed 18 fewer frames. The floor 3 jump alone
+beats that deadline by 4 frames. Both jumps beat it by 15 frames.

@@ -1,0 +1,214 @@
+---
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import splits from '../splits.json';
+import { clock } from '../../../../../site/src/lib/records';
+
+export const chapter = {
+  title: 'One fewer timer unit can save 11 frames at the stairs',
+  summary: 'In the floor 3 model, arriving 1 frame later can cut just enough work from the score tally to catch an earlier update.',
+  frame: 7800,
+  alt: 'Thomas climbs the stairs on the left with 1,547 timer units left.',
+};
+
+const run = splits.Skim;
+const tail = run.finish - run.loads[2];
+const n = (x: number) => x.toLocaleString('en-US');
+
+// Specialize Bonus.events to floor 3 with one health point and actor fraction 128.
+// Count from the first update at or after entry. The climb ends exactly on update 36.
+function floorFour(stairs: number) {
+  const t = stairs - run.ready[2];
+  const origin = stairs + (20 - t % 11) % 11;
+  const timer = 2000 - Math.floor(4 * (t + 1) / 13);
+  const end = 650 + 2 + Math.floor(timer / 8) + 1;
+  return origin + 11 * Math.ceil(end / 11) + 68;
+}
+
+const windows: {first: number; last: number; load: number; elapsed: number}[] = [];
+for (let frame = run.ready[2] + 1408; frame <= run.stairs[2]; frame++) {
+  const load = floorFour(frame);
+  const prev = windows.at(-1);
+  if (prev?.load === load) prev.last = frame;
+  else windows.push({ first: frame, last: frame, load, elapsed: load + tail - run.ready[0] });
+}
+if (floorFour(run.stairs[2]) !== run.loads[2] || floorFour(7489) !== 8422 || floorFour(7490) !== 8411)
+  throw new Error('Floor 3 calculation disagrees with the replay or Route.controls');
+
+// Compare the exact interval with a strict target before rounding the clock.
+const targets = [210000, 209800].map(ms => ({
+  label: clock(ms), limit: Math.floor((ms * 3579546 - 1) / 59561000),
+}));
+---
+<p>
+  Watch the last 30 points go on the board. In the{' '}
+  <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a>, the timer already
+  shows zero when the score changes. Even after Thomas disappears up the stairs,
+  the game still has work to do.
+</p>
+<Scenes title="The score catches up 1 frame after the timer" items={[
+  { label: 'Stairs', frame: 7800, alt: chapter.alt,
+    caption: 'Thomas leaves floor 3 with 43,020 points. The timer holds at 1,547 units during the climb.' },
+  { label: 'Health', frame: 8181, alt: 'The score reads 43,120 and the timer still reads 1547.',
+    caption: 'His last health point adds 100 points to the score. Next comes the time bonus.' },
+  { label: '3 units left', frame: 8375, alt: 'The timer reads 0003 and the score reads 58,560.',
+    caption: 'The timer in memory has just reached zero. The picture still shows the last 3 units.' },
+  { label: 'Zero', frame: 8376, alt: 'The timer reads 0000 with the score still at 58,560.',
+    caption: 'The timer catches up. Compare the score at the top left with the next picture.' },
+  { label: 'Paid', frame: 8377, alt: 'The score changes to 58,590 with the timer at zero.',
+    caption: 'The last 3 timer units add 30 points. All 1,547 units earned 15,470 points.' },
+]} />
+
+<h2>One pixel past the edge freezes the timer</h2>
+<p>
+  The game measures Thomas’s position along the hall as{' '}
+  <strong>world X = scroll + 128 px − offset</strong>. The offset is positive
+  to the left of center. On floor 3 the camera stops at 64 px of scroll.
+  Thomas can still walk 112 px left, to world X = 80 px.
+  On floor 4 the camera stops at 1,472 px of scroll. He walks 112 px right,
+  to world X = 1,712 px. Subtract that from 1,792 px to put both exits at 80 px.
+</p>
+<p>
+  The game asks whether a step would take him <em>past</em> that edge.
+  On <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=7529#watch">frame 7,529</a>,
+  a 2 px step from 81 px tries to reach 79 px. Thomas stops at 80 px and starts the stairs.
+  On <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=10084#watch">frame 10,084</a>,
+  he spends his only pixel reaching the opposite edge. He needs another attempt.
+  The <a href="/nes/games/kungfu/articles/camera/">two camera readings</a> let you check the difference.
+</p>
+<Lean file="Physics/Camera.lean" names={['normalize','State.x','advance','advance_eq']}
+  title="See why reaching 80 px leaves the crossing flag clear" />
+
+<h2>Count the work left on floor 3</h2>
+<p>
+  Start counting at 0 when READY disappears on frame 6,057.
+  Two clocks run together. The timer loses 4 units every 13 frames.
+  To get the exact reading, add 1 to the elapsed frame count, multiply by 4,
+  divide by 13 and discard the remainder. Subtract that many units from 2,000.
+  A separate update comes after 9 frames and repeats every 11 frames.
+  Entering the stairs freezes the timer and puts the climb in line for that update.
+</p>
+<ol>
+  <li>
+    <strong>Climb.</strong> The automatic walk starts 102 frames after the update.
+    Each frame adds half a pixel. Thomas already has half a pixel saved
+    in his stair fraction, 128 out of 256. Covering 37 px takes 73 frames.
+    Starting below half a pixel takes 74 frames.
+    Add 1 frame for the flag and 220 frames for the climb. That lands exactly
+    on update 36, after 396 frames. Health counting begins 254 frames later,
+    at 650 frames. A <a href="/nes/games/kungfu/articles/bonus/">smaller stair fraction</a>{' '}
+    misses that update on floors 1 and 3.
+  </li>
+  <li>
+    <strong>Pay out health, then time.</strong> Allow 2 frames per health point,
+    with a minimum of 2 frames. Divide the timer by 8, discard the remainder
+    and add 1 frame. Even an exact multiple of 8 needs that last frame.
+  </li>
+  <li>
+    <strong>Load the next floor.</strong> Round up to a multiple of 11 frames
+    from the same update. An exact match counts. Add 68 frames.
+    Floors 2 and 4 also have a 500-frame intermission. On floor 5 we stop
+    timing when the enemies disappear at the exit.
+  </li>
+</ol>
+<Lean file="Model.lean" names={['walkFrames','align','events','fraction_cost']}
+  title="Follow the automatic walk and both waits in Lean" />
+
+<h2>At 1,560 timer units the tally runs 1 frame over</h2>
+<p>
+  Try two hypothetical arrivals with 1 health point and the same stair fraction of 128.
+  Both catch the update on frame 7,496. After 1,432 frames,
+  4 × 1,433 = 5,732. Divide by 13 to get 440 units spent with a remainder of 12.
+  That leaves 1,560 timer units. They divide evenly into 195 groups of 8,
+  but the game needs 196 frames to finish counting. The queue takes
+  650 + 2 + 196 = <strong>848 frames</strong>. The previous update was at
+  847 frames, so the game waits until 858 frames.
+</p>
+<p>
+  Arrive 1 frame later and 12 + 4 crosses 13, enough to spend
+  another unit. At 1,559 timer units the queue takes
+  650 + 2 + 195 = <strong>847 frames</strong>. That last timer unit was the
+  entire difference between catching the update and missing it.
+</p>
+<table class="pair">
+  <thead><tr><th>Floor 3</th><th>Earlier arrival</th><th>Later arrival</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Stairs</th><td>frame 7,489</td><td>frame 7,490</td></tr>
+    <tr><th scope="row">Tally ends</th><td>frame 8,344</td><td>frame 8,343</td></tr>
+    <tr><th scope="row">Update</th><td>frame 8,354</td><td>frame 8,343</td></tr>
+    <tr><th scope="row">Floor 4 loads</th><td>frame 8,422</td><td><strong>frame 8,411</strong></td></tr>
+  </tbody>
+</table>
+<Lean file="Route.lean" names={['timer','phase','entry','loadAfter','controls']}
+  title="Check the reversal at 1,432 and 1,433 elapsed frames" />
+
+<h2>A tighter target splits the possible arrivals in two</h2>
+<p>
+  Keep the opening from frame 487 to frame 6,057 and allow the recorded
+  4,681 frames from the floor 4 load to the visible exit. Change only the
+  stair frame, letting both clocks run until then. The table starts at the
+  movement model’s minimum of 1,408 frames after READY. Choose the tighter target
+  and look for the four arrivals that miss between two groups that pass.
+</p>
+<fieldset>
+  <legend>Finish before the selected time</legend>
+  <div class="choices">
+    {targets.map(({ label, limit }, i) => <>
+      <input type="radio" name="stair-target" id={'stair-target-' + i} checked={i === 0} />
+      <label for={'stair-target-' + i}>{label}</label>
+      <div class="forecast">
+        <table>
+          <caption>NTSC Game A · At most {n(limit)} frames · 1 health point · Stair fraction 128 / 256</caption>
+          <thead><tr><th>Stair frames</th><th>Floor 4 load</th><th>Projected exit</th></tr></thead>
+          <tbody>{windows.map(({ first, last, load, elapsed }) =>
+            <tr class:list={{meets: elapsed <= limit}}>
+              <th scope="row">{n(first)}–{n(last)}</th>
+              <td>frame {n(load)}</td>
+              <td>{clock(Math.round(elapsed * 59561000 / 3579546))} <b>{elapsed <= limit ? 'Pass' : 'Miss'}</b></td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+    </>)}
+  </div>
+</fieldset>
+<p>
+  The recorded arrival is frame 7,529. Save 10 frames there and floor 4 still
+  loads on frame 8,444. Save 11 frames and it loads on frame 8,433.
+  That leaves 7 more frames to find for a finish under 3:30.000.
+  If you find them on the last two floors, the third stairs can wait
+  until frame 7,518.
+</p>
+<p>
+  At 3:29.800, frames 7,486 through 7,489 miss even though frame 7,490 passes.
+  A search that keeps only the earliest arrival could throw away the useful one.
+  These are arithmetic tests. The <a href="/nes/games/kungfu/articles/giant/">fight with the Giant</a>{' '}
+  still has to let Thomas get there alive.
+</p>
+<Lean file="Route.lean" names={['under330','target','last_window']}
+  title="Check the strict 3:30.000 limit and the last 11 candidate frames" />
+
+<style>
+  fieldset {min-width:0;padding:0;border:0;margin-inline:0;container-type:inline-size}
+  legend {padding:0;margin-bottom:10px;font-weight:680}
+  .choices {display:flex;gap:4px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+  input {position:absolute;opacity:0;width:1px;height:1px}
+  label {flex:1;display:grid;place-items:center;min-height:46px;background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:650;cursor:pointer}
+  label:hover {text-decoration:underline}
+  input:checked + label {background:var(--night);color:var(--cream);box-shadow:inset 0 3px var(--gold)}
+  input:focus-visible + label {outline:3px solid var(--smoke);outline-offset:1px;z-index:1}
+  .forecast {display:none;order:1;flex-basis:100%;min-width:0}
+  input:checked + label + .forecast {display:block}
+  caption {font-size:16px;line-height:1.4;text-align:left;padding:10px 0;color:var(--muted)}
+  th,td,td:not(:first-child) {font-family:inherit;font-size:17px;line-height:1.3;padding:10px 7px}
+  .meets {background:color-mix(in srgb,var(--gold) 20%,transparent)}
+  b {display:inline-block;min-width:3em;text-align:center;border:1px solid currentColor;margin-left:8px;font-size:15px}
+  .meets b {color:var(--cream);background:var(--night);border-color:var(--night)}
+  @container (max-width:460px) {
+    b {display:block;margin:3px 0 0 auto;width:3em;font-size:14px}
+    th,td,td:not(:first-child) {font-size:15px;padding:7px 3px}
+  }
+  @media (max-width:520px) {
+    .pair :is(th,td),.pair td:not(:first-child) {font-size:15px;padding:9px 3px}
+  }
+</style>

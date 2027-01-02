@@ -1,6 +1,6 @@
-# Kung Fu · Three tool-assisted runs clear Game A in 3:30.287
+# Kung Fu · Two knife jumps bring the Game A clear down to 3:29.738
 
-**TL;DR** Three ways past the first knife thrower tie at 12,638 frames, 165 frames ahead of our replay of TASVideos 6908M.
+**TL;DR** Jumping into a knife at the stairs on floors 1 and 3 saves 33 frames over our earlier 3:30.287 replay.
 
 On the NTSC NES, start when the music begins and you take control.
 Beat Mr. X, then keep going left until Thomas climbs the stairs
@@ -10,6 +10,8 @@ picture without enemies at the exit as visible cues for the
 
 | Run | Start | Mr. X down | Visible exit | Elapsed | Time |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| [Jump into both knives](Search.md#jump-into-the-high-knife-on-two-floors) | 487f | 12,928f | 13,092f | 12,605f | **3:29.738** |
+| [Jump into the floor 3 knife](Search.md#jump-into-the-high-knife-on-two-floors) | 487f | 12,939f | 13,103f | 12,616f | 3:29.921 |
 | [Three ways to turn after the staff fight](Tools.md) | 487f | 12,961f | 13,125f | 12,638f | 3:30.287 |
 | Earlier jump against the Giant · 3 runs | 487f | 12,972f | 13,136f | 12,649f | 3:30.470 |
 | Knife hit on frame 7,384 | 487f | 12,983f | 13,147f | 12,660f | 3:30.653 |
@@ -21,14 +23,27 @@ clock, continuing after the last input. Subtract start from exit, then
 convert at 3,579,546/59,561 frames per second. The 6908M input holds
 opposite directions on 5 frames. We include it for comparison only.
 
-## Press B on frame 12,959 to beat Mr. X
+## Jump as the knife reaches the stairs
 
-In the replay that turns right for 2 frames after the staff fight, hold
+Thomas reaches the first stairs 27 frames later than in the 3:30.287 run.
+He starts climbing higher up the screen, so floor 2 loads **11 frames
+earlier**. The third floor saves another **22 frames**. Both hits leave
+a health byte of 255, but the game has already started the climb.
+Thomas keeps his lives, defeats Mr. X and reaches the visible exit on
+frame 13,092. The rescue message appears on frame 13,832.
+
+[Compare the two jumps](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/)
+and [repeat the inputs](Search.md#jump-into-the-high-knife-on-two-floors).
+These stair entries fall outside the ordinary health bonus model.
+
+## Press B on frame 12,959 in the earlier 3:30.287 replay
+
+In the earlier replay, turn right for 2 frames after the staff fight. Hold
 Left + B on frames 12,958 and 12,959. Release B on the first frame only
 and the kick still lands. Release it on the second frame only and Thomas
 misses Mr. X. He loses a life on frame 13,540.
 
-[Compare the five fights](https://lemurs.alkem.dev/nes/kungfu/articles/fights/#watch)
+[Compare the five fights](https://lemurs.alkem.dev/nes/games/kungfu/articles/fights/#watch)
 or select **Watch from READY** to play the entire timed run. The replay
 opens paused on frame 12,964, five frames after the changed input.
 
@@ -41,17 +56,51 @@ moving the second punch 1 frame earlier makes the Wizard disappear.
 [Check the pictures and inputs](film/README.md) or step through the
 comparisons with the arrow keys.
 
-[All 24 runs and credits](runs.json) · [Five-floor measurements](splits.json) ·
-[Floor 1 saves 77 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
+[All 26 runs and credits](runs.json) · [Five-floor measurements](splits.json) ·
+[Two jumps save 33 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
 [Time a jump kick](Physics.md)
+
+## Rebuild and inspect the US cartridge
+
+The [Decomp subtree](Decomp/README.md) contains the complete mapped
+[assembly](Decomp/Source/kungfu.s), [C](Decomp/Source/kungfu.c),
+[routine notes](Decomp/Source/Index.md) and [RAM references](Decomp/Source/Memory.md).
+You can read the listings and build with blank assets without a cartridge.
+
+We decoded [8,355 instructions](Decomp/Map.md) and translated them into
+[2,544 C blocks](Decomp/Lift.md). The [assembler](Decomp/Disassemble.md)
+reproduces every byte using the original data. The [C replay](Decomp/ReplayC/README.md)
+checks the translated code against the console one instruction at a time.
+All three tools use the local cartridge.
+
+The [Rust frame model](Frame.md) predicts selected changes from the
+previous picture and next input. It follows 45 stair sequences from
+entry snapshots and checks the first clear with and without pixels.
+
+The [series](../../../../site/src/pages/blog/kung-fu/index.astro) uses
+the same [13 chapters](Book/) and gameplay frames in the development
+and production builds. Run the [site](../../../../site/README.md) and
+open `/blog/kung-fu/`.
+
+## Mr. X blocks a step that the Giant allows
+
+At a gap of 18 px, Thomas can move 2 px toward the Giant. Mr. X stops him.
+The [geometry model](Physics/Geometry.lean) uses the saved direction and
+the distance to each enemy. The [cartridge check](Decomp/README.md)
+proves when this rule agrees with the US game's six-slot scan.
 
 ## Try the model without a game image
 
 From the root run `cargo lemurs check nes/kungfu`. Inside this folder,
-`cargo lemurs check` selects the same game. The [ten cases](game.toml)
+`cargo lemurs check` selects the same game. The [16 cases](game.toml)
 include a check of 598 observations across 116 distinct entries in
 [the stair data](bonus.csv). Identical observations share a row.
 Forcing the fractional byte to 128 makes the model miss 37 floor loads.
+
+The [five-floor model](Route/README.md) gives Thomas free passage through
+every fight. Even then he needs at least 12,418 frames under the ordinary
+movement, timer and bonus rules. The [Giant search](Tools.md#test-the-giant-approach)
+uses that movement limit to stop edits that cannot reach the stairs in time.
 
 Two runs enter the third stairs on frame 7,532. Hold the phase, health
 and timer fixed. A fraction of 192 loads floor 4 on frame 8,477. Change it
@@ -106,7 +155,61 @@ covers emulator differences and gaps.
   two pictures, Start on row 9 missed the title screen and the game
   entered its demo.
 
+## Grade a Game A recording
+
+Use the same cartridge and the original FM2, BK2 or `.pads` file. Keep the
+recording in its own format. The first movie row depends on that format.
+
+```sh
+mkdir -p .local/kungfu
+cargo lemurs grade nes/kungfu --category game-a --rom "$ROM" --input "$MOVIE" \
+  --engine rust --headless > .local/kungfu/grade.json
+cargo lemurs verify .local/kungfu/grade.json --rom "$ROM" --input "$MOVIE"
+```
+
+Grade runs the [Lean judge](Replay.lean) from power-on. Headless mode
+keeps the pixel rows needed to see READY, the enemies and the rescue.
+Use `--engine rust --compare-with lean` for a frame-by-frame check.
+Verify repeats the grade and runs the Lean reference independently.
+
+![Kung Fu Game A timing. READY disappears on frame 487 in the two-frame run. The last input is on frame 13,091 and enemies vanish on frame 13,125. The rescue check ends on frame 13,905.](game-a-clock.svg)
+
+| Observation | Phil’s [1358M](https://tasvideos.org/1358M) | Two-frame turn |
+| --- | ---: | ---: |
+| First blank READY | Frame 489 | Frame 487 |
+| Last recorded input | Frame 13,290 | Frame 13,091 |
+| Enemies disappear | Frame 13,325 | Frame 13,125 |
+| Last rescue check | Frame 14,105 | Frame 13,905 |
+| Both pads released after input | 815 frames | 814 frames |
+| Ranked interval | 12,836 frames | 12,638 frames |
+| Time | 3:33.582 | 3:30.287 |
+
+The [Game A rules](game.toml) allow up to 1,200 released frames, including
+the rescue check. A grade requires all 41 consecutive rescue pictures.
+Only the interval from READY to the exit counts. For the two-frame turn,
+the exit comes 34 frames after the recording ends.
+
+### Propose a new run
+
+Review eligibility and write [the attribution and sources](../../../../docs/submitting-runs.md)
+in `.local/kungfu/review.toml`. Use a new recording. Both examples above
+already appear in the [run table](runs.json).
+
+```sh
+d=.local/kungfu
+cargo lemurs submit "$d/grade.json" --rom "$ROM" --input "$MOVIE" \
+  --metadata "$d/review.toml" --out "$d/runs.json" --json > "$d/proposal.json"
+node Lemurs/NES/Games/KungFu/figures.ts --propose-splits \
+  "$d/grade.json" "$d/proposal.json" "$d/splits.json"
+```
+
+Submit repeats both replays. The second command adds the five floor
+splits to a new copy of [splits.json](splits.json). Review both proposed
+files together. Keep the original movie and game image local.
+
 ## The enemies disappear 2 frames after Thomas enters the stairs
+
+The pictures below use the earlier 3:30.287 recording.
 
 ![At frame 13,123 Thomas enters the stairs. The last enemies disappear on frame 13,125.](exit.svg)
 
@@ -127,9 +230,11 @@ interval is 1 frame longer.
   It appears on frame 13,865. Removing the final attacks on frames
   12,829 through 13,008 loses a life on frame 13,518 and earns no finish.
 
-Our runs build on eien86 and Phil’s route. The site includes the gameplay
-pictures and shows button cues during the fights. The cartridge, full
-controller streams and raw memory traces stay private.
+Our runs build on eien86 and Phil’s route. The articles publish the
+[complete button schedules](Book/Inputs) for the Wizard pass and the two
+knife routes. The reader can scrub each hold and generate the exact P1
+bytes locally. Original BK2 archives, the cartridge and raw memory
+traces stay private.
 [The split data](splits.json) records the
 SHA-256 of each QuickNES P1 stream padded to 14,256 frames and the
 concatenated post-frame RAM rows. The QuickNES core SHA-256 was

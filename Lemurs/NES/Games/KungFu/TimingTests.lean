@@ -39,4 +39,25 @@ private def opening (ink : Nat) : Except String Progress := do
 #guard ((opening 0).toOption.map (·.ready)) == some #[3]
 #guard !(opening 1).isOk
 
+-- The first blank is the finish. Confirm two more blank frames even if
+-- Thomas had crossed an unrelated empty screen earlier on this floor.
+#guard !(step ((finish clear).toOption.getD {}) 50 stairs).isOk
+#guard !(step (approach 81) 46 clear).isOk
+#guard !(step playing 44 {defeated with mode := 3, x := 80}).isOk
+
+-- Input can end before, at, or after the visible exit. Never include the
+-- rescue animation or the neutral tail in the ranked interval.
+private def sampleRun (rows : Nat) := score rows 487 13125 13865 13905
+#guard ((sampleRun 13091).toOption.map (·.value)) == some 12638
+#guard ((sampleRun 13091).toOption.map (·.neutral_frames)) == some 814
+#guard ((sampleRun 13125).toOption.map (·.neutral_frames)) == some 780
+#guard ((sampleRun 14256).toOption.map (·.neutral_frames)) == some 0
+#guard ((sampleRun 12705).toOption.map (·.neutral_frames)) == some 1200
+#guard !(sampleRun 12704).isOk
+#guard !(score 13091 487 13125 13865 13904).isOk
+#guard !(score 13091 487 13125 13127 13167).isOk
+#guard !(score 13091 0 13125 13865 13905).isOk
+#guard !(score 13091 487 487 13865 13905).isOk
+#guard !(score 13091 13092 13125 13865 13905).isOk
+
 end Lemurs.NES.Games.KungFu.Timing.Tests

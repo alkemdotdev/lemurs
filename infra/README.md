@@ -37,6 +37,11 @@ python3 -m infra.ci_plan --base origin/main
 Every PR runs the source checks and compares records against the previous
 ledger. A media edit also checks credits and decoded pixels.
 
+The source checks and the plan run first and take seconds. Then up to five
+jobs work side by side: media, Lean proofs and games, Rust, the NES engines
+against Lean, and the measurements. The `check` job passes only if the plan and
+every job that it asked for passed.
+
 | PR scope | Additional checks |
 | --- | --- |
 | README or files under `docs/` | No rebuild for prose. Illustrations still get media checks. |

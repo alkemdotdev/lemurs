@@ -1,0 +1,170 @@
+---
+import sheets from '../frames/index.json';
+import camera from '../Physics/Camera.lean?raw';
+
+export const summary = 'From 1 px away, a 2 px step starts the stairs immediately, while a 1 px step leaves Thomas at the edge for 1 more frame.';
+
+// Readings after each frame, paired by distance to the edge.
+const floors = [
+  {
+    floor: 3, scroll: 64, direction: 'left',
+    samples: [
+      { frame: 7429, offset: 0, fraction: 128 },
+      { frame: 7486, offset: 64, fraction: 160 },
+      { frame: 7528, offset: 111, fraction: 224 },
+      { frame: 7529, offset: 112, fraction: 0 },
+    ],
+  },
+  {
+    floor: 4, scroll: 1472, direction: 'right',
+    samples: [
+      { frame: 9985, offset: 0, fraction: 192 },
+      { frame: 10042, offset: -64, fraction: 224 },
+      { frame: 10083, offset: -111, fraction: 0 },
+      { frame: 10084, offset: -112, fraction: 32 },
+    ],
+  },
+];
+const n = (v: number) => v.toLocaleString('en-US').replace('-', '−');
+const replay = (frame: number) => '../fights/?scene=full&frame=' + frame + '#watch';
+---
+<figure>
+  <fieldset>
+    <legend>Distance to the edge</legend>
+    <div class="choices">
+      {[112, 48, 1, 0].map((distance, i) => <>
+        <input type="radio" name="distance" id={'gap-' + distance} checked={i === 0} />
+        <label for={'gap-' + distance}>{distance} px</label>
+        <div class="pair">
+          {floors.map(({ floor, direction, scroll, samples }) => {
+            const { frame, offset, fraction } = samples[i];
+            const index = frame - 1;
+            const sheet = sheets.run[Math.floor(index / 64)];
+            const left = (index % 8) * 256;
+            const top = (Math.floor(index / 8) % 8) * 240 + 80;
+            const x = scroll + 128 - offset;
+            return <div class="floor">
+              <a class="crop" href={replay(frame)} aria-label={'Open the replay at frame ' + n(frame)}>
+                <img alt={`Thomas faces ${direction} on floor ${floor}.`}
+                  src={'/replays/kungfu/' + sheet} width="2048" height="1920"
+                  style={{ left: `calc(-${left}px * var(--zoom))`, top: `calc(-${top}px * var(--zoom))` }} />
+              </a>
+              <div class="stats">
+                <strong>Floor {floor} · {direction}</strong>{' '}
+                <span>Frame {n(frame)}</span>
+                <dl>
+                  <div><dt>Scroll</dt><dd>{n(scroll)} px</dd></div>
+                  <div><dt>Offset</dt><dd>{n(offset)} px</dd></div>
+                  <div><dt>World X</dt><dd>{n(x)} px</dd></div>
+                  <div><dt>Fraction</dt><dd>{fraction} / 256</dd></div>
+                </dl>
+                <b>{frame === 7529 ? 'Stairs started' : distance ? 'Walking' : 'Still in play'}</b>
+              </div>
+            </div>;
+          })}
+        </div>
+      </>)}
+    </div>
+  </fieldset>
+  <figcaption>
+    Two floors of the <a href="../../runs/#Skim">3:30.287 run</a>.
+    Select <strong>1 px</strong>, then <strong>0 px</strong>. Both pictures show
+    Thomas at the edge, but only floor 3 has started the stairs.
+    Select a picture to open the replay.
+  </figcaption>
+</figure>
+<h2>The second pixel starts the climb</h2>
+<p>
+  On <a href={replay(7528)}>frame 7,528</a>, Thomas is 1 px from the left edge.
+  His <a href="../movement/">walking fraction</a> is 224 out of 256.
+  Add 32 and he gets a 2 px step. The first pixel takes him to the edge.
+  The second starts the stairs on frame 7,529.
+</p>
+<p>
+  On <a href={replay(10083)}>frame 10,083</a>, Thomas is 1 px from the right edge.
+  His fraction is zero. The next step takes him exactly to the edge.
+  He needs one more frame to <a href={replay(10085)}>start the stairs on frame 10,085</a>.
+</p>
+<h2>The camera stops 112 px from the edge</h2>
+<p>
+  Watch the wall above Thomas. When the camera stops, he’s in the center
+  of the screen. The wall stays put as he walks toward the stairs.
+  The game tracks the camera’s position along the hall as <strong>scroll</strong>.
+  The <strong>offset</strong> measures how far Thomas has moved from center.
+  It’s positive to the left and negative to the right.
+</p>
+<p>
+  <strong>World X = scroll + 128 px − offset.</strong>{' '}
+  With 48 px to go, Thomas is 64 px left of center on floor 3.
+  His position is 64 px + 128 px − 64 px = 128 px.
+  On floor 4, he’s 64 px right of center, at 1,664 px.
+</p>
+<p>
+  To compare the floors, count from the other end on floor 4.
+  Subtract its world X from 1,792 px. Now both walks start at 192 px
+  when the camera stops and reach the edge at 80 px.
+  The stairs start only when a step would take Thomas below 80 px.
+</p>
+<details>
+  <summary>Check the camera rule in Lean</summary>
+  <p>
+    In the model, <code>Camera.recover</code> shows that each legal
+    position determines the scroll and offset. The theorem <code>Camera.step_eq</code>
+    {' '}gives the next position and says when a step crosses the edge.
+  </p>
+  <p>
+    The model matched all 14,685 updates in two recordings, including
+    10 stair entries. The <a href="/blog/kung-fu-proof/">cartridge proof</a> now
+    checks a permitted step through the stair decision. It assumes valid
+    positions, up-to-date actor measurements and no intervening interrupt.
+  </p>
+  <pre tabindex="0"><code>{camera}</code></pre>
+</details>
+<details>
+  <summary>Find the pictures in the replay</summary>
+  <p>
+    Each picture shows the full width of the hall on screen.
+    The crop is 256 px × 120 px at x = 0 px, y = 80 px from the top left
+    of the 256 px × 240 px frame. Frame 1 follows two startup pictures
+    with all buttons released. The game can change state before the picture catches up.
+  </p>
+</details>
+<style>
+  fieldset {margin:0;padding:0;border:0;min-width:0;container-type:inline-size}
+  legend {padding:0;margin-bottom:8px;font-weight:680}
+  .choices {display:flex;flex-wrap:wrap;gap:4px;font-size:17px;font-variant-numeric:tabular-nums}
+  input {position:absolute;width:1px;height:1px;opacity:0}
+  label {cursor:pointer;flex:1;text-align:center;line-height:44px;font-weight:650;
+    background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  label:hover {text-decoration:underline}
+  input:checked+label {background:var(--night);color:var(--gold)}
+  input:focus-visible+label {outline:3px solid var(--red);outline-offset:2px}
+  .pair {display:none;order:1;flex-basis:100%;gap:4px;--zoom:1}
+  input:checked+label+.pair {display:grid}
+  .floor {display:grid;grid-template-columns:auto 1fr;align-items:center;
+    background:var(--night);color:var(--cream)}
+  .crop {display:block;position:relative;overflow:hidden;
+    width:calc(256px * var(--zoom));height:calc(120px * var(--zoom))}
+  .crop:focus-visible {outline-color:var(--gold);outline-offset:-3px}
+  .crop img {position:absolute;max-width:none;image-rendering:pixelated;
+    width:calc(2048px * var(--zoom));height:calc(1920px * var(--zoom))}
+  .stats {padding:12px 22px}
+  strong,b {color:var(--gold)}
+  figcaption strong {color:inherit}
+  .stats strong {font-size:21px;display:block}
+  dl {margin:8px 0}
+  dl div {display:flex;justify-content:space-between;border-top:1px solid #ffffff38;padding:3px 0}
+  dt {font-weight:450}
+  dd {margin:0;font-weight:680}
+  details p {margin:0 0 14px}
+  @container (min-width:740px) {.pair {--zoom:2}}
+  @container (max-width:739px) {
+    .choices {font-size:15px}
+    .floor {grid-template-columns:1fr;justify-items:center;padding-top:10px}
+    .stats {width:100%;padding:8px 12px}
+    .stats strong {font-size:17px;display:inline-block;margin-right:8px}
+    dl {display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+    dl div {display:block}
+  }
+  @container (min-width:540px) and (max-width:739px) {.pair {grid-template-columns:1fr 1fr}}
+</style>

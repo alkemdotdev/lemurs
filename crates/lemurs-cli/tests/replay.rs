@@ -49,6 +49,27 @@ fn preserves_game_selection_and_private_paths() {
 }
 
 #[test]
+fn kung_fu_selects_the_nes_engine_before_opening_the_movie() {
+    let args = [
+        "replay",
+        "nes/kungfu",
+        "--rom",
+        "Lemurs.lean",
+        "--movie",
+        "private-missing",
+        "--engine",
+    ];
+    for adapter in ["native", "rust", "lean"] {
+        rejects(
+            ".",
+            &[&args[..], &[adapter]].concat(),
+            "local file for --movie",
+        );
+    }
+    rejects(".", &[&args[..], &["unknown"]].concat(), "unknown engine");
+}
+
+#[test]
 fn requires_a_single_reference_mode() {
     rejects(
         ".",

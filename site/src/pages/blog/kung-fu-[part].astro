@@ -1,0 +1,67 @@
+---
+import Site from '../../layouts/Site.astro';
+import KungFuContents from '../../components/KungFuContents.astro';
+import { chapters, series } from '../../lib/kung-fu-series';
+export function getStaticPaths() {
+  return chapters.map((part,i) => ({
+    params: { part: part.slug }, props: { part, previous: chapters[i-1], next: chapters[i+1] },
+  }));
+}
+type Chapter = typeof chapters[number];
+interface Props { part: Chapter; previous?: Chapter; next?: Chapter }
+const { part, previous, next }: Props = Astro.props;
+const Body = part.Body;
+---
+<Site title={'Kung Fu — ' + part.title} description={part.summary}>
+  <article class="wrap page article reading">
+    <header class="intro">
+      <div class="line">
+        <a href={series.href}>← {series.title}</a>
+        <details>
+          <summary>Part {part.part} of {chapters.length}</summary>
+          <div><KungFuContents compact current={part.slug}/></div>
+        </details>
+      </div>
+      <h1>{part.title}</h1>
+      <p><strong>TL;DR</strong> {part.summary}</p>
+    </header>
+    <div class="prose"><Body /></div>
+    <nav class="turn" aria-label="Read the series">
+      {previous && <a class="prev" href={previous.href}>
+        <span>← Part {previous.part}</span><strong>{previous.title}</strong>
+      </a>}
+      {next ? <a class="next" href={next.href}>
+        <span>Part {next.part} →</span><strong>{next.title}</strong>
+      </a> : <a class="next" href="/nes/games/kungfu/articles/fights/?scene=full&frame=487#watch">
+        <span>Replay →</span><strong>Watch the 3:30.287 run</strong></a>}
+    </nav>
+    <p class="more"><a href={series.href}>All {chapters.length} parts</a> · <a href="/nes/games/kungfu/">Kung Fu runs and guides</a></p>
+  </article>
+</Site>
+<style>
+  .reading {max-width:820px;min-width:0}
+  .reading h1 {font-size:clamp(35px,4.7vw,62px);margin-top:19px;line-height:1.04}
+  .reading .intro {margin-bottom:26px}
+  .line {display:flex;align-items:baseline;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;
+    font-size:17px;font-weight:640;border-block-end:var(--line);padding:0 0 12px;position:relative}
+  .line a {color:var(--red)}
+  .line details {border:0;padding:0}
+  .line summary {padding:3px 0}
+  .line details[open]>div {position:absolute;z-index:10;right:0;top:100%;width:min(100%,620px);
+    margin:0;background:var(--paper);padding:12px 20px 22px;border:2px solid var(--ink);
+    box-shadow:5px 5px var(--night);max-height:min(68vh,640px);overflow:auto}
+  .turn {display:grid;grid-template-columns:1fr 1fr;gap:16px 28px;padding:21px 0;
+    margin:44px 0 18px;border-top:2px solid var(--ink);border-bottom:var(--line)}
+  .turn a {display:grid;align-content:start;gap:6px;text-decoration:none}
+  .turn strong {font-family:var(--lemurs-display);color:var(--ink);font-size:22px;line-height:1.15}
+  .turn a:hover strong {color:var(--red)}
+  .turn span,.more {font-size:16px}
+  .next {text-align:right;grid-column:2}
+  .reading :global(pre){max-width:100%;overflow-x:auto}
+  @media(max-width:600px){
+    .turn {grid-template-columns:1fr}
+    .turn a {grid-column:1;text-align:left}
+    .turn strong {font-size:20px}
+    .line {font-size:16px}
+  }
+</style>
