@@ -9,6 +9,8 @@ Follow [Start with the answer](../../../AGENTS.md#start-with-the-answer).
 Give the reader a way to try the move or inspect the proof on the page.
 Link the exact frame, rule or declaration.
 
+Draw charts and diagrams in the [Ember style](../lemurs-pr/SKILL.md#draw-figures-in-the-ember-style-by-default)
+by default.
 Every plot needs its own visible title and subtitle, including mobile and
 downloaded versions. Name the game or system and the metric. Give the
 case, mode and baseline in plain language. Check the image without the
@@ -24,6 +26,15 @@ page copy. A tooltip or alt text alone cannot supply that context.
 | Guide | Teach one task from the first step to a checkable outcome. |
 | Docs | Connect Lean, Rust and tool references to examples, proofs, callers and source. |
 
+## Connect the platform, game and reference
+
+Use the registered slugs directly. For example, link from `/games/` to
+`/nes/`, then `/nes/kungfu/`. Hardware articles live at
+`/nes/articles/<slug>/`. Keep game articles under the game.
+Link to the actual definition with `/docs/lean/<module path>/#<qualified name>`.
+Follow each link in the build to verify that it lands on the right source.
+Regenerate the [compiler index](../../../infra/LeanIndex.lean) after changing Lean.
+
 ## Build a game overview
 
 Use the [shared game layout](../../../site/README.md#add-a-game-page). Keep
@@ -33,7 +44,8 @@ before publishing. Link each row to the credited runs and the dated source
 comparison. Distinguish the fastest report from the best replayed input.
 Give each clock a plain label. Never promote an imported time by default.
 Show article titles and recent results next. Write the article link once
-in `overview.json`. The page and search add the game name. Omit sections
+in the ordered `[[articles]]` entries in `game.toml`. Set `site.category_order`
+to the category keys in display order. Read the generated registry for IDs and names. The page and search add the game name. Omit sections
 without data.
 
 Give movement, level maps, enemy behavior and individual replays their

@@ -103,9 +103,9 @@ An interrupt can make that pixel block the next move.
 
 ## Add a model
 
-Keep each game under `Lemurs/<platform>/Games/<game>/`. Give it a
-`game.toml` with a unique lowercase ID like `toy/dash`, a Lake executable
-target and at least one case. Register the executable in
+The platform maintainer binds a slug to `Games/<game>/game.toml` in
+`Lemurs/<platform>/platform.toml`. The game defines its display name,
+`commands.check` Lake target and at least one case in that manifest. Register the executable in
 [lakefile.toml](../../../lakefile.toml) and import the model in [Lemurs.lean](../../../Lemurs.lean).
 Check both a legal example and a case that would catch a wrong shortcut.
 
@@ -116,11 +116,14 @@ Both carry `version = 1`. The [Lean entry point](../../../Lemurs/Toy/Games/Dash/
 checks the game's fields. Write diagnostics to standard error and exit
 with a failure if you cannot answer. Send a whole input sequence in one call.
 
-For local cartridge runs, set the optional `replay` field to the game’s
+For local cartridge runs, set the optional `commands.replay` field to the game’s
 Lake executable. Keep the public `check` cases runnable without the
 cartridge. Give both emulators identical input bytes, reject incomplete
 frames and report the first mismatch. For example, `nes/smb1` checks
-365 frame pairs and never awards a finish.
+365 opening frame pairs. Its separate full-game grader checks the category,
+rule version, clock and cartridge revision. Run `cargo lemurs engines nes` to
+see which observations each engine supports. A grader must reject an engine
+that cannot supply a required observation.
 
 List new Rust packages explicitly in the root `Cargo.toml`. Keep game
 packages under the game and shared tools under the root `crates/`.

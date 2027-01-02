@@ -1,11 +1,16 @@
 # Put narrower platform and game rules below this default.
 * @cadebrown
 
+/Lemurs/platforms.toml @cadebrown
 /Lemurs/Core/ @cadebrown
-/Lemurs/NES/ @cadebrown
-/Lemurs/NES/Games/SMB1/ @cadebrown
-/Lemurs/NES/Games/Switchback/ @cadebrown
-/site/ @cadebrown
-
 /Lemurs/Core/Fixture.lean @cadebrown
 /Lemurs/Hardware/MOS6502/ @cadebrown
+/site/ @cadebrown
+
+# A platform owns its roster. Each admitted game can appoint its own team.
+/Lemurs/NES/ @cadebrown
+/Lemurs/NES/Games/KungFu/ @cadebrown
+/Lemurs/NES/Games/SMB1/ @cadebrown
+/Lemurs/NES/Games/Switchback/ @cadebrown
+/Lemurs/Toy/ @cadebrown
+/Lemurs/Toy/Games/Dash/ @cadebrown
