@@ -1,0 +1,30 @@
+[[source]]
+credit = "Joecurr · Kung Fu Game A, 3:31.567 · Nintendo / Irem"
+origin = "https://www.youtube.com/watch?v=yenPEP7UOTw · First330/Joecurr/export.py · Silent excerpts sampled from the video at each visible counter"
+rights = "Editorial gameplay excerpts for comparison. The recording and game artwork belong to their respective rightsholders."
+
+[source.images]
+"joe-00.webp" = { width = 2048, height = 1792, rgba_sha256 = "8ad748f7366ba17e78a3145ed6bda38a2edbe678c25b0b9b7862ccecb5d52fcf" }
+"joe-01.webp" = { width = 2048, height = 1792, rgba_sha256 = "3330a29504a9410a23197e96b6da1e26496ff717b820a0e586ee1ef0fafb03de" }
+"joe-02.webp" = { width = 2048, height = 1792, rgba_sha256 = "1aa87dec8278cb8832eafe56da4111d7d8311866d09e7944d5f1d9f2dbe6a097" }
+"joe-03.webp" = { width = 2048, height = 1792, rgba_sha256 = "bc037575dbe623052634f53e1855d91df0d9117e3b7daa57b7bbd1ed031cfd0c" }
+"joe-04.webp" = { width = 2048, height = 1792, rgba_sha256 = "dda1ab03598539388b14285cce563f51861ad265d7d35d8602a198ba7dd60c18" }
+"joe-05.webp" = { width = 2048, height = 1792, rgba_sha256 = "2e83a42ffa411d466fb42e2a2d85f0839ce33a632c2250018828ec9576fce711" }
+"joe-06.webp" = { width = 2048, height = 1792, rgba_sha256 = "5c2698a05dcc38a9934f12b71007405cf1f807e1cba146685047ff1589faebba" }
+"joe-07.webp" = { width = 2048, height = 1792, rgba_sha256 = "9e449d68dc84f40b3f027719e0a649e698aa90e923171538ffc87b3f3b02ab79" }
+"joe-08.webp" = { width = 2048, height = 1792, rgba_sha256 = "09ed221d27e70753bcbb8dc112c054a8fecad61641d0fbec91445368f6a9d434" }
+"joe-09.webp" = { width = 2048, height = 1792, rgba_sha256 = "aa6235bc3b238fd05e8db921acc14d89002c3b4a99a5eef9547dfa06c279b1eb" }
+"joe-10.webp" = { width = 2048, height = 1792, rgba_sha256 = "46b99bfa331d834618bb7508436b692625d37792cba1aaa23b26edfd29ec39de" }
+"joe-11.webp" = { width = 2048, height = 1792, rgba_sha256 = "3341896b9dd5010348579ebb8c1eca12f8af046bc9672b515ea00295c6cac25b" }
+"joe-12.webp" = { width = 2048, height = 1792, rgba_sha256 = "3146851fa28a25db71bc87b8e68803ff60addee68617fdb10502345fd9921427" }
+"joe-13.webp" = { width = 2048, height = 1792, rgba_sha256 = "c9952a6fd6ee03c84d158dd2bf1617e08bdd62b6976342fbf170696cf5a413ae" }
+"joe-14.webp" = { width = 2048, height = 1792, rgba_sha256 = "106823c1eb355ca6eb889b699ba42884d5fcdda9ee5562d4fca1b2097c72cf24" }
+"joe-15.webp" = { width = 2048, height = 1792, rgba_sha256 = "4de87d9f8bf57229570b4de0627df8af56f493c2d1c60a63ad060fa2260dbb48" }
+"joe-16.webp" = { width = 2048, height = 1792, rgba_sha256 = "2e6c41bf75869da4bd9dcc9b24453e69cc01365cb112b02c84f105c6dcc11e01" }
+"joe-17.webp" = { width = 2048, height = 1792, rgba_sha256 = "c3b9af24c5def31629d9f0d70c6b835f71ba8b942f917f1815b5995bfd09ddb1" }
+"joe-18.webp" = { width = 2048, height = 1792, rgba_sha256 = "03b2f760f860d785501e5cd8a4fa538f44afa649567d9b31052d2bb253ccd60d" }
+"joe-19.webp" = { width = 2048, height = 1792, rgba_sha256 = "0337498da63e4049450fc68be59b119b08f8abe37af9ac41f184afadcb5e4149" }
+"joe-20.webp" = { width = 2048, height = 1792, rgba_sha256 = "5f216fd679f8e2455d66674ba6ac3fe15163ad50a8190bd552bcd86b83887379" }
+"joe-21.webp" = { width = 2048, height = 1792, rgba_sha256 = "70ccbedbb02ac031b7bb0e37e22442f0e07b8b29853e68c21da96f0a762e76e6" }
+"joe-22.webp" = { width = 2048, height = 1792, rgba_sha256 = "f023a888e2a7f1fce1527b616d4f323af2948e874ef597b7e445f991c3b16a88" }
+"joe-23.webp" = { width = 2048, height = 1792, rgba_sha256 = "1879c17202a510345463f1e2c6ee6b10456f4217ab1283a45c4dda24aa708925" }

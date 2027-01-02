@@ -86,6 +86,7 @@ const cell=(initial-1)%64;
   import {scene} from './scenes';
 
   let stopActive:(()=>void)|undefined;
+  document.addEventListener('kungfu-play',()=>stopActive?.());
   for(const root of document.querySelectorAll<HTMLElement>('[data-first330]')){
     const floor=root.dataset.floor===undefined?undefined:Number(root.dataset.floor);
     const {caption,initial,first,last,time}=scene(root.dataset.first330==='reverse'?'reverse':'single',floor);
@@ -187,7 +188,7 @@ const cell=(initial-1)%64;
     }
     const seek=(row:number)=>{pause();void paint(row);};
     async function start(row:number){
-      stopActive?.();
+      document.dispatchEvent(new Event('kungfu-play'));
       stopActive=stop;
       const pending=ticket+1;
       await paint(row);
