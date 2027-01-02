@@ -1,11 +1,12 @@
 {
-  "asOf": "2027-01-01",
+  "asOf": "2027-01-02",
   "review": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Baseline.md",
   "sources": [
     {
       "name": "Lemurs",
       "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md",
       "leaders": [
+        "ReverseJump",
         "DoubleStairs",
         "AirStairs",
         "Skim",
@@ -31,7 +32,7 @@
         "Lantern",
         "Swift"
       ],
-      "note": "Jumping into a knife on floors 1 and 3 saves 33 frames over the earlier 3:30.287 routes. Lemurs built on eien86 and Phil’s work, Joecurr’s video and a Famicom account of the stair hit."
+      "note": "Turning right during the floor 3 jump and retiming the Giant fight saves 22 frames over the previous two-knife route. Lemurs built on eien86 and Phil’s work, Joecurr’s video and a Famicom account of the stair hit."
     },
     {
       "name": "TASVideos",
@@ -55,6 +56,52 @@
     }
   ],
   "runs": [
+    {
+      "id": "ReverseJump",
+      "label": "Turn right during the floor 3 jump",
+      "metric": "game-a",
+      "date": "2027-01-02",
+      "authors": [
+        "Lemurs"
+      ],
+      "url": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Search.md#turn-right-in-the-floor-3-jump",
+      "evidence": "https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#reverse-jump",
+      "elapsedFrames": 12583,
+      "elapsedMs": 209372,
+      "replay": {
+        "emulator": "lemurs-nes-lean",
+        "finishes": [
+          13070,
+          13070
+        ],
+        "inputSha256": "e46655e7808ef08e9f990561997392db9ac8449c4d83b87b076144a32a2a0f49",
+        "movieRows": 14234,
+        "start": 487,
+        "verification": {
+          "candidateEngineId": "lemurs-nes-rust",
+          "clock": "edges",
+          "confirmationRow": 13850,
+          "eligibility": "Reviewed power-on, 1P NTSC Game A, one Start press, no resets or opposed directions, five knockouts, no lost lives, visible exit and a continuous rescue card.",
+          "engineId": "lemurs-nes-lean",
+          "gameSha256": "ba57badd19db565481c5d9d7f86bfa0a919725a9661144d69925f501c9a0f4a1",
+          "grader": "game-a",
+          "measurement": {
+            "category": "game-a",
+            "finish": 13070,
+            "frames": 12583,
+            "inputSha256": "e46655e7808ef08e9f990561997392db9ac8449c4d83b87b076144a32a2a0f49",
+            "movieRows": 14234,
+            "scoreMs": 209372,
+            "start": 487
+          },
+          "profile": "NTSC / FCEUX power on / quickerNES +2 startup pictures",
+          "revision": "usa",
+          "ruleVersion": 1,
+          "timing": "NTSC",
+          "version": 1
+        }
+      }
+    },
     {
       "id": "DoubleStairs",
       "label": "Jump into knives on floors 1 and 3",

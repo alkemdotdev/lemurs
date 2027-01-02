@@ -42,3 +42,40 @@ test('read the first finish and all controller holds on a phone without scripts'
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   } finally {await page.close();}
 });
+
+test('the 3:29.372 replay matches capture pixels, P1 and the rescue clock',async({page})=>{
+  await page.goto('/nes/games/kungfu/articles/air-stairs/');
+  const player=page.locator('#reverse-jump');
+  const frame=player.locator('[data-current]');
+  await expect(frame).toHaveText('Frame 7,515');
+  // SHA-256 of the native 256 × 240 RGBA frame before WebP packing.
+  for(const [row,digest] of [
+    [7493,'637c8b6cb89a479c1234aab15aeecb471af0b91d3229b200695a58de09ddb837'],[7515,'de670a99e96c4f0229827176c3845e95fa6e0746641d551d538b878d7fa894f0'],[13070,'37561e4d076addc04bb3ecaa5f774268e7e75d656ebb967ecbaf9f140212d26f'],[13810,'a0f7644ab38712edbff6319f65bc94cc3192a5b357c90ac2f3e9dc8ed78bd62c']
+  ] as const){
+    await player.locator('[data-seek="'+row+'"]').click();
+    await expect(frame).toHaveText('Frame '+row.toLocaleString('en-US'));
+    const hash=await player.locator('img').evaluate(async (img:HTMLImageElement)=>{
+      await img.decode();
+      const crop=img.parentElement!.getBoundingClientRect(), sheet=img.getBoundingClientRect();
+      const canvas=document.createElement('canvas');
+      canvas.width=256;canvas.height=240;
+      const ctx=canvas.getContext('2d')!;
+      const scale=256/crop.width;
+      ctx.drawImage(img,Math.round((crop.left-sheet.left)*scale),Math.round((crop.top-sheet.top)*scale),256,240,0,0,256,240);
+      const bytes=await crypto.subtle.digest('SHA-256',ctx.getImageData(0,0,256,240).data);
+      return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+    });
+    expect(hash).toBe(digest);
+    if(row===7493){
+      await expect(player.locator('[data-held]')).toHaveText('Up + Right');
+      await expect(player.locator('[data-key].held')).toHaveCount(2);
+    }
+    if(row>=13070)await expect(player.locator('[data-time]')).toHaveText('3:29.372');
+  }
+  await player.getByRole('slider').press('End');
+  await expect(frame).toHaveText('Frame 14,234');
+  await expect(player.locator('[data-next]')).toBeDisabled();
+  await player.locator('[data-seek="487"]').click();
+  await expect(player.locator('[data-time]')).toHaveText('0:00.000');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});

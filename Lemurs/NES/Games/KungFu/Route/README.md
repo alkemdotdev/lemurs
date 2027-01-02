@@ -4,8 +4,9 @@
 
 Count from the first picture without READY to the first picture without
 enemies at the exit after Mr. X. The [earlier three-way tie](../README.md)
-took 12,638 frames. The [3:29.738 clear](../Search.md) uses two knife
-hits at the stairs, so the ordinary bonus bound does not apply to it.
+took 12,638 frames. The [3:29.372 clear](../Search.md#turn-right-in-the-floor-3-jump)
+takes knife hits at both the first and third stairs. Those entries fall
+outside the ordinary bonus model.
 The [rules and recording identities](../Baseline.md)
 cover NTSC Game A from power-on, one player and the first rescue.
 The bound does not show that Thomas can survive at that speed.
@@ -48,8 +49,10 @@ bonus. It bounds the sum because a later arrival can shorten the bonus.
 
 [Survey.lean](Survey.lean) takes the minimum of each column of floor times
 across the eligible [runs](../runs.json) and [splits](../splits.json).
-One run matches every minimum. It takes the two knife hits and saves
-11 frames on floor 1 and 22 frames on floor 3 against the table above.
+Of 26 eligible runs, only the 3:29.372 clear matches every measured
+minimum. Against the table above, it saves 11 frames on floor 1 and
+44 frames on floor 3. The latter takes 2,502 frames, equal to the
+ordinary model minimum despite the unusual hit.
 Splicing inputs can change those durations.
 
 ## Test the assumptions before scoring a run
@@ -85,11 +88,11 @@ transitions and reports the first failed check of each kind through the
 first rescue. [Check.lean](Check.lean) then compares the input digest,
 clock, event order, health and predictions with each graded run.
 
-We checked 25 recordings. Both clocks matched on 183,803 frames.
-All 183,678 steps met the distance test. The model predicted all 96
-ordinary loads. Four other entries left a health byte of 255. The
-[grounded hit](../Search.md) delayed the next load, while the three
-airborne examples brought it forward. The rescue mode preceded the
+Across 26 recordings both clocks matched on 191,168 frames.
+All 191,038 steps met the distance test. The model predicted all 98
+ordinary loads. Six other entries left a health byte of 255. The
+[grounded hit](../Search.md) delayed the next load, while the five
+airborne hits brought it forward. The rescue mode preceded the
 visible message by 6 frames on every run.
 
 ## Use the right deadline for the search
@@ -100,7 +103,7 @@ frame 487 that means a visible exit by frame 13,107.
 
 | Time from floor 4 load to finish | Latest floor 3 stairs in the model |
 | --- | ---: |
-| 4,681 frames · shortest measured, 21 runs | frame 7,507 |
+| 4,681 frames · shortest measured, 22 runs | frame 7,507 |
 | 4,674 frames · assume a 7-frame gain | frame 7,518 |
 | 4,571 frames · movement bound for floors 4 and 5 | frame 7,617 |
 
