@@ -6,3 +6,12 @@ export function linkMatches(query: string) {
     return words.every(word => text.includes(word));
   };
 }
+
+// The user can type a whole name or a suffix beginning at a namespace boundary.
+// Equal ranks preserve the compiler's source order.
+export function declarationRank(name: string, query: string) {
+  const key = name.toLowerCase();
+  if (key === query) return 0;
+  if (key.endsWith('.' + query)) return 1;
+  return key.includes(query) ? 2 : 3;
+}
