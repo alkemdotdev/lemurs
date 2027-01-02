@@ -5,6 +5,8 @@ on:
   pull_request:
     # Include PRs in a stack and re-evaluate edits that change the base.
     types: [opened, synchronize, reopened, edited]
+  # The merge queue tests each PR on top of main and of the PRs ahead of it.
+  merge_group:
   workflow_dispatch:
     inputs:
       compare_libretro:
@@ -12,8 +14,11 @@ on:
         type: boolean
         default: false
 
+# A new push cancels the run for the files before it. An edit of the PR must not cancel
+# anything. It can arrive in the same second as a push, and GitHub then blocks the merge
+# because one of two runs for the same commit was cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.action != 'edited' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -24,11 +29,16 @@ jobs:
     name: Source files and the plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       scope: ${{ steps.plan.outputs.scope }}
-      full: ${{ steps.plan.outputs.full }}
-      core: ${{ steps.plan.outputs.core }}
-      media: ${{ steps.plan.outputs.media }}
+      # An earlier pass on the same files and the same base answers for every job.
+      full: ${{ steps.reuse.outputs.reused == 'true' && 'false' || steps.plan.outputs.full }}
+      core: ${{ steps.reuse.outputs.reused == 'true' && 'false' || steps.plan.outputs.core }}
+      media: ${{ steps.reuse.outputs.reused == 'true' && 'false' || steps.plan.outputs.media }}
+      passed: ${{ steps.reuse.outputs.reused != 'true' && steps.reuse.outputs.artifact || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,8 +48,15 @@ jobs:
       - name: Review the change and select checks
         id: plan
         env:
-          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.merge_group.base_sha || '' }}
         run: python3 -m infra.ci_plan --base "$CHECK_BASE"
+      - name: Look for an earlier pass on the same files
+        id: reuse
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # A PR runs on a merge commit. Its first parent is the base it really uses.
+          CHECK_BASE: ${{ github.event.merge_group.base_sha || 'HEAD^1' }}
+        run: python3 -m infra.ci_reuse check --base "$CHECK_BASE"
 
   media:
     name: Media and the latch cartridge
@@ -52,6 +69,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install WebP tools, the NES assembler and JSON Schema validator
         run: sudo apt-get update && sudo apt-get install -y webp cc65 python3-jsonschema
       - name: Check the annotated Kung Fu sources with blank cartridge data
@@ -66,10 +86,12 @@ jobs:
       - name: Verify media and report changes
         if: needs.plan.outputs.media != 'false'
         shell: bash
+        env:
+          CHECK_BASE: ${{ github.event.merge_group.base_sha || 'HEAD^1' }}
         run: |
           args=()
-          if git rev-parse --verify -q HEAD^1 >/dev/null; then
-            args+=(--base HEAD^1)
+          if git rev-parse --verify -q "$CHECK_BASE" >/dev/null; then
+            args+=(--base "$CHECK_BASE")
           fi
           # Replay sheets expand to several GiB of pixels during verification.
           cargo run --quiet --locked --release -p lemurs-cli -- media check "${args[@]}"
@@ -110,6 +132,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           auto-config: false
@@ -136,7 +161,7 @@ jobs:
           lake env lean Lemurs/Toy/Games/Dash/Docs.lean | diff -u site/src/lib/dash-docs.json -
       - name: Check registered games against the event base
         env:
-          CHECK_BASE: ${{ needs.plan.outputs.scope == 'game' && github.event.pull_request.base.sha || '' }}
+          CHECK_BASE: ${{ needs.plan.outputs.scope == 'game' && (github.event.pull_request.base.sha || github.event.merge_group.base_sha) || '' }}
         run: python3 infra/game_checks.py --base "$CHECK_BASE"
       - name: Compare 512 bus traces and 4,096 seeded instructions
         if: needs.plan.outputs.full != 'false'
@@ -177,7 +202,7 @@ jobs:
           lake exe nestest "$RUNNER_TEMP/nestest.nes" "$RUNNER_TEMP/nestest.log"
 
   rust:
-    name: Rust and CI helpers
+    name: Rust lint and CI helpers
     needs: plan
     if: needs.plan.outputs.core != 'false'
     runs-on: ubuntu-24.04
@@ -187,18 +212,24 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: |
+            .
+            benchmarks/nesemu/extra
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           auto-config: false
           use-github-cache: false
           use-mathlib-cache: false
           build: true
-      - name: Format, lint and test Rust
+      - name: Format and lint Rust
         run: |
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-          lake build nes-playback
-          cargo test --workspace --locked
+      - name: Check the optional benchmark workers
+        run: |
           workers=benchmarks/nesemu/extra/Cargo.toml
           cargo fmt --manifest-path "$workers" --check
           cargo clippy --manifest-path "$workers" --locked --all-targets -- -D warnings
@@ -206,6 +237,31 @@ jobs:
       - name: Test CI helpers
         if: needs.plan.outputs.full != 'false'
         run: python3 -m unittest discover -s tests
+
+  tests:
+    name: Rust tests
+    needs: plan
+    if: needs.plan.outputs.core != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: true
+      - name: Test the Rust workspace
+        run: |
+          lake build nes-playback
+          cargo test --workspace --locked
 
   nes:
     name: NES engines against Lean and 231 public checks
@@ -217,6 +273,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           auto-config: false
@@ -268,6 +327,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           auto-config: false
@@ -292,17 +354,42 @@ jobs:
         run: |
           cargo run --release --quiet --locked -p lemurs-nes-accelerator --example board-fuzz -- \
             --from 3584 --seeds 2 --frames 8
+
+  judge:
+    name: Public NES board tests, ${{ matrix.engine }} engine
+    needs: plan
+    if: needs.plan.outputs.full != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [native, event-driven]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          shared-key: judge
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: true
       - name: Judge the public board, region, sound and port tests
+        env:
+          ENGINE: ${{ matrix.engine }}
         run: |
           for group in boards mappers regions audio ports; do
-            for engine in native event-driven; do
-              python3 infra/nes_diagnostics.py --fetch --cache "$RUNNER_TEMP/roms" \
-                --group "$group" --engine "$engine" --allow-incomplete \
-                --report "$RUNNER_TEMP/$group-$engine.json"
-              # Keep manual and disputed tests separate, but reject lost board support.
-              jq -e '(.status_counts.pass // 0) > 0 and (.status_counts.unsupported // 0) == 0' \
-                "$RUNNER_TEMP/$group-$engine.json"
-            done
+            python3 infra/nes_diagnostics.py --fetch --cache "$RUNNER_TEMP/roms" \
+              --group "$group" --engine "$ENGINE" --allow-incomplete \
+              --report "$RUNNER_TEMP/$group-$ENGINE.json"
+            # Keep manual and disputed tests separate, but reject lost board support.
+            jq -e '(.status_counts.pass // 0) > 0 and (.status_counts.unsupported // 0) == 0' \
+              "$RUNNER_TEMP/$group-$ENGINE.json"
           done
 
   bench:
@@ -320,6 +407,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           auto-config: false
@@ -396,7 +486,7 @@ jobs:
   # that it asked for passed. A job may be skipped only where the plan says so.
   check:
     name: check
-    needs: [plan, media, lean, rust, nes, boards, bench]
+    needs: [plan, media, lean, rust, tests, nes, boards, judge, bench]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -410,12 +500,23 @@ jobs:
             .plan.outputs as $plan |
             def wanted($keys): any($keys[]; $plan[.] != "false");
             {plan: true, media: wanted(["core", "media"]), lean: wanted(["core"]),
-             rust: wanted(["core"]), nes: wanted(["full"]), boards: wanted(["full"]),
+             rust: wanted(["core"]), tests: wanted(["core"]), nes: wanted(["full"]),
+             boards: wanted(["full"]), judge: wanted(["full"]),
              bench: wanted(["full"])} as $wanted |
             keys == ($wanted | keys) and
             all(to_entries[]; .value.result == "success" or
               (.value.result == "skipped" and ($wanted[.key] | not)))
           ' <<< "$NEEDS" > /dev/null
+      - name: Remember that these files passed
+        if: needs.plan.outputs.passed != ''
+        run: echo "$GITHUB_RUN_ID" > "$RUNNER_TEMP/passed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.plan.outputs.passed != ''
+        continue-on-error: true
+        with:
+          name: ${{ needs.plan.outputs.passed }}
+          path: ${{ runner.temp }}/passed
+          retention-days: 14
 
   history:
     name: Archive main measurements

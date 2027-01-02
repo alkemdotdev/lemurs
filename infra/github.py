@@ -65,11 +65,33 @@ CI = policy(
         {
             "type": "required_status_checks",
             "parameters": {
-                "strict_required_status_checks_policy": True,
+                # The queue tests every PR on the newest main, so nobody has to
+                # update a branch by hand.
+                "strict_required_status_checks_policy": False,
                 "required_status_checks": [
                     {"context": "check", "integration_id": ACTIONS_ID},
                     {"context": "site", "integration_id": ACTIONS_ID},
                 ],
+            },
+        },
+    ],
+)
+
+QUEUE = policy(
+    "Merge queue",
+    [
+        {
+            "type": "merge_queue",
+            "parameters": {
+                "merge_method": "SQUASH",
+                # Every PR in a group has to pass on top of those ahead of it.
+                "grouping_strategy": "ALLGREEN",
+                # GitHub gives us a limited number of jobs at once.
+                "max_entries_to_build": 2,
+                "min_entries_to_merge": 1,
+                "max_entries_to_merge": 5,
+                "min_entries_to_merge_wait_minutes": 0,
+                "check_response_timeout_minutes": 60,
             },
         },
     ],
@@ -135,7 +157,7 @@ def main():
         ("Merge options", "", SETTINGS, "PATCH"),
         ("Workflow permissions", "/actions/permissions/workflow", PERMISSIONS, "PUT"),
     ]
-    for spec in (HISTORY, REVIEW, CI):
+    for spec in (HISTORY, REVIEW, CI, QUEUE):
         ids = [row["id"] for row in current if row["name"] == spec["name"]]
         if len(ids) > 1:
             raise SystemExit(f"Ambiguous ruleset: {spec['name']}")
