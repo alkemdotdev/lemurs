@@ -1,0 +1,35 @@
+display_name = "Nintendo Entertainment System"
+
+[site]
+summary = "Step through an NTSC frame and inspect the Lean models that run the NES."
+articles = ["ppu-latch", "mmc2"]
+
+[replay]
+reference = "lemurs-nes-lean"
+
+[engines.lemurs-nes-lean]
+display_name = "Lemurs NES (Lean)"
+adapter = "lean"
+provides = ["frame-timing", "work-ram", "palette-indices"]
+
+[engines.lemurs-nes-rust]
+display_name = "Lemurs NES (Rust)"
+adapter = "native"
+provides = ["frame-timing", "work-ram", "palette-indices"]
+aliases = ["rust"]
+compare = "compare"
+
+[engines.lemurs-nes-rust-batched]
+display_name = "Lemurs NES (Rust, batched)"
+adapter = "batched"
+provides = ["frame-timing", "work-ram", "palette-indices"]
+compare = "compare-batched"
+
+[games.smb1]
+manifest = "Games/SMB1/game.toml"
+
+[games.kungfu]
+manifest = "Games/KungFu/game.toml"
+
+[games.switchback]
+manifest = "Games/Switchback/game.toml"
