@@ -24,7 +24,7 @@ the named rulesets and leaves unrelated rulesets alone.
 The [check](../.github/workflows/check.yml) and [site](../.github/workflows/site.yml)
 jobs run on pull requests to any branch. Each PR compares the complete diff
 against its target, including in a stack. Changing the base triggers a new
-run. A new run cancels unfinished checks for that PR. Each push to `main`
+run. A new push cancels unfinished checks for that PR. Each push to `main`
 and each manual run gets the full suite.
 
 Preview the [selection](ci_plan.py) locally from a clean checkout. Pass the
@@ -37,10 +37,29 @@ python3 -m infra.ci_plan --base origin/main
 Every PR runs the source checks and compares records against the previous
 ledger. A media edit also checks credits and decoded pixels.
 
-The source checks and the plan run first and take seconds. Then up to five
-jobs work side by side: media, Lean proofs and games, Rust, the NES engines
-against Lean, and the measurements. The `check` job passes only if the plan and
-every job that it asked for passed.
+The source checks and the plan run first and take seconds. Then the jobs
+work side by side. The `check` job passes only if the plan and every job that
+it asked for passed. Runs on `main` store compiled Rust dependencies, and PRs
+read them.
+
+### Skip what has already passed
+
+A stacked PR that moves onto `main` often holds the same files as its last run.
+So does a PR that enters the merge queue. The [plan](ci_reuse.py) then finds the
+earlier run and `check` and `site` pass within a minute or two.
+
+- Both the files and the base must be identical. One changed byte means a full run.
+- Only a successful run of the same workflow on a branch of this repository counts.
+  A fork proves nothing.
+- Results count for 14 days. If GitHub does not answer, everything runs.
+- Each push to `main` still runs the full suite.
+
+### Merge through the queue
+
+Press **Merge when ready**, or run `gh pr merge NUMBER`. GitHub tests each PR on
+top of `main` and of the PRs ahead of it, then squashes it. Nobody has to
+update a branch because `main` moved. A PR that fails leaves the queue and the
+ones behind it are tested again without it.
 
 | PR scope | Additional checks |
 | --- | --- |
