@@ -97,7 +97,7 @@ pub(crate) fn boundary<const VIDEO: bool>(cpu: &Cpu, bus: &mut Devices) {
         );
         twin.boundaries += 1;
         if sampled(bus.cycles, 8) {
-            twin.compare::<VIDEO>(bus);
+            same_devices::<VIDEO>(&twin.label, &twin.machine.bus, bus);
         }
         if sampled(bus.cycles, 1) {
             // Catching up early must change nothing.
@@ -121,19 +121,22 @@ impl Twin {
         bus.end(old, cpu.p)?;
         Ok(())
     }
+}
 
-    /// Every field of every device, after a copy of the event-driven side settles.
-    fn compare<const VIDEO: bool>(&self, event_driven: &Devices) {
-        let scalar = &self.machine.bus;
-        let mut copy = event_driven.clone();
-        copy.flush::<VIDEO>();
-        // These fields only plan when to catch up.
-        copy.event_driven = false;
-        copy.video_until = scalar.video_until;
-        copy.sound_until = scalar.sound_until;
-        copy.status = scalar.status;
-        same(&self.label, scalar, &copy);
-    }
+/// Every field of every device, after a copy of the event-driven side settles.
+pub(super) fn same_devices<const VIDEO: bool>(
+    label: &str,
+    scalar: &Devices,
+    event_driven: &Devices,
+) {
+    let mut copy = event_driven.clone();
+    copy.flush::<VIDEO>();
+    // These fields only plan when to catch up.
+    copy.event_driven = false;
+    copy.video_until = scalar.video_until;
+    copy.sound_until = scalar.sound_until;
+    copy.status = scalar.status;
+    same(label, scalar, &copy);
 }
 
 /// Report the first line of the debug output that differs.
@@ -200,7 +203,7 @@ fn play(name: &str, script: &Script) -> [u64; 2] {
             twin.machine.bus.ppu.draw_border();
         }
         assert_eq!(event_driven.cpu, twin.machine.cpu, "{}", twin.label);
-        twin.compare::<false>(&event_driven.bus);
+        same_devices::<false>(&twin.label, &twin.machine.bus, &event_driven.bus);
         assert_eq!(NEXT.get(), u64::MAX, "{}: a state had no match", twin.label);
     }
     [CHECKED.take(), twin.boundaries]

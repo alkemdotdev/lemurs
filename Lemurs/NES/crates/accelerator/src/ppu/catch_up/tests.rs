@@ -434,6 +434,31 @@ fn a_moved_sprite_address_hides_the_fetches_of_the_next_line() {
 }
 
 #[test]
+fn an_odd_picture_that_keeps_its_last_dot_clocks_the_mapper_on_time() {
+    for phase in 0..3 {
+        for low in 1..=12 {
+            let mut p = tall_mmc3();
+            // The background alone uses the high table, from dot 5 of line 0.
+            (p.ctrl, p.mask) = (0x10, 0);
+            (p.scanline, p.dot, p.odd) = (261, 338, true);
+            p.board.align_clock(phase);
+            p.board.observe(0x1000, p.cycles - 20);
+            p.board.observe(0, p.cycles + 2 - low);
+            p.board.cpu_write(0xe000, 0);
+            p.board.cpu_write(0xe001, 0);
+            p.cpu_write(0x2001, 0x1e);
+            p.tick::<false>();
+            p.tick::<false>();
+            // Rendering begins on the dot that it would have skipped.
+            assert_eq!((p.dot, p.rendering()), (340, true));
+            let forecast = p.dots_to_mapper_irq();
+            let case = format_args!("clock phase {phase}, A12 low for {low} dots");
+            assert_eq!(forecast, Some(first_irq(&p)), "{case}");
+        }
+    }
+}
+
+#[test]
 fn stopping_on_dot_256_can_raise_the_mapper_interrupt_on_line_240() {
     let mut p = tall_mmc3();
     (p.scanline, p.dot) = (200, 254);
@@ -495,6 +520,26 @@ fn a_short_picture_can_collide_on_its_first_pixel() {
         .unwrap();
     // Dots 336 to 339, then dots 0, 1 and 2 of the early line.
     assert_eq!((hit, quiet), (4 + 3, 4 + 3));
+}
+
+#[test]
+fn a_hit_on_the_next_line_is_predicted_to_the_dot() {
+    let mut p = Ppu::new(&[0xff; 8192], true);
+    p.warming = false;
+    (p.scanline, p.dot, p.mask) = (100, 320, 0x1e);
+    // The first unit holds its sprite. Its counter starts on dot 339.
+    let units = &mut p.sprites;
+    (units.x, units.lo, units.flags) = (200, 0x80, 0x50);
+    while p.scanline == 100 {
+        let quiet = p.dots_to_status_change();
+        assert_eq!(quiet, p.dots_to(101, 200 + 2), "from dot {}", p.dot);
+        p.tick::<false>();
+    }
+    let hit = (1..).find(|_| {
+        p.tick::<false>();
+        p.status & 0x40 != 0
+    });
+    assert_eq!(hit, Some(200 + 2));
 }
 
 /// No flag in $2002 may change before the chip says so.
