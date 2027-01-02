@@ -193,6 +193,7 @@ impl Plug {
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Ports {
     sockets: [Plug; 4],
+    devices: [Device; 4],
     /// The last write to $4016.
     written: u8,
     /// What the devices see. It follows a write on the next get-to-put edge.
@@ -229,10 +230,17 @@ impl Ports {
         }
         Ok(Self {
             sockets: devices.map(Plug::new),
+            devices,
             written: 0,
             pins: 0,
             sensed: dot,
         })
+    }
+
+    /// A number for what is plugged in, never zero.
+    pub(crate) fn shape(&self) -> u32 {
+        let number = |sum: u32, &device: &Device| sum * Device::ALL.len() as u32 + device as u32;
+        1 + self.devices.iter().fold(0, number)
     }
 
     /// Hand each device its input. Change nothing if one of them cannot take it.
@@ -310,3 +318,24 @@ impl Ports {
         }
     }
 }
+
+impl crate::state::State for Plug {
+    fn pass(&mut self, tape: &mut impl crate::state::Tape) {
+        // `Ports::shape` has compared the devices.
+        match self {
+            Self::Empty => {}
+            Self::Buttons(d) => d.pass(tape),
+            Self::Gun(d) => d.pass(tape),
+            Self::Paddle(d) => d.pass(tape),
+            Self::Mouse(d) => d.pass(tape),
+            Self::Keyboard(d) => d.pass(tape),
+            Self::Piano(d) => d.pass(tape),
+            Self::Tablet(d) => d.pass(tape),
+            Self::TurboFile(d) => d.pass(tape),
+            Self::BattleBox(d) => d.pass(tape),
+            Self::Barcode(d) => d.pass(tape),
+        }
+    }
+}
+
+crate::state::state!(Ports { sockets, written, pins, sensed; devices });

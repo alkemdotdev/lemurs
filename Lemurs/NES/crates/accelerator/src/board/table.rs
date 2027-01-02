@@ -3,6 +3,7 @@
 //! vocabulary and mirrors `Boards/State.lean`.
 use super::parts::{Part, Parts};
 use crate::startup::Startup;
+use crate::state::{State, Tape};
 
 /// The registers of a board, in the order of its description.
 pub(super) type Registers = [u32; REGISTERS];
@@ -120,6 +121,10 @@ pub(super) struct Chips {
     /// Counts the writes that changed program memory, and any other chip.
     pub(super) prg_version: u64,
     pub(super) ram_version: u64,
+    /// Counts the changes that a cheat made to program memory.
+    pub(super) patches: u64,
+    /// The game wrote to the program ROM or the pattern ROM, such as a flash chip.
+    pub(super) changed: [bool; 2],
 }
 
 /// The event-driven CPU writes work RAM without counting. The counts only tell it
@@ -167,8 +172,10 @@ impl Chips {
         bytes[at] = value;
         if chip == Memory::Chr as usize || chip == Memory::ChrRam as usize {
             self.chr_version += changed;
+            self.changed[1] |= chip == Memory::Chr as usize && changed != 0;
         } else if chip == Memory::Prg as usize {
             self.prg_version += changed;
+            self.changed[0] |= changed != 0;
         } else if chip != Memory::Disk as usize {
             // No window shows a disk.
             self.ram_version += changed;
@@ -467,3 +474,38 @@ mod synthetic {
 pub(super) use synthetic::SYNTHETIC;
 #[cfg(not(any(test, synthetic)))]
 static SYNTHETIC: [Wiring; 0] = [];
+
+impl State for Core {
+    fn pass(&mut self, tape: &mut impl Tape) {
+        // The image decides the others.
+        let Self {
+            r,
+            pins: _,
+            soft: _,
+            sizes: _,
+        } = self;
+        r.pass(tape);
+    }
+}
+
+impl State for Chips {
+    fn pass(&mut self, tape: &mut impl Tape) {
+        for (number, chip) in self.bytes.iter_mut().enumerate() {
+            // A ROM only counts if the game changed it. The caller compares `changed`.
+            let rom = [Memory::Prg as usize, Memory::Chr as usize];
+            let place = rom.iter().position(|&rom| rom == number);
+            if place.is_none_or(|i| self.changed[i]) {
+                chip.pass(tape);
+            }
+        }
+    }
+}
+
+impl Chips {
+    /// Every copy of a chip is out of date.
+    pub(super) fn touch(&mut self) {
+        self.chr_version += 1;
+        self.prg_version += 1;
+        self.ram_version += 1;
+    }
+}

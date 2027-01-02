@@ -187,6 +187,7 @@ impl Picture {
             colors: &self.colors,
             emphasis: &self.emphasis,
             audio: if sound { &samples } else { &[] },
+            tint: None,
         };
         engines::difference(&lean, scalar, ["Lean", "scalar"])
     }

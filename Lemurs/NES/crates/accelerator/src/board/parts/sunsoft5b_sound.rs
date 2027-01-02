@@ -157,3 +157,23 @@ impl Sunsoft5BSound {
         sum
     }
 }
+
+crate::state::state!(Tone {
+    period,
+    count,
+    high,
+    volume
+});
+crate::state::state!(Sunsoft5BSound {
+    select,
+    tones,
+    disabled,
+    noise_period,
+    noise_count,
+    noise,
+    envelope_period,
+    envelope_count,
+    shape,
+    ramp,
+    divider,
+});

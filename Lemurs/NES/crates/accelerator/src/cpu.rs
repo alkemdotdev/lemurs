@@ -201,6 +201,8 @@ impl Cpu {
     }
 }
 
+crate::state::state!(Cpu { pc, a, x, y, sp, p });
+
 #[cfg(test)]
 mod tests {
     use super::*;

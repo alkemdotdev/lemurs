@@ -62,3 +62,6 @@ impl Piano {
         }
     }
 }
+
+crate::state::state!(Keyboard { held, row });
+crate::state::state!(Piano { held, row, second });
