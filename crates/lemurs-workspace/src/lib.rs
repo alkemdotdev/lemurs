@@ -461,6 +461,14 @@ mod tests {
         }
     }
     #[test]
+    fn the_old_names_of_the_fast_engine_still_work() {
+        for (old, new) in [("batched", "fast"), ("compare-batched", "compare-fast")] {
+            let engine: MovieEngine = old.parse().unwrap();
+            assert_eq!(engine, new.parse().unwrap());
+            assert_eq!(engine.as_str(), new);
+        }
+    }
+    #[test]
     fn typed_protocol_requires_a_version() {
         assert!(serde_json::from_str::<Message>(r#"{"irq":true}"#).is_err());
         assert!(serde_json::from_str::<Message>(r#"{"version":"1"}"#).is_err());

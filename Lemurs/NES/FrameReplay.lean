@@ -35,6 +35,9 @@ private def Engine.workerArgs (engine : Engine) (pad2Connected : Bool) : Array S
 
 #guard [Engine.lean, .native, .fast, .compare, .compareFast].all fun e =>
   (parse e.name).toOption == some e
+-- The names from before the rename.
+#guard (parse "batched").toOption == some Engine.fast
+#guard (parse "compare-batched").toOption == some Engine.compareFast
 #guard Engine.compareFast.compares && !Engine.fast.compares
 #guard Engine.compareFast.workerArgs true == #["--frames-v2", "--fast"]
 #guard Engine.compare.workerArgs true == #["--frames-v2"]

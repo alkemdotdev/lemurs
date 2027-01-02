@@ -122,6 +122,7 @@ test('each chart names the run, mode and metric in the image itself', () => {
 test('distinguish fast timings from Lean comparisons in every output', () => {
   for (const [engine, label] of [
     ['fast', 'Lemurs fast'],
+    ['batched', 'Lemurs fast'],
     ['compare-fast', 'Lemurs Lean + fast'],
   ]) {
     const { timeline, breakdown, trace } = render({ ...fixture, engine, recording: 'M3728' });
