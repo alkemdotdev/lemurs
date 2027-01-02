@@ -1,113 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="646" viewBox="0 0 880 646" role="img" aria-label="One wait in Super Mario Bros., crossed in three jumps" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>One wait in Super Mario Bros., crossed in three jumps</title><desc>main runs every lap. This branch jumps from one sequencer step to the next and ticks only the two steps.</desc><rect x=".5" y=".5" width="879" height="645" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">One wait in Super Mario Bros., crossed in three jumps</text>
-<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">NTSC · World 1-1 with music · The CPU repeats one instruction for 17,346 cycles</text>
-<text x="320.5" y="112.0" font-size="16" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">sequencer step</text>
-<text x="606.8" y="112.0" font-size="16" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">sequencer step</text>
-<text x="172.0" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">CPU cycle</text>
-<text x="186.0" y="134.0" font-size="16" fill="#5c5c5c" xml:space="preserve">0</text>
-<text x="320.5" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,502</text>
-<text x="606.8" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">10,960</text>
-<text x="852.0" y="134.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">17,346</text>
-<text x="172.0" y="170.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound chip</text>
-<rect x="189.0" y="144.0" width="128.5" height="40.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
-<text x="253.2" y="169.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">only counting</text>
-<rect x="323.5" y="144.0" width="280.3" height="40.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
-<text x="463.7" y="169.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">only counting</text>
-<rect x="609.8" y="144.0" width="239.2" height="40.0" fill="#e6e6e4" rx="4" stroke="#5c5c5c" stroke-width="1.5"/>
-<text x="729.4" y="169.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">only counting</text>
-<text x="172.0" y="218.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">main</text>
-<rect x="189.0" y="192.0" width="660.0" height="40.0" fill="#fde3d5" rx="4" stroke="#f47230" stroke-width="1.5"/>
-<text x="463.6" y="217.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">5,782 laps, one cycle at a time</text>
-<text x="172.0" y="266.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">This branch</text>
-<rect x="189.0" y="240.0" width="128.5" height="40.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="253.2" y="265.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">1 jump, 3,502</text>
-<rect x="323.5" y="240.0" width="280.3" height="40.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="463.7" y="265.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">1 jump, 7,457 cycles</text>
-<rect x="609.8" y="240.0" width="239.2" height="40.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="729.4" y="265.9" font-size="17" fill="#191919" text-anchor="middle" xml:space="preserve">1 jump, 6,385 cycles</text>
-<path d="M320.5 140.0L320.5 188.0" stroke="#191919" stroke-width="3" fill="none"/>
-<path d="M320.5 188.0L320.5 236.0" stroke="#191919" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
-<path d="M320.5 236.0L320.5 284.0" stroke="#191919" stroke-width="3" fill="none"/>
-<path d="M606.8 140.0L606.8 188.0" stroke="#191919" stroke-width="3" fill="none"/>
-<path d="M606.8 188.0L606.8 236.0" stroke="#191919" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
-<path d="M606.8 236.0L606.8 284.0" stroke="#191919" stroke-width="3" fill="none"/>
-<path d="M329.9 281L347.1 281L852 326L186 326z" fill="#257de0" fill-opacity=".14"/>
-<path d="M329.9 281.0L186.0 326.0" stroke="#257de0" stroke-width="1" fill="none"/>
-<path d="M347.1 281.0L852.0 326.0" stroke="#257de0" stroke-width="1" fill="none"/>
-<text x="405.9" y="318.0" font-size="16" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">12 of the 200 samples in this jump</text>
-<text x="172.0" y="348.0" font-size="16" fill="#5c5c5c" text-anchor="end" xml:space="preserve">Sample on cycle</text>
-<text x="213.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,747</text>
-<text x="269.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,784</text>
-<text x="324.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,822</text>
-<text x="380.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,859</text>
-<text x="435.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,896</text>
-<text x="491.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,934</text>
-<text x="546.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">3,971</text>
-<text x="602.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,008</text>
-<text x="657.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,045</text>
-<text x="713.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,083</text>
-<text x="768.8" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,120</text>
-<text x="824.2" y="348.0" font-size="15" fill="#5c5c5c" text-anchor="middle" xml:space="preserve">4,157</text>
-<text x="172.0" y="380.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Pulse 1</text>
-<rect x="188.0" y="358.0" width="495.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="435.8" y="379.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">6</text>
-<rect x="687.5" y="358.0" width="162.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
-<text x="768.8" y="379.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
-<text x="172.0" y="417.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Pulse 2</text>
-<rect x="188.0" y="395.0" width="107.0" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
-<text x="241.5" y="416.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
-<rect x="299.0" y="395.0" width="551.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="574.5" y="416.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">6</text>
-<text x="172.0" y="454.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Triangle</text>
-<rect x="188.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="241.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">13</text>
-<rect x="299.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="352.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">14</text>
-<rect x="410.0" y="432.0" width="218.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="519.0" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">15</text>
-<rect x="632.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="685.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">14</text>
-<rect x="743.0" y="432.0" width="107.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="796.5" y="453.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">13</text>
-<text x="172.0" y="491.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Noise</text>
-<rect x="188.0" y="469.0" width="51.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
-<text x="213.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
-<rect x="243.5" y="469.0" width="162.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="324.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">12</text>
-<rect x="410.0" y="469.0" width="51.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
-<text x="435.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
-<rect x="465.5" y="469.0" width="273.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="602.2" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">12</text>
-<rect x="743.0" y="469.0" width="51.5" height="32.0" fill="#f4f4f2" rx="4" stroke="#c9c9c6" stroke-width="1.5"/>
-<text x="768.8" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">0</text>
-<rect x="798.5" y="469.0" width="51.5" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="824.2" y="490.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">12</text>
-<text x="172.0" y="528.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">DMC</text>
-<rect x="188.0" y="506.0" width="662.0" height="32.0" fill="#dbe9fb" rx="4" stroke="#257de0" stroke-width="1.5"/>
-<text x="519.0" y="527.6" font-size="16" fill="#191919" text-anchor="middle" xml:space="preserve">48</text>
-<text x="172.0" y="568.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Mixed sample</text>
-<rect x="188.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="213.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">16,302</text>
-<rect x="243.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="269.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">18,854</text>
-<rect x="299.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="324.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,028</text>
-<rect x="354.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="380.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,028</text>
-<rect x="410.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="435.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">18,850</text>
-<rect x="465.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="491.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,316</text>
-<rect x="521.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="546.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,316</text>
-<rect x="576.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="602.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,316</text>
-<rect x="632.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="657.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">21,028</text>
-<rect x="687.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="713.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">19,147</text>
-<rect x="743.0" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="768.8" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">16,302</text>
-<rect x="798.5" y="546.0" width="51.5" height="32.0" fill="#ffffff" rx="4" stroke="#191919" stroke-width="1.5"/>
-<text x="824.2" y="566.9" font-size="14" fill="#191919" font-weight="700" text-anchor="middle" xml:space="preserve">18,854</text>
-<text x="28.0" y="602.0" font-size="16" fill="#5c5c5c" xml:space="preserve">Each step still ticks as one cycle. A box is a channel level and starts at the first sample that hears it. The</text>
-<text x="28.0" y="623.0" font-size="16" fill="#5c5c5c" xml:space="preserve">whole second jump writes 366 levels and mixes 200 samples.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="849" viewBox="0 0 1120 849" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="20" fill="#30221f"><title id="title">One wait in Super Mario Bros., crossed in three jumps</title><desc id="desc">Before, the engine ran every lap. This branch jumps from one sequencer step to the next and ticks only the two steps.</desc><style>@font-face{font-family:Fraunces;font-weight:700;src:url(data:font/woff2;base64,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) format('woff2')}@font-face{font-family:Chivo;font-weight:400;src:url(data:font/woff2;base64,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) format('woff2')}@font-face{font-family:Chivo;font-weight:700;src:url(data:font/woff2;base64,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) format('woff2')}</style><rect width="1120" height="849" fill="#d7bf9e"/><path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/><g fill="none" stroke-width="5"><path d="M0 113H949Q1025 113 1025 37V0" stroke="#c18f45"/><path d="M0 118H949Q1030 118 1030 37V0" stroke="#b46233"/><path d="M0 123H949Q1035 123 1035 37V0" stroke="#a54636"/><path d="M0 128H949Q1040 128 1040 37V0" stroke="#793f49"/><path d="M0 133H949Q1045 133 1045 37V0" stroke="#425f65"/></g><text x="34.0" y="49.0" font-size="34" fill="#f0d6ad" font-weight="700" font-family="Fraunces,Georgia,serif">One wait in Super Mario Bros., crossed in three jumps</text><text x="34.0" y="91.0" font-size="22" fill="#f0d6ad">NTSC · World 1-1 with music · The CPU repeats one instruction for 17,346 cycles</text><text x="404.4" y="167.0" font-size="19" fill="#30221f" font-weight="700" text-anchor="middle">sequencer step</text>
+<text x="771.6" y="167.0" font-size="19" fill="#30221f" font-weight="700" text-anchor="middle">sequencer step</text>
+<text x="34.0" y="193.0" font-size="18" fill="#594135">CPU cycle</text>
+<text x="232.0" y="193.0" font-size="18" fill="#594135">0</text>
+<text x="404.4" y="193.0" font-size="18" fill="#594135" text-anchor="middle">3,502</text>
+<text x="771.6" y="193.0" font-size="18" fill="#594135" text-anchor="middle">10,960</text>
+<text x="1086.0" y="193.0" font-size="18" fill="#594135" text-anchor="end">17,346</text>
+<text x="34.0" y="237.0" font-size="20" fill="#30221f" font-weight="700">Sound chip</text>
+<rect x="235.0" y="205.0" width="166.4" height="50.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="318.2" y="237.0" font-size="20" fill="#30221f" text-anchor="middle">only counting</text>
+<rect x="407.5" y="205.0" width="361.1" height="50.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="588.0" y="237.0" font-size="20" fill="#30221f" text-anchor="middle">only counting</text>
+<rect x="774.6" y="205.0" width="308.4" height="50.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="928.8" y="237.0" font-size="20" fill="#30221f" text-anchor="middle">only counting</text>
+<text x="34.0" y="296.0" font-size="20" fill="#30221f" font-weight="700">Before</text>
+<rect x="235.0" y="264.0" width="848.0" height="50.0" fill="#dfae91" rx="3" stroke="#8b3326" stroke-width="2"/>
+<text x="588.0" y="296.0" font-size="20" fill="#30221f" text-anchor="middle">5,782 laps, one cycle at a time</text>
+<text x="34.0" y="355.0" font-size="20" fill="#30221f" font-weight="700">This branch</text>
+<rect x="235.0" y="323.0" width="166.4" height="50.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="318.2" y="355.0" font-size="20" fill="#30221f" text-anchor="middle">1 jump, 3,502</text>
+<rect x="407.5" y="323.0" width="361.1" height="50.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="588.0" y="355.0" font-size="20" fill="#30221f" text-anchor="middle">1 jump, 7,457 cycles</text>
+<rect x="774.6" y="323.0" width="308.4" height="50.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="928.8" y="355.0" font-size="20" fill="#30221f" text-anchor="middle">1 jump, 6,385 cycles</text>
+<path d="M404.4 201.0L404.4 260.0" stroke="#30221f" stroke-width="4" fill="none"/>
+<path d="M404.4 260.0L404.4 319.0" stroke="#30221f" stroke-width="1.5" fill="none" stroke-dasharray="4 5"/>
+<path d="M404.4 319.0L404.4 377.0" stroke="#30221f" stroke-width="4" fill="none"/>
+<path d="M771.6 201.0L771.6 260.0" stroke="#30221f" stroke-width="4" fill="none"/>
+<path d="M771.6 260.0L771.6 319.0" stroke="#30221f" stroke-width="1.5" fill="none" stroke-dasharray="4 5"/>
+<path d="M771.6 319.0L771.6 377.0" stroke="#30221f" stroke-width="4" fill="none"/>
+<path d="M416.5 374L438.5 374L1086 429L232 429z" fill="#34565b" fill-opacity=".16"/>
+<path d="M416.5 374.0L232.0 429.0" stroke="#34565b" stroke-width="1.5" fill="none"/>
+<path d="M438.5 374.0L1086.0 429.0" stroke="#34565b" stroke-width="1.5" fill="none"/>
+<text x="512.5" y="419.0" font-size="19" fill="#30221f" font-weight="700" text-anchor="middle">12 of the 200 samples in this jump</text>
+<text x="34.0" y="455.0" font-size="18" fill="#594135">Sample on cycle</text>
+<text x="267.6" y="455.0" font-size="17" fill="#594135" text-anchor="middle">3,747</text>
+<text x="338.8" y="455.0" font-size="17" fill="#594135" text-anchor="middle">3,784</text>
+<text x="409.9" y="455.0" font-size="17" fill="#594135" text-anchor="middle">3,822</text>
+<text x="481.1" y="455.0" font-size="17" fill="#594135" text-anchor="middle">3,859</text>
+<text x="552.2" y="455.0" font-size="17" fill="#594135" text-anchor="middle">3,896</text>
+<text x="623.4" y="455.0" font-size="17" fill="#594135" text-anchor="middle">3,934</text>
+<text x="694.6" y="455.0" font-size="17" fill="#594135" text-anchor="middle">3,971</text>
+<text x="765.8" y="455.0" font-size="17" fill="#594135" text-anchor="middle">4,008</text>
+<text x="836.9" y="455.0" font-size="17" fill="#594135" text-anchor="middle">4,045</text>
+<text x="908.1" y="455.0" font-size="17" fill="#594135" text-anchor="middle">4,083</text>
+<text x="979.2" y="455.0" font-size="17" fill="#594135" text-anchor="middle">4,120</text>
+<text x="1050.4" y="455.0" font-size="17" fill="#594135" text-anchor="middle">4,157</text>
+<text x="34.0" y="494.0" font-size="20" fill="#30221f" font-weight="700">Pulse 1</text>
+<rect x="234.0" y="467.0" width="636.5" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="552.2" y="493.6" font-size="19" fill="#30221f" text-anchor="middle">6</text>
+<rect x="874.5" y="467.0" width="209.5" height="40.0" fill="#d7bf9e" rx="3" stroke="#b49a7b" stroke-width="2"/>
+<text x="979.2" y="493.6" font-size="19" fill="#30221f" text-anchor="middle">0</text>
+<text x="34.0" y="540.0" font-size="20" fill="#30221f" font-weight="700">Pulse 2</text>
+<rect x="234.0" y="513.0" width="138.3" height="40.0" fill="#d7bf9e" rx="3" stroke="#b49a7b" stroke-width="2"/>
+<text x="303.2" y="539.6" font-size="19" fill="#30221f" text-anchor="middle">0</text>
+<rect x="376.3" y="513.0" width="707.7" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="730.2" y="539.6" font-size="19" fill="#30221f" text-anchor="middle">6</text>
+<text x="34.0" y="586.0" font-size="20" fill="#30221f" font-weight="700">Triangle</text>
+<rect x="234.0" y="559.0" width="138.3" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="303.2" y="585.6" font-size="19" fill="#30221f" text-anchor="middle">13</text>
+<rect x="376.3" y="559.0" width="138.3" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="445.5" y="585.6" font-size="19" fill="#30221f" text-anchor="middle">14</text>
+<rect x="518.7" y="559.0" width="280.7" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="659.0" y="585.6" font-size="19" fill="#30221f" text-anchor="middle">15</text>
+<rect x="803.3" y="559.0" width="138.3" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="872.5" y="585.6" font-size="19" fill="#30221f" text-anchor="middle">14</text>
+<rect x="945.7" y="559.0" width="138.3" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="1014.8" y="585.6" font-size="19" fill="#30221f" text-anchor="middle">13</text>
+<text x="34.0" y="632.0" font-size="20" fill="#30221f" font-weight="700">Noise</text>
+<rect x="234.0" y="605.0" width="67.2" height="40.0" fill="#d7bf9e" rx="3" stroke="#b49a7b" stroke-width="2"/>
+<text x="267.6" y="631.6" font-size="19" fill="#30221f" text-anchor="middle">0</text>
+<rect x="305.2" y="605.0" width="209.5" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="409.9" y="631.6" font-size="19" fill="#30221f" text-anchor="middle">12</text>
+<rect x="518.7" y="605.0" width="67.2" height="40.0" fill="#d7bf9e" rx="3" stroke="#b49a7b" stroke-width="2"/>
+<text x="552.2" y="631.6" font-size="19" fill="#30221f" text-anchor="middle">0</text>
+<rect x="589.8" y="605.0" width="351.8" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="765.8" y="631.6" font-size="19" fill="#30221f" text-anchor="middle">12</text>
+<rect x="945.7" y="605.0" width="67.2" height="40.0" fill="#d7bf9e" rx="3" stroke="#b49a7b" stroke-width="2"/>
+<text x="979.2" y="631.6" font-size="19" fill="#30221f" text-anchor="middle">0</text>
+<rect x="1016.8" y="605.0" width="67.2" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="1050.4" y="631.6" font-size="19" fill="#30221f" text-anchor="middle">12</text>
+<text x="34.0" y="678.0" font-size="20" fill="#30221f" font-weight="700">DMC</text>
+<rect x="234.0" y="651.0" width="850.0" height="40.0" fill="#b7c0b0" rx="3" stroke="#34565b" stroke-width="2"/>
+<text x="659.0" y="677.6" font-size="19" fill="#30221f" text-anchor="middle">48</text>
+<text x="34.0" y="728.0" font-size="20" fill="#30221f" font-weight="700">Mixed sample</text>
+<rect x="234.0" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="267.6" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">16,302</text>
+<rect x="305.2" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="338.8" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">18,854</text>
+<rect x="376.3" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="409.9" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">21,028</text>
+<rect x="447.5" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="481.1" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">21,028</text>
+<rect x="518.7" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="552.2" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">18,850</text>
+<rect x="589.8" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="623.4" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">21,316</text>
+<rect x="661.0" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="694.6" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">21,316</text>
+<rect x="732.2" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="765.8" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">21,316</text>
+<rect x="803.3" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="836.9" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">21,028</text>
+<rect x="874.5" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="908.1" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">19,147</text>
+<rect x="945.7" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="979.2" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">16,302</text>
+<rect x="1016.8" y="701.0" width="67.2" height="40.0" fill="#edd6b4" rx="3" stroke="#785946" stroke-width="2"/>
+<text x="1050.4" y="727.0" font-size="17" fill="#30221f" font-weight="700" text-anchor="middle">18,854</text><rect x="0" y="765" width="1120" height="84" fill="#322826"/><text x="34.0" y="799.0" font-size="18" fill="#f0d6ad">Each box is a channel level. It starts at the first sample that hears it. The whole second jump writes 366 levels and mixes</text><text x="34.0" y="826.0" font-size="18" fill="#f0d6ad">200 samples.</text></svg>

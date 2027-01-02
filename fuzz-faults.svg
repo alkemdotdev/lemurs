@@ -1,64 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="918" viewBox="0 0 880 918" role="img" aria-label="Deliberate faults in the batched engine that the fuzzer finds" font-family="-apple-system,&#x27;Segoe UI&#x27;,Helvetica,Arial,&#x27;Liberation Sans&#x27;,sans-serif"><title>Deliberate faults in the batched engine that the fuzzer finds</title><desc>138 faults, one at a time · Random cartridges on NROM, CNROM and MMC3 · 48 pictures per cartridge</desc><rect x=".5" y=".5" width="879" height="917" rx="8" fill="#ffffff" stroke="#dddddd"/><text x="28.0" y="40.0" font-size="25" fill="#191919" font-weight="700" xml:space="preserve">Deliberate faults in the batched engine that the fuzzer finds</text>
-<text x="28.0" y="67.0" font-size="17" fill="#5c5c5c" xml:space="preserve">138 faults, one at a time · Random cartridges on NROM, CNROM and MMC3 · 48 pictures per</text>
-<text x="28.0" y="90.0" font-size="17" fill="#5c5c5c" xml:space="preserve">cartridge</text>
-<rect x="28.0" y="121.0" width="14.0" height="14.0" fill="#f47230" rx="3"/>
-<text x="50.0" y="133.0" font-size="17" fill="#191919" xml:space="preserve">Planted</text>
-<rect x="141.1" y="121.0" width="14.0" height="14.0" fill="#257de0" rx="3"/>
-<text x="163.1" y="133.0" font-size="17" fill="#191919" xml:space="preserve">Found</text>
-<text x="162.2" y="189.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Picture timing</text>
-<path d="M180.189375 161h625.8q4 0 4 4v14q0 4 -4 4h-625.8z" fill="#f47230"/>
-<text x="819.0" y="178.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">33</text>
-<path d="M180.189375 185h625.8q4 0 4 4v14q0 4 -4 4h-625.8z" fill="#257de0"/>
-<text x="819.0" y="202.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">33</text>
-<text x="162.2" y="255.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Cartridge boards</text>
-<path d="M180.189375 227h434.9q4 0 4 4v14q0 4 -4 4h-434.9z" fill="#f47230"/>
-<text x="628.1" y="244.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">23</text>
-<path d="M180.189375 251h434.9q4 0 4 4v14q0 4 -4 4h-434.9z" fill="#257de0"/>
-<text x="628.1" y="268.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">23</text>
-<text x="162.2" y="321.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound samples</text>
-<path d="M180.189375 293h301.3q4 0 4 4v14q0 4 -4 4h-301.3z" fill="#f47230"/>
-<text x="494.5" y="310.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">16</text>
-<path d="M180.189375 317h301.3q4 0 4 4v14q0 4 -4 4h-301.3z" fill="#257de0"/>
-<text x="494.5" y="334.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">16</text>
-<text x="162.2" y="387.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">CPU</text>
-<path d="M180.189375 359h225.0q4 0 4 4v14q0 4 -4 4h-225.0z" fill="#f47230"/>
-<text x="418.2" y="376.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">12</text>
-<path d="M180.189375 383h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#257de0"/>
-<text x="399.1" y="400.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
-<text x="162.2" y="453.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sound chip</text>
-<path d="M180.189375 425h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#f47230"/>
-<text x="399.1" y="442.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
-<path d="M180.189375 449h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#257de0"/>
-<text x="399.1" y="466.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
-<text x="162.2" y="519.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Sprites</text>
-<path d="M180.189375 491h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#f47230"/>
-<text x="399.1" y="508.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
-<path d="M180.189375 515h205.9q4 0 4 4v14q0 4 -4 4h-205.9z" fill="#257de0"/>
-<text x="399.1" y="532.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">11</text>
-<text x="162.2" y="585.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Interrupts</text>
-<path d="M180.189375 557h167.8q4 0 4 4v14q0 4 -4 4h-167.8z" fill="#f47230"/>
-<text x="360.9" y="574.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">9</text>
-<path d="M180.189375 581h148.7q4 0 4 4v14q0 4 -4 4h-148.7z" fill="#257de0"/>
-<text x="341.9" y="598.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">8</text>
-<text x="162.2" y="651.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Skipped waits</text>
-<path d="M180.189375 623h129.6q4 0 4 4v14q0 4 -4 4h-129.6z" fill="#f47230"/>
-<text x="322.8" y="640.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">7</text>
-<path d="M180.189375 647h110.5q4 0 4 4v14q0 4 -4 4h-110.5z" fill="#257de0"/>
-<text x="303.7" y="664.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">6</text>
-<text x="162.2" y="717.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">DMA</text>
-<path d="M180.189375 689h110.5q4 0 4 4v14q0 4 -4 4h-110.5z" fill="#f47230"/>
-<text x="303.7" y="706.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">6</text>
-<path d="M180.189375 713h110.5q4 0 4 4v14q0 4 -4 4h-110.5z" fill="#257de0"/>
-<text x="303.7" y="730.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">6</text>
-<text x="162.2" y="783.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Bus</text>
-<path d="M180.189375 755h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#f47230"/>
-<text x="284.6" y="772.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
-<path d="M180.189375 779h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#257de0"/>
-<text x="284.6" y="796.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
-<text x="162.2" y="849.0" font-size="17" fill="#191919" text-anchor="end" xml:space="preserve">Reset</text>
-<path d="M180.189375 821h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#f47230"/>
-<text x="284.6" y="838.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
-<path d="M180.189375 845h91.4q4 0 4 4v14q0 4 -4 4h-91.4z" fill="#257de0"/>
-<text x="284.6" y="862.0" font-size="17" fill="#191919" font-weight="700" xml:space="preserve">5</text>
-<path d="M180.2 156.0L180.2 871.0" stroke="#5c5c5c" stroke-width="1" fill="none"/>
-<text x="28.0" y="895.0" font-size="16" fill="#5c5c5c" xml:space="preserve">The three faults it cannot find change nothing that a program could notice.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1125" viewBox="0 0 1120 1125" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="20" fill="#30221f"><title id="title">Deliberate faults that the fuzzer finds</title><desc id="desc">138 faults in the batched engine, one at a time · NROM, CNROM and MMC3</desc><style>@font-face{font-family:Fraunces;font-weight:700;src:url(data:font/woff2;base64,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) format('woff2')}@font-face{font-family:Chivo;font-weight:400;src:url(data:font/woff2;base64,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) format('woff2')}@font-face{font-family:Chivo;font-weight:700;src:url(data:font/woff2;base64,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) format('woff2')}</style><rect width="1120" height="1125" fill="#d7bf9e"/><path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/><g fill="none" stroke-width="5"><path d="M0 113H949Q1025 113 1025 37V0" stroke="#c18f45"/><path d="M0 118H949Q1030 118 1030 37V0" stroke="#b46233"/><path d="M0 123H949Q1035 123 1035 37V0" stroke="#a54636"/><path d="M0 128H949Q1040 128 1040 37V0" stroke="#793f49"/><path d="M0 133H949Q1045 133 1045 37V0" stroke="#425f65"/></g><text x="34.0" y="49.0" font-size="34" fill="#f0d6ad" font-weight="700" font-family="Fraunces,Georgia,serif">Deliberate faults that the fuzzer finds</text><text x="34.0" y="91.0" font-size="22" fill="#f0d6ad">138 faults in the batched engine, one at a time · NROM, CNROM and MMC3</text><rect x="34.0" y="150.0" width="18.0" height="18.0" fill="#30221f"/>
+<text x="61.0" y="165.0" font-size="20" fill="#30221f" font-weight="700">Planted</text>
+<rect x="172.9" y="150.0" width="18.0" height="18.0" fill="#34565b"/>
+<text x="199.9" y="165.0" font-size="20" fill="#30221f" font-weight="700">Found</text>
+<path d="M18.0 187.0L1102.0 187.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="232.0" font-size="22" fill="#30221f" font-weight="700">Picture timing</text>
+<rect x="247.3" y="199.0" width="791.1" height="23.0" fill="#30221f"/>
+<text x="1049.4" y="218.0" font-size="22" fill="#30221f" font-weight="700">33</text>
+<rect x="247.3" y="226.0" width="791.1" height="23.0" fill="#34565b"/>
+<text x="1049.4" y="245.0" font-size="22" fill="#34565b" font-weight="700">33</text>
+<path d="M18.0 263.0L1102.0 263.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="308.0" font-size="22" fill="#30221f" font-weight="700">Cartridge boards</text>
+<rect x="247.3" y="275.0" width="551.4" height="23.0" fill="#30221f"/>
+<text x="809.7" y="294.0" font-size="22" fill="#30221f" font-weight="700">23</text>
+<rect x="247.3" y="302.0" width="551.4" height="23.0" fill="#34565b"/>
+<text x="809.7" y="321.0" font-size="22" fill="#34565b" font-weight="700">23</text>
+<path d="M18.0 339.0L1102.0 339.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="384.0" font-size="22" fill="#30221f" font-weight="700">Sound samples</text>
+<rect x="247.3" y="351.0" width="383.6" height="23.0" fill="#30221f"/>
+<text x="641.9" y="370.0" font-size="22" fill="#30221f" font-weight="700">16</text>
+<rect x="247.3" y="378.0" width="383.6" height="23.0" fill="#34565b"/>
+<text x="641.9" y="397.0" font-size="22" fill="#34565b" font-weight="700">16</text>
+<path d="M18.0 415.0L1102.0 415.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="460.0" font-size="22" fill="#30221f" font-weight="700">CPU</text>
+<rect x="247.3" y="427.0" width="287.7" height="23.0" fill="#30221f"/>
+<text x="546.0" y="446.0" font-size="22" fill="#30221f" font-weight="700">12</text>
+<rect x="247.3" y="454.0" width="263.7" height="23.0" fill="#34565b"/>
+<text x="522.0" y="473.0" font-size="22" fill="#34565b" font-weight="700">11</text>
+<path d="M18.0 491.0L1102.0 491.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="536.0" font-size="22" fill="#30221f" font-weight="700">Sound chip</text>
+<rect x="247.3" y="503.0" width="263.7" height="23.0" fill="#30221f"/>
+<text x="522.0" y="522.0" font-size="22" fill="#30221f" font-weight="700">11</text>
+<rect x="247.3" y="530.0" width="263.7" height="23.0" fill="#34565b"/>
+<text x="522.0" y="549.0" font-size="22" fill="#34565b" font-weight="700">11</text>
+<path d="M18.0 567.0L1102.0 567.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="612.0" font-size="22" fill="#30221f" font-weight="700">Sprites</text>
+<rect x="247.3" y="579.0" width="263.7" height="23.0" fill="#30221f"/>
+<text x="522.0" y="598.0" font-size="22" fill="#30221f" font-weight="700">11</text>
+<rect x="247.3" y="606.0" width="263.7" height="23.0" fill="#34565b"/>
+<text x="522.0" y="625.0" font-size="22" fill="#34565b" font-weight="700">11</text>
+<path d="M18.0 643.0L1102.0 643.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="688.0" font-size="22" fill="#30221f" font-weight="700">Interrupts</text>
+<rect x="247.3" y="655.0" width="215.8" height="23.0" fill="#30221f"/>
+<text x="474.0" y="674.0" font-size="22" fill="#30221f" font-weight="700">9</text>
+<rect x="247.3" y="682.0" width="191.8" height="23.0" fill="#34565b"/>
+<text x="450.1" y="701.0" font-size="22" fill="#34565b" font-weight="700">8</text>
+<path d="M18.0 719.0L1102.0 719.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="764.0" font-size="22" fill="#30221f" font-weight="700">Skipped waits</text>
+<rect x="247.3" y="731.0" width="167.8" height="23.0" fill="#30221f"/>
+<text x="426.1" y="750.0" font-size="22" fill="#30221f" font-weight="700">7</text>
+<rect x="247.3" y="758.0" width="143.8" height="23.0" fill="#34565b"/>
+<text x="402.1" y="777.0" font-size="22" fill="#34565b" font-weight="700">6</text>
+<path d="M18.0 795.0L1102.0 795.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="840.0" font-size="22" fill="#30221f" font-weight="700">DMA</text>
+<rect x="247.3" y="807.0" width="143.8" height="23.0" fill="#30221f"/>
+<text x="402.1" y="826.0" font-size="22" fill="#30221f" font-weight="700">6</text>
+<rect x="247.3" y="834.0" width="143.8" height="23.0" fill="#34565b"/>
+<text x="402.1" y="853.0" font-size="22" fill="#34565b" font-weight="700">6</text>
+<path d="M18.0 871.0L1102.0 871.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="916.0" font-size="22" fill="#30221f" font-weight="700">Bus</text>
+<rect x="247.3" y="883.0" width="119.9" height="23.0" fill="#30221f"/>
+<text x="378.1" y="902.0" font-size="22" fill="#30221f" font-weight="700">5</text>
+<rect x="247.3" y="910.0" width="119.9" height="23.0" fill="#34565b"/>
+<text x="378.1" y="929.0" font-size="22" fill="#34565b" font-weight="700">5</text>
+<path d="M18.0 947.0L1102.0 947.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
+<text x="34.0" y="992.0" font-size="22" fill="#30221f" font-weight="700">Reset</text>
+<rect x="247.3" y="959.0" width="119.9" height="23.0" fill="#30221f"/>
+<text x="378.1" y="978.0" font-size="22" fill="#30221f" font-weight="700">5</text>
+<rect x="247.3" y="986.0" width="119.9" height="23.0" fill="#34565b"/>
+<text x="378.1" y="1005.0" font-size="22" fill="#34565b" font-weight="700">5</text>
+<path d="M18.0 1023.0L1102.0 1023.0" stroke="#785946" stroke-width="2" fill="none"/><rect x="0" y="1041" width="1120" height="84" fill="#322826"/><text x="34.0" y="1075.0" font-size="19" fill="#f0d6ad" font-weight="700">48 pictures per random cartridge</text><text x="34.0" y="1102.0" font-size="18" fill="#f0d6ad">The three faults it cannot find change nothing that a program could notice.</text></svg>
