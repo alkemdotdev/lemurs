@@ -28,8 +28,9 @@ Each platform can add a `[site]` section to `platform.toml` with a one-sentence
 component can show an interactive diagram. See [the NES](../Lemurs/NES/Hardware.astro).
 
 Use `/nes/` for the console, `/nes/articles/mmc2/` for the bank-switching
-experiment and `/nes/kungfu/` for the game. Keep the platform slug out of
-the shared route names. Cloudflare redirects older `/games/nes/…` links.
+experiment and `/nes/games/kungfu/` for the game. Keep the platform slug out of
+the shared route names. Cloudflare redirects older `/games/nes/…` and
+`/nes/<game>/` links.
 
 ## Update the Lean reference
 
@@ -51,7 +52,7 @@ of a proof. The compiler and private game inputs stay off the website.
 Register the game in its [platform manifest](../Lemurs/NES/platform.toml).
 The platform and game keys set the URL. For example, `nes` and `smb1` give
 [Super Mario Bros.](../Lemurs/NES/Games/SMB1/game.toml) the address
-`/nes/smb1/`. The game directory stays at `/games/`. Cloudflare Pages
+`/nes/games/smb1/`. The game directory stays at `/games/`. Cloudflare Pages
 [redirects old NES links](public/_redirects) to `/nes/` and keeps the
 remaining path and query string. Local Astro previews use the new paths.
 
@@ -196,7 +197,7 @@ viewports. The tests compare frame 8 with the native 256 px × 240 px
 
 ## Replay both NES controllers
 
-Open [Super Mario Bros. replay](https://lemurs.alkem.dev/nes/smb1/replay/?run=elian&frame=3426).
+Open [Super Mario Bros. replay](https://lemurs.alkem.dev/nes/games/smb1/replay/?run=elian&frame=3426).
 The selected public FM2 comes from the pinned source in the game’s catalog.
 The browser checks its SHA-256. You can also open a local FM2. Frame numbers
 count from 1, including the neutral setup row.

@@ -28,7 +28,7 @@ Left + B on frames 12,958 and 12,959. Release B on the first frame only
 and the kick still lands. Release it on the second frame only and Thomas
 misses Mr. X. He loses a life on frame 13,540.
 
-[Compare the five fights](https://lemurs.alkem.dev/nes/kungfu/articles/fights/#watch)
+[Compare the five fights](https://lemurs.alkem.dev/nes/games/kungfu/articles/fights/#watch)
 or select **Watch from READY** to play the entire timed run. The replay
 opens paused on frame 12,964, five frames after the changed input.
 
