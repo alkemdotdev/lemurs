@@ -12,7 +12,7 @@ const articles=await posts();
 ---
 <div class="post-list">
   <a href={gameA.href} class="serial">
-    <img class="game-cover" src={gameACover} width="1280" height="720"
+    <img data-artwork class="game-cover" src={gameACover} width="1280" height="720"
       alt="Leaner the lemur kicks beside the Kung Fu Game A time of 3:29.372."/>
     <div><time datetime={gameA.date}>{dateLabel(new Date(gameA.date))}</time><h3>{gameA.title}</h3><p>{gameA.summary}</p></div>
     <Icon name="arrow" size={28} />
