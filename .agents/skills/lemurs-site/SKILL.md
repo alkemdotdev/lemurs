@@ -35,7 +35,8 @@ before publishing. Link each row to the credited runs and the dated source
 comparison. Distinguish the fastest report from the best replayed input.
 Give each clock a plain label. Never promote an imported time by default.
 Show article titles and recent results next. Write the article link once
-in `overview.json`. The page and search add the game name. Omit sections
+in the ordered `[[articles]]` entries in `game.toml`. Set `site.category_order`
+to the category keys in display order. Read the generated registry for IDs and names. The page and search add the game name. Omit sections
 without data.
 
 Give movement, level maps, enemy behavior and individual replays their

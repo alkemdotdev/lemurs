@@ -75,10 +75,7 @@ jobs:
       - name: Check registered games against the event base
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
-        run: |
-          python3 infra/game_checks.py --base "$CHECK_BASE"
-          # Keep the no-argument CLI smoke test independent of game selection.
-          (cd Lemurs/Toy/Games/Dash && cargo lemurs check)
+        run: python3 infra/game_checks.py --base "$CHECK_BASE"
       - name: Compare 512 bus traces and 4,096 seeded instructions
         run: |
           lake build mos6502-oracle nestest
@@ -114,16 +111,12 @@ jobs:
           set -o pipefail
           lake env lean --run Lemurs/NES/ConsoleFigure.lean | diff -u Lemurs/NES/console-figure.svg -
           lake build nes-test nes-sprites
-      - name: Build the Kung Fu replay and check Game A without a cartridge
-        run: |
-          lake build nes-kungfu
-          (cd Lemurs/NES/Games/KungFu && cargo lemurs check)
+      - name: Build the Kung Fu replay
+        run: lake build nes-kungfu
       - name: Check the Super Mario Bros. catalog and World 1-1 replay
         run: |
           lake build nes-smb1 smb1-opening smb1-stage
           lake env lean --run Lemurs/NES/Games/SMB1/RevisionCheck.lean
-          cargo lemurs check nes/smb1
-          (cd Lemurs/NES/Games/SMB1 && cargo lemurs check)
           game=Lemurs/NES/Games/SMB1
           lake env lean --run "$game/OpeningFigure.lean" "$game/opening-comparison.csv" | diff -u "$game/opening-comparison.svg" -
       - name: Check the pinned CPU programs

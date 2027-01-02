@@ -1,0 +1,5 @@
+[platforms.nes]
+manifest = "NES/platform.toml"
+
+[platforms.toy]
+manifest = "Toy/platform.toml"

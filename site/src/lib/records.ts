@@ -1,6 +1,7 @@
 import { z } from 'astro/zod';
 
 const id = z.string().regex(/^[a-zA-Z0-9-]+$/);
+const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const text = z.string().trim().min(1);
 const url = z.url({protocol: /^https$/});
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -10,6 +11,9 @@ const metric = z.object({
   clock: z.enum(['elapsed', 'edges', 'movie']),
   unit: z.enum(['ms', 'presses', 'coins', 'points', 'frames']),
   direction: z.enum(['min', 'max']),
+  // The first ledgers stored their metrics inline, before versioned rules.
+  rule_version: count.positive().default(1), revision: slug.optional(),
+  grader: slug.optional(), score_unit: text.optional(),
 }).strict();
 
 const replay = z.object({
@@ -33,6 +37,32 @@ const archive = z.object({
   sources: z.array(z.object({ name: text, url, leaders: z.array(id), note: text }).strict()),
   metrics: z.array(metric), runs: z.array(run),
 }).strict();
+
+const category = metric.omit({ id: true, category: true, version: true }).extend({
+  display_name: text, timing: text, revision: slug, rule_version: count.positive(),
+});
+const rules = z.object({
+  categories: z.record(slug, category),
+  site: z.object({ category_order: z.array(slug).optional() }).optional(),
+});
+
+// Resolve the keyed rules in display order. Never let a second copy in
+// runs.json override a category or change how historical inputs rank.
+export function withCategories(rawRuns: unknown, game: unknown) {
+  const ledger = archive.omit({ metrics: true }).parse(rawRuns);
+  const { categories, site } = rules.parse(game);
+  const keys = Object.keys(categories).sort();
+  const order = site?.category_order ?? keys;
+  if (order.length !== keys.length || new Set(order).size !== keys.length ||
+      order.some(key => !Object.hasOwn(categories, key))) {
+    throw new Error('site.category_order must list each category exactly once');
+  }
+  const metrics = order.map(id => {
+    const { display_name, timing, ...rule } = categories[id];
+    return { id, category: display_name, version: timing, ...rule };
+  });
+  return { ...ledger, metrics };
+}
 
 type Metric = z.infer<typeof metric>;
 type Run = z.infer<typeof run>;
@@ -168,7 +198,13 @@ export function checkLeaders(previous: Board[], current: Board[]) {
     if (!leader) continue;
     const after = current.find(m => m.id === before.id);
     if (!after?.seeds.length) throw new Error(before.id + ': missing reviewed replay for ' + leader.id);
-    for (const field of ['version', 'category', 'rule', 'clock', 'unit', 'direction'] as const) {
+    const fields: (keyof Metric)[] = ['version', 'category', 'rule', 'clock', 'unit', 'direction', 'rule_version'];
+    // Legacy ledgers pinned the image digest. New categories can gain a
+    // first grader without relabeling the earlier evidence.
+    if (before.revision) fields.push('revision');
+    if (before.grader) fields.push('grader');
+    if (before.score_unit) fields.push('score_unit');
+    for (const field of fields) {
       if (after[field] !== before[field]) throw new Error(before.id + ': changed ' + field + ', use a new metric ID');
     }
     const candidate = after.seeds[0];

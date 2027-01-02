@@ -28,7 +28,7 @@ const total = ledger?.results.length ?? 0;
     }
   </script>}
   <article class:list={["wrap overview", {featured:!!Feature}]}>
-    {Feature ? <Feature {ledger} {href}/> : <>
+    {Feature ? <Feature {...game}/> : <>
     <header>
       {Cover && <div class="sleeve"><Cover/></div>}
       <div class="meta">
@@ -100,8 +100,11 @@ const total = ledger?.results.length ?? 0;
         </table>
       </section>}
     </div>
-    {Object.keys(game.links).length > 0 && <nav aria-label={title + ' resources'}>
+    {(Object.keys(game.links).length > 0 || game.credits.length > 0) && <nav aria-label={title + ' resources'}>
       {Object.entries(game.links).map(([label, link]) => <a href={link}>{label}<Icon name="external" size={16}/></a>)}
+      {game.credits.map(({ role, name, source }) => source
+        ? <a href={source}>{role} · {name}<Icon name="external" size={16}/></a>
+        : <span>{role} · {name}</span>)}
     </nav>}
   </article>
 </Site>

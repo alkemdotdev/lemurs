@@ -1,6 +1,5 @@
 import { defineConfig } from 'astro/config';
-import { globSync } from 'node:fs';
-import { dirname } from 'node:path';
+import registry from './src/generated/registry.json';
 import { fileURLToPath } from 'node:url';
 import { writeDebuggerBuild } from './scripts/debugger-build';
 import { checkOutput } from './scripts/public-output';
@@ -21,8 +20,8 @@ export default defineConfig({
   image: { service: { entrypoint: 'astro/assets/services/sharp', config: { webp: { smartSubsample: true } } } },
   trailingSlash: 'always',
   vite: { server: { fs: { allow: [
-    '.', '../benchmarks/nesemu', '../Lemurs/NES/Games/Switchback', '../Lemurs/NES/Instruments/Latch',
-    ...globSync('../Lemurs/*/Games/*/overview.json').map(file => dirname(file)),
+    '.', '../benchmarks/nesemu', '../Lemurs/NES/Instruments/Latch',
+    ...Object.values(registry.platforms).flatMap(p => Object.values(p.games).map(g => '../' + g.directory)),
   ] } } },
   devToolbar: { enabled: false },
   build: { inlineStylesheets: 'never' },
