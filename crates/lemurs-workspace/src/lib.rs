@@ -3,12 +3,16 @@
 mod engines;
 mod receipt;
 mod registry;
+mod search;
+mod submission;
+mod verify;
+
 use engines::Selected;
 pub use engines::{Engine, Engines};
 pub use registry::{Category, Direction, Game, Grader, Platform, Registry, Runner};
-mod search;
-
 pub use search::{SearchAction, SearchPlan};
+pub use submission::{Proposal, Review, ReviewSource, propose};
+pub use verify::VerifiedRun;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

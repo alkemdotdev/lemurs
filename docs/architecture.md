@@ -75,7 +75,7 @@ ending. A RAM-only adapter cannot supply that evidence.
 The CLI checks the receipt against the input hashes, revision, rule version,
 clock, rank direction, score unit and selected engine. SMB1 ranks whole
 frames and shows milliseconds. Preserve the receipt and recording together.
-Review route eligibility before accepting a result.
+[Verify the receipt and review route eligibility](submitting-runs.md) before accepting a result.
 
 ## Choose the game checks
 
