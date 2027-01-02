@@ -24,7 +24,7 @@ the named rulesets and leaves unrelated rulesets alone.
 The [check](../.github/workflows/check.yml) and [site](../.github/workflows/site.yml)
 jobs run on pull requests to any branch. Each PR compares the complete diff
 against its target, including in a stack. Changing the base triggers a new
-run. A new run cancels unfinished checks for that PR. Each push to `main`
+run. A new push cancels unfinished checks for that PR. Each push to `main`
 and each manual run gets the full suite.
 
 Preview the [selection](ci_plan.py) locally from a clean checkout. Pass the

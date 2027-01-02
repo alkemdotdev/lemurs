@@ -194,6 +194,11 @@ class PlanTests(unittest.TestCase):
             self.assertIn(f"  {name}:\n", workflow)
             self.assertIn("python3 -m infra.ci_plan", workflow)
             self.assertIn("  merge_group:\n", workflow)
+            # A cancelled twin for the same commit blocks the merge for good.
+            self.assertIn(
+                "github.event.action != 'edited' && github.event.pull_request.number",
+                workflow,
+            )
             self.assertIn(
                 f'python3 -m infra.ci_reuse {name} --base "$CHECK_BASE"', workflow
             )

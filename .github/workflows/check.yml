@@ -14,8 +14,11 @@ on:
         type: boolean
         default: false
 
+# A new push cancels the run for the files before it. An edit of the PR must not cancel
+# anything. It can arrive in the same second as a push, and GitHub then blocks the merge
+# because one of two runs for the same commit was cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.action != 'edited' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
