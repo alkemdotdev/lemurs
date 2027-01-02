@@ -1,7 +1,7 @@
 //! Read an iNES or NES 2.0 header. Mirrors `Cartridge.header` and
 //! `Cartridge.parseWith` in Lean. https://www.nesdev.org/wiki/NES_2.0
 use super::table::{self, Pins, Wiring};
-use crate::{region::Region, video_chip::VideoChip};
+use crate::{console::ConsoleKind, region::Region, video_chip::VideoChip};
 
 #[cfg(test)]
 mod tests;
@@ -19,6 +19,7 @@ pub(super) struct Header<'a> {
     pub chr_ram: usize,
     pub work: usize,
     pub video: VideoChip,
+    pub console: ConsoleKind,
     /// The expansion device that byte 15 names, or zero.
     #[allow(dead_code, reason = "only the Vs. System looks at it so far")]
     pub device: u8,
@@ -77,12 +78,33 @@ fn console(nes2: bool, mapper: u16, kind: u8, detail: u8) -> Result<(bool, Video
         _ if !nes2 => {
             return Err("an old header names a Vs. System and a PlayChoice-10 at once".into());
         }
-        _ => {
-            let n = detail & 15;
-            let name = usize::from(n).checked_sub(3).and_then(|i| EXTENDED.get(i));
-            let name = name.unwrap_or(&"reserved");
-            return Err(format!("unsupported console type {n}, {name}"));
-        }
+        _ => (false, VideoChip::Composite),
+    })
+}
+
+/// The famiclone that an image asks for.
+fn famiclone(nes2: bool, mapper: u16, kind: u8, detail: u8) -> Result<ConsoleKind, String> {
+    let n = detail & 15;
+    let named = (kind == 3).then(|| ConsoleKind::of_header(n)).flatten();
+    if let Some(clone) = ConsoleKind::of_mapper(mapper) {
+        return if kind == 0 || named == Some(clone) {
+            Ok(clone)
+        } else {
+            Err(format!(
+                "mapper {mapper} belongs to another console than byte 7 and byte 13 name"
+            ))
+        };
+    }
+    if !nes2 || kind != 3 {
+        return Ok(ConsoleKind::Standard);
+    }
+    if named == Some(ConsoleKind::Um6578) {
+        return Err(format!("no UM6578 console uses mapper {mapper}"));
+    }
+    named.filter(|clone| clone.supported()).ok_or_else(|| {
+        let name = usize::from(n).checked_sub(3).and_then(|i| EXTENDED.get(i));
+        let name = name.unwrap_or(&"reserved");
+        format!("unsupported console type {n}, {name}")
     })
 }
 
@@ -126,6 +148,7 @@ impl<'a> Header<'a> {
             u8::from(mapper == 6 || mapper == 191 && h[5] == 32)
         };
         let (arcade, video) = console(nes2, mapper, h7 & 3, h[13])?;
+        let console = famiclone(nes2, mapper, h7 & 3, h[13])?;
         let device = if nes2 { h[15] & 127 } else { 0 };
         let wiring = table::find(mapper, submapper)
             .ok_or_else(|| format!("unsupported mapper {mapper}.{submapper}"))?;
@@ -155,11 +178,17 @@ impl<'a> Header<'a> {
         }
         // Both fit in the file from here on.
         let (prg_size, chr_size) = (prg_size as usize, chr_size as usize);
-        if extra && end == image.len() as u128 {
+        if extra && end == image.len() as u128 && !wiring.speech_rom {
             return Err(
                 "byte 14 of the header announces another ROM, but the file ends after CHR ROM"
                     .into(),
             );
+        }
+        if !extra && wiring.needs_extra_rom {
+            let board = wiring.name;
+            return Err(format!(
+                "{board} needs an extra ROM, and byte 14 of the header announces none"
+            ));
         }
         if prg_size == 0 {
             return Err("the header names no PRG ROM".into());
@@ -225,6 +254,7 @@ impl<'a> Header<'a> {
             chr_ram,
             work,
             video,
+            console,
             device,
         })
     }

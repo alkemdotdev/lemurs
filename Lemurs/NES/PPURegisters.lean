@@ -36,7 +36,7 @@ theorem openBus_default (s : State) :
   simp only [openBus, retained]
   split <;> split <;> split <;> (try simp only [UInt8.and_zero, UInt8.or_zero]) <;> rfl
 
-private def drive (s : State) (value : UInt8) : State :=
+def drive (s : State) (value : UInt8) : State :=
   { s with latch := value, lowAt := s.cycles, bit5At := s.cycles, highAt := s.cycles }
 
 /-- True denotes assertion of the active-low NMI pin. Sampling belongs to the CPU. -/

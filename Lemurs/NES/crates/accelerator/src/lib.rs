@@ -7,18 +7,21 @@
 mod apu;
 mod board;
 mod bus;
+mod console;
 mod cpu;
 mod ports;
 mod ppu;
 mod region;
 mod startup;
 mod state;
+mod um6578;
 mod video_chip;
 pub mod watch;
 
 use board::Board;
 pub use board::{BoardInfo, Mmc3Chip, boards};
 use bus::{Cycles, Deferred, Devices};
+pub use console::ConsoleKind;
 use cpu::{Bus, Cpu};
 use ports::Ports;
 pub use ports::{Device, Input};
@@ -222,6 +225,14 @@ impl Machine {
         self.bus.insert_side(side)
     }
 
+    /// Move a key of a PC keyboard that is plugged into the cartridge, as on mapper 329.
+    /// `code` is the scan code that an IBM PC/XT keyboard sends, such as $1E for A, with
+    /// bit 7 set once you let go. The program has to take each code before the next one.
+    /// Without such a socket this is an error.
+    pub fn type_key(&mut self, code: u8) -> Result<(), String> {
+        self.bus.type_key(code)
+    }
+
     /// The number of disk sides, or zero without a disk drive.
     pub fn disk_sides(&self) -> usize {
         self.bus.ppu.board.disk_sides()
@@ -231,6 +242,11 @@ impl Machine {
     /// at the first bytes that the drive could not read as a block.
     pub fn disk_image(&self) -> Result<Vec<u8>, String> {
         self.bus.ppu.board.disk_image()
+    }
+
+    /// The console that the image asks for.
+    pub fn console(&self) -> ConsoleKind {
+        self.bus.ppu.board.console
     }
 
     /// The picture processor, which decides what a color code looks like.
@@ -515,7 +531,9 @@ impl Machine {
         bus.hold(pads);
         let done = bus.completed() + 1;
         // Nothing may fall behind on a board in lockstep, so debts only cost time.
-        let result = if bus.event_driven && !bus.ppu.board.lockstep() {
+        let result = if bus.ppu.board.console == ConsoleKind::Um6578 {
+            bus.run_um6578::<VIDEO>(cpu, done)
+        } else if bus.event_driven && !bus.ppu.board.lockstep() {
             Self::run_event_driven::<VIDEO>(cpu, bus, done)
         } else {
             Self::run_scalar::<VIDEO>(cpu, bus, done)

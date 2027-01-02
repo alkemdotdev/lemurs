@@ -15,11 +15,11 @@ These numbers have a page but no board. 1.6 stands for submapper 6 of mapper 1.
 
 | Why | Numbers |
 | --- | --- |
-| The page names no registers | 124, 169, 257.1, 275, 276, 278, 279, 316 to 318, 329, 440, 442, 469, 479 |
+| The page names no registers | 169, 257.1, 275, 276, 278, 279, 316 to 318, 440, 442, 469, 479 |
 | The page names no registers, and other emulators disagree | 277, 343, 420 |
+| MAME names the bank registers, but nobody says how an image orders its ROMs | 124 |
 | The page leaves some of them open | 84 (interrupt and name tables), 313.4 (where the games start), 468 (outer banks) |
-| Another console | 1.6, 256.11 to 256.15, 405, 407, 408, 419, 423 to 427, 436, 600 to 602 |
-| A microcontroller watches the whole address bus, which a board cannot see | 355 |
+| Another console | 1.6, 256.11 to 256.15, 407, 408, 419, 423 to 427, 436 |
 | No finished or separate hardware | 98, 186, 220, 311 |
 
 [Evidence.md](Evidence.md) says more about these and about the boards of `MulticartsC.lean`.

@@ -217,3 +217,42 @@ fn a_patched_program_runs_at_once_and_leaves_states_alone() {
         assert!(m.save_state() == state);
     }
 }
+
+/// A flash chip keeps a game's progress, so states from before and after the first write
+/// have to load into both an old and a new machine. Mapper 371 writes its patterns.
+#[test]
+fn a_state_crosses_the_first_write_to_a_rom() {
+    #[rustfmt::skip]
+    let code: &[u8] = &[
+        0x78, 0x2c, 0x02, 0x20, 0x10, 0xfb, 0x2c, 0x02, 0x20, 0x10, 0xfb,
+        0xa9, 0x80, 0x8d, 0x00, 0x50,                               // the writable mode
+        0xe6, 0x20, 0xa5, 0x20, 0x8d, 0x07, 0x20, 0x4c, 0x10, 0xe0, // count into $2007
+    ];
+    let mut image = image(0x73, 0);
+    (image[5], image[8], image[11]) = (1, 1, 0);
+    for bank in image[16..].as_chunks_mut::<0x2000>().0 {
+        bank[..code.len()].copy_from_slice(code);
+    }
+    image.extend([0; 0x2000]);
+    for event_driven in [false, true] {
+        let options = Options {
+            event_driven,
+            ..Options::default()
+        };
+        let start = || Machine::load_with(&image, &options).unwrap();
+        let mut m = start();
+        play(&mut m, 0, 1);
+        let before = m.save_state();
+        let first = play(&mut m, 1, 5);
+        let after = m.save_state();
+        assert!(after.len() >= before.len() + 0x2000, "no ROM has changed");
+        let second = play(&mut m, 6, 3);
+        for mut other in [m, start()] {
+            for (state, from, expected) in [(&after, 6, &second), (&before, 1, &first)] {
+                other.load_state(state).unwrap();
+                assert!(other.save_state() == *state);
+                assert!(play(&mut other, from, expected.len() as u32) == *expected);
+            }
+        }
+    }
+}

@@ -285,6 +285,12 @@ def jf13 : Board where
   names := wiredNames
   write := [when ((addr &&& 0x7000).is 0x6000) [set 0 data]]
 
+/-- A bootleg of a JF-13 cartridge. A UM5100 with a ROM of its own takes the place of the
+speech chip, and a write to $5000 sets its speed. It stays silent here. -/
+def lh12 : Board := { jf13 with
+  name := "LH12", source := "https://forums.nesdev.org/viewtopic.php?t=762&start=60"
+  extraRom := true, speechRom := true }
+
 /-- A write from $6000 to $7FFF selects 8 KiB of patterns. -/
 def j87 (source : String) (bank : Expr) : Board where
   name := "Jaleco J87"
@@ -317,6 +323,7 @@ def BandaiIremJaleco.boards : List Entry :=
     { mapper := 78, submappers := [1], board := jaleco78 cosmoCarrier },
     { mapper := 78, submappers := [3], board := jaleco78 holyDiver },
     { mapper := 86, board := jf13 },
+    { mapper := 86, submappers := [1], board := lh12 },
     { mapper := 87, board := j87 (page "087") (data.wires [0, 1]) },
     { mapper := 92, board := jf17 (page "092") true },
     { mapper := 96, board := oekaKids },

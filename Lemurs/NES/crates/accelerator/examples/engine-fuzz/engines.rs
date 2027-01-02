@@ -21,8 +21,16 @@ pub fn compare(case: &Script) -> Option<Mismatch> {
     let names = ["scalar", "event-driven"];
     let mut readers = [Reader::default(), Reader::default()];
     let mut stuck = false;
+    // The beam has drawn lines of the next picture, which no state holds.
+    let mut begun = false;
     for (picture, step) in case.steps.iter().enumerate() {
         let run = || {
+            if picture % 8 == 5 && !begun {
+                // Nobody notices that another machine goes on from a saved state.
+                let state = event_driven.save_state();
+                event_driven = case.load(true).expect("a supported board");
+                event_driven.load_state(&state).expect("a state that fits");
+            }
             if step.reset || stuck {
                 scalar.soft_reset();
                 event_driven.soft_reset();
@@ -38,6 +46,7 @@ pub fn compare(case: &Script) -> Option<Mismatch> {
             let expected = scalar.advance(step.pads, output);
             let actual = event_driven.advance(step.pads, output);
             let failed = expected.is_err();
+            begun = expected.as_ref().is_ok_and(|frame| frame.scanline < 240);
             let detail = match (&expected, &actual) {
                 (Ok(a), Ok(b)) => difference(a, b, names).or_else(|| {
                     let [one, other] = &mut readers;

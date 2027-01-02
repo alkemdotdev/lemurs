@@ -15,9 +15,10 @@ private def evidence : Evidence → String
 private def features (b : Board) : String :=
   let counts := b.parts.contains .a12Counter
   let irq := match b.irq with | .const 0 => false | _ => true
-  let sound := b.parts.any fun p ↦ p != .a12Counter && p != .eeprom
+  let sound := b.parts.any fun p ↦ p != .a12Counter && p != .eeprom && p != .pic16c54
   String.intercalate ", " <| [(counts || irq, "interrupt"), (sound, "sound"),
-    (b.parts.contains .eeprom, "serial memory"), (b.conflicts, "bus conflicts"),
+    (b.parts.contains .eeprom, "serial memory"),
+    (b.parts.contains .pic16c54, "microcontroller"), (b.conflicts, "bus conflicts"),
     (!b.read.isEmpty, "readable registers"), (!b.reset.isEmpty, "reset")].filterMap
       fun (used, text) ↦ if used then some text else none
 

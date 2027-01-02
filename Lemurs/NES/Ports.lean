@@ -32,6 +32,7 @@ inductive Device
   | paddlePrototype | mahjong | familyTrainer | konamiHyperShot | excitingBoxing
   | zapper | bandaiHyperShot | vsZapper | paddle | mouse | suborMouse
   | keyboard | suborKeyboard | piano | tablet | turboFile | battleBox | barcode
+  | patrolmanGun
   deriving Repr, BEq, DecidableEq, Inhabited
 
 namespace Device
@@ -42,7 +43,8 @@ def all : List Device :=
     .horiTrack, .pachinko, .powerPad, .topRider, .partyTap, .fourScore, .horiHub, .portTest,
     .paddlePrototype, .mahjong, .familyTrainer, .konamiHyperShot, .excitingBoxing,
     .zapper, .bandaiHyperShot, .vsZapper, .paddle, .mouse, .suborMouse,
-    .keyboard, .suborKeyboard, .piano, .tablet, .turboFile, .battleBox, .barcode]
+    .keyboard, .suborKeyboard, .piano, .tablet, .turboFile, .battleBox, .barcode,
+    .patrolmanGun]
 
 def table? : Device → Option Table
   | .pad => some Ports.pad | .famicomPad => some Ports.famicomPad | .snesPad => some Ports.snesPad
@@ -100,6 +102,7 @@ def new (d : Device) : Plug :=
     | .zapper => .gun (.new .zapper)
     | .bandaiHyperShot => .gun (.new .hyperShot)
     | .vsZapper => .gun (.new .vs)
+    | .patrolmanGun => .gun (.new .patrolman)
     | .paddle => .paddle {}
     | .mouse => .mouse {}
     | .suborMouse => .mouse { subor := true }
@@ -130,7 +133,7 @@ def lines (d : Plug) (socket port : Nat) (pins : UInt8) (now : Nat) (lit : Bool)
 def drive (d : Plug) (old new : UInt8) (now : Nat) : Plug :=
   match d with
   | .buttons b => .buttons (b.drive old new)
-  | .gun g => .gun { g with serial := g.serial.drive old new }
+  | .gun g => .gun (g.drive old new)
   | .paddle p => .paddle (p.drive old new now)
   | .mouse m => .mouse (m.drive old new)
   | .keyboard k => .keyboard (k.drive old new)
@@ -144,7 +147,7 @@ def drive (d : Plug) (old new : UInt8) (now : Nat) : Plug :=
 def clock (d : Plug) (socket port : Nat) (pins : UInt8) (now : Nat) : Plug :=
   match d with
   | .buttons b => .buttons (b.clock port pins)
-  | .gun g => .gun { g with serial := g.serial.clock port pins }
+  | .gun g => .gun (g.clock port pins)
   | .paddle p => if port == Paddle.knobPort socket then .paddle (p.clock pins now) else d
   | .mouse m => if port == socket &&& 1 then .mouse (m.clock pins) else d
   | .piano k => .piano (k.clock port)
@@ -154,7 +157,7 @@ def clock (d : Plug) (socket port : Nat) (pins : UInt8) (now : Nat) : Plug :=
 private def release (d : Plug) : Plug :=
   match d with
   | .buttons b => .buttons { b with held := 0 }
-  | .gun g => .gun { g with aim := none, trigger := false, serial.held := 0 }
+  | .gun g => .gun { g.restart with aim := none, trigger := false, serial.held := 0 }
   | .paddle p => .paddle { p with fire := false }
   | .mouse m => .mouse { m with leftButton := false, rightButton := false }
   | .keyboard k => .keyboard { k with held := 0 }
@@ -174,7 +177,7 @@ def press (d : Plug) (input : Input) (now : Nat) : Except String Plug :=
     else if g.kind != .hyperShot && held != 0 then throw "only the Hyper Shot has other buttons"
     else
       let held := if g.kind == .vs then (if trigger then 1 else 0) else held.toUInt32
-      return .gun { g with trigger, aim := aim.map fun (x, y) ↦ (x.toNat, y.toNat), serial.held := held }
+      return .gun { g.restart with trigger, aim := aim.map fun (x, y) ↦ (x.toNat, y.toNat), serial.held := held }
   | .paddle p, .knob position fire =>
     if position < 512 then return .paddle { p with position := position.toNat, fire }
     else throw "a knob counts to 511"
@@ -224,6 +227,11 @@ def lines (p : Ports) (port now : Nat) (lit : Nat → Bool) : UInt8 :=
 def clock (p : Ports) (port now : Nat) : Ports :=
   { p with sockets := p.sockets.mapIdx fun i d ↦ d.clock i port p.pins now }
 
+/-- The lines of the port at $4026 of a UM6578 that a device pulls low. The gun of City
+Patrolman says on line 4 that it has a report. -/
+def pullsLow (p : Ports) : UInt8 :=
+  if p.sockets.any fun | .gun g => g.kind == .patrolman | _ => false then 0x10 else 0
+
 /-- Bring the last write to the devices. -/
 def settle (p : Ports) (now : Nat) : Ports :=
   if p.written == p.pins then p else
@@ -241,7 +249,8 @@ nothing that we know. The caller may choose others.
 A Zapper sits in port 2. `$2A` is a multicart, for which the page advises a Zapper
 beside two pads. `$11` leaves out the tape recorder. `$31` has the usual pads, with
 other buttons under the thumbs. `$50` answers on `$4016`, where Operation Wolf
-looks for it, although the page's table of pins names `$4017`.
+looks for it, although the page's table of pins names `$4017`. `$2F` is a console with
+no other controller, and a pad would answer on the gun's line.
 https://www.nesdev.org/wiki/NES_2.0#Default_Expansion_Device -/
 def suggested (device : UInt8) : Option (List Device) :=
   let beside := fun (d : Device) ↦ some [.pad, .pad, d]
@@ -276,6 +285,7 @@ def suggested (device : UInt8) : Option (List Device) :=
   | 0x29 => some [.mouse, .pad]
   | 0x2a => beside .zapper
   | 0x2b => some [.snesPad, .snesPad]
+  | 0x2f => some [.empty, .empty, .patrolmanGun]
   | 0x36 => some [.pad, .suborMouse, .suborKeyboard]
   | 0x37 => some [.portTest]
   | 0x3b => beside .networkPad

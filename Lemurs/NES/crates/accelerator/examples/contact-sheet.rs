@@ -56,11 +56,13 @@ fn hands(device: Device, socket: usize, frame: u32) -> Input {
         }
         // The dial sits above the pad buttons.
         Device::Pachinko => Input::Buttons(0x4000 | u32::from(buttons(frame, false))),
-        Device::Zapper | Device::BandaiHyperShot | Device::VsZapper => Input::Gun {
-            aim: Some((128, (frame % 200) as u8 + 20)),
-            trigger: pulse,
-            buttons: 0,
-        },
+        Device::Zapper | Device::BandaiHyperShot | Device::VsZapper | Device::PatrolmanGun => {
+            Input::Gun {
+                aim: Some((128, (frame % 200) as u8 + 20)),
+                trigger: pulse,
+                buttons: 0,
+            }
+        }
         Device::Paddle => Input::Knob {
             position: 200 + (frame % 240) as u16,
             fire: pulse,

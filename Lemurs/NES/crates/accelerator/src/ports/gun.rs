@@ -8,6 +8,7 @@ pub(super) enum Kind {
     Zapper,
     HyperShot,
     Vs,
+    Patrolman,
 }
 
 #[cfg_attr(test, derive(Debug))]
@@ -16,7 +17,8 @@ pub(super) struct Gun {
     pub(super) kind: Kind,
     pub(super) aim: Option<(u8, u8)>,
     pub(super) trigger: bool,
-    /// The pad in the Hyper Shot or the shift register in the Vs. Zapper.
+    /// The pad in the Hyper Shot or the shift register in the Vs. Zapper. The first
+    /// count is the next bit of the other gun.
     pub(super) serial: Buttons,
     /// The sensor is on before this dot of the video chip.
     lit_until: u64,
@@ -60,6 +62,38 @@ impl Gun {
         dot < self.lit_until
     }
 
+    /// D0 and D1 send X and Y from the low bit up, then the trigger follows.
+    fn report(&self) -> u8 {
+        let (x, y) = self.aim.unwrap_or((255, 255));
+        match self.serial.reads[0] {
+            i @ 0..8 => x >> i & 1 | (y >> i & 1) << 1,
+            8 | 9 => self.trigger.into(),
+            _ => 0,
+        }
+    }
+
+    /// OUT1 steps the report of the one gun. OUT0 is the strobe of the others.
+    pub(super) fn drive(&mut self, old: u8, new: u8) {
+        if self.kind != Kind::Patrolman {
+            self.serial.drive(old, new);
+        } else if old & 2 != 0 && new & 2 == 0 {
+            self.serial.reads[0] = self.serial.reads[0].saturating_add(1);
+        }
+    }
+
+    pub(super) fn clock(&mut self, port: usize, pins: u8) {
+        if self.kind != Kind::Patrolman {
+            self.serial.clock(port, pins);
+        }
+    }
+
+    /// A new report starts with the input of each picture.
+    pub(super) fn restart(&mut self) {
+        if self.kind == Kind::Patrolman {
+            self.serial.reads = [0; 2];
+        }
+    }
+
     pub(super) fn lines(&self, socket: usize, port: usize, pins: u8, lit: bool) -> u8 {
         let wires = u8::from(!lit) << 3 | u8::from(self.trigger) << 4;
         let here = port == if socket == 2 { 1 } else { socket };
@@ -72,6 +106,8 @@ impl Gun {
                 let seventh = port == 0 && pins & 1 == 0 && self.serial.reads[0] == 6;
                 self.serial.lines(socket, port, pins) | u8::from(seventh && lit)
             }
+            Kind::Patrolman if port == 0 => self.report(),
+            Kind::Patrolman => 0,
         }
     }
 }

@@ -376,18 +376,41 @@ impl Audio {
         self.phase += self.sound.cycle_parts;
         if self.phase >= self.sound.sample_parts {
             self.phase -= self.sound.sample_parts;
-            let p = self.pulse1.level(true, lengths[0]) + self.pulse2.level(false, lengths[1]);
-            self.samples.push(mix(
-                p,
-                self.triangle.level(),
-                self.noise.level(lengths[3]),
-                self.dmc.output,
-            ));
+            self.samples.push(self.output(lengths));
         }
+    }
+
+    #[inline]
+    fn output(&self, lengths: [u8; 4]) -> i16 {
+        mix(
+            self.pulse1.level(true, lengths[0]) + self.pulse2.level(false, lengths[1]),
+            self.triangle.level(),
+            self.noise.level(lengths[3]),
+            self.dmc.output,
+        )
     }
 }
 
 impl Audio {
+    /// Take one pulse from another state, except for its period. Both states have just
+    /// passed the same cycle, which may have ended with a sample.
+    pub(super) fn keep_pulse(&mut self, second: bool, old: Self, lengths: [u8; 4]) {
+        let sampled = self.phase < self.sound.cycle_parts;
+        let (new, old) = if second {
+            (&mut self.pulse2, old.pulse2)
+        } else {
+            (&mut self.pulse1, old.pulse1)
+        };
+        *new = Pulse {
+            period: new.period,
+            ..old
+        };
+        if sampled {
+            self.samples.pop();
+            self.samples.push(self.output(lengths));
+        }
+    }
+
     /// Add the level of a source after each of the last `cycles` that took a sample.
     pub(super) fn mix_in(&mut self, cycles: u32, mut source: impl FnMut(u32) -> i32) {
         let Sound {

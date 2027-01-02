@@ -44,7 +44,7 @@ not fit is an error and changes nothing.
 | --- | --- |
 | `Buttons`, named by `Device::buttons` | Standard pad, Famicom pad II with its microphone, Super NES pad, Virtual Boy pad, Famicom Network pad, TV-NET pads, Hori Track, Pachinko, Power Pad, Family Trainer, Tap-tap Mat, Top Rider, Party Tap, Mahjong, Konami Hyper Shot, Exciting Boxing, Four Score, Hori 4 Players Adapter, port test, Arkanoid II prototype |
 | `Keys`, named by `Device::keys` | Family BASIC keyboard, Subor keyboard, Doremikko piano |
-| `Gun` | Zapper, Bandai Hyper Shot, Vs. Zapper |
+| `Gun` | Zapper, Bandai Hyper Shot, Vs. Zapper, City Patrolman gun |
 | `Knob` | Arkanoid controller |
 | `Motion` | Super NES Mouse, Subor Mouse |
 | `Stylus` | Oeka Kids tablet |
@@ -67,6 +67,9 @@ saves no time.
 
 - **Arkanoid.** One count takes 24 CPU cycles, so the longest conversion takes
   the 7ms that the page gives. A short second strobe restarts the count and returns a low value.
+- **City Patrolman.** The header names this gun, and no page describes it. Its wires
+  come from the program, which reads X, Y and the trigger one bit at a time. Aim away from
+  the screen to reload.
 - **Exciting Boxing.** A punch reads 0. The game's own table accepts nothing else.
 - **Oeka Kids.** D2 falls after a rising clock. The page's text says so and its
   diagram says the opposite. Anpanman to Oekaki Shiyou!! draws with it. Our tablet

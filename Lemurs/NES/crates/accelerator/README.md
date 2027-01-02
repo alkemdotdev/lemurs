@@ -24,6 +24,7 @@ let picture = machine.run_frame([0, 0])?;
 - `Machine::load` and `Options::default()` keep the startup of FCEUX instead. Use
   them to replay a movie.
 - `Machine::load_disk` starts a Famicom Disk System with your own BIOS.
+- `Machine::type_key` moves a key on a keyboard that is plugged into the cartridge.
 
 ## Choose the observation
 
@@ -237,6 +238,8 @@ STILL_CASES=2000 STILL_SEED=1 \
 
 The [fuzzer](examples/engine-fuzz/) plays random cartridges on both engines
 and, on request, on the Lean console. It reduces a failure to a short program.
+The [clone fuzzer](examples/clone-fuzz/) plays programs for the enhanced mode of a
+[UM6578](../../Console.md#choose-the-console), or an image of your own, on both engines and Lean.
 The [board fuzzer](examples/board-fuzz/) does the same for every mapper number, in
 every region. Lean can also [invent boards](../../Accelerator/Synthetic.lean) that
 combine features in ways that no real cartridge does.

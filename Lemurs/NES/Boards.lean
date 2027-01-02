@@ -18,13 +18,16 @@ import Lemurs.NES.Boards.Extended343
 import Lemurs.NES.Boards.Extended423
 import Lemurs.NES.Boards.Extended512
 import Lemurs.NES.Boards.DiskAndArcade
+import Lemurs.NES.Boards.Microcontroller
+import Lemurs.NES.Boards.WithoutPage
 import Lemurs.NES.Boards.Remaining
+import Lemurs.NES.Boards.Um6578
 
 /-! # Every board that the engines know -/
 namespace Lemurs.NES.Boards
 
 def all : List Entry :=
-  Nintendo.boards ++ Discrete.boards ++ Homebrew.boards ++ MMC3Licensed.boards ++ MMC3Clones.boards ++ Konami.boards ++ BandaiIremJaleco.boards ++ NamcoTaitoSunsoft.boards ++ MMC5.boards ++ TengenSachen.boards ++ ChineseASIC.boards ++ MulticartsA.boards ++ MulticartsB.boards ++ MulticartsC.boards ++ Extended256.boards ++ Extended343.boards ++ Extended423.boards ++ Extended512.boards ++ DiskAndArcade.boards ++ Remaining.boards
+  Nintendo.boards ++ Discrete.boards ++ Homebrew.boards ++ MMC3Licensed.boards ++ MMC3Clones.boards ++ Konami.boards ++ BandaiIremJaleco.boards ++ NamcoTaitoSunsoft.boards ++ MMC5.boards ++ TengenSachen.boards ++ ChineseASIC.boards ++ MulticartsA.boards ++ MulticartsB.boards ++ MulticartsC.boards ++ Extended256.boards ++ Extended343.boards ++ Extended423.boards ++ Extended512.boards ++ DiskAndArcade.boards ++ Microcontroller.boards ++ WithoutPage.boards ++ Remaining.boards ++ Um6578.boards
 
 def find (mapper submapper : Nat) : Option Board :=
   (all.find? fun e ↦ e.mapper == mapper && e.submappers.contains submapper).map (·.board)

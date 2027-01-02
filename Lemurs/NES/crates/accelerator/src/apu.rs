@@ -5,6 +5,7 @@
 mod advance;
 mod audio;
 mod divider;
+mod um6578;
 use crate::region::Region;
 use audio::Audio;
 pub(crate) use audio::Pulse;

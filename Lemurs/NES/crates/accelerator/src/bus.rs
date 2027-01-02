@@ -3,14 +3,17 @@
 use crate::{
     apu::Apu,
     board::{Board, CpuVersion},
+    console::ConsoleKind,
     cpu::Bus,
     ports::Ports,
     ppu::Ppu,
     region::{Ratio, Region},
     startup::{Phase, Startup},
+    um6578::Chip,
 };
 
 mod calm;
+mod um6578;
 pub(crate) use calm::Deferred;
 
 include!(concat!(env!("OUT_DIR"), "/boot_generated.rs"));
@@ -88,6 +91,9 @@ pub(crate) struct Devices {
     /// Where the calm executor stood when it last reported to the devices.
     left: i32,
     status: Status,
+    /// What the CPU or a DMA unit puts on its bus, for a board that watches it. Only
+    /// the scalar bus keeps it, because such a board never runs on the other one.
+    address: u16,
     memory: AddressSpace,
     pub(crate) pads: [u8; 2],
     pub(crate) pad2_connected: bool,
@@ -111,6 +117,8 @@ pub(crate) struct Devices {
     strobe: bool,
     out: bool,
     oam: Option<u8>,
+    /// The other registers of a UM6578.
+    um6578: Option<Box<Chip>>,
 }
 
 /// Two machines are equal if the same buttons lead them to the same pictures,
@@ -129,6 +137,7 @@ impl PartialEq for Devices {
             owed_cycles,
             left: _,
             status: _,
+            address: _, // nobody looks at it after its cycle
             memory,
             ratio: _, // the board's region decides
             fourth_dots,
@@ -151,6 +160,7 @@ impl PartialEq for Devices {
             strobe,
             out,
             oam,
+            um6578,
         } = other;
         self.cycles == *cycles
             && self.event_driven == *event_driven
@@ -163,6 +173,7 @@ impl PartialEq for Devices {
             && (self.strobe, self.out, self.oam) == (*strobe, *out, *oam)
             && (self.fourth_dots, self.panel) == (*fourth_dots, *panel)
             && self.ports == *ports
+            && self.um6578 == *um6578
             && self.memory == *memory
             && self.apu == *apu
             && self.ppu == *ppu
@@ -197,6 +208,7 @@ impl Devices {
         ppu.board.align_clock(phase.dot.into());
         ppu.dot = phase.dot.into();
         ppu.cycles = phase.dot.into();
+        let has_um6578 = ppu.board.console == ConsoleKind::Um6578;
         let mut apu = Apu::for_region(region, phase.get_first);
         if ppu.board.startup() == Startup::Clone {
             apu.mask_frame_interrupt();
@@ -213,6 +225,7 @@ impl Devices {
             fourth_dots: 0,
             left: 0,
             status: Status::default(),
+            address: 0,
             apu,
             cycles: 0,
             pads: [0; 2],
@@ -232,6 +245,7 @@ impl Devices {
             open: 0,
             internal: 0,
             oam: None,
+            um6578: has_um6578.then(|| Box::new(Chip::new())),
             fault: false,
         })
     }
@@ -261,32 +275,55 @@ impl Devices {
         self.ppu.board.insert_side(side)
     }
 
+    /// Move a key between pictures on a keyboard that is plugged into the cartridge.
+    pub(crate) fn type_key(&mut self, code: u8) -> Result<(), String> {
+        // It interrupts at once.
+        (self.video_until, self.sound_until) = (0, 0);
+        self.ppu.board.type_key(code)
+    }
+
     /// Set the switches between pictures. A counter can depend on them.
     pub(crate) fn set_switches(&mut self, switches: u32) {
         (self.video_until, self.sound_until) = (0, 0);
         self.ppu.board.set_switches(switches);
     }
 
+    /// Press the button between two pictures.
     pub(crate) fn soft_reset(&mut self) {
+        self.reset_chips();
+        if self.restarts_picture() {
+            self.ppu.begin_head();
+        } else {
+            self.hold_reset();
+        }
+        self.forget_interrupts();
+    }
+
+    fn forget_interrupts(&mut self) {
+        self.poll = Poll {
+            line: self.poll.line,
+            ..Poll::default()
+        };
+    }
+
+    /// An NES-001 restarts its picture, so there the button decides the phase.
+    fn restarts_picture(&self) -> bool {
+        self.um6578.is_none() && self.ppu.board.startup() == Startup::Nes001
+    }
+
+    fn reset_chips(&mut self) {
         // A picture never ends in debt.
         debug_assert_eq!((self.owed_dots, self.owed_cycles), (0, 0));
         (self.video_until, self.sound_until) = (0, 0);
         self.status = Status::default();
-        if self.ppu.board.startup() == Startup::Nes001 {
+        if self.um6578.is_some() {
+            self.reset_um6578();
+        } else if self.restarts_picture() {
             self.ppu.soft_reset();
         }
         self.ppu.board.soft_reset();
         self.apu.soft_reset();
         self.oam = None;
-        if self.ppu.board.startup() == Startup::Nes001 {
-            self.ppu.begin_head();
-        } else {
-            self.hold_reset();
-        }
-        self.poll = Poll {
-            line: self.poll.line,
-            ..Poll::default()
-        };
     }
 
     /// The beam of a Famicom goes on while the player holds the button. Let go at the
@@ -504,11 +541,13 @@ impl Devices {
     }
 
     /// Bring the mapper chip up to the sound chip, which has just passed these
-    /// cycles. Its sound joins the samples of that time.
+    /// cycles. Its sound joins the samples of that time. A chip that watches the CPU's
+    /// bus gets one cycle at a time.
     #[inline]
     fn advance_board(&mut self, cycles: u32) {
         let board = &mut self.ppu.board;
         if board.ticks() {
+            board.follow(self.address);
             board.advance(cycles);
             if board.audible() {
                 self.apu.mix_in(cycles, |cycles| board.play(cycles));
@@ -550,6 +589,9 @@ impl Devices {
         cpu: u16,
         kind: Read,
     ) -> u8 {
+        if !LAZY {
+            self.address = addr;
+        }
         self.before::<VIDEO, LAZY>();
         let port = (cpu & !31) | (addr & 31);
         self.release(port);
@@ -602,6 +644,9 @@ impl Devices {
     fn write_cycle<const VIDEO: bool, const LAZY: bool>(&mut self, a: u16, v: u8) {
         // A 2C05 swaps $2000 and $2001. The cartridge sees the address of the CPU.
         let on_bus = a;
+        if !LAZY {
+            self.address = a;
+        }
         let swaps = a & 0xe006 == 0x2000 && self.ppu.board.video.wiring().swaps_control;
         let a = if swaps { a ^ 1 } else { a };
         self.release(0);
@@ -814,6 +859,8 @@ impl crate::state::State for Devices {
             fourth_dots,
             left: _,
             status: _,
+            address: _,
+            um6578,
             memory,
             pads,
             pad2_connected: _,
@@ -853,6 +900,9 @@ impl crate::state::State for Devices {
         if let Some(ports) = ports {
             ports.pass(tape);
         }
+        if let Some(chip) = um6578 {
+            chip.pass(tape);
+        }
     }
 }
 
@@ -865,7 +915,8 @@ impl Devices {
         self.ppu.restored();
     }
 
-    /// The parts of a state that not every machine of one game has.
+    /// The parts of a state that not every machine of one game has. The lowest two bits
+    /// name the ROMs that the game changed.
     pub(crate) fn shape(&self) -> u32 {
         let plugs = self.ports.as_ref().map_or(0, |ports| ports.shape());
         plugs << 4 | u32::from(self.apu.has_audio()) << 2 | self.ppu.board.changed_roms()

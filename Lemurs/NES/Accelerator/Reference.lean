@@ -22,9 +22,21 @@ private def word (out : ByteArray) (n bytes : Nat) : ByteArray := Id.run do
 
 private def field (out data : ByteArray) : ByteArray := word out data.size 4 ++ data
 
-/-- Keep the requested rows. Equal bounds keep none. -/
-private def crop (state : Console.State) (first stop : Nat) : Console.State :=
-  { state with bus.ppu := PPU.selectRows state.bus.ppu first stop }
+/-- Keep the requested rows. Equal bounds keep none. A transfer of a UM6578 can end a few
+rows into the next picture, so copy those that the beam has drawn. -/
+private def crop (state : Console.State) (first stop : Nat) : Console.State := Id.run do
+  let old := state.bus.ppu
+  let mut ppu := PPU.selectRows old first stop
+  if old.cart.console == .um6578 && old.scanline < 240 then
+    let from_ := max first old.pixels.firstRow
+    let end_ := min (min stop (old.scanline + 1)) (old.pixels.firstRow + old.pixels.framebuffer.size / 256)
+    let take := fun (kept new : ByteArray) ↦
+      kept.copySlice ((from_ - old.pixels.firstRow) * 256) new ((from_ - first) * 256)
+        ((end_ - from_) * 256)
+    ppu := { ppu with
+      pixels.framebuffer := take old.pixels.framebuffer ppu.pixels.framebuffer
+      pixels.emphasis := take old.pixels.emphasis ppu.pixels.emphasis }
+  return { state with bus.ppu := ppu }
 
 /-- A few bytes of each bank through the CPU's current map, as in engines.rs. -/
 private def view (s : Console.State) : ByteArray := Id.run do
@@ -60,13 +72,14 @@ private def quietFrame (s : Console.State) (pad1 pad2 : UInt8) :
   let completed := fun (p : PPU.State) ↦ p.frame + (if p.scanline >= 240 then 1 else 0)
   let start := completed s.bus.ppu
   let mut current := { s with bus := { s.bus with pad1, pad2 } }
-  for _ in [:16000] do
+  -- An instruction takes at least two cycles and a picture at most 35,464.
+  for _ in [:18000] do
     current := Console.step current
     if current.jammed then
       return (current, .empty, some s!"CPU jam after {current.bus.cycles} cycles")
     if current.bus.fault then return (current, .empty, some "DMA failed to finish")
     if completed current.bus.ppu != start then return (current, .empty, none)
-  return (current, .empty, some "no frame boundary within 16000 instructions")
+  return (current, .empty, some "no frame boundary within 18000 instructions")
 
 /-- Requests start with a tag. 0 quits. 1 boots a cartridge, given its chip, the
     ports, whether to produce sound and the sized image. Bit 0 of the ports connects

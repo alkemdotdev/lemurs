@@ -1,4 +1,5 @@
 import Lemurs.NES.Boards.Parts
+import Lemurs.NES.ConsoleKind
 import Lemurs.NES.VideoChip
 
 /-!
@@ -54,6 +55,7 @@ structure State where
   pins : Pins := {}
   /-- The console's picture processor, which the image names. -/
   video : VideoChip := .composite
+  console : ConsoleKind := .standard
   regs : Array UInt32 := #[]
   prg : ByteArray := .empty
   chrRom : ByteArray := .empty
@@ -323,12 +325,14 @@ private def observeWatched (s : State) (addr : Nat) (dot : Nat) : State :=
 
 /-! ## Time -/
 
-private def tickWatched (s : State) : State :=
+private def tickWatched (s : State) (addr : Nat) : State :=
+  let s := act s { addr := addr.toUInt32 } s.board.addressed
   let s := act s {} s.board.tick
   { s with parts := s.parts.tick s.board.parts }
 
-/-- Advance the mapper chip by one CPU cycle. -/
-@[inline] def tick (s : State) : State := if s.ticks then tickWatched s else s
+/-- Advance the mapper chip by one CPU cycle, which has this address on the bus. -/
+@[inline] def tick (s : State) (addr : Nat := 0) : State :=
+  if s.ticks then tickWatched s addr else s
 
 def irq (s : State) : Bool :=
   s.parts.a12.pending || (match s.board.irq with
@@ -339,6 +343,9 @@ def softReset (s : State) : State := act s {} s.board.reset
 
 /-- Put a side of the disk in the drive, counted from 1, or none. -/
 def insertSide (s : State) (side : Nat) : State := act s { data := side.toUInt32 } s.board.insert
+
+/-- Send one byte from a keyboard on the cartridge. -/
+def typeKey (s : State) (code : UInt8) : State := act s { data := code.toUInt32 } s.board.typed
 
 /-! ## Registers behind windows -/
 
@@ -389,7 +396,8 @@ def powerOn (s : State) : State :=
     regs := Array.replicate registerCount 0, mapped := windowRegs b
     counts := b.parts.contains .a12Counter, presents := !b.presented.isEmpty
     fetches := !b.fetched.isEmpty, supplies := !b.supply.isEmpty
-    ticks := !b.tick.isEmpty || b.parts.any (· != .a12Counter) }
+    ticks := !b.tick.isEmpty || !b.addressed.isEmpty || b.parts.any (· != .a12Counter)
+    parts := s.parts.install b.parts s.disk }
   remap (run {} s s.board.power).1
 
 end State

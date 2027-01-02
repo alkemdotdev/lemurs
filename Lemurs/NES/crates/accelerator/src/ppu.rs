@@ -14,6 +14,7 @@ mod horizon;
 mod sprites;
 #[cfg(test)]
 mod tests;
+mod um6578;
 
 use beam::Beam;
 
@@ -257,8 +258,10 @@ impl Ppu {
         self.video.log.0.picture = 0;
         let head = std::mem::take(&mut self.head);
         if self.scanline < 240 {
+            // This picture has begun. Show the lines that it drew and none of the last one.
+            self.video.pixels.fill(0);
+            self.video.emphasis.fill(0);
             self.video.take_rows(&head);
-            // The line is only drawn up to the beam.
             self.video.tint = None;
             self.video.shown.0 = None;
         }

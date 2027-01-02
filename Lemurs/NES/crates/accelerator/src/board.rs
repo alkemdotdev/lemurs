@@ -10,6 +10,7 @@ mod parts;
 mod table;
 #[cfg(test)]
 mod tests;
+mod um6578;
 #[cfg(test)]
 mod vectors;
 #[cfg(test)]
@@ -18,6 +19,7 @@ pub(crate) use vectors::image_for_test;
 use crate::state::{State, Tape, digest};
 use crate::{
     Options,
+    console::ConsoleKind,
     region::{Ratio, Region},
     startup::Startup,
     video_chip::VideoChip,
@@ -50,6 +52,8 @@ pub struct BoardInfo {
     /// it has at least 8 KiB of pattern RAM.
     pub work_ram: usize,
     pub pattern_ram: usize,
+    /// The board runs only with another ROM after the patterns.
+    pub needs_extra_rom: bool,
 }
 
 /// Every board by its header numbers.
@@ -61,6 +65,7 @@ pub fn boards() -> impl Iterator<Item = BoardInfo> {
         marks: wiring.marks,
         work_ram: wiring.legacy_work,
         pattern_ram: wiring.legacy_chr_ram,
+        needs_extra_rom: wiring.needs_extra_rom,
     })
 }
 
@@ -128,9 +133,13 @@ pub(crate) struct Board {
     before: u32,
     /// The console's picture processor, which the image names.
     pub(crate) video: VideoChip,
+    /// The console that the image asks for.
+    pub(crate) console: ConsoleKind,
     /// The board carries an MMC3 counter.
     counts_a12: bool,
     hooks: Hooks,
+    /// No chip on the console may fall behind another one.
+    lockstep: bool,
     /// What `ram_window` found in the current map.
     ram_window: Option<(Range<usize>, bool)>,
     /// What `plain_rom` found.
@@ -167,7 +176,7 @@ struct Hooks {
 impl Hooks {
     fn new(wiring: &Wiring, audible: bool) -> Self {
         let clocked_parts = wiring.parts.iter().any(|part| part.needs_clock(audible));
-        let ticks = wiring.ticker.is_some() || clocked_parts;
+        let ticks = wiring.ticker.is_some() || clocked_parts || wiring.addressed.is_some();
         let watched = wiring.fetched.is_some() || wiring.presented.is_some();
         Self {
             ticks,
@@ -195,10 +204,12 @@ impl PartialEq for Board {
             map: _, // follows from the registers
             before,
             video,
+            console,
             audible,
             // These only save work.
             counts_a12: _,
             hooks: _,
+            lockstep: _,
             ram_window: _,
             plain_rom: _,
             cpu_moves: _,
@@ -208,7 +219,8 @@ impl PartialEq for Board {
             notes: _,
         } = other;
         std::ptr::eq(self.wiring, *wiring)
-            && (self.region, self.startup, self.video) == (*region, *startup, *video)
+            && (self.region, self.startup) == (*region, *startup)
+            && (self.video, self.console) == (*video, *console)
             && (self.core, self.before, self.audible) == (*core, *before, *audible)
             && self.parts == *parts
             && self.chips == *chips
@@ -258,7 +270,10 @@ impl Board {
         chips.bytes[Memory::Inner as usize] = inner;
         chips.bytes[Memory::Disk as usize] = h.extra.into();
         let console = (h.region, options.startup);
-        Ok(Self::power_on(h.wiring, console, h.pins, chips, h.video))
+        let mut board = Self::power_on(h.wiring, console, h.pins, chips, h.video);
+        board.console = h.console;
+        board.lockstep |= h.console.own_bus();
+        Ok(board)
     }
 
     fn power_on(
@@ -282,18 +297,22 @@ impl Board {
             map: Map::default(),
             before: 0,
             video,
+            console: ConsoleKind::Standard,
             counts_a12: wiring.parts.contains(&Part::A12Counter),
             cpu_moves: 0,
             shows_ram: false,
             shares_video: false,
             plain_video: false,
             hooks: Hooks::new(wiring, false),
+            lockstep: wiring.lockstep,
             ram_window: None,
             plain_rom: false,
             notes: None,
             audible: false,
         };
         board.parts.a12.ratio = Ratio::new(region);
+        let extra = &board.chips.bytes[Memory::Disk as usize];
+        board.parts.install(wiring.parts, extra);
         board.act(wiring.power, Access::default());
         board.remap(table::CPU | table::PPU);
         board.survey_cpu();
@@ -362,6 +381,16 @@ impl Board {
                 ..Access::default()
             },
         );
+        Ok(())
+    }
+
+    /// Send one byte from a keyboard that is plugged into the cartridge.
+    pub(crate) fn type_key(&mut self, code: u8) -> Result<(), String> {
+        let name = self.wiring.name;
+        let typed = self.wiring.typed;
+        let typed = typed.ok_or_else(|| format!("{name} has no keyboard"))?;
+        let x = self.access(0, code, 0);
+        self.act(Some(typed), x);
         Ok(())
     }
 
@@ -990,6 +1019,16 @@ impl Board {
         self.audible
     }
 
+    /// Show the address on the CPU's bus to a chip that watches it on every cycle. This
+    /// stays out of line, so that no other board pays for it.
+    #[inline(never)]
+    pub(crate) fn follow(&mut self, addr: u16) {
+        if self.wiring.addressed.is_some() {
+            let x = self.access(addr, 0, 0);
+            self.act(self.wiring.addressed, x);
+        }
+    }
+
     /// Advance the mapper chip by some CPU cycles. An audible board keeps its
     /// parts waiting for `play`.
     #[inline]
@@ -1034,10 +1073,9 @@ impl Board {
             || self.hooks.drives_irq && self.wiring.irq.is_some_and(|irq| irq(&self.core))
     }
 
-    /// No chip on the console may fall behind another one.
     #[inline]
     pub(crate) fn lockstep(&self) -> bool {
-        self.wiring.lockstep
+        self.lockstep
     }
 
     #[inline]
@@ -1074,6 +1112,8 @@ impl State for Board {
             plain_video: _,
             notes: _,
             audible: _,
+            console: _,
+            lockstep: _,
         } = self;
         core.pass(tape);
         parts.pass(tape);
@@ -1089,6 +1129,11 @@ impl Board {
         self.remap(table::CPU | table::PPU);
         self.survey_cpu();
         self.plain_video = self.has_plain_video();
+    }
+
+    /// Take the same bits from a state that is about to load.
+    pub(crate) fn expect_changed_roms(&mut self, bits: u32) {
+        self.chips.expect_changed([bits & 1 != 0, bits & 2 != 0]);
     }
 
     /// Which ROM chips a game has written, one bit each.

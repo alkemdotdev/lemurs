@@ -125,7 +125,12 @@ pub(super) struct Chips {
     pub(super) patches: u64,
     /// The game wrote to the program ROM or the pattern ROM, such as a flash chip.
     pub(super) changed: [bool; 2],
+    /// What those ROMs held before, for a state from that time.
+    original: [Option<Box<[u8]>>; 2],
 }
+
+/// The chips that count as ROM.
+const ROMS: [usize; 2] = [Memory::Prg as usize, Memory::Chr as usize];
 
 /// The event-driven CPU writes work RAM without counting. The counts only tell it
 /// when to copy windows again.
@@ -168,18 +173,45 @@ impl Chips {
             return;
         }
         let at = offset % bytes.len();
-        let changed = u64::from(bytes[at] != value);
-        bytes[at] = value;
+        let old = std::mem::replace(&mut bytes[at], value);
+        let changed = u64::from(old != value);
         if chip == Memory::Chr as usize || chip == Memory::ChrRam as usize {
             self.chr_version += changed;
-            self.changed[1] |= chip == Memory::Chr as usize && changed != 0;
+            if changed != 0 && chip == Memory::Chr as usize && !self.changed[1] {
+                self.first_change(1, at, old);
+            }
         } else if chip == Memory::Prg as usize {
             self.prg_version += changed;
-            self.changed[0] |= changed != 0;
+            if changed != 0 && !self.changed[0] {
+                self.first_change(0, at, old);
+            }
         } else if chip != Memory::Disk as usize {
             // No window shows a disk.
             self.ram_version += changed;
         }
+    }
+
+    #[cold]
+    fn first_change(&mut self, rom: usize, at: usize, old: u8) {
+        let mut original = self.bytes[ROMS[rom]].clone();
+        original[at] = old;
+        self.original[rom] = Some(original);
+        self.changed[rom] = true;
+    }
+
+    /// Hold the ROMs that a state does not carry, because the game had not changed them.
+    pub(super) fn expect_changed(&mut self, changed: [bool; 2]) {
+        for (i, chip) in ROMS.into_iter().enumerate() {
+            if changed[i] && !self.changed[i] {
+                self.original[i] = Some(self.bytes[chip].clone());
+            } else if self.changed[i]
+                && !changed[i]
+                && let Some(original) = self.original[i].take()
+            {
+                self.bytes[chip] = original;
+            }
+        }
+        self.changed = changed;
     }
 
     fn fill(&mut self, memory: Memory, offset: u32, count: u32, value: u32) {
@@ -372,6 +404,10 @@ pub(super) struct Wiring {
     pub(super) legacy_chr_ram: usize,
     /// The board reads the extra ROM of an NES 2.0 image.
     pub(super) extra_rom: bool,
+    /// That ROM only holds recorded speech, so an image may leave it out.
+    pub(super) speech_rom: bool,
+    /// The board does not work without that ROM.
+    pub(super) needs_extra_rom: bool,
     pub(super) legacy_patterns: usize,
     pub(super) always_patterns: usize,
     /// The PPU reads patterns from a chip on the cartridge.
@@ -398,6 +434,8 @@ pub(super) struct Wiring {
     pub(super) reset: Option<Act>,
     /// The player changes the disk.
     pub(super) insert: Option<Act>,
+    /// A key moves on the cartridge's own keyboard.
+    pub(super) typed: Option<Act>,
     pub(super) write: Option<Act>,
     /// What a write changes for the PPU, as `PPU` and `COUNTER`.
     pub(super) reaches: Option<Look>,
@@ -408,6 +446,8 @@ pub(super) struct Wiring {
     pub(super) supply: Option<Answer>,
     pub(super) ticker: Option<Ticker>,
     pub(super) irq: Option<fn(&Core) -> bool>,
+    /// Every CPU cycle, with the address on the CPU's bus. Such a board runs in lockstep.
+    pub(super) addressed: Option<Act>,
     pub(super) fetched: Option<Act>,
     pub(super) presented: Option<Act>,
     pub(super) stored: Option<Act>,
@@ -491,9 +531,8 @@ impl State for Core {
 impl State for Chips {
     fn pass(&mut self, tape: &mut impl Tape) {
         for (number, chip) in self.bytes.iter_mut().enumerate() {
-            // A ROM only counts if the game changed it. The caller compares `changed`.
-            let rom = [Memory::Prg as usize, Memory::Chr as usize];
-            let place = rom.iter().position(|&rom| rom == number);
+            // A ROM only counts if the game changed it. See `expect_changed`.
+            let place = ROMS.iter().position(|&rom| rom == number);
             if place.is_none_or(|i| self.changed[i]) {
                 chip.pass(tape);
             }

@@ -161,7 +161,7 @@ macro_rules! state_enum {
 pub(crate) use {state, state_enum};
 
 /// Change this whenever the meaning or the order of any saved field changes.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 const MAGIC: [u8; 8] = *b"LEMUNES\0";
 /// The magic, the version, flags, the body's size, the game and the body's digest.
 const HEADER: usize = 8 + 4 + 4 + 8 + 8 + 8;
@@ -195,7 +195,8 @@ impl Machine {
     /// Everything that decides how this game goes on, but not its ROM or the last picture.
     /// The size stays the same until a game first writes to a flash chip.
     ///
-    /// Call this between two pictures. It changes nothing.
+    /// Call this between two pictures. It changes nothing. A long copy of a UM6578 can end
+    /// within the next picture. Once loaded, that picture lacks the lines drawn so far.
     pub fn save_state(&mut self) -> Vec<u8> {
         let mut tape = Save(Vec::with_capacity(32 * 1024));
         tape.0.resize(HEADER, 0);
@@ -207,7 +208,7 @@ impl Machine {
         self.shape().pass(&mut fields);
         (body.len() as u64).pass(&mut fields);
         { self.game }.pass(&mut fields);
-        digest(0, body).pass(&mut fields);
+        digest(self.shape().into(), body).pass(&mut fields);
         head.copy_from_slice(&fields.0);
         tape.0
     }
@@ -238,16 +239,15 @@ impl Machine {
         if game != self.game {
             return Err("the state belongs to another game or console region".into());
         }
-        if shape != self.shape() {
-            return Err(
-                "the state has other controllers or another content of flash memory".into(),
-            );
+        if shape | 3 != self.shape() | 3 {
+            return Err("the state has other controllers".into());
         }
         let body = usize::try_from(size).ok().and_then(|size| rest.get(..size));
         let body = body.ok_or("the state is too short")?;
-        if digest(0, body) != sum {
+        if digest(shape.into(), body) != sum {
             return Err("the state is damaged".into());
         }
+        self.bus.ppu.board.expect_changed_roms(shape & 3);
         self.body(&mut Load(body));
         self.bus.restored();
         Ok(())

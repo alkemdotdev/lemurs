@@ -18,7 +18,9 @@ namespace Lemurs.NES.PPU
 
 /-- Cold start at the top of the picture. Unspecified memories and status start at zero. -/
 def init (c : Cartridge.State) : State :=
-  { cart := c, region := c.region, warming := c.startup == .nes001 }
+  { cart := c, region := c.region, warming := c.startup == .nes001
+    -- A UM6578 has twice as many colors.
+    palette := ⟨Array.replicate (if c.console == .um6578 then 64 else 32) 0⟩ }
 
 /-- Reset the beam and control logic without resetting elapsed time or external memory.
     The reset button of a Famicom does not reach the PPU. -/
@@ -30,25 +32,25 @@ def softReset (s : State) : State :=
                     t := 0, fineX := 0, w := false, buffer := 0
                     refillAt := 0, storing := none, addrAt := 0, maskAt := 0, pixels }
 
-@[noinline] private def lineEnd (s : State) : State :=
+@[noinline] def lineEnd (s : State) : State :=
   if s.scanline == s.region.preRenderLine && (s.dot == 340 || (s.odd && rendering s && s.skipsDot)) then
     { s with cycles := s.cycles + 1, frame := s.frame + 1, odd := !s.odd, scanline := 0, dot := 0 }
   else if s.dot == 340 then { s with cycles := s.cycles + 1, scanline := s.scanline + 1, dot := 0 }
   else { s with cycles := s.cycles + 1, dot := 340 }
 
-private def flags (s : State) : State :=
+def flags (s : State) : State :=
   if s.scanline == s.region.vblankLine then
     { s with status := if s.suppress then s.status else s.status ||| 0x80, suppress := false }
   else if s.scanline == s.region.preRenderLine then { s with status := 0, warming := false }
   else s
 
 -- Keep the common update separate so native Lean can reuse an unshared State.
-@[noinline] private def advanceDot (s : State) : State :=
+@[noinline] def advanceDot (s : State) : State :=
   { s with cycles := s.cycles + 1, dot := s.dot + 1 }
 
 /-- Blanking stops the address of secondary OAM where it is. The step of an even dot in the
 clearing phase still completes. The address moves again once the chip draws. -/
-@[noinline] private def applyMask (s : State) : State :=
+@[noinline] def applyMask (s : State) : State :=
   let disabled := rendering s && s.pendingMask &&& 0x18 == 0
   let pixels := if disabled && renderLine s && s.dot <= 64 then
       { s.pixels with oam2Addr := (s.dot >>> 1) &&& 31 } else s.pixels
@@ -140,7 +142,7 @@ See https://github.com/100thCoin/AccuracyCoin#2007-stress-test. -/
     stepBoth { s with buffer, cart } bgClock
 
 /-- The refresh reads one byte in two dots. It starts where the CPU left the address. -/
-@[noinline] private def refreshSprites (s : State) : State :=
+@[noinline] def refreshSprites (s : State) : State :=
   if s.dot != 0 && s.dot &&& 1 == 0 then { s with oamAddr := (s.oamAddr + 1) &&& 255 } else s
 
 /-- One dot, including blanking, internal transfer delays and rendering memory accesses. -/

@@ -51,6 +51,8 @@ pub enum Device {
     TurboFile,
     BattleBox,
     Barcode,
+    /// The gun of City Patrolman, which sends its aim. Only a UM6578 can read it.
+    PatrolmanGun,
 }
 
 impl Device {

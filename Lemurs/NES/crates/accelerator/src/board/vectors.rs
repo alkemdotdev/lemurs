@@ -18,9 +18,12 @@ pub(super) fn pattern(size: usize) -> impl Iterator<Item = u8> {
     (0..size).map(|i| ((i >> 10) * 37 + i * 11 + (i >> 18)) as u8)
 }
 
-/// An image for a board with one of four sets of chips.
+/// An image for a board with one of four sets of chips. A board that needs an extra
+/// ROM gets 1 KiB.
 pub(crate) fn image(mapper: u32, submapper: u32, setup: usize) -> Vec<u8> {
     let [prg, chr, work, chr_ram, flags] = SETUPS[setup];
+    let wiring = table::find(mapper as u16, submapper as u8);
+    let extra = wiring.is_some_and(|wiring| wiring.needs_extra_rom);
     let mut image = b"NES\x1a".to_vec();
     image.extend([
         prg,
@@ -33,11 +36,12 @@ pub(crate) fn image(mapper: u32, submapper: u32, setup: usize) -> Vec<u8> {
         chr_ram,
         0,
         0,
-        0,
+        extra.into(),
         0,
     ]);
     image.extend(pattern(usize::from(prg) * 16384));
     image.extend(pattern(usize::from(chr) * 8192));
+    image.extend(pattern(if extra { 1024 } else { 0 }));
     image
 }
 
@@ -72,8 +76,14 @@ fn access(board: &mut Board, [kind, addr, value]: [u32; 3], time: u64) -> u32 {
         2 => return board.ppu_fetch(a).into(),
         3 => board.ppu_write(a, v),
         4 => board.observe(a, 3 * time + u64::from(value % 3)),
+        // Each cycle has another address, for a chip that watches them.
+        5 if board.wiring.addressed.is_some() => (0..value).for_each(|i| {
+            board.follow((addr + i * i * 16) as u16);
+            board.advance(1);
+        }),
         5 => board.advance(value),
         7 => board.insert_side(value as usize % 3).unwrap(),
+        8 => board.type_key(v).unwrap(),
         _ => board.soft_reset(),
     }
     0
