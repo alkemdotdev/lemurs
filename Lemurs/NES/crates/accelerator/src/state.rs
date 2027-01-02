@@ -195,7 +195,8 @@ impl Machine {
     /// Everything that decides how this game goes on, but not its ROM or the last picture.
     /// The size stays the same until a game first writes to a flash chip.
     ///
-    /// Call this between two pictures. It changes nothing.
+    /// Call this between two pictures. It changes nothing. A long copy of a UM6578 can end
+    /// within the next picture. Once loaded, that picture lacks the lines drawn so far.
     pub fn save_state(&mut self) -> Vec<u8> {
         let mut tape = Save(Vec::with_capacity(32 * 1024));
         tape.0.resize(HEADER, 0);

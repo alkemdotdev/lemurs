@@ -397,19 +397,24 @@ private def holdReset (s : Devices) : Devices := Id.run do
     bus := (readOne bus 0).2
   return bus
 
-/-- Press reset. An NES-001 and a UM6578 restart their picture too, so the button decides
-    the phase. -/
-def softReset (s : State) : State :=
-  let ppu := s.bus.ppu
-  let whole := ppu.cart.console == .um6578 || ppu.cart.startup == .nes001
+/-- An NES-001 restarts its picture, so there the button decides the phase. -/
+private def restartsPicture (cart : Cartridge.State) : Bool :=
+  cart.console != .um6578 && cart.startup == .nes001
+
+private def resetChips (s : Devices) : Devices :=
+  let ppu := s.ppu
   let ppu := if ppu.cart.console == .um6578 then Um6578.reset ppu
-    else if whole then PPU.softReset ppu else ppu
-  let bus := { s.bus with
-    apu := APU.softReset s.bus.apu
+    else if restartsPicture ppu.cart then PPU.softReset ppu else ppu
+  { s with
+    apu := APU.softReset s.apu
     oamPage := none
     dma := none
     ppu := { ppu with cart := Cartridge.softReset ppu.cart } }
-  let bus := if whole then bus else holdReset bus
+
+/-- Press reset. -/
+def softReset (s : State) : State :=
+  let bus := resetChips s.bus
+  let bus := if restartsPicture bus.ppu.cart then bus else holdReset bus
   ((Bus.reset interface).run { s with bus }).2
 
 private def stepOrdinary (s : State) : State := ((Bus.step interface).run s).2
@@ -417,7 +422,10 @@ private def stepOrdinary (s : State) : State := ((Bus.step interface).run s).2
 /-- The chip changes its mode between two instructions. -/
 private def stepUm6578 (s : State) : State :=
   let s := if unlocked s.bus then ((Bus.step um6578).run s).2 else stepOrdinary s
-  if Um6578.wantsReset s.bus.ppu then softReset s else s
+  -- A register does this at once, and nobody holds a button.
+  if Um6578.wantsReset s.bus.ppu then
+    ((Bus.reset interface).run { s with bus := resetChips s.bus }).2
+  else s
 
 /-- The step of this console. A caller with many steps chooses once. -/
 private def stepOf : ConsoleKind → State → State

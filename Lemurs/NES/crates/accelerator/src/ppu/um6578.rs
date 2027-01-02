@@ -57,12 +57,14 @@ fn pixels(board: &Board, select: u8, v: u16) -> u64 {
 }
 
 impl Ppu {
-    /// The reset pin reaches the whole chip. The picture starts again.
+    /// The reset pin reaches the whole chip. The beam goes on from its place.
     pub(crate) fn reset_um6578(&mut self, chip: &mut Chip) {
         if chip.unlocked {
             self.palette.copy_from_slice(&chip.palette[..32]);
         }
+        let place = (self.scanline, self.dot, self.odd);
         self.soft_reset();
+        (self.scanline, self.dot, self.odd) = place;
         self.warming = false;
         let palette = chip.palette;
         *chip = Chip::new();

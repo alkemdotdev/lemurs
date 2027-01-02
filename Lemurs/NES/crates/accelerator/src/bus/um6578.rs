@@ -28,7 +28,7 @@ impl Devices {
             }
             self.end(old, cpu.p)?;
             if self.ppu.board.wants_reset() {
-                // The program did this in the middle of a picture, which starts again.
+                // A register does this at once, and nobody holds a button.
                 self.reset_chips();
                 self.forget_interrupts();
                 self.begin(true);

@@ -291,7 +291,7 @@ impl Devices {
     /// Press the button between two pictures.
     pub(crate) fn soft_reset(&mut self) {
         self.reset_chips();
-        if self.um6578.is_some() || self.ppu.board.startup() == Startup::Nes001 {
+        if self.restarts_picture() {
             self.ppu.begin_head();
         } else {
             self.hold_reset();
@@ -306,6 +306,11 @@ impl Devices {
         };
     }
 
+    /// An NES-001 restarts its picture, so there the button decides the phase.
+    fn restarts_picture(&self) -> bool {
+        self.um6578.is_none() && self.ppu.board.startup() == Startup::Nes001
+    }
+
     fn reset_chips(&mut self) {
         // A picture never ends in debt.
         debug_assert_eq!((self.owed_dots, self.owed_cycles), (0, 0));
@@ -313,7 +318,7 @@ impl Devices {
         self.status = Status::default();
         if self.um6578.is_some() {
             self.reset_um6578();
-        } else if self.ppu.board.startup() == Startup::Nes001 {
+        } else if self.restarts_picture() {
             self.ppu.soft_reset();
         }
         self.ppu.board.soft_reset();

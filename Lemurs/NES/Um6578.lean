@@ -326,10 +326,10 @@ def finishMove (s : PPU.State) : PPU.State :=
 /-- The program asks for a reset through the board. -/
 def wantsReset (s : PPU.State) : Bool := register s.cart Boards.Um6578.wantsReset != 0
 
-/-- The reset pin reaches the whole chip and returns it to the ordinary mode (W). So the
-picture starts again, as on an NES-001. That the registers then work at once is an
-assumption. -/
+/-- The reset pin reaches the whole chip and returns it to the ordinary mode (W). The beam
+goes on from its place, which is an assumption. -/
 def reset (s : PPU.State) : PPU.State :=
-  { PPU.softReset s with cart.parts.um6578 := {}, warming := false }
+  { PPU.softReset s with
+    cart.parts.um6578 := {}, warming := false, scanline := s.scanline, dot := s.dot, odd := s.odd }
 
 end Lemurs.NES.Um6578
