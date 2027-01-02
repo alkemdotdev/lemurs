@@ -1,0 +1,7 @@
+[[source]]
+credit = "Lemurs gameplay captures · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "First330/Vanish/README.md · Two power-on replays of floor 4, moving A from frame 9,803 to frame 9,802. Native pictures 9,805, 9,829 and 9,838."
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"vanish.webp" = { width = 512, height = 720, rgba_sha256 = "cc96cea1aed5acdfb9420e132fcfb6ccdc6c0078c06d7923739f2c8e68697f4a" }

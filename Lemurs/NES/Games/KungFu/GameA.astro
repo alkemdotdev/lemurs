@@ -1,0 +1,183 @@
+---
+import Replay from './First330/Replay.astro';
+import Compare from './First330/Compare.astro';
+import Floors from './First330/Floors.astro';
+import RunInputs from './Book/RunInputs.astro';
+import {recording,fmt} from './First330/movie';
+import splits from './splits.json';
+import cartridge from './cartridge.json';
+
+const {ReverseJump:run,M6908:prior}=splits;
+const {time,last}=recording('reverse');
+const elapsed=run.finish-run.ready[0];
+const source='https://github.com/alkemdotdev/lemurs/blob/0c61689a062524fe4e6d7194c8664efac386cc1e/Lemurs/NES/Games/KungFu/';
+const files='/replays/kungfu/329/';
+function legs(movie:typeof run) {
+  return movie.ready.map((first,i)=>{
+    const end=movie.ready[i+1]??movie.finish;
+    return {floor:i+1, duration:end-first, stairs:movie.stairs[i]-first, tail:end-movie.stairs[i]};
+  });
+}
+const ours=legs(run), theirs=legs(prior);
+const gain=ours.map(({duration},i)=>theirs[i].duration-duration);
+if(elapsed!==12583 || time(run.finish)!=='3:29.372' || last!==14234 ||
+    gain.join()!=='88,22,99,11,0' || prior.finish-prior.ready[0]-elapsed!==220) {
+  throw new Error('The two Game A recordings no longer match the walkthrough');
+}
+---
+<nav class="jump" aria-label="Game A walkthrough">
+  <a href="#comparison">Compare runs</a>
+  <a href="#splits">Five floors</a>
+  <a href="#credits">Credits</a>
+  <a href="#download">Download inputs</a>
+</nav>
+<Replay name="reverse"/>
+<p>
+  Watch Thomas’s feet. He jumps left while facing right. The knife takes
+  his last 9 health points, but the game has already put him on the stairs.
+  He keeps all three lives. We used this trick twice, on floors 1 and 3.
+  Those two floors account for <strong>187 of the 220 frames</strong> we
+  saved against eien86 and Phil’s published tool-assisted speedrun (TAS).
+</p>
+
+<h2 id="comparison">Where we gained 220 frames on eien86 and Phil</h2>
+<p>
+  We consider this a <strong>TAS world record candidate</strong>. As of
+  January 2, 2027, it was the fastest complete NTSC NES Game A TAS we
+  could verify on the clock from READY disappearing to the empty exit.
+  No leaderboard has certified the time.
+</p>
+<table class="rivals">
+  <thead><tr><th>Run</th><th>Game A time</th><th>Evidence</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><a href="#download">Lemurs</a></th><td>3:29.372</td><td>12,583 frames in two QuickNES replays</td></tr>
+    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=yenPEP7UOTw">Joecurr</a></th><td>3:31.567</td><td>Video time, 2.195s longer</td></tr>
+    <tr><th scope="row"><a href="https://tasvideos.org/6908M">eien86 and Phil</a></th><td>3:33.032</td><td>12,803 frames between the same visible cues</td></tr>
+  </tbody>
+</table>
+<p>
+  Joecurr’s video credits the route by floor. It does not link the input
+  file, so we can compare the displayed times but cannot assign those
+  2.195s to individual moves. The floor comparisons below use the
+  <a href="https://tasvideos.org/6908M?handler=Download">original recording by eien86 and Phil</a>.
+  TASVideos lists 3:40.570 on its movie clock. We replayed the file,
+  including five frames with Left and Right held together, and used
+  the same start and finish pictures as for our run. Our own inputs
+  never press opposing directions together.
+</p>
+<Compare/>
+<p>
+  We reset the comparison clock when READY clears on each floor.
+  The first four splits include the climb, bonus and wait for control
+  on the next floor. The fifth ends when the enemies disappear.
+</p>
+<table class="delta">
+  <thead><tr><th>Floor</th><th>eien86 and Phil</th><th>Lemurs</th><th>Saved here</th><th>Lead so far</th></tr></thead>
+  <tbody>{ours.map(({floor,duration},i)=>
+    <tr><th scope="row"><a href={'#floor-'+floor}>Floor {floor}</a></th>
+      <td>{fmt(theirs[i].duration)}f</td><td>{fmt(duration)}f</td>
+      <td>{gain[i]===0?'Tied':gain[i]+'f'}</td><td>{gain.slice(0,i+1).reduce((a,b)=>a+b,0)}f</td>
+    </tr>
+  )}</tbody>
+</table>
+<p>
+  Here <strong>f</strong> means elapsed frames. We saved
+  <strong>220 frames (3.661s)</strong> in total. The difference comes from
+  the unrounded frame counts. On three floors we reached the stairs
+  <em>later</em> and still finished the floor sooner.
+</p>
+
+<Floors/>
+
+<h2 id="credits">Who worked out each floor</h2>
+<p>
+  <a href="https://www.youtube.com/watch?v=yenPEP7UOTw">Joecurr’s August 2026 video</a>
+  credits four runners. These are the credits for that TAS. The controller
+  timings in the walkthrough come from the Lemurs recording.
+</p>
+<ul>
+  <li><strong>Floors 1 and 5.</strong> Joecurr writes “Ouijiiwii”.
+    The runner appears to be <a href="https://www.speedrun.com/kung_fu/runs/mr8ggo8y">Ouijawii</a>,
+    who demonstrated the <a href="https://www.youtube.com/watch?v=JPrUQLLcDoY">Mr. X timing</a>
+    and documented <a href="https://www.youtube.com/watch?v=_0vTRGn9jpo">taking damage to shorten the health bonus</a> in 2019.</li>
+  <li><strong>Floor 2.</strong> Joecurr credits <a href="https://www.speedrun.com/kung_fu/runs/yl0re52y">Slackanater</a>
+    for a new approach. The description gives no button sequence. We cannot
+    tell which of our two-kick inputs are shared.</li>
+  <li><strong>Floor 3.</strong> Joecurr played the Giant fight.
+    Seeing Thomas take a knife from behind led us to test the timing
+    of the hit at the stairs. Our <a href={source+'Search.md'}>search notes</a>
+    separate our reconstruction from the original video.</li>
+  <li><strong>Floor 4.</strong> Joecurr credits eien86. The four hit times
+    also appear in <a href="https://tasvideos.org/1358M">Phil’s earlier movie</a>.
+    The <a href="https://tasvideos.org/10077S">submission notes</a> explain
+    the health trade on floors 1 and 3.</li>
+</ul>
+<p>
+  <a href="https://www.speedrun.com/kung_fu/runs/yw9p6q0m">MisterKimble’s 3:32.600</a>
+  led the human board on January 2. The
+  <a href="https://www.speedrun.com/api/v1/categories/5dw54ndg">human rules</a>
+  exclude movie playback. <a href={source+'Baseline.md'}>Review the source survey</a>.
+  The <a href="/blog/kung-fu-wizard-time/">Wizard skip</a> is also a
+  different route. This TAS defeats all five bosses.
+</p>
+
+<h2 id="download">Replay the run from power-on</h2>
+<p>
+  Download the controller recording and the QuickNES checker. The CSV
+  lists the same inputs as button holds. You can read it without an emulator.
+</p>
+<div class="files">
+  <a href={files+'kung-fu-329.pads'} download="kung-fu-329.pads">P1 inputs (.pads)</a>
+  <a href={files+'kung-fu-329.csv'} download="kung-fu-329.csv">Button list (.csv)</a>
+  <a href={files+'quicknes.py'} download="quicknes.py">QuickNES checker (.py)</a>
+</div>
+<p>
+  Use Python 3.10 or later, your own US NTSC cartridge image and a trusted
+  QuickNES libretro core. Set <code>CORE</code> and <code>ROM</code> to
+  their paths. Run this in the download folder.
+</p>
+<pre><code>python3 -B quicknes.py "$CORE" "$ROM" kung-fu-329.pads</code></pre>
+<p>
+  The checker boots QuickNES twice, reads all {fmt(last)} controller
+  bytes and checks the result of each play. Look for
+  <code>elapsed</code> = 12583, <code>finish</code> = 13070 and
+  <code>rescue</code> = 13810. The visible clock counts
+  {fmt(run.finish)} − {fmt(run.ready[0])} = {fmt(elapsed)} frames.
+  Multiplying by 59,561 / 3,579,546 seconds per frame gives 3:29.372.
+</p>
+<details class="identity">
+  <summary>Check file hashes and emulator settings</summary>
+  <p>We used QuickNES 1.0-WIP 26bb785. Start the file at row 1.
+    Keep player two neutral. The first eight bytes are neutral and
+    Start is on row 9. The Lemurs replay adapter supplies two extra
+    startup pictures before row 1. In QuickNES the checker handles
+    startup directly. Leave the recording intact.</p>
+  <p>SHA-256 of the {fmt(last)}-byte P1 file<br/><code>{run.padsSha256}</code></p>
+  <p>SHA-256 of the game image<br/><code>{cartridge.file_sha256}</code></p>
+  <a href={source+'Independent/README.md'}>Review the independent checks</a>
+</details>
+<RunInputs name="reverse" />
+
+<style>
+  .jump,.files{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+  .jump{font-size:17px}
+  .jump a,.delta a{font-weight:650;color:var(--red)}
+  .rivals,.delta{font-variant-numeric:tabular-nums}
+  .delta td,.rivals td:nth-child(2){white-space:nowrap}
+  .delta td:nth-child(4){font-weight:750}
+  .files a{background:var(--ink);color:var(--paper);padding:10px 16px;font-size:16px;font-weight:650;text-decoration:none}
+  .files a:hover{text-decoration:underline}
+  .identity{padding:14px 0}
+  .identity summary{font-weight:650;cursor:pointer}
+  .identity code{overflow-wrap:anywhere}
+  #download{scroll-margin-top:16px}
+
+  @media(max-width:600px){
+    .delta,.rivals{table-layout:fixed;display:table;width:100%}
+    td,th{white-space:normal;font-size:14px;padding:9px 3px;overflow-wrap:anywhere}
+    .delta td,.delta th{font-size:clamp(11px,3.4vw,14px)}
+    .delta th:first-child{width:16%}
+    .rivals th:first-child{width:27%}
+    .files{gap:6px}
+  }
+</style>

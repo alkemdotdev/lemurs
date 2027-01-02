@@ -1,6 +1,13 @@
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { z } from 'astro/zod';
 
+export const gameA = {
+  href: '/nes/games/kungfu/articles/kungfu-tas-gamea-3m29s372ms/',
+  date: '2027-01-02',
+  title: 'Walkthrough of Kung Fu (NES) — Game A TAS in 3:29.372',
+  summary: 'Airborne knife hits on floors 1 and 3 helped us clear Game A 220 frames faster than the published TAS by eien86 and Phil.',
+};
+
 export const wizardTime = {
   href: '/blog/kung-fu-wizard-time/',
   title: 'Kung Fu — Skip the Wizard and finish in 3:58.840',

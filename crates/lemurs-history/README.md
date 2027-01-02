@@ -17,7 +17,7 @@ cargo lemurs history --input .local/scroll.json --format csv > .local/scroll.csv
 | --- | --- |
 | `--input` | Read portable JSON from a file or use `-` for stdin. Defaults to the bundled snapshot. |
 | `--workload` | Use an exact ID. For example, `frame_ns` measures one Lean NES frame. |
-| `--engine` | Match the name recorded in the archive. |
+| `--engine` | Match an engine by its name of today, also in older records. |
 | `--mode` | Choose `micro`, `state`, `raw`, `rgb` or `av`. |
 | `--cpu` | Match the full CPU model string. |
 | `--format` | Export portable `json` or one `csv` row per trial. |

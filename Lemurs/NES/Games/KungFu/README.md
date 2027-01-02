@@ -28,8 +28,8 @@ opposite directions on 5 frames. We include it for comparison only.
 
 ![The 3:29.372 run leads by 6 frames at the Giant and 25 at the stairs. It saves 22 frames at the finish.](reverse-jump.svg)
 
-[Watch the full replay](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#reverse-jump),
-[download the P1 recording](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#reverse-inputs)
+[Watch the full replay](https://lemurs.alkem.dev/nes/games/kungfu/articles/kungfu-tas-gamea-3m29s372ms/#reverse-jump),
+[download the P1 recording](https://lemurs.alkem.dev/nes/games/kungfu/articles/kungfu-tas-gamea-3m29s372ms/#download)
 or [read the button schedule](Book/Inputs/reverse.csv).
 The first two floors match the 3:29.738 run. On floor 3 Thomas beats
 the Giant 6 frames earlier. Hold Up + Right on frames 7,493–7,494.
