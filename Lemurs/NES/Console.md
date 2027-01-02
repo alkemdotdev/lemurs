@@ -185,10 +185,23 @@ open bus and simultaneous sprite and sample DMA.
 
 ## Select an MMC6 board
 
-*StarTropics* and *Zoda’s Revenge* use HKROM. On [MMC6](https://www.nesdev.org/wiki/MMC6)
-the CPU sees four copies of the same 1 KiB at `$7000–$7FFF`. The two
-512-byte halves have independent read and write permissions. The model
-starts with both halves disabled and uses the Sharp B/C interrupt rule.
+*StarTropics* and *Zoda’s Revenge* use HKROM, the board with the
+[MMC6](https://www.nesdev.org/wiki/MMC6) chip. The CPU sees four copies of the
+same 1 KiB at `$7000–$7FFF`. `$A001` opens its two halves one by one. Both
+start closed.
+
+| Half | Read | Write |
+| --- | --- | --- |
+| `$7000–$71FF` | bit 5 | bit 4 |
+| `$7200–$73FF` | bit 7 | bit 6 |
+
+A half takes writes only while you can read it. Set bit 5 of `$8000` first,
+because the chip ignores `$A001` until then.
+
+The interrupt counter mixes two MMC3 revisions. A count that stays at zero
+interrupts again, like Sharp B/C. A write to `$C001` clears all eight bits,
+like NEC B/C. Both come from [one tester’s measurement on one MMC6
+board](https://forums.nesdev.org/viewtopic.php?p=311338#p311338).
 
 For NES 2.0, use mapper 4, submapper 1 with 1 KiB of PRG RAM or NVRAM
 and two-screen mirroring. Legacy iNES mapper 4 keeps its MMC3 default.
@@ -208,7 +221,10 @@ from the copy. Use the original file for identity checks.
 
 Write `$20` to `$8000` and `$B0` to `$A001`. A write of `$5A` to `$7000`
 now reads back as `$5A` at `$7400`. Clearing bit 5 of `$8000` resets
-permissions. With both reads off, the CPU sees open bus. With one read
+permissions, as the wiki and [Kevin Horton’s
+notes](http://kevtris.org/mappers/mmc6/index.html) describe. An [unfinished
+trace of the chip](https://github.com/benboldtumd/mmc6-decap) suggests that it
+only blocks later writes to `$A001`. With both reads off, the CPU sees open bus. With one read
 on, the disabled half drives zero. The [mirroring theorem](Cartridge.lean)
 covers all four read windows at the same bus value. Run
 `lake exe nes-frame-check` to compare the example across engines.

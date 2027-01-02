@@ -6,7 +6,7 @@
 //! from the high table A12 is low for four dots, too short for the filter.
 //! After a fetch from the low table it has been low for at least twelve dots,
 //! so the next fetch from the high table always clocks the counter.
-use super::{Board, Mapper, Mmc3, Mmc3Chip};
+use super::{Board, Mapper, Mmc3};
 
 /// The pattern table of each tile fetch on one line, lowest bit first. 32
 /// background tiles, eight sprites, then two tiles for the next line. The
@@ -128,7 +128,7 @@ impl Mmc3 {
             return Some(self.counter.into());
         }
         // The next clock loads the latch instead of counting down.
-        let rests = self.latch == 0 && self.counter == 0 && self.chip != Mmc3Chip::SharpBC;
+        let rests = self.latch == 0 && self.counter == 0 && !self.chip.interrupts_at_zero();
         (!rests).then(|| 1 + u32::from(self.latch))
     }
 
