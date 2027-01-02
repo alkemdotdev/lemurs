@@ -1,3 +1,5 @@
+import { sha256 } from './digest';
+export { sha256 } from './digest';
 import './storage.css';
 
 const maxSize = 8 * 1024 * 1024;
@@ -7,11 +9,6 @@ const slot = 'last';
 interface SavedRom {
   image: Blob;
   digest: string;
-}
-
-export async function sha256(bytes: Uint8Array): Promise<string> {
-  const hash = await crypto.subtle.digest('SHA-256', bytes.slice());
-  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
 }
 
 // Wait for the transaction to commit. A successful put can still be rolled
