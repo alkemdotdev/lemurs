@@ -65,14 +65,14 @@ impl Ppu {
     #[inline(never)]
     pub(super) fn advance<const VIDEO: bool>(&mut self, dots: u32) {
         let end = self.cycles + u64::from(dots);
-        if !self.board.plain_video() {
-            while self.cycles != end {
-                self.step::<VIDEO>();
-            }
-            return;
-        }
         let mut mask_landed = false;
         while self.cycles != end {
+            // A byte that the CPU has stored can land on the way, and some boards then
+            // switch banks. So ask again after every stop.
+            if !self.board.plain_video() {
+                self.step::<VIDEO>();
+                continue;
+            }
             let next = self.cycles + 1;
             if self.mask_at == next && self.refill_at != next && !mask_landed {
                 mask_landed = self.land_mask();

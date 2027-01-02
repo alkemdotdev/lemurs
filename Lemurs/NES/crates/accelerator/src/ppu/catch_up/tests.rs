@@ -208,6 +208,45 @@ fn cnrom_whole_line_reads_the_selected_chr_bank() {
     }
 }
 
+/// On this board a byte that the program stores behind a pattern address picks the banks
+/// that are RAM. Without any RAM their patterns are gone, in the middle of a line.
+#[test]
+fn a_store_that_lands_while_drawing_can_take_the_patterns_away() {
+    // Mapper 195 with 32 KiB of program, 256 KiB of patterns and no RAM.
+    let mut image = b"NES\x1a\x02\x20\x30\xc8\0\0\0\0\0\0\0\0".to_vec();
+    image.resize(16 + 0x8000, 0);
+    image.extend((0..0x40000).map(|i| (i * 7 + i / 16) as u8));
+    let mut board = Board::parse(&image).unwrap();
+    // Tiles $00 to $7F come from banks $82 and $83, and tiles $80 to $FF from 0 and 1. A
+    // store into bank $82 turns the banks from 0 to 3 into RAM.
+    for (register, bank) in [(0, 0x82), (1, 0)] {
+        board.cpu_write(0x8000, register);
+        board.cpu_write(0x8001, bank);
+    }
+    for i in 0..0x3c0 {
+        board.ppu_write(0x2000 + i, if i & 1 == 0 { 0x12 } else { 0x92 });
+    }
+    let mut p = Ppu::from_board(board);
+    p.palette = std::array::from_fn(|i| i as u8);
+    p.scanline = 20;
+    p.prepare_rows(20, 22);
+    p.mask = 0x0a;
+    let mut lost = 0;
+    for dot in 1..330 {
+        let mut store = p.clone();
+        store.dot = dot;
+        store.cpu_write(0x2007, 0x55);
+        compare::<true>(&store, 341, dot.into());
+        compare::<false>(&store, 341, dot.into());
+        store.catch_up::<false>(341);
+        lost += u32::from(!store.board.plain_video());
+    }
+    assert!(
+        (40..330).contains(&lost),
+        "{lost} stores took the patterns away"
+    );
+}
+
 #[test]
 fn rendering_can_begin_on_the_dot_that_an_odd_picture_skips() {
     let mut p = Ppu::new(&[0xff; 8192], true);
