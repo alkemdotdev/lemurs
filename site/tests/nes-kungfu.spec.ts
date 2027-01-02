@@ -92,11 +92,82 @@ test('article links name the move or result and supply the page title', async ({
     'One late step costs 11 frames on floor 3',
     'Thomas walks 9 pixels in 8 steps',
     'Aim for the floor 3 stairs by frame 7,507',
+    'Mr. X stops Thomas from 18 pixels away',
+    'One more pixel starts the stairs',
   ]);
   for (const { label, href } of items) {
     await page.goto(href);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kung Fu — ' + label);
     await expect(page).toHaveTitle(new RegExp('Kung Fu — ' + label));
+  }
+});
+
+test('at 18 px only Mr. X blocks the step, even without JavaScript', async ({ browser }) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 800 },
+  });
+  try {
+    await page.goto(home + 'articles/spacing/');
+    const pair = page.locator('.pair:visible');
+    const values = pair.locator('dd');
+    await expect(values).toHaveText(['18 px', '299 px', '224 / 256', '18 px', '281 px', '224 / 256']);
+    await page.getByRole('radio', { name: 'Before' }).press('ArrowRight');
+    await expect(values).toHaveText(['16 px', '297 px', '0 / 256', '18 px', '281 px', '224 / 256']);
+    await expect(pair.locator('a')).toHaveText(['Frame 7,318', 'Frame 12,912']);
+    for (const image of await pair.locator('img').all()) {
+      await expect(image).toHaveJSProperty('naturalWidth', 2048);
+    }
+    await page.getByRole('radio', { name: 'After 1 frame' }).press('ArrowRight');
+    await expect(values).toHaveText(['15 px', '296 px', '32 / 256', '18 px', '281 px', '224 / 256']);
+    await page.getByText('Follow the seven Left inputs').click();
+    await expect(page.getByRole('link', { name: 'frame 7,315', exact: true })).toHaveAttribute(
+      'href', '../fights/?scene=full&frame=7315#watch',
+    );
+    await page.getByText('Check the distance rule in Lean').click();
+    await expect(page.locator('pre:visible')).toContainText('theorem permitted_eq');
+    await page.getByText('Check what the cartridge proof covers').click();
+    await expect(page.locator('pre:visible').last()).toContainText('theorem gate_exact');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await pair.getByRole('link', { name: /Frame 12,913/ }).click();
+    await expect(page).toHaveURL(/fights\/\?scene=full&frame=12913#watch$/);
+  } finally {
+    await page.close();
+  }
+});
+
+test('only the extra pixel starts the stairs on arrival', async ({ browser }) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 800 },
+  });
+  try {
+    await page.goto(home + 'articles/camera/');
+    const pair = page.locator('.pair:visible');
+    const values = pair.locator('dd');
+    await expect(values).toHaveText([
+      '64 px', '0 px', '192 px', '128 / 256', '1,472 px', '0 px', '1,600 px', '192 / 256',
+    ]);
+    await page.getByRole('radio', { name: '112 px' }).press('ArrowRight');
+    await expect(values).toHaveText([
+      '64 px', '64 px', '128 px', '160 / 256', '1,472 px', '−64 px', '1,664 px', '224 / 256',
+    ]);
+    await page.getByRole('radio', { name: '48 px' }).press('ArrowRight');
+    await expect(values).toHaveText([
+      '64 px', '111 px', '81 px', '224 / 256', '1,472 px', '−111 px', '1,711 px', '0 / 256',
+    ]);
+    await page.getByRole('radio', { name: '1 px', exact: true }).press('ArrowRight');
+    await expect(values).toHaveText([
+      '64 px', '112 px', '80 px', '0 / 256', '1,472 px', '−112 px', '1,712 px', '32 / 256',
+    ]);
+    await expect(pair.locator('b')).toHaveText(['Stairs started', 'Still in play']);
+    await page.getByText('Check the camera rule in Lean').click();
+    await expect(page.locator('pre:visible')).toContainText('theorem step_eq');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await pair.getByRole('link', { name: /frame 10,084/ }).click();
+    await expect(page).toHaveURL(/fights\/\?scene=full&frame=10084#watch$/);
+  } finally {
+    await page.close();
   }
 });
 
@@ -213,6 +284,8 @@ test('display run descriptions in links, menus, the player and search', async ({
     'articles/fights/',
     'articles/movement/',
     'articles/giant/',
+    'articles/spacing/',
+    'articles/camera/',
   ]) {
     await page.goto(home + slug);
     await expect(page.locator('main')).not.toContainText(names);

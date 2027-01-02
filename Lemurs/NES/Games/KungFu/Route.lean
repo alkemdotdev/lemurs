@@ -1,4 +1,4 @@
-import Lemurs.NES.Games.KungFu.Physics.Walk
+import Lemurs.NES.Games.KungFu.Physics.Camera
 import Lemurs.NES.Games.KungFu.Model
 
 /-! A lower bound for an ordinary five-floor Game A route. We relax combat by
@@ -23,6 +23,21 @@ def toward (goal : Direction) (x : Int) : Int :=
 def move (p : Walker) (motion : Option Direction) : Walker :=
   let (f, dx) := step motion p.fraction
   ⟨p.x + dx, f⟩
+
+open Physics in
+/-- The camera stops at the edge. The route model instead asks whether the
+unclamped request would go past it. These tests agree on both orientations. -/
+theorem stairs_equiv (goal : Direction) (scroll offset : Int) (f : UInt8)
+    (motion : Option Direction) (h : (Camera.normalize goal scroll offset).legal) :
+    let delta := (Walk.step motion f).2
+    let dx := if goal == .left then delta else -delta
+    let p := Walker.mk (scroll + 128 - offset) f
+    (Camera.step (Camera.normalize goal scroll offset) dx).2 = true ↔
+      toward goal (move p motion).x < 80 := by
+  dsimp only
+  rw [(Camera.step_eq _ h).2.2, Camera.normalize_x]
+  have different : (Direction.right == Direction.left) = false := by decide
+  cases goal <;> simp [different, move, toward] <;> omega
 
 /-- Remaining distance to the first pixel beyond the edge, in 256ths of a pixel. -/
 def distance (goal : Direction) (p : Walker) : Int :=

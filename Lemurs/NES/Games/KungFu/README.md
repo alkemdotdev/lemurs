@@ -45,10 +45,17 @@ comparisons with the arrow keys.
 [Floor 1 saves 77 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
 [Time a jump kick](Physics.md)
 
+## Mr. X blocks a step that the Giant allows
+
+At a gap of 18 px, Thomas can move 2 px toward the Giant. Mr. X stops him.
+The [geometry model](Physics/Geometry.lean) uses the saved direction and
+the distance to each enemy. The [cartridge check](Decomp/README.md)
+proves when this rule agrees with the US game's six-slot scan.
+
 ## Try the model without a game image
 
 From the root run `cargo lemurs check nes/kungfu`. Inside this folder,
-`cargo lemurs check` selects the same game. The [eleven cases](game.toml)
+`cargo lemurs check` selects the same game. The [16 cases](game.toml)
 include a check of 598 observations across 116 distinct entries in
 [the stair data](bonus.csv). Identical observations share a row.
 Forcing the fractional byte to 128 makes the model miss 37 floor loads.

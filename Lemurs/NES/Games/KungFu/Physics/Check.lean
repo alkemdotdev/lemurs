@@ -11,16 +11,104 @@ private def word (lo hi : UInt8) : UInt16 :=
 
 private def playerX (r : Row) := word (r 0xd4) (r 0xe5)
 
+private def actorX (r : Row) (slot : Fin 6) :=
+  word (r (0xce + slot.val)) (r (0xdf + slot.val))
+
 private def actor (r : Row) (slot : Fin 6) : Walk.Actor :=
   let i := slot.val
   ⟨r (0x87 + i), r (0x4ea + i) &&& 1 == 1, word (r (0x4dc + i)) (r (0x4e3 + i))⟩
+
+/-- Predict movement without reading the stored sides or distances. -/
+private def fromPositions (r : Row) (direction : Option Walk.Direction) : Option Walk.Direction :=
+  Geometry.permitted direction (playerX r) (actorX r) (fun i => r (0x87 + i.val))
 
 private def check (frame : Nat) (what : String) (expected actual : Int) : IO Unit := do
   unless expected == actual do
     throw <| IO.userError s!"frame {frame}, {what}: expected {expected}, saw {actual}"
 
-private def inspectRows (pads ram : ByteArray) (walkStart : Nat) : IO String := do
+private def camera (goal : Walk.Direction) (r : Row) : Camera.State :=
+  let scroll := (word (r 0x12) (r 0x65)).toNat
+  let byte : Int := (r 0x64).toNat
+  Camera.normalize goal scroll (if byte < 128 then byte else byte - 256)
+
+/-- Check both camera bytes and the edge signal, including attempts that clip
+the last pixel. Floor numbering starts at zero in RAM. -/
+private def cameraStep (frame : Nat) (prev next : Row) (dx : Int) : IO Bool := do
+  let left := prev 0x5f % 2 == 0
+  let goal := if left then Walk.Direction.left else .right
+  let oriented (x : Int) := if left then x else 1792 - x
+  let state := camera goal prev
+  unless state.legal do throw <| IO.userError s!"frame {frame-1}: invalid camera {repr state}"
+  check (frame-1) "floor direction" (if left then 0 else 1) (prev 0x372).toNat
+  check (frame-1) "world X from camera" (oriented state.x) (playerX prev).toNat
+  let (after, stairs) := Camera.step state (if left then dx else -dx)
+  let actual := camera goal next
+  check frame "scroll toward stairs" after.scroll actual.scroll
+  check frame "signed offset toward stairs" after.offset actual.offset
+  check frame "clipped world X" (oriented after.x) (playerX next).toNat
+  check frame "mode after walking" (if stairs then 3 else 2) (next 0x51).toNat
+  return stairs
+
+/-- The article uses one-based post-frame readings. The gate on this row governs
+the following step, including the hypothetical Left during the Giant wait. -/
+private def checkSpacing (pads : ByteArray) (post : Nat → Row) : IO Unit := do
+  let reading (frame floor x fraction bossX : Nat) := do
+    let r := post frame
+    check frame "dispatch" 1 (r 0x50).toNat
+    check frame "mode" 2 (r 0x51).toNat
+    check frame "floor" floor ((r 0x5f).toNat + 1)
+    check frame "Thomas X" x (playerX r).toNat
+    check frame "fraction" fraction (r 0x49e).toNat
+    check frame "saved direction" (if frame < 7317 then 0 else 2) (r 0x67).toNat
+    check frame "recovery timer" 0 (r 0x23).toNat
+    let kind : UInt8 := if floor == 3 then 5 else 7
+    let bosses := (List.finRange 6).filter fun i =>
+      r (0x80 + i.val) != 0 && (actor r i).kind == kind
+    unless bosses == [5] do
+      throw <| IO.userError s!"frame {frame}: expected kind {kind} in slot 5 only, saw {bosses}"
+    check frame "boss X" bossX (actorX r 5).toNat
+    let blockers := (List.finRange 6).filter fun i => Walk.blocks .left (actor r i)
+    let expected : List (Fin 6) := if 12911 ≤ frame && frame < 12915 then [5] else []
+    unless blockers == expected do
+      throw <| IO.userError s!"frame {frame}: expected Left blockers {expected}, saw {blockers}"
+  -- Frame 7292 supplies the saved direction for the first stationary update.
+  for frame in [7292:7318] do reading frame 3 299 224 281
+  let left := (List.range' 7293 25).countP fun frame => pads[frame - 1]! &&& 64 != 0
+  check 7317 "Left inputs over 25 updates" 7 left
+  reading 7318 3 297 0 281
+  reading 7319 3 296 32 281
+  reading 12910 5 282 192 263
+  for frame in [12911:12915] do reading frame 5 281 224 263
+  reading 12915 5 281 224 254
+  reading 12916 5 279 0 254
+
+/-- The camera article pairs the same projected positions on opposite floors. -/
+private def checkEdgeFrames (post : Nat → Row) : IO Unit := do
+  let sample (frame floor scroll : Nat) (edge : Int) (x fraction mode : Nat) := do
+    let r := post frame
+    let raw := camera .left r
+    check frame "floor" floor ((r 0x5f).toNat + 1)
+    check frame "camera scroll" scroll raw.scroll
+    check frame "signed offset" edge raw.offset
+    check frame "world X" x (playerX r).toNat
+    check frame "walking fraction" fraction (r 0x49e).toNat
+    check frame "mode" mode (r 0x51).toNat
+  sample 7429 3 64 0 192 128 2
+  sample 7486 3 64 64 128 160 2
+  sample 7528 3 64 111 81 224 2
+  sample 7529 3 64 112 80 0 3
+  sample 9985 4 1472 0 1600 192 2
+  sample 10042 4 1472 (-64) 1664 224 2
+  sample 10083 4 1472 (-111) 1711 0 2
+  sample 10084 4 1472 (-112) 1712 32 2
+  sample 10085 4 1472 (-112) 1712 64 3
+
+private def inspectRows (pads ram : ByteArray) (skim : Bool) : IO String := do
   let row (i : Nat) : Row := fun offset => ram[2048*i + offset]!
+  if skim then
+    checkSpacing pads (fun frame => row (frame - 1))
+    checkEdgeFrames (fun frame => row (frame - 1))
+  let walkStart := if skim then 12978 else 13011
   let start := row (walkStart - 1)
   check walkStart "final approach X" 242 (playerX start).toNat
   check walkStart "final approach fraction" 32 (start 0x49e).toNat
@@ -30,7 +118,13 @@ private def inspectRows (pads ram : ByteArray) (walkStart : Nat) : IO String := 
   let mut skipped := 0
   let mut attacks := 0
   let mut positions := 0
-  let mut sides := 0
+  let mut entries := 0
+  let mut actors := 0
+  let mut ties := 0
+  let mut left256 := 0
+  let mut right256 := 0
+  let mut padMisses := 0
+  let mut firstPadMiss := none
   for i in [1:pads.size] do
     let frame := i + 1
     let prev := row (i-1)
@@ -56,22 +150,47 @@ private def inspectRows (pads ram : ByteArray) (walkStart : Nat) : IO String := 
       | 1 => some Walk.Direction.right
       | 2 => some Walk.Direction.left
       | _ => none
-    let motion := Walk.permitted prior (actor prev)
+    let x := playerX prev
+    unless x < 32768 do
+      throw <| IO.userError s!"frame {i}: expected player X below 32768, saw {x}"
+    for slot in List.finRange 6 do
+      let s := slot.val
+      let other := actorX prev slot
+      unless other < 32768 do
+        throw <| IO.userError s!"frame {i}: expected slot {s} X below 32768, saw {other}"
+      let cached := actor prev slot
+      if prev (0x80 + s) == 0 then
+        check i s!"inactive slot {s} kind" 0 cached.kind.toNat
+        continue
+      let left := Walk.leftOfPlayer x other
+      check i s!"actor {s} side" (if left then 1 else 0) (prev (0x4ea + s)).toNat
+      check i s!"actor {s} distance" (Geometry.stored x other).toNat cached.distance.toNat
+      actors := actors + 1
+      if x == other then ties := ties + 1
+      if x.toNat == other.toNat + 256 then left256 := left256 + 1
+      if other.toNat == x.toNat + 256 then right256 := right256 + 1
+    let motion := fromPositions prev prior
+    let cached := Walk.permitted prior (actor prev)
+    unless motion == cached do
+      throw <| IO.userError s!"frame {frame}: positions predict {repr motion}, stored gate gave {repr cached}"
     if lastWalk && motion != some .left then
       throw <| IO.userError s!"frame {frame}: expected uninterrupted leftward walk"
     if prior.isSome && motion.isNone then blocked := blocked + 1
     let (fraction, displacement) := Walk.step motion (prev 0x49e)
     check frame "walk fraction" fraction.toNat (next 0x49e).toNat
+    if ← cameraStep frame prev next displacement then entries := entries + 1
     if next 0x51 == 2 then
       positions := positions + 1
-      check frame "player X" ((playerX prev).toNat + displacement) (playerX next).toNat
-    if prev 0x5f == 1 then
-      for slot in [:6] do
-        if prev (0x80 + slot) == 0 then continue
-        let x := word (prev (0xce + slot)) (prev (0xdf + slot))
-        let left := Walk.leftOfPlayer (playerX prev) x
-        check i s!"actor {slot} side" (if left then 1 else 0) (prev (0x4ea + slot)).toNat
-        sides := sides + 1
+      check frame "player X" (x.toNat + displacement) (playerX next).toNat
+      -- Negative control: substitute this frame's horizontal input for the prior direction.
+      let current := match pad &&& 192 with
+        | 128 => some Walk.Direction.right
+        | 64 => some Walk.Direction.left
+        | _ => none
+      let (_, wrongStep) := Walk.step (fromPositions prev current) (prev 0x49e)
+      if wrongStep != displacement then
+        if padMisses == 0 then firstPadMiss := some frame
+        padMisses := padMisses + 1
     let sent := Jump.dispatch (prev 0x36f) (prev 0x36e) (prev 0x69) (prev 0x68) (prev 0x38f)
     if !sent then
       skipped := skipped + 1
@@ -89,7 +208,12 @@ private def inspectRows (pads ram : ByteArray) (walkStart : Nat) : IO String := 
       attacks := attacks + 1
     if next 0x69 &&& 4 == 0 then launch := none
     else if prev 0x69 &&& 4 == 0 then launch := some frame
-  return s!"{active} gameplay steps, {blocked} blocks, {positions} X checks, {sides} sides, " ++
+  let some first := firstPadMiss | throw <| IO.userError "current pad predicted every position"
+  check pads.size "first-clear stair entries" 5 entries
+  return s!"{active} gameplay steps, {blocked} blocks, {positions} X checks, " ++
+    s!"{active} camera predictions including {entries} stairs, " ++
+    s!"{actors} actor sides and distances, {ties} ties, 256 px away ({left256} left, {right256} right), " ++
+    s!"{padMisses} current-pad X errors (first on frame {first}), " ++
     s!"{skipped} skipped calls, {attacks} airborne attacks"
 
 def main (args : List String) : IO Unit := do
@@ -105,6 +229,6 @@ def main (args : List String) : IO Unit := do
   let ram ← IO.FS.withFile trace .read fun f => f.read (2048 * 14256 + 1)
   unless ram.size == 2048 * pads.size do
     throw <| IO.userError s!"expected {pads.size} complete 2,048-byte RAM rows, saw {ram.size} bytes"
-  let report ← inspectRows pads ram (if route == "onyx" then 13011 else 12978)
   Lemurs.Fixture.verify ram "RAM stream" ramHash
+  let report ← inspectRows pads ram (route == "skim")
   IO.println s!"{route}: {report}"

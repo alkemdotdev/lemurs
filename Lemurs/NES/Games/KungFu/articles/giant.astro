@@ -17,19 +17,18 @@ export const summary = 'If the other four floors take as long as in our 3:30.287
 <h2>Work back from the last stairs</h2>
 <ol>
   <li>
-    <strong>Finish by frame 13,107.</strong>
+    <strong>Finish by frame 13,107.</strong>{' '}
     Start on frame 487. At the NTSC rate, 12,620 frames take 3:29.987.
-    One more frame takes 3:30.004. The last enemies have to
-    <a href="../fights/?scene=full&frame=13125#watch">disappear</a>
-    18 frames earlier than in our run.
+    One more frame takes 3:30.004. The last enemies have
+    to <a href="../fights/?scene=full&frame=13125#watch">disappear</a> 18 frames earlier than in our run.
   </li>
   <li>
-    <strong>Load floor 4 by frame 8,426.</strong>
+    <strong>Load floor 4 by frame 8,426.</strong>{' '}
     From that load to the exit, 19 of our 23 eligible runs take {n(tail)} frames.
     The other four take longer.
   </li>
   <li>
-    <strong>Enter the third stairs by frame 7,507.</strong>
+    <strong>Enter the third stairs by frame 7,507.</strong>{' '}
     With 1 health point and a stair fraction of 128 out of 256, that
     loads floor 4 on frame 8,422. Arrive 1 frame later and the next load
     slips to frame 8,433. Even the cheapest bonus misses the deadline.
@@ -74,9 +73,9 @@ export const summary = 'If the other four floors take as long as in our 3:30.287
 </p>
 <h2>None of 770 single-frame changes reached the stairs sooner</h2>
 <p>
-  We tried all 35 alternatives on each frame from
-  <a href="../fights/?scene=full&frame=7292#watch">the landing on frame 7,292</a>
-  through frame 7,313. The distance test ruled out 765 edits.
+  We tried all 35 alternatives on each frame
+  from <a href="../fights/?scene=full&frame=7292#watch">the landing on frame 7,292</a> through
+  frame 7,313. The distance test ruled out 765 edits.
   All five that passed cost Thomas a life.
 </p>
 <p>
@@ -100,8 +99,8 @@ export const summary = 'If the other four floors take as long as in our 3:30.287
 <h2>Two knockouts on the same frame give different finishes</h2>
 <p>
   In two earlier runs, the Giant falls on frame 7,351. Thomas has
-  13 health points and stands at x = 289 px in both. The
-  <a href="../../runs/#Hinge">earlier arrival</a> has a walking fraction of
+  13 health points and stands at x = 289 px in both.
+  The <a href="../../runs/#Hinge">earlier arrival</a> has a walking fraction of
   192 out of 256. The <a href="../../runs/#Late">later arrival</a> has
   128 out of 256.
 </p>
@@ -119,10 +118,10 @@ export const summary = 'If the other four floors take as long as in our 3:30.287
   when holding the later pace fixed.
 </p>
 <p>
-  Our next target is the time Thomas spends at x = 299 px. He lands
-  there on frame 7,292 and first moves left again on frame 7,318.
-  We need to separate the frames when a hit prevents movement from
-  the frames when a different input could move him.
+  Thomas lands at x = 299 px on frame 7,292 and first moves left again on
+  frame 7,318. The Giant is already outside blocking range.{' '}
+  <a href="../spacing/">Follow the seven Left inputs</a> to see when
+  the game starts moving Thomas again.
 </p>
 <Proof label="Read the bound when the final floors can change"
   names={['third_stairs_free_tail','controls']} />

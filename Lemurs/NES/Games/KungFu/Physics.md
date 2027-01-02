@@ -23,10 +23,11 @@ displacement. The [stair animation](Model.lean) uses a different fraction
 
 ## Enemies can block a step or interrupt the walk
 
-- **An actor ahead.** Movement uses the previous direction and checks
-  six slots even in a jump. On frame 4,313 of the slower run, a kind 4 actor stops
-  Thomas at a distance byte of 7. At 8 the test would pass. On floor 2
-  an actor at Thomas’s exact position counts as being on the left.
+- **An actor ahead.** Movement uses the saved direction and checks
+  six slots even in a jump. On frame 4,313 of the slower run, a kind 4
+  actor stops Thomas at a gap of 8 px. The game stores 7. At a gap of
+  9 px he can walk. At a tie the game sets the left flag but stores 255,
+  so neither direction is blocked. [Check the US instructions](Decomp/README.md).
 - **An ordinary hit.** On floor 4 of the slower run, Thomas takes a hit as
   he lands on frame 9,121 and moves again 3 frames later. A grounded hit on frame 9,922
   sets a 10-tick counter and costs 13 frames before movement resumes.
@@ -77,10 +78,22 @@ lake env lean --run "$check" skim "$FAST_PADS" "$FAST_RAM"
 | Matched observations | 3:30.836 run | 3:30.287 run |
 | --- | ---: | ---: |
 | Predicted walking fraction | 7,344 steps | 7,341 steps |
+| Camera scroll, signed offset, clipped X and mode | 7,344 steps | 7,341 steps |
+| Stair entries included in camera checks | 5 entries | 5 entries |
 | World position while still playing | 7,339 steps | 7,336 steps |
-| Floor 2 actor side | 3,726 checks | 3,722 checks |
+| Active actor side and stored distance, all floors | 23,976 checks | 24,318 checks |
+| Equal X positions | 17 checks | 16 checks |
+| Blocked steps | 17 steps | 17 steps |
 | Button state on skipped calls | 1,487 checks | 1,481 checks |
 | Airborne attacks inside the window | 32 attacks | 31 attacks |
+
+The [geometry model](Physics/Geometry.lean) predicts the decision from
+world coordinates and the direction saved before the update. Replacing
+that direction with the current controller input gets 308 positions wrong
+in the slower run and 267 wrong in the faster one. Both first fail on
+frame 488. The direct displacement check stops at the last frame still
+in play. The [camera model](Physics/Camera.lean) checks the clipped
+position through each stair entry.
 
 The cartridge table at `$9BA7` gives separation limits of 13 for kind 6
 and 18 for kind 7. Both traces agree. Swapping the limits gives 10 wrong

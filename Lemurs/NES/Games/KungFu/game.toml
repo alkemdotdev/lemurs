@@ -2,6 +2,30 @@ id = "nes/kungfu"
 target = "kungfu-model"
 replay = "nes-kungfu"
 
+# The two bosses are 18 pixels away. A positive request moves right.
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "left", playerX = 299, fraction = 224, actors = [{kind = 5, x = 281}] }
+response = { version = 1, requestedPixels = -2, fraction = 0 }
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "left", playerX = 281, fraction = 224, actors = [{kind = 7, x = 263}] }
+response = { version = 1, requestedPixels = 0, fraction = 224 }
+
+# Tied, behind, and one page ahead. The last slot can still block.
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "right", playerX = 300, fraction = 223, actors = [{kind = 7, x = 300}, {kind = 4, x = 299}, {kind = 6, x = 556}] }
+response = { version = 1, requestedPixels = 1, fraction = 255 }
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "right", playerX = 300, fraction = 223, actors = [{kind = 7, x = 300}, {kind = 4, x = 299}, {kind = 6, x = 556}, {kind = 0, x = 301}, {kind = 9, x = 301}, {kind = 4, x = 308}] }
+response = { version = 1, requestedPixels = 0, fraction = 223 }
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "idle", playerX = 299, fraction = 224, actors = [] }
+response = { version = 1, requestedPixels = 0, fraction = 224 }
+
 [[cases]]
 request = { version = 1, check = "route" }
 response = { version = 1, runs = 23, floorMinima = [2557, 3013, 2546, 3057, 1465], matchingRuns = 3, shortestTail = 4681, matchingTails = 19, modelFrames = 12418 }
