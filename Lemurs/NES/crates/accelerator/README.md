@@ -29,7 +29,7 @@ picture processor share bank registers, cartridge memory and interrupts.
 | NROM-256 | 32 KiB ROM | 8 KiB ROM |
 | iNES NROM-128 | 16 KiB ROM mirrored twice | 8 KiB RAM |
 | CNROM | 16 or 32 KiB ROM | 8 KiB to 2 MiB, in 8 KiB banks |
-| MMC3 | 32 to 512 KiB ROM, in 8 KiB banks | 8 to 256 KiB, in 1 or 2 KiB banks |
+| MMC3 and MMC6 | 32 to 512 KiB ROM, in 8 KiB banks | 8 to 256 KiB, in 1 or 2 KiB banks |
 
 The [header reader](src/board/header.rs) accepts power-of-two sizes.
 CNROM and MMC3 support either pattern ROM or RAM, optional work RAM up
@@ -44,7 +44,10 @@ on the board. No save data persists across boots.
   mirroring. Submapper 4 uses NEC B/C. For a known revision, use
   `Machine::load_mmc3(&image, Mmc3Chip::NecA, true)` and the corresponding
   `Cartridge.State.chip` in Lean. No game hash selects hardware.
-- **Separate hardware**. MMC6, MC-ACC, TQROM, mapper 185 and PAL timing
+- **MMC6**. Mapper 4, submapper 1 uses the Sharp B/C interrupt rule
+  and 1 KiB of internal RAM at `$7000–$7FFF`. Both halves start disabled.
+  See [selecting MMC6](../../Console.md#select-an-mmc6-board) for legacy images.
+- **Separate hardware**. MC-ACC, TQROM, mapper 185 and PAL timing
   need other profiles. The loader rejects unsupported board IDs.
 
 Use `Machine::peek_cartridge` for CPU-visible addresses including open
