@@ -412,6 +412,16 @@ impl Board {
         })
     }
 
+    /// Both planes of one tile.
+    #[inline]
+    pub(crate) fn tile(&self, high: bool, name: u8) -> &[u8; 16] {
+        let window = usize::from(name >> 6) | if high { 4 } else { 0 };
+        let start = self.chr_base[window] | usize::from(name & 63) << 4;
+        self.chr[start..start + 16]
+            .as_array()
+            .expect("sixteen bytes")
+    }
+
     /// The memory behind each of the four logical nametables.
     #[inline]
     pub(crate) fn nametables(&self) -> [&[u8; 1024]; 4] {
