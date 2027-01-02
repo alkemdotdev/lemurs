@@ -91,3 +91,17 @@ The original holds Up and B longer, so we checked it separately. The duck
 explains the single-change control. Of the 588 schedules that held Left
 immediately, 420 showed phase 4 on frame 12,904 and 168 showed phase 0.
 The first-hit test leaves later attacks and other approaches open.
+
+## A new approach changes the release that works
+
+[Six jumps facing right](Runup.md) bring Thomas to the same position
+on frame 12,803 with a different walking animation. Move the release to
+frame 12,800 to tie the 3:30.287 run. Leaving it on frame 12,804 on this
+route makes Mr. X duck. The input register reads a neutral pad, but the
+animation change skips the movement handler.
+
+[The attack timing check](Phase.md) covers the 325 jump hits and 2
+grounded hits in the table. After the first hit, [the retreat proof](Retreat.md)
+puts the earliest visible exit at frame 13,117 under the ordinary movement
+and timer assumptions. The opening through that hit needs to change to
+break 3:30.000 under those rules.
