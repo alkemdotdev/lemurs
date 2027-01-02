@@ -117,12 +117,10 @@ impl Asm {
     }
 
     /// Keep the next `size` bytes inside one page, so short loops have a fixed length.
-    fn same_page(&mut self, size: u16) -> u64 {
-        let start = self.cycle;
+    fn same_page(&mut self, size: u16) {
         while self.pc() >> 8 != (self.pc() + size) >> 8 {
             self.i(&[0xea]);
         }
-        self.cycle - start
     }
 
     /// Spend exactly `n` cycles. Long waits clobber X, Y, N and Z.
@@ -131,9 +129,6 @@ impl Asm {
         while self.cycle + 1400 < end {
             self.same_page(12);
             let rounds = ((end - self.cycle - 60) / 1286).min(255);
-            if rounds == 0 {
-                break;
-            }
             // LDY #rounds, LDX #0, DEX, BNE, DEY, BNE.
             self.raw(&[
                 0xa0,

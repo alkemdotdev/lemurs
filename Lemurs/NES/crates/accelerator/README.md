@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | `--engine lean` (default) | Lean CPU, bus, video and audio logic | Reference execution and game judge |
 | `--engine native` | Lean-generated CPU dispatch, lookup tables and a Rust execution loop | Same Lean game judge and published counters |
-| `--engine batched` | Group stable video lines and repeated CPU waits in Rust | Experimental, same Lean game judge |
+| `--engine event-driven` | Group stable video lines and repeated CPU waits in Rust | Experimental, same Lean game judge |
 | `--engine compare` | Lean and native playback with identical inputs | Fail at the first different observation |
-| `--engine compare-batched` | Lean and batched playback with identical inputs | Fail at the first different observation |
+| `--engine compare-event-driven` | Lean and the event-driven engine with identical inputs | Fail at the first different observation |
 | `--headless` | Each engine can leave pixel storage empty until a judge requests specific rows | Same clock, stage sequence, finish and confirmation |
 
 All engines execute a picture to the first instruction boundary at or after
@@ -29,7 +29,7 @@ picture processor share bank registers, cartridge memory and interrupts.
 | NROM-256 | 32 KiB ROM | 8 KiB ROM |
 | NROM-128 | 16 KiB ROM mirrored twice | 8 KiB ROM, or RAM in an iNES file |
 | CNROM | 16 or 32 KiB ROM | 8 KiB to 2 MiB, in 8 KiB banks |
-| MMC3 | 32 to 512 KiB ROM, in 8 KiB banks | 8 to 256 KiB, in 1 or 2 KiB banks |
+| MMC3 and MMC6 | 32 to 512 KiB ROM, in 8 KiB banks | 8 to 256 KiB, in 1 or 2 KiB banks |
 
 The [header reader](src/board/header.rs) accepts power-of-two sizes.
 CNROM and MMC3 support either pattern ROM or RAM, optional work RAM up
@@ -44,7 +44,10 @@ on the board. No save data persists across boots.
   mirroring. Submapper 4 uses NEC B/C. For a known revision, use
   `Machine::load_mmc3(&image, Mmc3Chip::NecA, true)` and the corresponding
   `Cartridge.State.chip` in Lean. No game hash selects hardware.
-- **Separate hardware**. MMC6, MC-ACC, TQROM, mapper 185 and PAL timing
+- **MMC6**. Mapper 4, submapper 1 uses the Sharp B/C interrupt rule
+  and 1 KiB of internal RAM at `$7000–$7FFF`. Both halves start disabled.
+  See [selecting MMC6](../../Console.md#select-an-mmc6-board) for legacy images.
+- **Separate hardware**. MC-ACC, TQROM, mapper 185 and PAL timing
   need other profiles. The loader rejects unsupported board IDs.
 
 Use `Machine::peek_cartridge` for CPU-visible addresses including open
@@ -56,8 +59,8 @@ the image on `--frames-v2`. `--frames-v1` remains available for fixed-length
 NROM-256 callers. Game graders still validate the exact registered revision.
 
 Both modes track lengths, interrupts and sample DMA on every run.
-Call `Machine::load_with_audio(rom, batched)` to receive 48kHz mono
-PCM in `Frame.audio`. The sample clock includes DMA and batched waits.
+Call `Machine::load_with_audio(rom, event_driven)` to receive 48kHz mono
+PCM in `Frame.audio`. The sample clock includes DMA and skipped waits.
 The default movie protocol still transfers no sound. The [audio tests](src/apu.rs)
 compare both CPU phases with Lean before analog filtering.
 
@@ -92,21 +95,21 @@ stops timing at the earlier victory transition. It never awards a finish
 on an unconfirmed RAM flag. Full rendering always builds the complete
 picture, even when the judge skips transferring unused video.
 
-## Batched NES execution
+## Event-driven NES execution
 
 ```sh
-cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare-batched
-cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine batched --headless
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare-event-driven
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine event-driven --headless
 ```
 
-Use `Machine::load_batched` for the same option in Rust. The regular
+Use `Machine::load_event_driven` for the same option in Rust. The regular
 `Machine::load` and `--engine native` paths still step the video chip one
 dot at a time. Lean remains the default. Treat a failed replay as terminal.
 
 - The [bus](src/bus.rs) delays video work during visible lines. It catches
   up before register access, before leaving the visible area and before
   returning a frame. The video clock keeps running during CPU waits.
-- The [video chip](src/ppu/sprites/batch.rs) groups whole scanlines into
+- The [video chip](src/ppu/sprites/catch_up.rs) groups whole scanlines into
   eight-pixel tiles. It steps through partial lines and pending changes
   one dot at a time. It retains the original sprite overflow checks.
 - The [CPU](src/lib.rs) can skip complete laps of a read-only loop after
@@ -123,12 +126,12 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   The [random register programs](src/apu/advance_tests.rs) compare every
   sample and the complete state with single ticks.
 
-For NROM and CNROM, writes to pattern RAM or a bank register finish
-the previous batch first. On MMC3 every picture-processor address matters.
-The batched engine keeps the per-dot fetch sequence. It can defer work
+For NROM and CNROM, the video chip catches up before a write to pattern
+RAM or a bank register. On MMC3 every picture-processor address matters.
+The event-driven engine keeps the per-dot fetch sequence. It can defer work
 while cartridge interrupts are masked, but it catches up before a register
-write and clocks synchronously while the interrupt is enabled. The tests compare the [video state](src/ppu/sprites/batch_tests.rs),
-[audio counters](src/apu/batch_tests.rs) and [register access timing](src/bus/batch_tests.rs)
+write and clocks synchronously while the interrupt is enabled. The tests compare the [video state](src/ppu/sprites/catch_up_tests.rs),
+[audio counters](src/apu/catch_up_tests.rs) and [register access timing](src/bus/catch_up_tests.rs)
 against individual ticks. They cover the tested cases. General equivalence
 remains open.
 

@@ -1,7 +1,7 @@
 //! Waits that an engine may skip, and programs that only look like waits.
 use crate::asm::Asm;
 use crate::cart::{Board, Cart, Scenario};
-use crate::interrupts::{prologue, vblank};
+use crate::interrupts::{park, prologue, vblank};
 use crate::run;
 use std::collections::BTreeSet;
 
@@ -108,7 +108,8 @@ fn bodies() -> Vec<(&'static str, At, Vec<u8>, Vec<u8>)> {
     ]
 }
 
-/// Run each body with every alignment of NMI, a frame interrupt and sample DMA.
+/// Run each body without interrupts, with NMI, a frame interrupt and sample DMA,
+/// and with an interrupt that stays masked. Start it on three adjacent cycles.
 fn waits() -> Vec<Scenario> {
     let mut all = vec![];
     for (name, at, setup, body) in bodies() {
@@ -131,6 +132,7 @@ fn waits() -> Vec<Scenario> {
                 if dmc {
                     a.poke(0x4010, 0x4d).poke(0x4013, 1).poke(0x4015, 0x10);
                 }
+                // Handlers and sample fetches delay all three slides equally.
                 a.until(vblank(1) + 400 + slide);
                 // Leave I set in the masked case while the line stays high.
                 if source != "masked" {
@@ -154,6 +156,7 @@ fn waits() -> Vec<Scenario> {
                 match at {
                     At::Rom => {
                         a.raw(&code);
+                        park(&mut a); // a poll can end
                     }
                     At::Ram(_) | At::Work => {
                         // Copy the loop, then jump to it.
@@ -200,7 +203,7 @@ fn absent_ram() -> Vec<Scenario> {
     }
     // The last operand byte is $60, so open bus decodes as RTS at $6000.
     a.raw(&[0x20, 0, 0x60, 0xe6, 0x44]);
-    a.label("park").abs(0x4c, "park");
+    park(&mut a);
     cart.place(a);
     vec![Scenario::new("absent-ram", &cart, 3)]
 }
