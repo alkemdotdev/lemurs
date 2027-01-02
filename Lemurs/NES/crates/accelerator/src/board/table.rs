@@ -365,6 +365,10 @@ pub(super) struct Wiring {
     pub(super) legacy_chr_ram: usize,
     /// The board reads the extra ROM of an NES 2.0 image.
     pub(super) extra_rom: bool,
+    /// That ROM only holds recorded speech, so an image may leave it out.
+    pub(super) speech_rom: bool,
+    /// The board does not work without that ROM.
+    pub(super) needs_extra_rom: bool,
     pub(super) legacy_patterns: usize,
     pub(super) always_patterns: usize,
     /// The PPU reads patterns from a chip on the cartridge.
@@ -391,6 +395,8 @@ pub(super) struct Wiring {
     pub(super) reset: Option<Act>,
     /// The player changes the disk.
     pub(super) insert: Option<Act>,
+    /// A key moves on the cartridge's own keyboard.
+    pub(super) typed: Option<Act>,
     pub(super) write: Option<Act>,
     /// What a write changes for the PPU, as `PPU` and `COUNTER`.
     pub(super) reaches: Option<Look>,
@@ -401,6 +407,8 @@ pub(super) struct Wiring {
     pub(super) supply: Option<Answer>,
     pub(super) ticker: Option<Ticker>,
     pub(super) irq: Option<fn(&Core) -> bool>,
+    /// Every CPU cycle, with the address on the CPU's bus. Such a board runs in lockstep.
+    pub(super) addressed: Option<Act>,
     pub(super) fetched: Option<Act>,
     pub(super) presented: Option<Act>,
     pub(super) stored: Option<Act>,

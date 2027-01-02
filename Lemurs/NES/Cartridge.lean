@@ -32,7 +32,7 @@ abbrev State := Boards.State
 @[inline] def ppuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
   Boards.State.ppuWrite c addr v
 @[inline] def observe (c : State) (addr dot : Nat) : State := Boards.State.observe c addr dot
-@[inline] def tick (c : State) : State := Boards.State.tick c
+@[inline] def tick (c : State) (addr : Nat := 0) : State := Boards.State.tick c addr
 @[inline] def irq (c : State) : Bool := Boards.State.irq c
 /-- What the sound chips on the board add to `APU.mix`. -/
 def level (c : State) : Int := c.parts.level c.board.parts
@@ -201,8 +201,10 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) (region : Option Region := 
   if endPos > rom.size then
     throw s!"the header asks for {h.prgSize} bytes of PRG ROM and {h.chrSize} bytes of CHR ROM, \
       so expected {endPos} bytes in the file, found {rom.size}"
-  if endPos == rom.size && h.extraRom then
+  if endPos == rom.size && h.extraRom && !board.speechRom then
     throw "byte 14 of the header announces another ROM, but the file ends after CHR ROM"
+  if !h.extraRom && board.needsExtraRom then
+    throw s!"{board.name} needs an extra ROM, and byte 14 of the header announces none"
   if h.prgSize == 0 then throw "the header names no PRG ROM"
   if h.prgSize % 2048 != 0 then
     throw s!"expected a multiple of 2048 bytes of PRG ROM, found {h.prgSize}"
@@ -279,6 +281,11 @@ def insertSide (c : State) (side : Nat) : Except String State := do
 def diskImage (c : State) : Except String ByteArray := do
   if !hasDrive c then throw s!"{c.board.name} has no disk drive"
   DiskTrack.image c.disk
+
+/-- Send one byte from a keyboard that is plugged into the cartridge. -/
+def typeKey (c : State) (code : UInt8) : Except String State := do
+  if c.board.typed.isEmpty then throw s!"{c.board.name} has no keyboard"
+  return Boards.State.typeKey c code
 
 /-! ## What the operator of an arcade machine chooses -/
 

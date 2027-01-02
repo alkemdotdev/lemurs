@@ -251,7 +251,12 @@ private def directed : List Board := [
                actions := [set 0 (r 0 + 1)] }] },
   { simple "a write through the PPU that starts a cycle counter" with
     stored := [set 1 1, set 2 0], irq := (r 3).bit 0, write := onRom [set 3 0]
-    tick := [when ((r 1).bit 0) [set 2 (r 2 + 1), when ((r 2).is 0x200) [set 1 0, set 3 1]]] }]
+    tick := [when ((r 1).bit 0) [set 2 (r 2 + 1), when ((r 2).is 0x200) [set 1 0, set 3 1]]] },
+  { simple "a chip that counts the CPU's accesses to two addresses" with
+    write := onRom [set 1 0]
+    addressed := [when ((addr &&& 0xe007).is 0x2002) [set 0 (r 0 + 1)],
+      when ((addr &&& 0xfff0).is 0x4010) [set 1 (r 1 + 1)]]
+    irq := (r 1).bit 5 }]
 
 /-- `count` random boards from a seed up, then the directed ones. At most 512 mapper
 numbers are left. -/

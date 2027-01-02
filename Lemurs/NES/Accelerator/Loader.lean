@@ -104,11 +104,19 @@ private def bytes (h : Array Nat) (size : Nat) : ByteArray :=
 private def word (out : ByteArray) (n : Nat) : ByteArray :=
   (List.range 4).foldl (fun out i ↦ out.push (n >>> (8 * i)).toUInt8) out
 
+/-- Random headers seldom ask for an extra ROM. Boards may have no use for one, read it, do
+without recorded speech or need it. Byte 14 announces it or not, and the file has it or not. -/
+private def extraRoms : List (Array Nat × Nat) :=
+  (all.filter fun e ↦ e.board.extraRom || e.mapper == 0).flatMap fun e ↦
+    [(0, 0), (0, 1024), (1, 0), (1, 1), (1, 1024)].map fun (count, extra) ↦
+      (#[0x4e, 0x45, 0x53, 0x1a, 2, 1, (e.mapper % 16) * 16, (e.mapper &&& 0xf0) ||| 8,
+        e.mapper / 256 + 16 * e.submappers.head!, 0, 0, 0, 0, 0, count, 0], 16 + 40960 + extra)
+
 /-- Each case holds a header, a size and the sized answer. -/
 private def cartridges (count : Nat) : ByteArray := Id.run do
   let mut out := ByteArray.empty
-  for i in [:count] do
-    let ((h, size), _) := file.run (step (step i.toUInt64))
+  let random := (List.range count).map fun i ↦ (file.run (step (step i.toUInt64))).1
+  for (h, size) in random ++ extraRoms do
     let answer := (say (Cartridge.parseWith .compatibility (bytes h size))).toUTF8
     out := word (word (out ++ ⟨h.map (·.toUInt8)⟩) size) answer.size ++ answer
   return out

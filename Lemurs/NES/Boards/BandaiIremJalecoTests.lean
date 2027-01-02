@@ -301,6 +301,18 @@ private def strobes (mapper : Nat) (values : List UInt8) : State :=
 #guard chrBanks (writes (plug 86) [(0x7000, 0x72), (0xf000, 0x72), (0x8000, 0x72)]) == eight 0
 #guard cpuAt (plug 86) 0x6000 == none
 
+-- LH12 has the same banks. $5000 and $7000 only reach the chip that speaks.
+#guard let s := writes (plug 86 1) [(0x6000, 0x72), (0x5000, 0x90), (0x7000, 0x31)]
+  (prgBanks s 32, chrBanks s) == ([3, 3, 3, 3], eight 6)
+-- Byte 14 announces the recorded speech. Without it in the file the game plays in silence.
+private def lh12 (mapper : UInt8) (extra : Nat) : ByteArray :=
+  ⟨#[0x4e, 0x45, 0x53, 0x1a, 2, 1, mapper <<< 4 ||| 1, mapper &&& 0xf0 ||| 8, 0x10, 0, 0, 0, 0, 0, 1, 1]⟩ ++
+    ⟨Array.replicate (32768 + 8192 + extra) 0⟩
+#guard [0, 0x8000].map (fun extra ↦ (Cartridge.parse (lh12 86 extra)).toOption.map (·.disk.size)) ==
+  [some 0, some 0x8000]
+-- A board without a speech chip still refuses the ROM.
+#guard (Cartridge.parse (lh12 87 0)).toOption.isNone
+
 #guard [0, 1, 2, 3].map (fun v ↦ chrBanks (writes (plug 87) [(0x6000, v)])) ==
   [eight 0, eight 2, eight 1, eight 3]
 #guard [1, 2, 7].map (fun v ↦ chrBanks (writes (plug 101) [(0x7fff, v)])) ==

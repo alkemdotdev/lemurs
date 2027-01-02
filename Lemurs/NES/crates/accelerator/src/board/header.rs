@@ -155,11 +155,17 @@ impl<'a> Header<'a> {
         }
         // Both fit in the file from here on.
         let (prg_size, chr_size) = (prg_size as usize, chr_size as usize);
-        if extra && end == image.len() as u128 {
+        if extra && end == image.len() as u128 && !wiring.speech_rom {
             return Err(
                 "byte 14 of the header announces another ROM, but the file ends after CHR ROM"
                     .into(),
             );
+        }
+        if !extra && wiring.needs_extra_rom {
+            let board = wiring.name;
+            return Err(format!(
+                "{board} needs an extra ROM, and byte 14 of the header announces none"
+            ));
         }
         if prg_size == 0 {
             return Err("the header names no PRG ROM".into());

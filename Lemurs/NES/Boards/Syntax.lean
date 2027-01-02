@@ -36,7 +36,7 @@ inductive Memory where
 /-- A device with its own model. `send` writes one of its ports, `ask` reads one. -/
 inductive Part where
   | a12Counter | eeprom | mmc5Sound | vrc6Sound | vrc7Sound | namco163Sound | sunsoft5BSound
-  | fdsSound
+  | fdsSound | pic16c54
   deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- Wires that the image header fixes. -/
@@ -199,9 +199,15 @@ structure Board where
   /-- Run once on every CPU cycle. Use only registers and `peek` and `poke` of the
   disk here. The interrupt pin may not depend on a byte that the clock wrote. -/
   tick : List Action := []
+  /-- Run once on every CPU cycle before `tick`, with the address that the CPU or a DMA unit
+  puts on the bus. The chips then run in step, which ends the event-driven engine's fast path. -/
+  addressed : List Action := []
   /-- Run when the player changes the disk. `data` is the side from 1, or 0 for an
   empty drive. -/
   insert : List Action := []
+  /-- Run when a key moves on a keyboard that is plugged into the cartridge itself. `data` is
+  the byte that the keyboard sends. -/
+  typed : List Action := []
   /-- The interrupt pin of these registers. Parts drive it too. -/
   irq : Expr := 0
   /-- Run after the PPU has read a byte. The next read sees the change. -/
@@ -224,6 +230,10 @@ structure Board where
   legacyChrRam : Nat := 0
   /-- The board reads the extra ROM of an NES 2.0 image, such as recorded speech. -/
   extraRom : Bool := false
+  /-- That ROM only holds recorded speech. An image may announce it and leave it out. -/
+  speechRom : Bool := false
+  /-- The board does not work without that ROM, such as the program of a microcontroller. -/
+  needsExtraRom : Bool := false
   /-- Pattern RAM of an old iNES image without a pattern ROM, in bytes. -/
   legacyPatterns : Nat := 8192
   /-- Pattern RAM that the real board has, in bytes, even if the image counts less. -/

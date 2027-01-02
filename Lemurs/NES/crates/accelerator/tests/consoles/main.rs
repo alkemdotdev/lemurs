@@ -1,5 +1,6 @@
-//! The Famicom Disk System and the Vs. System as whole machines, native and
-//! event-driven side by side. All disks, cartridges and the small BIOS are synthetic.
+//! The Famicom Disk System, the Vs. System and a cartridge with a keyboard as whole
+//! machines, native and event-driven side by side. All disks, cartridges and the small
+//! BIOS are synthetic.
 //!
 //! Set LITMUS_LEAN to a scratch directory to play every script on the Lean
 //! console as well. Set FDS_BIOS to your own dump for one more test, because
@@ -19,6 +20,7 @@ mod asm;
 mod cart;
 mod disk;
 mod image;
+mod keyboard;
 
 use cart::{Run, digest, same};
 use lemurs_nes_accelerator::{Machine, Options};

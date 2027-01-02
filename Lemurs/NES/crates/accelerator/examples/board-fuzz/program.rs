@@ -398,5 +398,10 @@ pub fn image(rng: &mut Rng, board: &BoardInfo, submapper: u8) -> Vec<u8> {
         }
     }
     image.extend(rng.bytes(bytes_of(chr, 0x2000)));
+    if board.needs_extra_rom {
+        // Byte 14 counts these ROMs.
+        image[14] = 1;
+        image.extend(rng.bytes(0x400));
+    }
     image
 }

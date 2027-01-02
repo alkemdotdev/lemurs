@@ -211,6 +211,14 @@ impl Machine {
         self.bus.insert_side(side)
     }
 
+    /// Move a key of a PC keyboard that is plugged into the cartridge, as on mapper 329.
+    /// `code` is the scan code that an IBM PC/XT keyboard sends, such as $1E for A, with
+    /// bit 7 set once you let go. The program has to take each code before the next one.
+    /// Without such a socket this is an error.
+    pub fn type_key(&mut self, code: u8) -> Result<(), String> {
+        self.bus.type_key(code)
+    }
+
     /// The number of disk sides, or zero without a disk drive.
     pub fn disk_sides(&self) -> usize {
         self.bus.ppu.board.disk_sides()

@@ -24,6 +24,7 @@ let picture = machine.run_frame([0, 0])?;
 - `Machine::load` and `Options::default()` keep the startup of FCEUX instead. Use
   them to replay a movie.
 - `Machine::load_disk` starts a Famicom Disk System with your own BIOS.
+- `Machine::type_key` moves a key on a keyboard that is plugged into the cartridge.
 
 ## Choose the observation
 

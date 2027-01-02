@@ -49,6 +49,8 @@ pub struct BoardInfo {
     /// it has at least 8 KiB of pattern RAM.
     pub work_ram: usize,
     pub pattern_ram: usize,
+    /// The board runs only with another ROM after the patterns.
+    pub needs_extra_rom: bool,
 }
 
 /// Every board by its header numbers.
@@ -60,6 +62,7 @@ pub fn boards() -> impl Iterator<Item = BoardInfo> {
         marks: wiring.marks,
         work_ram: wiring.legacy_work,
         pattern_ram: wiring.legacy_chr_ram,
+        needs_extra_rom: wiring.needs_extra_rom,
     })
 }
 
@@ -166,7 +169,7 @@ struct Hooks {
 impl Hooks {
     fn new(wiring: &Wiring, audible: bool) -> Self {
         let clocked_parts = wiring.parts.iter().any(|part| part.needs_clock(audible));
-        let ticks = wiring.ticker.is_some() || clocked_parts;
+        let ticks = wiring.ticker.is_some() || clocked_parts || wiring.addressed.is_some();
         let watched = wiring.fetched.is_some() || wiring.presented.is_some();
         Self {
             ticks,
@@ -291,6 +294,8 @@ impl Board {
             audible: false,
         };
         board.parts.a12.ratio = Ratio::new(region);
+        let extra = &board.chips.bytes[Memory::Disk as usize];
+        board.parts.install(wiring.parts, extra);
         board.act(wiring.power, Access::default());
         board.remap(table::CPU | table::PPU);
         board.survey_cpu();
@@ -359,6 +364,16 @@ impl Board {
                 ..Access::default()
             },
         );
+        Ok(())
+    }
+
+    /// Send one byte from a keyboard that is plugged into the cartridge.
+    pub(crate) fn type_key(&mut self, code: u8) -> Result<(), String> {
+        let name = self.wiring.name;
+        let typed = self.wiring.typed;
+        let typed = typed.ok_or_else(|| format!("{name} has no keyboard"))?;
+        let x = self.access(0, code, 0);
+        self.act(Some(typed), x);
         Ok(())
     }
 
@@ -985,6 +1000,16 @@ impl Board {
     #[inline]
     pub(crate) fn audible(&self) -> bool {
         self.audible
+    }
+
+    /// Show the address on the CPU's bus to a chip that watches it on every cycle. This
+    /// stays out of line, so that no other board pays for it.
+    #[inline(never)]
+    pub(crate) fn follow(&mut self, addr: u16) {
+        if self.wiring.addressed.is_some() {
+            let x = self.access(addr, 0, 0);
+            self.act(self.wiring.addressed, x);
+        }
     }
 
     /// Advance the mapper chip by some CPU cycles. An audible board keeps its
