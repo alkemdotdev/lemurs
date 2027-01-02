@@ -80,7 +80,7 @@ depends on the opponent. We checked it on every picture of all 14 fights.
 
 ```console
 $ cargo lemurs check nes/punchout
-nes/punchout: 6 cases passed
+nes/punchout: 12 cases passed
 ```
 
 ## Luck decides how long a boxer stays down
@@ -90,7 +90,8 @@ from the frame counter, the buttons and a running sum that the buttons feed.
 Pressing a button early can change a later decision.
 
 The [disassembly](https://github.com/nmikstas/mike-tysons-punch-out-disassembly/tree/60b2fa0e61d57b10b5fadc04be96241d25755d25/source_files)
-shows who reads `$18`. We read these routines and did not test each one alone.
+shows who reads `$18`. [Mechanics.md](Mechanics.md) tests the first three rows on the
+cartridge. We only read the last two.
 
 | Routine | What it picks |
 | --- | --- |
@@ -109,8 +110,9 @@ Don Flamenco II. His first fall shows the cost.
 | danielx and cycle-perfect | 3 | 594 frames | 72 |
 
 The shorter count saves 195 frames of real time and none on the game's clock.
-We have not measured how likely each count is. The punch before the fall can
-change it too, so this table doesn't isolate luck.
+Each row is one of eight equally likely results of the random byte. Whenever
+he rises with 64 points here, he takes a count of 8. [How the game decides a
+fight](Mechanics.md) explains why, and gives the odds for Mike Tyson.
 
 ## Grade a recording
 
