@@ -1,4 +1,4 @@
-//! Directed cartridges for the timing rules that a batched engine can break.
+//! Directed cartridges for the timing rules that an event-driven engine can break.
 //! They use only the public API.
 //!
 //! Set LITMUS_LEAN to a scratch directory to play every cartridge on the Lean
@@ -90,20 +90,20 @@ fn fields(line: &str, planes: bool) -> Vec<&str> {
 /// Play a cartridge on both engines, silent and with sound. Return the silent
 /// scalar run and a line for each pair that differs.
 fn play_both(s: &Scenario) -> (Run, Vec<String>) {
-    let [scalar, batched, loud, both] = [
+    let [scalar, event_driven, loud, both] = [
         Machine::load(&s.rom),
-        Machine::load_batched(&s.rom),
+        Machine::load_event_driven(&s.rom),
         Machine::load_with_audio(&s.rom, false),
         Machine::load_with_audio(&s.rom, true),
     ]
     .map(|machine| play(machine.unwrap(), &s.script));
-    let silent = same(&s.name, &scalar, &batched);
+    let silent = same(&s.name, &scalar, &event_driven);
     let sound = same(&format!("{} with sound", s.name), &loud, &both);
     let differences = [silent, sound].into_iter().filter_map(Result::err);
     (scalar, differences.collect())
 }
 
-/// Compare the scalar and batched engines on four threads. Return the scalar
+/// Compare the scalar and event-driven engines on four threads. Return the scalar
 /// runs so each group can prove that its cartridges hit their target.
 fn run(group: &str, scenarios: Vec<Scenario>) -> Vec<(Scenario, Run)> {
     let names: BTreeSet<_> = scenarios.iter().map(|s| &s.name).collect();

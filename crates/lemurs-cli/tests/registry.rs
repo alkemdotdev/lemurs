@@ -133,7 +133,7 @@ fn reject(root: &Path, reason: &str) {
 #[test]
 fn nes_comparison_receipts_identify_the_engine_that_frame_replay_runs() {
     // The Lean adapter has two distinct comparison modes. A registry change
-    // must not silently label native observations as batched or vice versa.
+    // must not silently label native observations as event-driven or vice versa.
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out = list(&root);
     assert!(
@@ -147,7 +147,11 @@ fn nes_comparison_receipts_identify_the_engine_that_frame_replay_runs() {
     assert_eq!(nes["engines"]["lemurs-nes-lean"]["adapter"], "lean");
     for (id, adapter, mode) in [
         ("lemurs-nes-rust", "native", "compare"),
-        ("lemurs-nes-rust-batched", "batched", "compare-batched"),
+        (
+            "lemurs-nes-rust-event-driven",
+            "event-driven",
+            "compare-event-driven",
+        ),
     ] {
         assert_eq!(nes["engines"][id]["adapter"], adapter);
         assert_eq!(nes["engines"][id]["compare"], mode);
