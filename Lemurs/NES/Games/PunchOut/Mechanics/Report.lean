@@ -44,6 +44,13 @@ private def plan (name : String) (chain : List Edge) (punches : Nat) : Json :=
     ("odds", fraction weight (65536 ^ n)), ("median", toJson (quantile all 50)),
     ("p90", toJson (quantile all 90)), ("longest", toJson ((all.getLast?.map (·.1)).getD 0))]
 
+/-- Plays in a million for every ten pictures of waiting, from `start` on. -/
+private def histogram (waits : List (Nat × Nat)) (start : Nat) : List Nat :=
+  let total := (waits.map (·.2)).sum
+  let bins := ((waits.getLast?.map (·.1)).getD start - start) / 10 + 1
+  (List.range bins).map fun i ↦
+    (((waits.filter fun w ↦ (w.1 - start) / 10 == i).map (·.2)).sum * 1000000 + total / 2) / total
+
 private structure Fight where
   name : String
   rates : List Nat
@@ -76,6 +83,8 @@ private def document (csv : String) : Except String Json := do
       ("early", graph early earlyEdges), ("late", graph late lateEdges),
       ("plans", toJson [plan "first knockdown" earlyEdges 10, plan "second knockdown" earlyEdges 6,
         plan "last 30 points after 1:30" lateEdges 6]),
+      ("firstKnockdownWaits", Json.mkObj [("from", 80), ("step", 10),
+        ("perMillion", toJson (histogram (waits earlyEdges 9 3) 80))]),
       ("consecutiveCoins", fraction bothCoins 65536)]),
     ("fights", toJson (fights.map (·.json)))]
 
