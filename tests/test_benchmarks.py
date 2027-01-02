@@ -2,6 +2,7 @@ import gzip
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -436,6 +437,31 @@ class BenchmarkTest(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             bench.nesemu_cases_history(unclear, "a" * 40)
+
+    def test_archived_record_keeps_its_bloodnes_revision(self):
+        cases = self.nesemu_matrix(extra=True)
+        for revision in ("3493200", "0123abc"):
+            name = f"BloodNES {revision}"
+            record = json.loads(json.dumps(cases).replace("BloodNES 3493200", name))
+            modes = bench.nesemu_cases_history(record, "a" * 40)["scroll"]["modes"]
+            self.assertEqual(modes["raw"][name]["compared_frames"], 2)
+            self.assertEqual(modes["rgb"][name]["output"], "native")
+
+    def test_every_place_names_the_pinned_bloodnes(self):
+        folder = bench.ROOT / "benchmarks/nesemu"
+        pin = re.search(
+            'REVISION = "([0-9a-f]{40})"', (folder / "build_bloodnes.py").read_text()
+        )[1]
+        for path in (
+            folder / "README.md",
+            folder / "bloodnes/src/main.blood",
+            folder / "bloodnes/src/diagnostic.blood",
+            bench.ROOT / "Lemurs/NES/crates/bench-nesemu/src/main.rs",
+            bench.ROOT / "infra/nes_diagnostics.py",
+        ):
+            with self.subTest(path=path.name):
+                names = re.findall("BloodNES ([0-9a-f]{7})", path.read_text())
+                self.assertEqual(set(names), {pin[:7]})
 
     def test_native_mixer_requires_both_accelerators(self):
         cases = self.nesemu_matrix(native_audio=True)

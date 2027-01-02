@@ -1,7 +1,7 @@
 {
   "group": "suite",
   "engine": "bloodnes",
-  "profile": "BloodNES 3493200, NTSC, cold start, neutral pads, audio mixing off",
+  "profile": "BloodNES 1fb0938, NTSC, cold start, neutral pads, audio mixing off",
   "rom_revision": "95d8f621ae55cee0d09b91519a8989ae0e64753b",
   "manifest_sha256": "983583adb73b172292dd002541580e48868c5e5abfed81b6d0d4ff8bc5cd2b66",
   "max_frames": 3600,
@@ -27,7 +27,7 @@
       "rom": "apu_reset/4017_written.nes",
       "rom_sha256": "022bd3b45a733179d9a0a9bf0311d09ca81419d7e7434e6f559e42650b39616b",
       "status": "pass",
-      "frames": 62,
+      "frames": 63,
       "resets": 2,
       "code": 0
     },
@@ -43,7 +43,7 @@
       "rom": "apu_reset/len_ctrs_enabled.nes",
       "rom_sha256": "e05546cbfaa1414d9193b0212084b324ea6b13130af5f171a34c9e574f5ac373",
       "status": "pass",
-      "frames": 37,
+      "frames": 36,
       "resets": 1,
       "code": 0
     },
@@ -552,9 +552,9 @@
       "code": 0
     }
   ],
-  "revision": "cc97b4375f1989efa480d3db5105be68add21f96",
+  "revision": "332030fe0fdc645f9e1bc98a01d3b06341a9200e",
   "dirty": false,
-  "executable_sha256": "337fa9fe9b58cf63b8c50412f1554e85c665ea7f5b6a306f5d6e9f7905e23e65",
+  "executable_sha256": "38131b02985daa96b17136e32531c3502109ae6bc2179c6040b8149e803c7a48",
   "passed": 68,
   "failed": 0,
   "blocked": 0,

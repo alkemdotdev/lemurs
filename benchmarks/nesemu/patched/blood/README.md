@@ -2,9 +2,10 @@
 
 **TL;DR** The patched BloodNES worker skips both display planes and audio output while preserving the serialized machine state on seven NTSC benchmark cartridges.
 
-The [stock builder](../../build_bloodnes.py) supplies source and compiler
-pins. The [patch](build.py) checks the exact video source before removing
-the [pixel and emphasis writes](https://github.com/AZHenley/bloodnes/blob/3493200aee26d956253ea4b31cf00a8d5b92d0b1/src/video.blood#L625-L824)
+The patch stays at BloodNES 3493200, the revision it was written for. The
+[stock builder](../../build_bloodnes.py) uses a newer one and supplies the
+compiler pin. The [patch](build.py) checks the exact video source before
+removing the [pixel and emphasis writes](https://github.com/AZHenley/bloodnes/blob/3493200aee26d956253ea4b31cf00a8d5b92d0b1/src/video.blood#L625-L824)
 from the dot, blank-span and tile paths. The picture processor still
 executes tile fetches, sprite evaluation and sprite-zero hit checks.
 The core’s existing silent setting clocks the audio unit without mixing
