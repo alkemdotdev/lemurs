@@ -19,6 +19,7 @@ const number=(n:number)=>n.toLocaleString('en-US');
       <h1>{title}</h1>
       <p><strong>TL;DR</strong> Compare 13 NES emulator configurations across <a href="#compare">seven scenes</a>, four output modes and <a href="#checks">231 correctness checks</a>.</p>
       <a class="variants" href="/docs/nes-benchmarks/patched/">Compare patched builds for missing outputs →</a>
+      <a class="variants" href="/docs/benchmarks/?workload=ntsc-audio-v1&amp;mode=av">View benchmark history →</a>
     </header>
     <NesSpeed/>
     <details class="method">
@@ -71,6 +72,7 @@ const number=(n:number)=>n.toLocaleString('en-US');
 <style>
   .benchmarks {max-width:1080px}
   .variants{display:inline-block;margin-top:12px;font-size:16px;font-weight:600}
+  .variants + .variants{margin-left:18px}
   .benchmarks .intro{margin-bottom:26px;max-width:none}
   .benchmarks {padding-top:clamp(34px,4vw,54px)}
   .benchmarks .intro p{max-width:none;font-size:clamp(18px,1.55vw,20px);margin-top:14px}

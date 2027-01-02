@@ -15,6 +15,7 @@ clap = { version = "4", features = ["derive"] }
 hex = "0.4"
 serde_json = "1"
 sha2 = "0.11"
+lemurs-history = { path = "../lemurs-history" }
 lemurs-workspace = { path = "../lemurs-workspace" }
 lemurs-media = { path = "../lemurs-media" }
 lemurs-replay = { path = "../lemurs-replay" }
