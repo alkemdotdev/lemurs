@@ -208,6 +208,40 @@ explain the difference.
   third cycle of a [taken branch](https://www.nesdev.org/wiki/CPU_interrupts#Branch_instructions_and_interrupts).
   A loop of `LDA $2002` and `BPL` then sees the vertical blank flag more often
   before the NMI handler runs. The references behave as if only an IRQ waited.
+- **A pattern fetch takes its table and row from the registers.** The chip
+  latches the tile number. It [reads the pattern table bit and fine Y live](https://www.nesdev.org/wiki/PPU_signals).
+  A write in the middle of a tile then mixes an old tile with a new row. The
+  references behave as if the chip latched all three with the name table byte.
+- **Sprite zero hits two dots after its pixel's column.** Column 0 can raise the flag
+  [on dot 2 at the earliest](https://www.nesdev.org/wiki/PPU_rendering). Mesen shows it
+  one dot sooner. A game that polls the flag then leaves its loop a lap earlier,
+  which moves its random numbers.
+- **`$2003` moves the search for sprites.** The chip looks for the sprites of the
+  next line with [the address in `$2003`](https://www.nesdev.org/wiki/PPU_registers#OAMADDR).
+  The references ignore a write during that search.
+- **The video chip has a head start.** A Famicom starts it [before the CPU](https://www.nesdev.org/wiki/PPU_power_up_state#Famicom),
+  and nobody has measured by how much. The references start it about 7 dots
+  further on than Lemurs, or 10 for Nestopia. The six phases cover only 3 dots.
+  A game that waits for vertical blank by polling `$2002` can then lose a picture
+  and draw another random map.
+- **A stopped picture can cost sprites.** If a program stops drawing within a line and
+  leaves it at that, [one row of sprite memory changes](https://www.nesdev.org/wiki/Errata)
+  before the next picture. The references leave sprite memory alone.
+- **A byte sent to `$2007` while the chip draws goes astray.** It lands [somewhere
+  else in video memory](https://www.nesdev.org/wiki/PPU_registers#PPUDATA). Mesen
+  and Nestopia lose it too, but not in the same place. FCEUmm stores it where the
+  program wanted it.
+- **Palettes start with anything.** A few games show the backdrop before they write
+  it. Mesen and Nestopia start with color `$09` there, and Lemurs with `$00`.
+- **The J.Y. chip wraps its prescaler below zero.** Counting down from 5 takes 6
+  clocks, as [measured on the chip](https://forums.nesdev.org/viewtopic.php?t=19017).
+  Mesen and FCEUmm behave as if it took 5. Nestopia keeps the prescaler when a
+  program disables the interrupt, where [the page](https://www.nesdev.org/wiki/J.Y._Company_ASIC)
+  says that it restarts.
+- **Mapper 91 counts sprites, not lines.** Its interrupt comes with [the 64th rise
+  of A12](https://www.nesdev.org/wiki/INES_Mapper_091), the last of eight sprites on the
+  eighth line. The references behave as if it came with the 57th rise, the first
+  sprite of that line.
 - **An MMC3 forgets reload requests.** After a clock that reloads the counter,
   every write to `$C001` is lost until the next clock. The
   [schematic of the die](https://github.com/furrtek/SiliconRE/tree/master/Nintendo/MMC3C)

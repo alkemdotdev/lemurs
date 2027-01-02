@@ -51,4 +51,25 @@ private def refresh (src dst : Nat) : Bool :=
 -- above the frozen destination. No byte outside that row should change.
 #guard refresh 1 17 && refresh 20 5 && refresh 0 3 && refresh 6 6
 
+/-- Draw a line that shows sprites 0 and 1 on the next one, and stop on dot `stop`. Resume ten dots
+later and finish the line if `resume` is set. Then start the next picture and tell which rows of sprite memory changed. -/
+private def changedRows (stop : Nat) (resume : Bool) : List Nat :=
+  let oam := ByteArray.mk ((Array.range 256).map fun i ↦ if i < 8 then 20 else 0xff)
+  let line := { active with oam, scanline := 20 }
+  let off := tick (tick (cpuWrite ((stop - 2).repeat tick line) 0x2001 0))
+  let rest := (10 : Nat).repeat tick off
+  let rest := if resume then (340 - rest.dot).repeat tick (cpuWrite rest 0x2001 0x18) else rest
+  let marked := ByteArray.mk ((Array.range 256).map Nat.toUInt8)
+  let blank := { rest with scanline := 250, dot := 0, oam := marked, oamAddr := 0xf8 }
+  let next := (11 * 341 + 2).repeat tick (cpuWrite blank 0x2001 0x18)
+  (List.range 32).filter fun row ↦ next.oam[8 * row]! != marked[8 * row]!
+
+-- The address of secondary OAM says which row changes. It counts to 31 in the clearing phase, holds
+-- four bytes for each sprite that was found, and starts again at 0 for the sprite fetches. Each of
+-- them reads four bytes and then waits on the last one.
+#guard [11, 64, 66, 200].map (changedRows · false) == [[5], [0], [0], [8]]
+#guard [256, 258, 262, 270, 330].map (changedRows · false) == [[0], [1], [3], [7], [0]]
+-- A line that draws to its end leaves the address at 0, where no sprite of a later picture is lost.
+#guard [11, 200, 262].map (changedRows · true) == [[0], [0], [0]]
+
 end Lemurs.NES.PPU.OAMTests

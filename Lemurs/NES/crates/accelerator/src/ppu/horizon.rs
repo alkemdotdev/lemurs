@@ -109,7 +109,7 @@ impl Ppu {
         let units = &self.sprites;
         let certain = self.ctrl & 0x20 == 0
             || match from {
-                1 => number == 261 && self.oam_addr >> 3 == self.frozen_oam_row,
+                1 => number == 261 && self.oam_addr >> 3 == units.addr,
                 2..=256 => number == 261,
                 257..=320 => units.in_step(from - 1) && units.holds_own_tile(from - 1),
                 _ => true,
