@@ -7,11 +7,11 @@ import { formatResult, interval, shortDate } from '../../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.flatMap(g => g.ledger?.results.length ? [{
-    params:g.params, props:{ name:g.title, href:g.href, ledger:g.ledger, canReplay: !!g.Replay },
+    params:g.params, props:{ name:g.title, href:g.href, ledger:g.ledger, canReplay: !!g.Replay, canCompare: !!g.canCompare },
   }] : []);
 }
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { name, href, ledger, canReplay } = Astro.props;
+const { name, href, ledger, canReplay, canCompare } = Astro.props;
 const title = name + (ledger.version ? ' ' + ledger.version : '') + ' runs';
 const summary = 'Each category lists the fastest reported result and the best input we could replay from a fresh start.';
 const label = (m: {category:string, version:string}) => ledger.version ? m.category : m.category + ' · ' + m.version;
@@ -21,6 +21,7 @@ const label = (m: {category:string, version:string}) => ledger.version ? m.categ
     <Intro {title} {summary} back={href} label={name}/>
     <nav aria-label="Categories">
       {ledger.records.map(m=><a href={'#'+m.id}>{label(m)}</a>)}
+      {canCompare && <a href={href+'replay/compare/'}>Compare runs</a>}
       <a href="#sources">Sources and timing</a>
     </nav>
     {ledger.records.map(m=><section id={m.id}>
