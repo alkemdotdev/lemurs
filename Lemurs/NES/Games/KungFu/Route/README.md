@@ -8,6 +8,10 @@ take 12,638 frames. The [rules and recording identities](../Baseline.md)
 cover NTSC Game A from power-on, one player and the first rescue.
 The bound does not show that Thomas can survive at that speed.
 
+[The Wizard and Mr. X add at least 50 frames on one class of routes](Fights.md).
+The same analysis shows how to rule out movement schedules that cannot
+reach 3:30.000 under the ordinary bonus rules.
+
 ## Follow the player, enemies and clocks separately
 
 | State | Transition | Evidence and limit |
