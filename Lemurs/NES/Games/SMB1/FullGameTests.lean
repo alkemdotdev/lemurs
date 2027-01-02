@@ -49,7 +49,7 @@ private def allStages := (List.range 32).map fun n ↦ play (1+n/4) (1+n%4)
 private def ref : Reference := ⟨"input", 12, 3, #[10,10]⟩
 private def item : Listing :=
   { id := "test", metric := "any", replay := some ref, elapsedFrames := some 8 }
-private def rule : Metric := ⟨"any", "NTSC", "elapsed", "ms"⟩
+private def rule : Metric := ⟨"any", .elapsed⟩
 private def catalog : Catalog := ⟨#[rule], #[item]⟩
 
 #guard (Lean.fromJson? (α := Listing) (Lean.Json.mkObj [("id","test"),("metric","any")])).isOk
@@ -58,10 +58,9 @@ private def catalog : Catalog := ⟨#[rule], #[item]⟩
 #guard (lookup catalog "other").toOption.isNone
 #guard (lookup {catalog with runs := #[{item with replay := some {ref with finishes := #[10,11]}}]}
   "input").toOption.isNone
-#guard (clockFor {catalog with metrics := #[{rule with clock := "movie"}]} item).toOption.isNone
-#guard (clockFor {catalog with metrics := #[{rule with version := "PAL"}]} item).toOption.isNone
+#guard (clockFor {catalog with metrics := #[{rule with clock := .movie}]} item).toOption.isNone
 #guard (clockFor catalog {item with movieFrames := some 12}).toOption.isNone
-#guard (clockFor {catalog with metrics := #[{rule with clock := "movie"}]}
+#guard (clockFor {catalog with metrics := #[{rule with clock := .movie}]}
   {item with movieFrames := some 12, elapsedFrames := none}).toOption.isNone
 #guard (firstStart ⟨#[0,0,0,0,0,0,0,8,0]⟩).toOption == some 2
 #guard (leader catalog "warps").toOption.isNone
@@ -79,7 +78,7 @@ private def catalog : Catalog := ⟨#[rule], #[item]⟩
 #guard Id.run do
   let film := {item with metric := "warps", movieFrames := some 12, elapsedFrames := none}
   -- One recording can qualify for two categories under different clocks.
-  let both := Catalog.mk #[rule,⟨"warps","NTSC","movie","ms"⟩] #[item,film]
+  let both := Catalog.mk #[rule,⟨"warps",.movie⟩] #[item,film]
   let some b := (leader both "warps").toOption | return false
   return b.frames == 12 && comparison b 11 10 == "shorter_input" &&
     comparison b 11 11 == "later_victory" && comparison b 11 9 == "faster" &&

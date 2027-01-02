@@ -58,6 +58,7 @@ The first build downloads dependencies. Dash uses no game image.
 $ cargo lemurs list
 nes/kungfu
 nes/smb1
+nes/switchback
 toy/dash
 $ cd Lemurs/Toy/Games/Dash
 $ cargo lemurs check
@@ -75,8 +76,11 @@ one. Run `direnv allow` to opt in. It appends the debug directory to your
 existing path. Use `command -v lemurs` to see which binary wins.
 
 List each Rust package explicitly in the root `Cargo.toml`. Adding a package
-changes the workspace and needs integration review. The CLI discovers game
-IDs from each game's `game.toml`. A new game needs no central list of IDs.
+changes the workspace and needs integration review. Core admits platforms in `Lemurs/platforms.toml`. Each platform admits
+games by slug in its `platform.toml`. Keep titles, commands, categories,
+grader bindings and article links in the game’s `game.toml`. Store individual
+runs in `runs.json`. Use `cargo lemurs list --json` for the resolved registry.
+See [the registration rules](docs/architecture.md#register-a-game).
 
 Use the [model guide](.agents/skills/lemurs-models/SKILL.md) to register a
 Lean executable, check the proof and measure a trace.
@@ -89,11 +93,13 @@ Grade an unlisted FM2 with
 `cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input "$MOVIE" --category any`.
 Choose `any`, `warps` or `warpless`. Review the route before adding a result.
 Keep the source row, Lean picture, ranked count and later visual confirmation
-distinct. The game owns its replay target and its choice of reference emulator.
+distinct. The game owns its replay target. The platform chooses the reference engine.
 
 ## Profile and debug a replay
 
-Keep Lean as the default. For supported NTSC NROM recordings, add
+List canonical IDs and aliases with `cargo lemurs engines nes`. Keep Lean as
+the default. Use `--engine rust --compare-with lean` to compare each requested
+observation before accepting a score. For supported NTSC NROM recordings, add
 `--engine native` for throughput or `--engine compare` to identify the
 first different picture. For experimental batched replay, use
 `--engine compare-batched` to check the same input against Lean before

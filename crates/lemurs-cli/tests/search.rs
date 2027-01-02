@@ -19,7 +19,7 @@ fn receipt(edit: Value) -> Value {
     } else {
         json!({"value":2,"victory_row":2,"prompt_picture":3,"pictures":4,"start_to_victory_ppu_dots":66})
     };
-    let mut report = json!({"game":"test/game","category":"example","version":1,"verified":true,
+    let mut report = json!({"game":"test/game","category":"synthetic","version":1,"verified":true,
         "game_sha256":sha(b"abc"), "input_sha256":sha(SEED), "edit":edit, "counters":[3,1],
         "mode":"checkpoint","from_row":2,"to_row":3,"budget":3,"port":1,"actions":["A","B"],
         "seed":seed, "best":best,"proposals":3,"trials":[
@@ -43,7 +43,7 @@ fn run(root: &std::path::Path, reply: &Value, flags: &[&str]) -> std::process::O
             "--input",
             "seed.fm2",
             "--category",
-            "example",
+            "synthetic",
             "--from-row",
             "2",
             "--to-row",
@@ -58,11 +58,11 @@ fn run(root: &std::path::Path, reply: &Value, flags: &[&str]) -> std::process::O
 
 #[test]
 fn export_changes_one_pad_or_removes_one_row_and_leaves_the_seed_intact() {
-    let temp = fixture(r#"replay = "reply""#);
+    let temp = fixture(r#"search = "reply""#);
     let root = temp.path().canonicalize().unwrap();
     let game = root.join(GAME);
     let base = format!(
-        "{}\n--search\n{}\n--category\nexample\n--from-row\n2\n--to-row\n3\n--budget\n3\n",
+        "{}\n--search\n{}\n--category\nsynthetic\n--from-row\n2\n--to-row\n3\n--budget\n3\n",
         game.join("image").display(),
         game.join("seed.fm2").display()
     );
@@ -143,7 +143,7 @@ fn export_changes_one_pad_or_removes_one_row_and_leaves_the_seed_intact() {
 
 #[test]
 fn no_export_on_wrong_identity_incomplete_verification_or_an_out_of_plan_edit() {
-    let temp = fixture(r#"replay = "reply""#);
+    let temp = fixture(r#"search = "reply""#);
     for (field, bad) in [
         ("game", json!("other/game")),
         ("category", json!("other")),
@@ -197,7 +197,7 @@ fn no_export_on_wrong_identity_incomplete_verification_or_an_out_of_plan_edit() 
 
 #[test]
 fn reject_conflicting_proposal_types_or_existing_output_before_starting_lean() {
-    let temp = fixture(r#"replay = "reply""#);
+    let temp = fixture(r#"search = "reply""#);
     for args in [
         &["--delete-row", "--buttons", "A"][..],
         &["--delete-row", "--port", "1"][..],
@@ -216,7 +216,7 @@ fn reject_conflicting_proposal_types_or_existing_output_before_starting_lean() {
 
 #[test]
 fn a_verified_flag_alone_cannot_authorize_a_winner() {
-    let temp = fixture(r#"replay = "reply""#);
+    let temp = fixture(r#"search = "reply""#);
     for (key, bad) in [
         ("comparison", json!("rejected")),
         ("edit", Value::Null),
