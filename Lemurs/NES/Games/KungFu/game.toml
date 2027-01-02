@@ -63,6 +63,10 @@ display_name = "One more pixel starts the stairs"
 slug = "limits"
 display_name = "How the Wizard and Mr. X cost 50 frames on one route"
 
+[[articles]]
+slug = "air-stairs"
+display_name = "Jump into two knives to clear Game A in 3:29.738"
+
 [[credits]]
 name = "bootgod"
 role = "Cartridge scan"
@@ -102,7 +106,7 @@ response = { version = 1, requestedPixels = 0, fraction = 224 }
 
 [[cases]]
 request = { version = 1, check = "route" }
-response = { version = 1, runs = 23, floorMinima = [2557, 3013, 2546, 3057, 1465], matchingRuns = 3, shortestTail = 4681, matchingTails = 19, modelFrames = 12418 }
+response = { version = 1, runs = 25, floorMinima = [2546, 3013, 2524, 3057, 1465], matchingRuns = 1, shortestTail = 4681, matchingTails = 21, modelFrames = 12418 }
 
 [[cases]]
 request = { version = 1, check = "bonus" }
