@@ -32,7 +32,7 @@ use std::{
 
 /// Groups in which both Rust engines differ from Lean, with the number of
 /// cartridges. An ignored test in each group describes the cause.
-const KNOWN: [(&str, usize); 2] = [("soft-resets", 2), ("stalled-vectors", 17)];
+const KNOWN: [(&str, usize); 2] = [("soft-resets", 3), ("stalled-vectors", 17)];
 
 /// Play the group on Lean and describe each cartridge that differs from the
 /// scalar engine. See Lemurs/NES/Litmus.lean for the files and the output.

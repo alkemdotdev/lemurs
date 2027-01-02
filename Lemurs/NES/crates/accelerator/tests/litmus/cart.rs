@@ -8,6 +8,12 @@ pub const NMI_COUNT: u8 = 0x00;
 pub const IRQ_COUNT: u8 = 0x01;
 pub const TRACE: u8 = 0x02;
 
+/// An NMI takes this many cycles from its entry through RTI.
+pub const NMI_CYCLES: u64 = 108;
+
+/// A bare RTI behind both handlers.
+const RTI: u16 = 0xf100;
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Board {
     /// 32 KiB PRG ROM, 8 KiB CHR ROM and 8 KiB of work RAM at $6000.
@@ -20,23 +26,25 @@ pub enum Board {
 
 pub struct Cart {
     pub board: Board,
-    pub vertical: bool,
-    pub prg: Vec<u8>,
+    prg: Vec<u8>,
     pub chr: Vec<u8>,
 }
 
+/// Bytes without a short period, so a wrong address shows.
+fn noise(len: u32) -> Vec<u8> {
+    let byte = |i: u32| (i.wrapping_mul(0x9e37_79b1) >> 24) as u8;
+    (0..len).map(byte).collect()
+}
+
 impl Cart {
+    /// All 512 tiles differ and most of their pixels are opaque.
     pub fn new() -> Self {
-        // Every tile has a different, mostly opaque pattern.
-        let chr = (0..8192u32)
-            .map(|i| (i * 73 + i / 16 * 31 + 5) as u8)
-            .collect();
         let mut cart = Self {
             board: Board::Nrom256,
-            vertical: true,
             prg: vec![0xea; 32768],
-            chr,
+            chr: noise(8192),
         };
+        cart.write(0xc000, &noise(4096)); // samples
         cart.handlers();
         cart
     }
@@ -79,24 +87,20 @@ impl Cart {
             a.raw(&[0x84, TRACE, 0xe6, count]);
             a.raw(&[0x68, 0xa8, 0x68, 0xaa, 0x68, 0x40]);
         }
-        a.label("rti").raw(&[0x40]);
         let labels = self.place(a);
+        self.write(RTI, &[0x40]);
         self.vectors(labels["nmi"], 0x8000, labels["irq"]);
     }
 
     /// Point IRQ and BRK at a bare RTI, for scenarios that only study timing.
     pub fn quiet_irq(&mut self) {
-        let rti = (0xf000..0xf200u16)
-            .rev()
-            .find(|&a| self.prg[usize::from(a - 0x8000)] == 0x40)
-            .unwrap();
-        self.write(0xfffe, &rti.to_le_bytes());
+        self.write(0xfffe, &RTI.to_le_bytes());
     }
 
     pub fn rom(&self) -> Vec<u8> {
         let mut rom = vec![0u8; 16];
         rom[..4].copy_from_slice(b"NES\x1a");
-        rom[6] = self.vertical.into();
+        rom[6] = 1; // vertical mirroring
         match self.board {
             Board::Nrom256 => (rom[4], rom[5]) = (2, 1),
             Board::NoWorkRam => (rom[4], rom[5], rom[7]) = (2, 1, 8),
@@ -141,7 +145,7 @@ impl Scenario {
     }
 }
 
-/// Everything a caller can see after one picture. Errors end a run.
+/// Everything a caller can see after one picture.
 #[derive(Clone, PartialEq)]
 pub struct Seen {
     pub cycles: u64,

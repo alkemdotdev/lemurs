@@ -1,6 +1,6 @@
 //! Sprite flags found by polling, sprite memory hazards and the short-frame pixel.
 use crate::asm::Asm;
-use crate::cart::{Cart, Scenario};
+use crate::cart::{Cart, Scenario, Seen};
 use crate::interrupts::{park, prologue, vblank};
 use crate::resets::scene;
 use crate::run;
@@ -180,12 +180,12 @@ fn polls() -> Vec<Scenario> {
         .collect()
 }
 
-/// Stop rendering on each dot of a line that selects a sprite memory row, start
-/// again before line 261 and read all of sprite memory back during vblank.
+/// The dot that stops rendering selects a row of sprite memory. Stop on each of
+/// the rows 1 to 31, start again before line 261 and read sprite memory back.
 fn row_corruption() -> Vec<Scenario> {
     let mut all = vec![];
     for k in [3u64, 4] {
-        for cycle in (0..40u64).step_by(2) {
+        for cycle in 0..20u64 {
             for oam_addr in [0u8, 0x28] {
                 let mut cart = Cart::new();
                 let mut a = Asm::boot(0x8000);
@@ -200,7 +200,7 @@ fn row_corruption() -> Vec<Scenario> {
                 let line = |n: u64| (89_342 * k + n * 341) / 3;
                 a.until(line(0) + 300);
                 a.poke(0x2001, 0x18);
-                a.until(line(150) + cycle);
+                a.until(line(150) + cycle - 4);
                 a.poke(0x2001, 0);
                 a.until(line(258));
                 a.poke(0x2003, oam_addr);
@@ -221,13 +221,17 @@ fn row_corruption() -> Vec<Scenario> {
     all
 }
 
-/// Line zero shows sprites chosen by stale secondary memory. After a picture
-/// without the short-frame skip its first dot also ignores the X counters.
+/// Line zero shows a sprite chosen by stale secondary memory, which holds the
+/// last Y and $FF. After a picture without the short-frame skip its first dot
+/// also ignores the X counters, so a sprite at x 255 shows there.
 fn first_line() -> Vec<Scenario> {
     let mut all = vec![];
     for y in [0u8, 1, 4, 5, 250, 253, 254] {
         for stop in [0u64, 120, 239] {
             let mut cart = Cart::new();
+            // That sprite is opaque and behind a clear background.
+            cart.chr[0xff0..0x1000].fill(0xff);
+            cart.chr[..16].fill(0);
             let mut a = Asm::boot(0x8000);
             prologue(&mut a, true);
             a.until(29_800);
@@ -281,7 +285,7 @@ fn stopping_mid_line_corrupts_the_selected_row() {
         images.insert(pictures.last().unwrap().as_ref().unwrap().ram[0x500..0x600].to_vec());
     }
     assert!(
-        images.len() >= 10,
+        images.len() >= 60,
         "only {} distinct sprite memories",
         images.len()
     );
@@ -289,5 +293,10 @@ fn stopping_mid_line_corrupts_the_selected_row() {
 
 #[test]
 fn line_zero_uses_stale_sprites() {
-    run("first-line", first_line());
+    for (s, pictures) in run("first-line", first_line()) {
+        // Only the stale sprite uses the last color of the scene.
+        let stale = |p: &Result<Seen, String>| p.as_ref().unwrap().colors[0] == 31 ^ 0x2a;
+        let in_range = !s.name.contains("-y25");
+        assert_eq!(pictures.iter().any(stale), in_range, "{}", s.name);
+    }
 }

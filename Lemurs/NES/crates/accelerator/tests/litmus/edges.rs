@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 /// Copy a program to RAM and enter it with an absolute jump or a stacked return.
 fn relocated(name: &str, at: u16, code: &[u8], entry: u16) -> Scenario {
     let mut cart = Cart::new();
-    // Recognizable bytes at the end of ROM and a landing routine at $E100.
+    // A landing routine at $E100 logs A, X, Y, P and SP.
     cart.write(
         0xe100,
         &[
