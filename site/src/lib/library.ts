@@ -3,7 +3,7 @@ import { gamePages } from './game-pages';
 import { platformPages } from './platforms';
 
 export const repo = 'https://github.com/alkemdotdev/lemurs';
-export const game = '/nes/switchback/';
+export const game = '/nes/games/switchback/';
 export const story = game + 'boost-timing/';
 export const sections = [
   ['/games/', 'Games'], ['/blog/', 'Blog'], ['/guide/', 'Guide'], ['/docs/', 'Docs'],

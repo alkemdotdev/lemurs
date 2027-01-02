@@ -16,6 +16,8 @@ stage = "smb1-stage"
 
 [replay]
 engines = true
+# The reviewed-movie lookup uses only the input SHA-256.
+unique_inputs = true
 
 [graders.full-game]
 runner = "lake"
