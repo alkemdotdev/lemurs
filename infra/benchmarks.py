@@ -23,7 +23,8 @@ NESEMU_CASES = ("scroll", "background", "sprites", "cpu", "dma", "palette", "aud
 NESEMU_MODES = ("state", "raw", "rgb", "av")
 NESEMU_ACCELERATORS = {"Lemurs native", "Lemurs event-driven"}
 NESEMU_BUILTINS = {NESEMU_BASELINE, "Lemurs Lean", *NESEMU_ACCELERATORS}
-BLOODNES = "BloodNES 3493200"
+# An archived record keeps the BloodNES revision that it measured.
+BLOODNES = re.compile("BloodNES [0-9a-f]{7}")
 RGB_FORMATS = ("RGB565", "RGB888", "0RGB1555", "XRGB8888", "RGBA8888")
 # Seven scenes, four outputs and up to 31 rounds can exceed the old 1 MB limit.
 MAX_HISTORY_BYTES = 8_000_000
@@ -394,13 +395,14 @@ def nesemu_cell(report, engine, mode):
                 f"unexpected reason on NES measurement for {name} ({mode})"
             )
 
-    if mode == "raw" and (name == BLOODNES or "libretro_sha256" in engine):
+    bloodnes = BLOODNES.fullmatch(name)
+    if mode == "raw" and (bloodnes or "libretro_sha256" in engine):
         compared = engine.get("compared_frames")
         if type(compared) is not int or compared != min(600, report["frames"]):
-            label = "BloodNES" if name == BLOODNES else name
+            label = "BloodNES" if bloodnes else name
             raise ValueError(f"missing or invalid {label} pixel check")
         result["compared_frames"] = compared
-    elif "compared_frames" in engine or (not matrix and name == BLOODNES):
+    elif "compared_frames" in engine or (not matrix and bloodnes):
         raise ValueError("unexpected NES comparison evidence")
 
     median = nesemu_twice_median(report, engine, mode)
@@ -489,7 +491,10 @@ def nesemu_history(report, revision):
                 not matrix
                 and (kind == "worker" or (kind == "libretro" and mode != "av"))
             )
-            or (name in NESEMU_BUILTINS | {BLOODNES} and kind != "native")
+            or (
+                (name in NESEMU_BUILTINS or BLOODNES.fullmatch(name))
+                and kind != "native"
+            )
             or not isinstance(engine["samples"], list)
             or not isinstance(engine["sha256"], str)
             or not re.fullmatch("[0-9a-f]{64}", engine["sha256"])

@@ -12,6 +12,7 @@ members = [
     "Lemurs/NES/crates/debugger",
     "Lemurs/NES/crates/header",
     "Lemurs/NES/crates/lemurs-tetanes",
+    "Lemurs/NES/crates/libretro",
     "Lemurs/NES/crates/movie",
     "crates/lemurs-cli",
     "crates/lemurs-history",
@@ -28,3 +29,9 @@ chumsky = { version = "0.14", default-features = false, features = ["std"] }
 # fast and keeps overflow checks and debug assertions.
 [profile.dev.package.lemurs-nes-accelerator]
 opt-level = 1
+
+# One shipped library: cargo build --profile libretro -p lemurs-nes-libretro
+[profile.libretro]
+inherits = "release"
+lto = "fat"
+codegen-units = 1

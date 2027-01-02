@@ -790,6 +790,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemurs-nes-libretro"
+version = "0.1.0"
+dependencies = [
+ "lemurs-nes-accelerator",
+ "lemurs-nes-tetanes",
+]
+
+[[package]]
 name = "lemurs-nes-movie"
 version = "0.1.0"
 dependencies = [

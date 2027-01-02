@@ -111,3 +111,5 @@ impl Gun {
         }
     }
 }
+
+crate::state::state!(Gun { aim, trigger, serial, lit_until; kind });

@@ -52,6 +52,11 @@ pub(super) struct Pic16C54 {
     asleep: bool,
 }
 
+crate::state::state!(Pic16C54 {
+    w, files, pc, stack, option, tris, prescaler, timer_rests, quarter, seen, flush, asleep;
+    program
+});
+
 impl Default for Pic16C54 {
     fn default() -> Self {
         let mut files = [0; 32];

@@ -3,6 +3,7 @@
 //! vocabulary and mirrors `Boards/State.lean`.
 use super::parts::{Part, Parts};
 use crate::startup::Startup;
+use crate::state::{State, Tape};
 
 /// The registers of a board, in the order of its description.
 pub(super) type Registers = [u32; REGISTERS];
@@ -120,7 +121,16 @@ pub(super) struct Chips {
     /// Counts the writes that changed program memory, and any other chip.
     pub(super) prg_version: u64,
     pub(super) ram_version: u64,
+    /// Counts the changes that a cheat made to program memory.
+    pub(super) patches: u64,
+    /// The game wrote to the program ROM or the pattern ROM, such as a flash chip.
+    pub(super) changed: [bool; 2],
+    /// What those ROMs held before, for a state from that time.
+    original: [Option<Box<[u8]>>; 2],
 }
+
+/// The chips that count as ROM.
+const ROMS: [usize; 2] = [Memory::Prg as usize, Memory::Chr as usize];
 
 /// The event-driven CPU writes work RAM without counting. The counts only tell it
 /// when to copy windows again.
@@ -163,16 +173,45 @@ impl Chips {
             return;
         }
         let at = offset % bytes.len();
-        let changed = u64::from(bytes[at] != value);
-        bytes[at] = value;
+        let old = std::mem::replace(&mut bytes[at], value);
+        let changed = u64::from(old != value);
         if chip == Memory::Chr as usize || chip == Memory::ChrRam as usize {
             self.chr_version += changed;
+            if changed != 0 && chip == Memory::Chr as usize && !self.changed[1] {
+                self.first_change(1, at, old);
+            }
         } else if chip == Memory::Prg as usize {
             self.prg_version += changed;
+            if changed != 0 && !self.changed[0] {
+                self.first_change(0, at, old);
+            }
         } else if chip != Memory::Disk as usize {
             // No window shows a disk.
             self.ram_version += changed;
         }
+    }
+
+    #[cold]
+    fn first_change(&mut self, rom: usize, at: usize, old: u8) {
+        let mut original = self.bytes[ROMS[rom]].clone();
+        original[at] = old;
+        self.original[rom] = Some(original);
+        self.changed[rom] = true;
+    }
+
+    /// Hold the ROMs that a state does not carry, because the game had not changed them.
+    pub(super) fn expect_changed(&mut self, changed: [bool; 2]) {
+        for (i, chip) in ROMS.into_iter().enumerate() {
+            if changed[i] && !self.changed[i] {
+                self.original[i] = Some(self.bytes[chip].clone());
+            } else if self.changed[i]
+                && !changed[i]
+                && let Some(original) = self.original[i].take()
+            {
+                self.bytes[chip] = original;
+            }
+        }
+        self.changed = changed;
     }
 
     fn fill(&mut self, memory: Memory, offset: u32, count: u32, value: u32) {
@@ -475,3 +514,37 @@ mod synthetic {
 pub(super) use synthetic::SYNTHETIC;
 #[cfg(not(any(test, synthetic)))]
 static SYNTHETIC: [Wiring; 0] = [];
+
+impl State for Core {
+    fn pass(&mut self, tape: &mut impl Tape) {
+        // The image decides the others.
+        let Self {
+            r,
+            pins: _,
+            soft: _,
+            sizes: _,
+        } = self;
+        r.pass(tape);
+    }
+}
+
+impl State for Chips {
+    fn pass(&mut self, tape: &mut impl Tape) {
+        for (number, chip) in self.bytes.iter_mut().enumerate() {
+            // A ROM only counts if the game changed it. See `expect_changed`.
+            let place = ROMS.iter().position(|&rom| rom == number);
+            if place.is_none_or(|i| self.changed[i]) {
+                chip.pass(tape);
+            }
+        }
+    }
+}
+
+impl Chips {
+    /// Every copy of a chip is out of date.
+    pub(super) fn touch(&mut self) {
+        self.chr_version += 1;
+        self.prg_version += 1;
+        self.ram_version += 1;
+    }
+}

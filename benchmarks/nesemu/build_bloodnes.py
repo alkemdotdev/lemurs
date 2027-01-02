@@ -14,8 +14,8 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REVISION = "3493200aee26d956253ea4b31cf00a8d5b92d0b1"
-SOURCE_SHA256 = "642b5deaee7a8ceed510a4c394e3aecca4893199e944c08bcd46674b7710ed05"
+REVISION = "1fb093894b2a98ad3646dbaa3f463a1b373aadcc"
+SOURCE_SHA256 = "9ba17dde236b3b18d0f74ddd578c67350ab30d1d81f0728e44ed580a1ce94c3d"
 VERSION = "0.0.25"
 COMPILERS = {
     "macos-arm64": "d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566",

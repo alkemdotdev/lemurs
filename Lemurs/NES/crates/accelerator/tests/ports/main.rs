@@ -16,7 +16,7 @@ mod asm;
 mod cart;
 mod program;
 
-use cart::{Run, Seen, same};
+use cart::{Run, Seen, Viewer, same};
 use lemurs_nes_accelerator::{Device, Input, Machine, Options, Output, Startup};
 use program::Rng;
 use std::{collections::BTreeMap, fmt::Write as _, fs, path::Path, process::Command};
@@ -131,23 +131,17 @@ fn case(devices: [Device; 4], seed: u64) -> Case {
 fn play(case: &Case, event_driven: bool) -> Run {
     let mut machine = Machine::load_with_ports(&case.rom, event_driven, true).unwrap();
     machine.connect(case.devices).unwrap();
+    let mut viewer = Viewer::default();
     let mut run = vec![];
     for step in &case.steps {
         if step.reset {
             machine.soft_reset();
         }
-        let frame = machine.play(&step.inputs, step.output);
+        let output = viewer.output(step.output);
+        let frame = machine.play(&step.inputs, output);
         let seen = frame.map(|f| Seen {
-            cycles: f.cycles,
-            scanline: f.scanline,
-            dot: f.dot,
-            pc: f.pc,
-            registers: f.registers,
-            ram: f.ram.to_vec(),
-            wram: vec![],
-            colors: f.colors.to_vec(),
-            emphasis: f.emphasis.to_vec(),
             audio: vec![],
+            ..viewer.see(&f)
         });
         run.push(seen.map(|mut seen| {
             seen.wram = machine.cartridge_ram().to_vec();

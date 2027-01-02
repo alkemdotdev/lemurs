@@ -69,7 +69,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         let output = if row < first {
             Output::State
         } else {
-            Output::Full
+            Output::Changes
         };
         let frame = machine
             .advance([pad, 0], output)
@@ -82,7 +82,14 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if row < first {
             continue;
         }
-        screen.render_planes(frame.colors, frame.emphasis)?;
+        let new = frame.changes;
+        screen.render_changes(
+            frame.colors,
+            frame.emphasis,
+            new.last,
+            new.picture,
+            new.rows,
+        )?;
         frames.write_all(screen.rgba())?;
         rgba.update(screen.rgba());
         rows.push(sample(pad, frame.ram));

@@ -18,7 +18,7 @@ use std::{
 const BASELINE: &str = "TetaNES 1.0.0";
 const NATIVE: &str = "Lemurs native";
 const EVENT_DRIVEN: &str = "Lemurs event-driven";
-const BLOODNES: &str = "BloodNES 3493200";
+const BLOODNES: &str = "BloodNES 1fb0938";
 
 mod contract;
 mod runner;

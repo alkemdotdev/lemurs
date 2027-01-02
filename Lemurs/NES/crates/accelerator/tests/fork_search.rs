@@ -107,14 +107,15 @@ fn hidden_pad_latches_survive_forks_and_video_resumes() -> Result<(), String> {
                 end: 112,
             },
             Output::Full,
+            Output::Changes,
             Output::State,
-            Output::Full,
+            Output::Changes,
         ];
         for (i, output) in tail.into_iter().enumerate() {
             let f = advance(&mut m, IDLE, output)?;
             let reference = advance(&mut scalar, IDLE, Output::Full)?;
             let pixels = match output {
-                Output::Full => 0..256 * 240,
+                Output::Full | Output::Changes => 0..256 * 240,
                 Output::State => 0..0,
                 Output::Rows { first, end } => usize::from(first) * 256..usize::from(end) * 256,
             };

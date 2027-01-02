@@ -16,6 +16,7 @@ mod vectors;
 #[cfg(test)]
 pub(crate) use vectors::image_for_test;
 
+use crate::state::{State, Tape, digest};
 use crate::{
     Options,
     console::ConsoleKind,
@@ -279,9 +280,11 @@ impl Board {
         wiring: &'static Wiring,
         (region, startup): (Region, Option<Startup>),
         pins: Pins,
-        chips: Chips,
+        mut chips: Chips,
         video: VideoChip,
     ) -> Self {
+        // A board without ROM keeps all of it in a state from the start.
+        chips.changed = [wiring.soft; 2];
         let mut board = Self {
             wiring,
             region,
@@ -707,7 +710,7 @@ impl Board {
     pub(crate) fn cpu_version(&self) -> CpuVersion {
         CpuVersion {
             moves: self.cpu_moves,
-            writes: self.chips.prg_version,
+            writes: self.chips.prg_version + self.chips.patches,
             ram_writes: if self.shows_ram {
                 self.chips.ram_version
             } else {
@@ -1083,5 +1086,76 @@ impl Board {
     #[inline]
     pub(crate) fn clocks_irq(&self) -> bool {
         self.counts_a12
+    }
+}
+
+impl State for Board {
+    fn pass(&mut self, tape: &mut impl Tape) {
+        // The image, the caller or the registers decide the others.
+        let Self {
+            wiring: _,
+            region: _,
+            startup: _,
+            core,
+            parts,
+            chips,
+            map: _,
+            before,
+            video: _,
+            counts_a12: _,
+            hooks: _,
+            ram_window: _,
+            plain_rom: _,
+            cpu_moves: _,
+            shows_ram: _,
+            shares_video: _,
+            plain_video: _,
+            notes: _,
+            audible: _,
+            console: _,
+            lockstep: _,
+        } = self;
+        core.pass(tape);
+        parts.pass(tape);
+        chips.pass(tape);
+        before.pass(tape);
+    }
+}
+
+impl Board {
+    /// Work out the map and everything that follows from it again.
+    pub(crate) fn restored(&mut self) {
+        self.chips.touch();
+        self.remap(table::CPU | table::PPU);
+        self.survey_cpu();
+        self.plain_video = self.has_plain_video();
+    }
+
+    /// Take the same bits from a state that is about to load.
+    pub(crate) fn expect_changed_roms(&mut self, bits: u32) {
+        self.chips.expect_changed([bits & 1 != 0, bits & 2 != 0]);
+    }
+
+    /// Which ROM chips a game has written, one bit each.
+    pub(crate) fn changed_roms(&self) -> u32 {
+        self.chips
+            .changed
+            .iter()
+            .rev()
+            .fold(0, |bits, &c| bits << 1 | u32::from(c))
+    }
+
+    /// A digest of everything that the image and the options fix.
+    pub(crate) fn identity(&self) -> u64 {
+        let name = digest(self.region as u64, self.wiring.name.as_bytes());
+        let roms = [Memory::Prg, Memory::Chr].map(|chip| &self.chips.bytes[chip as usize]);
+        roms.iter().fold(name, |sum, rom| digest(sum, rom))
+    }
+
+    /// The program memory, to patch it as a cheat cartridge does. A state does not
+    /// include these changes.
+    pub(crate) fn program_mut(&mut self) -> &mut [u8] {
+        self.chips.patches += 1;
+        &mut self.chips.bytes[Memory::Prg as usize]
     }
 }

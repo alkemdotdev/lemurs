@@ -14,6 +14,8 @@ mod case;
 mod engines;
 #[path = "../engine-fuzz/lean.rs"]
 mod lean;
+#[path = "../engine-fuzz/reader.rs"]
+mod reader;
 mod um6578;
 
 use case::{PowerOn, Script, Step, board::Loader, rng::Rng};

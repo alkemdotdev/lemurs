@@ -4,22 +4,22 @@
 <text x="265.4" y="166.0" font-size="20" fill="#30221f" font-weight="700">Lemurs event-driven</text>
 <path d="M18.0 188.0L1102.0 188.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
 <text x="34.0" y="233.0" font-size="22" fill="#30221f" font-weight="700">Scrolling</text>
-<rect x="168.9" y="200.0" width="5.9" height="23.0" fill="#30221f"/>
-<text x="185.8" y="219.0" font-size="22" fill="#30221f" font-weight="700">676 frames/s</text>
-<rect x="168.9" y="227.0" width="440.4" height="23.0" fill="#34565b"/>
-<text x="620.2" y="246.0" font-size="22" fill="#34565b" font-weight="700">50,232 frames/s</text>
+<rect x="168.9" y="200.0" width="6.1" height="23.0" fill="#30221f"/>
+<text x="185.9" y="219.0" font-size="22" fill="#30221f" font-weight="700">770 frames/s</text>
+<rect x="168.9" y="227.0" width="446.7" height="23.0" fill="#34565b"/>
+<text x="626.5" y="246.0" font-size="22" fill="#34565b" font-weight="700">56,800 frames/s</text>
 <path d="M18.0 264.0L1102.0 264.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
 <text x="34.0" y="309.0" font-size="22" fill="#30221f" font-weight="700">64 sprites</text>
-<rect x="168.9" y="276.0" width="6.0" height="23.0" fill="#30221f"/>
-<text x="185.8" y="295.0" font-size="22" fill="#30221f" font-weight="700">683 frames/s</text>
+<rect x="168.9" y="276.0" width="6.2" height="23.0" fill="#30221f"/>
+<text x="186.0" y="295.0" font-size="22" fill="#30221f" font-weight="700">784 frames/s</text>
 <rect x="168.9" y="303.0" width="711.3" height="23.0" fill="#34565b"/>
-<text x="891.2" y="322.0" font-size="22" fill="#34565b" font-weight="700">81,143 frames/s</text>
+<text x="891.2" y="322.0" font-size="22" fill="#34565b" font-weight="700">90,453 frames/s</text>
 <path d="M18.0 340.0L1102.0 340.0" stroke="#b49a7b" stroke-width="1" fill="none"/>
 <text x="34.0" y="385.0" font-size="22" fill="#30221f" font-weight="700">Sound</text>
-<rect x="168.9" y="352.0" width="6.3" height="23.0" fill="#30221f"/>
-<text x="186.2" y="371.0" font-size="22" fill="#30221f" font-weight="700">722 frames/s</text>
-<rect x="168.9" y="379.0" width="432.9" height="23.0" fill="#34565b"/>
-<text x="612.7" y="398.0" font-size="22" fill="#34565b" font-weight="700">49,376 frames/s</text>
+<rect x="168.9" y="352.0" width="6.5" height="23.0" fill="#30221f"/>
+<text x="186.3" y="371.0" font-size="22" fill="#30221f" font-weight="700">822 frames/s</text>
+<rect x="168.9" y="379.0" width="445.0" height="23.0" fill="#34565b"/>
+<text x="624.9" y="398.0" font-size="22" fill="#34565b" font-weight="700">56,591 frames/s</text>
 <path d="M18.0 416.0L1102.0 416.0" stroke="#785946" stroke-width="2" fill="none"/>
 <rect y="434" width="1120" height="57" fill="#322826"/>
 <text x="34.0" y="468.0" font-size="19" fill="#f0d6ad" font-weight="700">AMD Ryzen Threadripper PRO 9985WX 64-Cores · 10 trials · 240 frames per trial</text></svg>

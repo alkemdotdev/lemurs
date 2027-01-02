@@ -170,10 +170,18 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
 - The [video chip](src/ppu/catch_up.rs) draws the lines between two register
   changes straight from memory, eight pixels at a time. It can start and
   stop on any dot. A write that takes effect a few dots late still lands on
-  its own dot. The [whole-line renderer](src/ppu/catch_up/lines.rs) finds the
-  sprites of a picture once. It keeps the chip's sprite overflow fault.
-  [Painted tiles](src/ppu/catch_up/paint.rs) last from one picture to the next,
-  until the patterns on the board or the palettes change.
+  its own dot. The [whole-line renderer](src/ppu/catch_up/lines.rs) keeps the
+  chip's sprite overflow fault. The last four setups of registers, patterns and
+  palettes keep their [painted tiles](src/ppu/catch_up/paint.rs).
+- Most lines look like they did one picture ago. The renderer
+  [leaves them alone](src/ppu/catch_up/still.rs) while their setup, scroll
+  position, names, attributes and sprites stay the same. A sprite that changes
+  marks the columns that it leaves and enters. In any doubt the line is drawn.
+  A reset, a different choice of rows or a copy of the machine forgets what the
+  lines show.
+- `Output::Changes` also reports [which pixels are new](src/ppu/changes.rs). A
+  reader that still has the last picture can skip the rest. The
+  [RGBA conversion](../lemurs-tetanes/src/lib.rs) does.
 - The [sound chip](src/apu/advance.rs) crosses the same cycles in one step,
   with any channels playing. Between two sequencer steps every timer only
   counts.
@@ -217,6 +225,15 @@ like this.
 ```sh
 SHADOW_SEED=1000 SHADOW_CASES=400 \
   cargo test --release --locked -p lemurs-nes-accelerator shadow -- --nocapture
+```
+
+[Small changes](src/ppu/catch_up/still/tests.rs) to a still picture compare it
+with single dots as well. Each input of a pixel changes by itself, between two
+pictures and in the middle of one.
+
+```sh
+STILL_CASES=2000 STILL_SEED=1 \
+  cargo test --release --locked -p lemurs-nes-accelerator small_changes
 ```
 
 The [fuzzer](examples/engine-fuzz/) plays random cartridges on both engines

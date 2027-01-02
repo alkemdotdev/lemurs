@@ -60,6 +60,7 @@ fn happen(machine: &mut Machine, event: Event) {
 }
 
 fn play(machine: &mut Machine, script: &[Step]) -> Run {
+    let mut viewer = cart::Viewer::default();
     let pictures = script.iter().map(|step| {
         for &event in &step.events {
             happen(machine, event);
@@ -69,7 +70,7 @@ fn play(machine: &mut Machine, script: &[Step]) -> Run {
             reset: false,
             output: lemurs_nes_accelerator::Output::Full,
         };
-        cart::picture(machine, &picture)
+        viewer.picture(machine, &picture)
     });
     pictures.collect()
 }

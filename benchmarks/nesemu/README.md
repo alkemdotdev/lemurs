@@ -165,6 +165,10 @@ An incorrect picture stops the run. The timed RAM checks establish progress,
 not pixel accuracy. See the [right-edge test](pixels/) and the
 [scroll register test](pixels/scroll-register.md) for separate evidence.
 
+The BloodNES worker converts only the rows that changed since the last frame,
+like BloodNES's own window and speed test. Lemurs does the same. The untimed
+check compares that picture with a full conversion after every frame.
+
 ## Count the work behind a picture
 
 Use a count of host instructions to compare two versions of Lemurs
@@ -213,7 +217,7 @@ step on an idle core, here core 2, with 10 trials of 240 frames per scene.
 | [Nestopia](https://github.com/libretro/nestopia/tree/f7f5868259ded630f4d6a6cb5837d11425b37864) | `f7f5868` | XRGB8888, 48kHz |
 | [Mesen](https://github.com/libretro/Mesen/tree/db07fcfce64cb09e95b4c61bff39d94c457eeddb) | `db07fcf` | XRGB8888, 48kHz |
 
-Use the original [BloodNES 3493200](https://github.com/AZHenley/bloodnes/tree/3493200aee26d956253ea4b31cf00a8d5b92d0b1)
+Use the original [BloodNES 1fb0938](https://github.com/AZHenley/bloodnes/tree/1fb093894b2a98ad3646dbaa3f463a1b373aadcc)
 and the [four additional Rust engines](extra/). The published numbers use
 unmodified core sources. The separate diagnostic experiments document
 their local changes and never contribute a time.

@@ -190,6 +190,10 @@ impl Apu {
         self.audio = Some(Box::new(Audio::new(self.region, self.even)));
     }
 
+    pub(crate) fn has_audio(&self) -> bool {
+        self.audio.is_some()
+    }
+
     pub(crate) fn begin_frame(&mut self) {
         if let Some(audio) = &mut self.audio {
             audio.samples.clear();
@@ -417,6 +421,55 @@ impl Apu {
                 }
                 _ => {}
             }
+        }
+    }
+}
+
+crate::state::state!(Dmc {
+    period,
+    timer,
+    bits,
+    start,
+    address,
+    size,
+    remaining,
+    load_delay,
+    abort_delay,
+    full,
+    just_filled,
+    finishing,
+    loop_sample,
+    irq_enabled,
+    pending,
+});
+
+impl crate::state::State for Apu {
+    fn pass(&mut self, tape: &mut impl crate::state::Tape) {
+        // The region decides the first two. The caller decides whether there is sound.
+        let Self {
+            sound: _,
+            region: _,
+            even,
+            phase,
+            five_step,
+            next_five_step,
+            reset_delay,
+            inhibit,
+            frame_irq,
+            frame_hold,
+            lengths,
+            halted,
+            enabled,
+            channel_write,
+            dmc,
+            audio,
+        } = self;
+        ((even, phase), (five_step, next_five_step)).pass(tape);
+        ((reset_delay, inhibit), (frame_irq, frame_hold)).pass(tape);
+        ((lengths, halted), (enabled, channel_write)).pass(tape);
+        dmc.pass(tape);
+        if let Some(audio) = audio {
+            audio.pass(tape);
         }
     }
 }

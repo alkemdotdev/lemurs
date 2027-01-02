@@ -87,10 +87,11 @@ impl Engine for NativeRgb {
     fn advance(&mut self) -> Result<[u8; 6]> {
         let f = self
             .machine
-            .run_frame([PAD_A, 0])
+            .advance([PAD_A, 0], Output::Changes)
             .map_err(anyhow::Error::msg)?;
+        let new = f.changes;
         self.frame
-            .render_planes(f.colors, f.emphasis)
+            .render_changes(f.colors, f.emphasis, new.last, new.picture, new.rows)
             .map_err(anyhow::Error::msg)?;
         black_box(self.frame.rgba());
         ensure!(
@@ -360,6 +361,59 @@ mod tests {
             Ok(r)
         }
     }
+    /// A program whose background scrolls in every eighth picture, while a sprite
+    /// moves in each one.
+    fn cartridge() -> Vec<u8> {
+        #[rustfmt::skip]
+        let reset = [
+            0x2c, 2, 0x20, 0x10, 0xfb, 0x2c, 2, 0x20, 0x10, 0xfb, // two vertical blanks
+            0xa9, 0x3f, 0x8d, 6, 0x20, 0xa9, 0, 0x8d, 6, 0x20, 0xaa, // $3F00, X = 0
+            0x8a, 0x8d, 7, 0x20, 0xe8, 0xe0, 32, 0xd0, 0xf7, // 32 colors
+            0xa9, 0x20, 0x8d, 6, 0x20, 0xa9, 0, 0x8d, 6, 0x20, 0xa0, 8, 0xaa, // $2000
+            0x8a, 0x8d, 7, 0x20, 0xe8, 0xd0, 0xf9, 0x88, 0xd0, 0xf6, // names
+            0xa9, 0x80, 0x8d, 0, 0x20, 0xa9, 0x1e, 0x8d, 1, 0x20, // interrupt, picture
+            0x4c, 0x36, 0x80,
+        ];
+        #[rustfmt::skip]
+        let nmi = [
+            0xe6, 0, 0xa5, 0, 0x8d, 3, 2, // count, sprite X
+            0x4a, 0x4a, 0x4a, 0x8d, 5, 0x20, 0xa9, 0, 0x8d, 5, 0x20, // scroll
+            0xa9, 100, 0x8d, 0, 2, 0xa9, 2, 0x8d, 0x14, 0x40, 0x40, // sprite Y, transfer
+        ];
+        let mut rom = vec![0; 16 + 32768];
+        rom[..7].copy_from_slice(b"NES\x1a\x02\x01\x01");
+        rom[16..16 + reset.len()].copy_from_slice(&reset);
+        rom[16 + 0x1000..16 + 0x1000 + nmi.len()].copy_from_slice(&nmi);
+        rom[16 + 0x7ffa..].copy_from_slice(&[0, 0x90, 0, 0x80, 0, 0x80]);
+        rom.extend((0..8192u32).map(|i| (i * 37 / 4) as u8));
+        rom
+    }
+
+    #[test]
+    fn rgb_from_the_reported_changes_matches_a_full_conversion() {
+        let rom = cartridge();
+        for event_driven in [false, true] {
+            let mut rgb = NativeRgb {
+                machine: Machine::load_with_ports(&rom, event_driven, true).unwrap(),
+                frame: Frame::default(),
+                sound: false,
+                samples: 0,
+                peak: 0,
+            };
+            let mut machine = Machine::load(&rom).unwrap();
+            let mut pictures = std::collections::BTreeSet::new();
+            for picture in 0..40 {
+                rgb.advance().unwrap();
+                let f = machine.run_frame([PAD_A, 0]).unwrap();
+                let mut whole = Frame::default();
+                whole.render_planes(f.colors, f.emphasis).unwrap();
+                assert!(rgb.frame.rgba() == whole.rgba(), "picture {picture}");
+                pictures.insert(f.colors.to_vec());
+            }
+            assert!(pictures.len() > 30, "the sprite stands still");
+        }
+    }
+
     #[test]
     fn checks_every_frame_including_the_middle_and_the_final_frame() {
         for miss in [25, 27, 29] {

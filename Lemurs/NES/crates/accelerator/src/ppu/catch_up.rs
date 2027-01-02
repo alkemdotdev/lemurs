@@ -4,7 +4,6 @@
 //! number of ticks, down to latches that no program can read. A register write
 //! that lands a few dots late still takes effect at its own dot.
 use super::{Ppu, palette_index};
-use std::ops::Range;
 
 mod flags;
 mod line;
@@ -13,14 +12,17 @@ mod paint;
 #[cfg(test)]
 mod programs;
 mod sprites;
+mod still;
 #[cfg(test)]
 mod tests;
 
 pub(super) use lines::SpritesByLine;
-pub(super) use paint::Sheets;
+pub(super) use paint::{Painted, copy_colors, store_colors};
+pub(super) use still::{ALL, Columns, Shown};
 
 /// What the event-driven renderer remembers to save time. It is not part of the chip:
 /// two chips in the same state may remember different things.
+#[derive(Default)]
 pub(super) struct Shortcut<T>(pub(super) T);
 
 /// A copy of the machine forgets it. Finding it again takes less time than
@@ -88,13 +90,6 @@ impl Ppu {
             if self.cycles == self.addr_at {
                 self.apply_address();
             }
-        }
-    }
-
-    /// Give pixels of the plane the emphasis of the mask register.
-    fn emphasize(&mut self, pixels: Range<usize>) {
-        if self.video.tint.is_none() {
-            self.video.emphasis[pixels].fill(self.mask >> 5);
         }
     }
 
@@ -199,8 +194,6 @@ impl Ppu {
             self.sprites.count_down(last - first);
             let row = self.scanline.wrapping_sub(self.video.first);
             if VIDEO && row < self.video.height {
-                let start = usize::from(row) * 256;
-                let pixels = start + usize::from(first)..start + usize::from(last);
                 // The scroll position can point into the palette.
                 let index = if self.v & 0x3f00 == 0x3f00 {
                     palette_index(self.v)
@@ -208,8 +201,10 @@ impl Ppu {
                     0
                 };
                 let shown = if self.mask & 1 == 0 { 0x3f } else { 0x30 };
-                self.video.pixels[pixels.clone()].fill(self.palette[index] & shown);
-                self.emphasize(pixels);
+                let blank = [self.palette[index] & shown; 256];
+                let pixels = &blank[usize::from(first)..usize::from(last)];
+                self.video
+                    .store(row.into(), first.into(), pixels, self.mask >> 5);
             }
         }
         self.cycles += u64::from(end - self.dot);

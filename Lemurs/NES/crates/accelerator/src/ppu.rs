@@ -3,9 +3,12 @@
 //! a discarded read can clock MMC3, including when output is disabled.
 //! Lines carry their NTSC numbers in every region. See `beam`.
 use crate::{board::Board, startup::Startup};
+use catch_up::Shortcut;
+pub use changes::Changes;
 
 mod beam;
 mod catch_up;
+mod changes;
 mod cpu;
 mod horizon;
 mod sprites;
@@ -29,6 +32,12 @@ struct Video {
     /// The emphasis that the mask register and every byte of the plane have had
     /// since the picture began. Nobody needs to store it again.
     tint: Option<u8>,
+    /// What the border of the finished picture covers. See `draw_border`.
+    covered: Vec<u8>,
+    /// What the lines show, so that the next picture can leave them alone.
+    shown: Shortcut<Option<Box<catch_up::Shown>>>,
+    /// Which pixels are new, for readers that ask.
+    log: Shortcut<changes::Log>,
 }
 
 impl Video {
@@ -106,7 +115,7 @@ pub(crate) struct Ppu {
     attr_lo: u16,
     attr_hi: u16,
     palette: [u8; 32],
-    painted: catch_up::Shortcut<Option<Box<catch_up::Sheets>>>,
+    painted: Shortcut<catch_up::Painted>,
     pub(crate) board: Board,
 }
 
@@ -188,7 +197,7 @@ impl Ppu {
             attr_lo: 0,
             attr_hi: 0,
             palette: [0; 32],
-            painted: catch_up::Shortcut(None),
+            painted: Shortcut::default(),
             board,
         }
     }
@@ -196,6 +205,8 @@ impl Ppu {
     /// PPU.softReset preserves v, OAM, palette, bus charge and elapsed time. The
     /// cartridge has its own reset.
     pub(crate) fn soft_reset(&mut self) {
+        // The beam crosses the same lines again, still in the same frame.
+        self.video.shown.0 = None;
         self.scanline = 0;
         self.dot = 0;
         self.odd = false;
@@ -229,6 +240,7 @@ impl Ppu {
     /// pixel is overwritten, including those produced during forced blank.
     pub(crate) fn prepare_rows(&mut self, first: u16, end: u16) {
         assert!(first < end && end <= 240);
+        self.lift_border();
         let height = end - first;
         if height != self.video.height {
             let size = usize::from(height) * 256;
@@ -236,13 +248,19 @@ impl Ppu {
             self.video.emphasis = vec![0; size].into_boxed_slice();
             self.video.tint = Some(0);
         }
+        if (first, height) != (self.video.first, self.video.height) {
+            // Each row now stands for another line.
+            self.video.shown.0 = None;
+        }
         self.video.first = first;
         self.video.height = height;
+        self.video.log.0.picture = 0;
         let head = std::mem::take(&mut self.head);
         if self.scanline < 240 {
             self.video.take_rows(&head);
             // The line is only drawn up to the beam.
             self.video.tint = None;
+            self.video.shown.0 = None;
         }
         let tint = self.mask >> 5;
         if self.video.tint != Some(tint) {
@@ -261,6 +279,7 @@ impl Ppu {
             pixels: blank(),
             emphasis: blank(),
             tint: None,
+            ..Video::default()
         };
         self.head = std::mem::replace(&mut self.video, head);
     }
@@ -272,6 +291,18 @@ impl Ppu {
 
     pub(crate) fn prepare_video(&mut self) {
         self.prepare_rows(0, 240);
+    }
+
+    /// The same, and compare the new picture with the one in the planes.
+    pub(crate) fn prepare_changes(&mut self) {
+        // A reset may have begun this picture already and replaced some of the last one.
+        let last = if self.scanline < 240 {
+            0
+        } else {
+            self.video.log.0.picture
+        };
+        self.prepare_video();
+        self.video.log.0.begin(last);
     }
 
     /// The color of a pixel and the dot on which the beam drew it, if it did so in
@@ -287,6 +318,16 @@ impl Ppu {
     /// callers after a complete picture with video enabled.
     pub(crate) fn planes(&self) -> Option<(&[u8], &[u8])> {
         (self.video.height != 0).then_some((&self.video.pixels, &self.video.emphasis))
+    }
+
+    /// The one emphasis of the whole plane, if nothing changed it on the way.
+    /// A border has none.
+    pub(crate) fn tint(&self) -> Option<u8> {
+        (self.video.tint).filter(|&tint| tint == 0 || !self.beam.has_border)
+    }
+
+    pub(crate) fn changes(&self) -> Changes<'_> {
+        self.video.changes()
     }
 
     #[inline]
@@ -730,5 +771,25 @@ impl Ppu {
         if self.cycles == self.addr_at {
             self.apply_address();
         }
+    }
+}
+
+// The next picture replaces `video` and `head`. The region decides the beam.
+crate::state::state!(Ppu {
+    scanline, dot, frame, cycles, status, latch, odd, ctrl, mask, warming, lost_write, suppress,
+    low_at, bit5_at, high_at, v, t, fine_x, second_write, pending_addr, addr_at, pending_mask,
+    mask_at, buffer, refill_at, oam_addr, oam_data, frozen_oam_row, oam, sprites, hit_pending,
+    fetch_addr, tile, tile_attr, pattern, bg_lo, bg_hi, attr_lo, attr_hi, palette, board;
+    video, head, beam, long_line, long_line_dots, extra_dots, refresh_from, painted,
+});
+
+impl Ppu {
+    /// Forget what belongs to the time before a state was loaded.
+    pub(crate) fn restored(&mut self) {
+        self.painted = Shortcut::default();
+        self.video.shown.0 = None;
+        self.video.tint = None;
+        self.head = Video::default();
+        self.board.restored();
     }
 }

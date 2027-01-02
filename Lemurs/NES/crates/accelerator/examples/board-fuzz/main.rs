@@ -20,6 +20,8 @@ mod engines;
 #[path = "../engine-fuzz/lean.rs"]
 mod lean;
 mod program;
+#[path = "../engine-fuzz/reader.rs"]
+mod reader;
 
 use case::{PowerOn, Script, Step, board::Loader, rng::Rng};
 use engines::Mismatch;

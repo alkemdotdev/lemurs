@@ -46,6 +46,35 @@ pub(crate) struct Chip {
     pub(crate) next: u64,
 }
 
+crate::state::state!(Timer {
+    control,
+    preset,
+    count,
+    divider
+});
+crate::state::state!(Transfer {
+    control,
+    page,
+    source,
+    target,
+    length,
+    running,
+    done
+});
+crate::state::state!(Chip {
+    select,
+    palette,
+    unlocked,
+    timing,
+    lines,
+    mask,
+    pending,
+    timer,
+    transfer,
+    shown,
+    next
+});
+
 /// Where the next byte of a transfer comes from.
 #[derive(Clone, Copy)]
 pub(crate) enum Place {

@@ -24,19 +24,19 @@
 <text x="34" y="54" font-size="16" fill="#594135"></text>
 <rect x="284" y="22" width="276.00" height="22" fill="#214f50"/>
 <g text-anchor="end" font-size="22">
-<text x="716" y="41" font-weight="700">16,869,658</text>
-<text x="872" y="41">263,588</text>
-<text x="1086" y="41" fill="#214f50" font-weight="700">7,849.8M</text>
+<text x="716" y="41" font-weight="700">16,314,591</text>
+<text x="872" y="41">254,915</text>
+<text x="1086" y="41" fill="#214f50" font-weight="700">7,591.5M</text>
 </g></g>
 <path d="M18 248H1102" stroke="#b49a7b"/>
 <g transform="translate(0,248)">
 <text x="34" y="34" font-size="22" font-weight="700">QuickNES</text>
 <text x="34" y="54" font-size="16" fill="#594135">1.0-WIPa3bcb8f</text>
-<rect x="284" y="22" width="223.22" height="22" fill="#214f50"/>
+<rect x="284" y="22" width="229.45" height="22" fill="#214f50"/>
 <g text-anchor="end" font-size="22">
-<text x="716" y="41" font-weight="700">13,643,418</text>
-<text x="872" y="41">213,178</text>
-<text x="1086" y="41" fill="#214f50" font-weight="700">6,348.6M</text>
+<text x="716" y="41" font-weight="700">13,562,906</text>
+<text x="872" y="41">211,920</text>
+<text x="1086" y="41" fill="#214f50" font-weight="700">6,311.1M</text>
 </g></g>
 <rect x="18" y="314" width="1084" height="66" fill="#edd6b4"/>
 <path d="M18 314H1102" stroke="#b49a7b"/>
@@ -45,9 +45,9 @@
 <text x="34" y="54" font-size="16" fill="#594135">1.0.0</text>
 <rect x="284" y="22" width="3.00" height="22" fill="#30221f"/>
 <g text-anchor="end" font-size="22">
-<text x="716" y="41" font-weight="700">64,197</text>
-<text x="872" y="41">1,003</text>
-<text x="1086" y="41" fill="#30221f" font-weight="700">29.9M</text>
+<text x="716" y="41" font-weight="700">63,529</text>
+<text x="872" y="41">993</text>
+<text x="1086" y="41" fill="#30221f" font-weight="700">29.6M</text>
 </g></g>
 <path d="M18 380H1102" stroke="#b49a7b"/>
 <g transform="translate(0,380)">
@@ -55,9 +55,9 @@
 <text x="34" y="54" font-size="16" fill="#594135"></text>
 <rect x="284" y="22" width="3.00" height="22" fill="#8b3326"/>
 <g text-anchor="end" font-size="22">
-<text x="716" y="41" font-weight="700">52,206</text>
-<text x="872" y="41">816</text>
-<text x="1086" y="41" fill="#8b3326" font-weight="700">24.3M</text>
+<text x="716" y="41" font-weight="700">51,981</text>
+<text x="872" y="41">812</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">24.2M</text>
 </g></g>
 <path d="M18 446H1102" stroke="#b49a7b"/>
 <g transform="translate(0,446)">
@@ -65,9 +65,9 @@
 <text x="34" y="54" font-size="16" fill="#594135"></text>
 <rect x="284" y="22" width="3.00" height="22" fill="#8b3326"/>
 <g text-anchor="end" font-size="22">
-<text x="716" y="41" font-weight="700">3,777</text>
-<text x="872" y="41">59</text>
-<text x="1086" y="41" fill="#8b3326" font-weight="700">1.8M</text>
+<text x="716" y="41" font-weight="700">3,706</text>
+<text x="872" y="41">58</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">1.7M</text>
 </g></g>
 <path d="M18 512H1102" stroke="#785946" stroke-width="2"/>
 

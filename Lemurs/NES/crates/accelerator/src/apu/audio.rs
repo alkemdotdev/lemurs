@@ -497,6 +497,45 @@ impl Audio {
     }
 }
 
+crate::state::state!(Envelope {
+    control,
+    start,
+    divider,
+    decay
+});
+crate::state::state!(Pulse {
+    envelope,
+    period,
+    timer,
+    phase,
+    sweep,
+    divider,
+    reload
+});
+crate::state::state!(Triangle {
+    period,
+    timer,
+    phase,
+    control,
+    linear,
+    reload
+});
+crate::state::state!(Noise {
+    envelope,
+    period,
+    timer,
+    shift,
+    mode
+});
+crate::state::state!(Dac {
+    output,
+    buffer,
+    silent,
+    shift
+});
+// The samples belong to the picture that has ended.
+crate::state::state!(Audio { pulse1, pulse2, triangle, noise, dmc, phase; region, sound, samples });
+
 #[cfg(test)]
 mod tests {
     use super::super::*;

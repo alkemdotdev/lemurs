@@ -4,7 +4,7 @@ use super::{
     case::{Script, Step, board::Loader},
     engines::{self, Mismatch},
 };
-use lemurs_nes_accelerator::{Frame, Mmc3Chip, Output, Startup};
+use lemurs_nes_accelerator::{Changes, Frame, Mmc3Chip, Output, Startup};
 use std::{
     io::{self, BufReader, Read, Write},
     path::Path,
@@ -94,7 +94,7 @@ impl Lean {
 
     fn picture(&mut self, step: &Step, reset: bool) -> io::Result<Picture> {
         let (first, end) = match step.output {
-            Output::Full => (0, 240),
+            Output::Full | Output::Changes => (0, 240),
             Output::State => (0, 0),
             Output::Rows { first, end } => (first, end),
         };
@@ -187,7 +187,9 @@ impl Picture {
             ram: self.ram.as_slice().try_into().expect("2 KiB of RAM"),
             colors: &self.colors,
             emphasis: &self.emphasis,
+            changes: Changes::default(),
             audio: if sound { &samples } else { &[] },
+            tint: None,
         };
         engines::difference(&lean, scalar, ["Lean", "scalar"])
     }

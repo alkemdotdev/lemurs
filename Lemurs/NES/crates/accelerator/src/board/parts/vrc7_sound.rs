@@ -425,3 +425,30 @@ impl Vrc7Sound {
         VRC7_GAIN * sum.clamp(-510, 510)
     }
 }
+
+crate::state::state_enum!(Stage: Damp, Attack, Decay, Sustain);
+crate::state::state!(Operator { phase, stage, fade });
+crate::state::state!(Channel {
+    low,
+    control,
+    voice,
+    modulator,
+    carrier,
+    last,
+    before,
+    output
+});
+crate::state::state!(Clock {
+    test,
+    time,
+    tremolo,
+    vibrato
+});
+crate::state::state!(Vrc7Sound {
+    select,
+    custom,
+    held,
+    channels,
+    wait,
+    clock
+});

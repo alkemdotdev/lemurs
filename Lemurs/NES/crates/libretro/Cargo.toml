@@ -1,0 +1,15 @@
+[package]
+name = "lemurs-nes-libretro"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Run the Lemurs event-driven NES engine in any libretro frontend"
+
+[lib]
+name = "lemurs_libretro"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+lemurs-nes-accelerator = { path = "../accelerator" }
+lemurs-nes-tetanes = { path = "../lemurs-tetanes" }

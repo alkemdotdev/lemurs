@@ -1,6 +1,6 @@
 //! Play a case on two engines and describe the first difference.
-use super::{Machine, case::Script};
-use lemurs_nes_accelerator::Frame;
+use super::{Machine, case::Script, reader::Reader};
+use lemurs_nes_accelerator::{Frame, Output};
 use std::{
     any::Any,
     panic::{AssertUnwindSafe, catch_unwind},
@@ -19,9 +19,16 @@ pub fn compare(case: &Script) -> Option<Mismatch> {
     let [mut scalar, mut event_driven] =
         [false, true].map(|event_driven| case.load(event_driven).expect("a supported board"));
     let names = ["scalar", "event-driven"];
+    let mut readers = [Reader::default(), Reader::default()];
     let mut stuck = false;
     for (picture, step) in case.steps.iter().enumerate() {
         let run = || {
+            if picture % 8 == 5 {
+                // Nobody notices that another machine goes on from a saved state.
+                let state = event_driven.save_state();
+                event_driven = case.load(true).expect("a supported board");
+                event_driven.load_state(&state).expect("a state that fits");
+            }
             if step.reset || stuck {
                 scalar.soft_reset();
                 event_driven.soft_reset();
@@ -30,11 +37,18 @@ pub fn compare(case: &Script) -> Option<Mismatch> {
                 // A copy forgets its shortcuts but no state.
                 event_driven = event_driven.clone();
             }
-            let expected = scalar.advance(step.pads, step.output);
-            let actual = event_driven.advance(step.pads, step.output);
+            let output = match step.output {
+                Output::Full if picture % 4 != 3 => Output::Changes,
+                other => other,
+            };
+            let expected = scalar.advance(step.pads, output);
+            let actual = event_driven.advance(step.pads, output);
             let failed = expected.is_err();
             let detail = match (&expected, &actual) {
-                (Ok(a), Ok(b)) => difference(a, b, names),
+                (Ok(a), Ok(b)) => difference(a, b, names).or_else(|| {
+                    let [one, other] = &mut readers;
+                    follow(one, a).or_else(|| follow(other, b))
+                }),
                 (Err(a), Err(b)) if a == b => None,
                 (a, b) => Some(format!(
                     "result: scalar {}, event-driven {}",
@@ -62,6 +76,13 @@ pub fn compare(case: &Script) -> Option<Mismatch> {
         stuck = failed;
     }
     None
+}
+
+/// Whether a reader that copies only the reported changes gets the same picture.
+fn follow(reader: &mut Reader, frame: &Frame) -> Option<String> {
+    let changes = frame.changes;
+    let numbers = [changes.last, changes.picture];
+    reader.follow([frame.colors, frame.emphasis], numbers, changes.rows)
 }
 
 /// A few bytes of each bank through the CPU's current map. Without RAM at

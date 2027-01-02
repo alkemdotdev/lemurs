@@ -89,6 +89,7 @@ impl Ppu {
                 pixels: self.video.pixels[..bytes].into(),
                 emphasis: self.video.emphasis[..bytes].into(),
                 tint: None,
+                ..Video::default()
             };
         }
     }

@@ -93,10 +93,11 @@ for (const [suite,{count}] of Object.entries(suites)) {
     : ref.tests.map(row=>row.address);
   if (new Set(tests).size!==count || tests.length!==count) throw Error('Invalid '+suite+' test list');
   const results: Record<string, Results> = {};
-  for(const engine of Object.keys(engines)){
+  for(const [engine,name] of Object.entries(engines)){
     const r = load(engine);
     const fail = () => Error('Inconsistent '+suite+' results for '+engine);
-    if (r.revision!==ref.revision || r.max_frames!==ref.max_frames) throw fail();
+    // Our engines belong to one checkout. Another emulator has its own pin and can be tested again alone.
+    if ((name.startsWith('Lemurs ') && r.revision!==ref.revision) || r.max_frames!==ref.max_frames) throw fail();
     if(suite==='coin'){
       if(!('tests' in r && 'tests' in ref) || r.rom_sha256!==ref.rom_sha256) throw fail();
       results[engine]=accuracy(r, tests);

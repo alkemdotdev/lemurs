@@ -24,19 +24,53 @@ fn has_picture(pixels: [u8]) -> bool {
     false
 }
 
-// Write the entire display buffer, including the NES emphasis bits. The
+// The display buffer and the picture that it shows.
+struct Screen {
+    colors: Vec<u8>
+    tint: Vec<u8>
+    rgb: Vec<u32>
+}
+
+// No color code is 255, so every row of a new screen counts as changed.
+fn blank(size: u64) -> Screen {
+    Screen { colors: Vec.filled(size, 255u8), tint: [], rgb: Vec.filled(size, 0u32) }
+}
+
+// Comparing rows with == here would also slow down the core's own row cache.
+fn same(a: [u8], b: [u8]) -> bool { std.bytes.common_prefix_len(a, b) == 256 }
+
+// BloodNES converts only the rows that changed. That code belongs to the C
+// host, which this worker replaces. Include the NES emphasis bits. The
 // compiler cannot tell which pixel the consumer will read on each frame.
-fn convert_rgb(video: Video, mut output: Vec<u32>) {
-    let pixels = video.frame.view_of()
-    let dst = output.items.slice_mut(0, PIXELS_PER_FRAME)
-    if video.tint.len() == 0 {
-        for i in 0u64..PIXELS_PER_FRAME {
-            dst[i] = DISPLAY[(pixels[i] & 63).to_u64()]
-        }
-    } else {
-        for i in 0u64..PIXELS_PER_FRAME { dst[i] = pixel_rgb(video, i) }
+fn convert_rgb(video: Video, mut screen: Screen) {
+    let tinted = video.tint.len() != 0
+    if tinted != (screen.tint.len() != 0) {
+        // The core keeps an emphasis plane only while a pixel needs it.
+        screen.colors = Vec.filled(PIXELS_PER_FRAME, 255u8)
+        screen.tint = video.tint.clone()
     }
-    let _ = dst[0u64.black_box()].black_box()
+    for y in 0u64..240 {
+        let at = y * 256
+        let end = at + 256
+        let colors = video.frame[at..end]
+        if same(colors, screen.colors[at..end])
+            && (!tinted || same(video.tint[at..end], screen.tint[at..end])) { continue }
+        screen.colors.copy_from_slice(at, video.frame, at, 256)
+        if tinted { screen.tint.copy_from_slice(at, video.tint, at, 256) }
+        let row = screen.rgb.items.slice_mut(at, end)
+        for x in 0u64..256 {
+            row[x] = if tinted { pixel_rgb(video, at + x) } else { DISPLAY[(colors[x] & 63).to_u64()] }
+        }
+    }
+    let _ = screen.rgb[0u64.black_box()].black_box()
+}
+
+// The first pixel whose RGB value differs from a full conversion.
+fn wrong_rgb(video: Video, screen: Screen) -> Option<u64> {
+    for i in 0u64..screen.rgb.len() {
+        if screen.rgb[i] != pixel_rgb(video, i) { return .Some(i) }
+    }
+    .None
 }
 
 pub fn main() fails { std.sys.IoError } {
@@ -73,6 +107,7 @@ pub fn main() fails { std.sys.IoError } {
             return reject("did not reach interrupt 24 in 64 frames")
         }
 
+        let screen = blank(if rgb || compare { PIXELS_PER_FRAME } else { 0 })
         // Compare raw palette indices on a separate boot, outside the timer.
         if compare {
             let area = PIXELS_PER_FRAME
@@ -98,12 +133,13 @@ pub fn main() fails { std.sys.IoError } {
                         return reject("frame ${i + 1}, interrupt ${i + 25}, pixel (${j % 256}, ${j / 256}): Lean $want, BloodNES ${pixels[j]}")
                     }
                 }
+                convert_rgb(nes.bus.video, mut screen)
+                if wrong_rgb(nes.bus.video, screen) is .Some(j) { return reject("frame ${i + 1}: RGB mismatch at pixel $j") }
             }
             std.sys.Stdio.write_out("matched $count frames\n")?
             return
         }
 
-        let picture = Vec.filled(if rgb { PIXELS_PER_FRAME } else { 0 }, 0u32)
         // BloodNES clocks a 48kHz mono mixer from a 1,789,773Hz NTSC CPU.
         // Discard warmup output but retain its fractional sample phase.
         let first_cycle = nes.bus.cycles
@@ -115,7 +151,7 @@ pub fn main() fails { std.sys.IoError } {
         for i in 0u64..count {
             nes.bus.pads = [1, 0]
             frame(mut nes)
-            if rgb { convert_rgb(nes.bus.video, mut picture) }
+            if rgb { convert_rgb(nes.bus.video, mut screen) }
             if sound {
                 samples += nes.bus.synth.pcm.len()
                 let expected = ((nes.bus.cycles - first_cycle) * 48000 + phase) / 1789773
@@ -136,11 +172,9 @@ pub fn main() fails { std.sys.IoError } {
 
         if !has_picture(nes.bus.video.frame) { return reject("blank or missing video") }
         if nes.bus.synth.pcm.len() != 0 { return reject("unexpected audio output") }
-        for i in 0u64..picture.len() {
-            if picture[i] != pixel_rgb(nes.bus.video, i) { return reject("RGB mismatch at pixel $i") }
-        }
+        if wrong_rgb(nes.bus.video, screen) is .Some(i) { return reject("RGB mismatch at pixel $i") }
         let format = if rgb { "XRGB8888" } else { "PPU" }
         let rate: u32 = if sound { 48000 } else { 0 }
-        std.sys.Stdio.write_out("{\"name\":\"BloodNES 3493200\",\"elapsed_ns\":$elapsed,\"warmup\":$warm,\"width\":256,\"height\":240,\"audio_frames\":$samples,\"audio_rate_hz\":$rate,\"audio_peak\":$peak,\"video_format\":\"$format\"}\n")?
+        std.sys.Stdio.write_out("{\"name\":\"BloodNES 1fb0938\",\"elapsed_ns\":$elapsed,\"warmup\":$warm,\"width\":256,\"height\":240,\"audio_frames\":$samples,\"audio_rate_hz\":$rate,\"audio_peak\":$peak,\"video_format\":\"$format\"}\n")?
     }
 }

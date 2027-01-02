@@ -25,6 +25,8 @@ use sunsoft5b_sound::Sunsoft5BSound;
 use vrc6_sound::Vrc6Sound;
 use vrc7_sound::Vrc7Sound;
 
+use crate::state::{State, Tape};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Part {
     A12Counter,
@@ -170,6 +172,30 @@ impl Parts {
             Part::Namco163Sound => self.namco163.level(),
             Part::Sunsoft5BSound => self.sunsoft5b.level(),
             Part::FdsSound => self.fds.level(),
+        }
+    }
+}
+
+impl State for Parts {
+    fn pass(&mut self, tape: &mut impl Tape) {
+        // `sent` only serves tools.
+        let Self {
+            a12,
+            eeprom,
+            mmc5,
+            vrc6,
+            vrc7,
+            namco163,
+            sunsoft5b,
+            fds,
+            pic,
+            sent: _,
+        } = self;
+        ((a12, eeprom), (mmc5, vrc6)).pass(tape);
+        ((vrc7, namco163), (sunsoft5b, fds)).pass(tape);
+        // The board decides whether it has one.
+        if let Some(pic) = pic {
+            pic.pass(tape);
         }
     }
 }
