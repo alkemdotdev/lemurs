@@ -74,7 +74,7 @@ test('the floor 1 replay and instructions work without scripts', async ({browser
     expect(await picture(clip.locator('[data-lane=original]'))).toBe('54a6fa388fdf9a1dbe2ec396fc92fc208a4c31961948378353e38f53b790125d');
     expect(await picture(clip.locator('[data-lane=jump]'))).toBe('82a6493cb8b9b0ab51770aa8a6dccd66a530d27901f5186cc1073640e869f383');
     await expect(page.getByText('The second jump now starts on frame 7,522.')).toHaveCount(1);
-    await expect(page.locator('main a[download$=".csv"]')).toHaveCount(2);
+    await expect(page.locator('main a[download$=".csv"]')).toHaveCount(3);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   } finally { await page.close(); }
 });

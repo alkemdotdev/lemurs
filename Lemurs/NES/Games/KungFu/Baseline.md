@@ -17,18 +17,20 @@ describes stepping to the disappearance of the enemies.
 uses the start of control. The rules specify control changes and leave the
 exact pictures open. These visible cues are our approximation.
 
-| QuickNES event | Two-frame turn | Jump on floor 3 | Jump on floors 1 and 3 |
-| --- | ---: | ---: | ---: |
-| READY disappears | frame 487 | frame 487 | frame 487 |
-| Mr. X falls | frame 12,961 | frame 12,939 | frame 12,928 |
-| Thomas enters the stair sequence | frame 13,123 | frame 13,101 | frame 13,090 |
-| Enemies disappear | frame 13,125 | frame 13,103 | frame 13,092 |
-| The full rescue message appears | frame 13,865 | frame 13,843 | frame 13,832 |
-| Elapsed | 12,638 frames | 12,616 frames | **12,605 frames** |
-| Visible time | 3:30.287 | 3:29.921 | **3:29.738** |
+| QuickNES event | Two-frame turn | Jump on floor 3 | Both jumps | Both jumps and turn right |
+| --- | ---: | ---: | ---: | ---: |
+| READY disappears | 487f | 487f | 487f | 487f |
+| Mr. X falls | 12,961f | 12,939f | 12,928f | 12,906f |
+| Thomas takes the stairs | 13,123f | 13,101f | 13,090f | 13,068f |
+| Enemies disappear | 13,125f | 13,103f | 13,092f | 13,070f |
+| The rescue message appears | 13,865f | 13,843f | 13,832f | 13,810f |
+| Elapsed | 12,638f | 12,616f | 12,605f | **12,583f** |
+| Visible time | 3:30.287 | 3:29.921 | 3:29.738 | **3:29.372** |
 
-The two jumps save **33 frames** (549ms) against the [two-frame turn](Tools.md).
-Subtract frame 487 from frame 13,092 and use the [Lemurs NTSC clock](Timing.lean)
+Each f is one frame. The two knife jumps save 33 frames against the
+[two-frame turn](Tools.md). The [faster Giant fight and right turn](Search.md#turn-right-in-the-floor-3-jump)
+save another **22 frames** (366ms). Subtract frame 487 from frame 13,070
+and use the [Lemurs NTSC clock](Timing.lean)
 of 3,579,546 / 59,561 frames per second. Round only the elapsed time.
 The knockout would stop the timer 164 frames early. The rescue message
 confirms completion 740 frames later. We compare one-player, power-on Game A
@@ -40,7 +42,8 @@ and keep ties. A TAS cannot enter the human leaderboard.
 
 | Source | Strongest lead or limit |
 | --- | --- |
-| Lemurs · two stair jumps (`DoubleStairs`) | **12,605 frames (3:29.738)**. The lethal knife hits on floors 1 and 3 cost no lives. This is our fastest local Game A replay. |
+| Lemurs · [turn right on floor 3](Book/Inputs/reverse.csv) (`ReverseJump`) | **12,583 frames (3:29.372)**. Our fastest local Game A replay beats all five bosses and loses no lives. |
+| Lemurs · two stair jumps (`DoubleStairs`) | 12,605 frames (3:29.738). The lethal knife hits on floors 1 and 3 cost no lives. |
 | Lemurs · floor 3 jump (`AirStairs`) | 12,616 frames (3:29.921). Adding the floor 1 jump brings the floor 2 load forward by 11 frames and preserves that lead through the finish. |
 | [Any% Game A](https://www.speedrun.com/api/v1/leaderboards/yd4oex1e/category/5dw54ndg?embed=players) | [MisterKimble](https://www.speedrun.com/kung_fu/runs/yw9p6q0m) · 3:32.600, verified 27 November 2026 on NTSC NES with an Everdrive N8 Pro. [Video](https://www.youtube.com/watch?v=yOnTE8ePLt4) only. The [pending list](https://www.speedrun.com/api/v1/runs?category=5dw54ndg&status=new) showed one run, [Xaipho’s 3:33.900](https://www.speedrun.com/kung_fu/runs/yw9kn00m) on Mesen 2.1.1. |
 | [Joecurr’s TAS](https://www.youtube.com/watch?v=yenPEP7UOTw) | The title reports 3:31.567. Joecurr credits Ouijiiwii for floors 1 and 5, Slackanater for floor 2 and eien86 for floor 4, and played floor 3. No original input linked. Our reconstruction takes 12,715 frames. It cannot verify the original. |
@@ -67,17 +70,22 @@ the US cartridge and timed both jumps together through the first clear.
 
 ## Check the original inputs
 
-For each new run, two QuickNES starts, two rendered fast replays and one
-rendered native replay agreed on the visible start, finish and rescue.
-In both runs QuickNES counted 720 foreground pixels in the exit area one
+For the 3:29.372 clear, Lean, native Rust and [QuickNES](Independent/README.md)
+agree on the visible start, exit and rescue. The P1 input has 14,234 rows.
+The exit clears on frame 13,070. The rescue appears on frame 13,810
+and stays visible through the last check on frame 13,850.
+
+For the 3:29.921 and 3:29.738 clears, two QuickNES starts, two rendered
+fast replays and one rendered native replay per input agreed on those
+same events. In both runs QuickNES counted 720 foreground pixels in the exit area one
 frame before the finish and zero on the finish and the next 5 frames.
 The stair health byte of 255 marks the lethal hit. These transitions
 fall outside the [ordinary bonus model](Model.lean). We timed the full runs.
 
-Each new P1 digest below covers 14,256 one-byte controller rows. Lemurs
-supplies two neutral pictures before row 1. QuickNES and the headless
-model differ on row 1 at startup. All 2,048 RAM bytes agree on every row
-from 2 through 14,256 in both runs.
+Each of those two earlier P1 digests covers 14,256 one-byte controller
+rows. Lemurs supplies two neutral pictures before row 1. QuickNES and
+the headless model differ on row 1 at startup. All 2,048 RAM bytes agree
+on every row from 2 through 14,256 in both earlier runs.
 
 Two fresh QuickNES runs retained Left + Right on one-based rows 1,792,
 1,810, 7,505, 7,523 and 7,565 of 6908M. Both reached the visible exit on
@@ -102,13 +110,20 @@ after the first fight.
 
 | Unpacked input | SHA-256 |
 | --- | --- |
+| [Turn right · P1](Book/Inputs/reverse.csv) | `e46655e7808ef08e9f990561997392db9ac8449c4d83b87b076144a32a2a0f49` |
 | Two jumps · P1 | `97dce51ecbafd4dc807ff930daf20d704e9387c184af5834993299a56f59918f` |
 | Floor 3 jump · P1 | `13f867dc0d36d704b922aebb0ade8380d63c25ccdbafeec3e117b690367d3310` |
 | [6908M BK2](https://tasvideos.org/6908M?handler=Download) | `46e23086ba9707045cc6612c1a098e36bb58db7ba69a7626ccf903cf2fe15154` |
 | [1358M FM2](https://tasvideos.org/1358M?handler=Download) | `395f89a83e462b8cd672109d2d50afe608d3feb1a8451ebcbf198e9f1c80c80c` |
 | [340M FCM](https://tasvideos.org/340M?handler=Download) | `b3fb008d8d7298d8c8bddafac2f1eef6036fa7b764f2d4fe4203aee7efbe569d` |
 
-Queries included `"Kung Fu" NES TAS "3:29.738" 12605 speedrun improvement joecurr`,
+The 2 January refresh found no faster matching input. We checked the
+leaderboards and TASVideos archive again and searched for
+`"Kung Fu" NES TAS "3:29.372" 12583 joystick improvement`,
+`"スパルタンX" TAS ファミコン ナイフ 3分29秒 階段 更新` and
+`"成龙踢馆" "FC" TAS 3分29秒 速通`.
+
+Earlier queries included `"Kung Fu" NES TAS "3:29.738" 12605 speedrun improvement joecurr`,
 `"Kung Fu" "3:29.921" NES tool assisted speedrun stairs`,
 `"スパルタンX" TAS "透明階段" スピードラン ナイフ ジャンプ ファミコン`,
 `"Spartan X" "3:29" FC NES TAS final boss staircase damage skip`,

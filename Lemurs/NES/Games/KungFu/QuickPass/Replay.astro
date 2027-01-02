@@ -5,9 +5,10 @@ import sheets from './sheets/index.json';
 import {caption,fmt,initial,last,stops,time,finish,start} from './movie';
 
 const local=import.meta.glob<string>('./sheets/*.webp',{eager:true,query:'?url&no-inline',import:'default'});
-const earlier=import.meta.glob<string>('../First330/sheets/*.webp',{eager:true,query:'?url&no-inline',import:'default'});
+const earlier=import.meta.glob<string>(['../First330/sheets/*.webp','../First330/reverse/*.webp'],{eager:true,query:'?url&no-inline',import:'default'});
 const urls=sheets.map(file=>{
   const url=file.startsWith('run-')?'/replays/kungfu/'+file:
+    file.startsWith('reverse-')?earlier['../First330/reverse/'+file]:
     file.startsWith('single-')?earlier['../First330/sheets/'+file]:local['./sheets/'+file];
   if(!url)throw new Error('Missing replay sheet '+file);
   return url;

@@ -16,6 +16,7 @@ const verify = mode==='--check';
 const input = join('.local/kungfu',job,'raw');
 const old = join(import.meta.dirname,'../frames');
 const single=join(import.meta.dirname,'../First330/sheets');
+const reverse=join(import.meta.dirname,'../First330/reverse');
 const output = join(import.meta.dirname,'sheets');
 const width=256, height=240, stride=width*4, size=stride*height;
 const step=64, side=8;
@@ -35,9 +36,11 @@ for(const m of priorManifest.matchAll(/^"(run-\d+\.webp)" = \{ width = 2048, hei
   if(previous.run.includes(m[1])) prior.set(m[2],m[1]);
 }
 assert(prior.size>0,'No prior replay sheets found');
-const earlier=readFileSync(join(single,'media.toml'),'utf8');
-for(const m of earlier.matchAll(/^"(single-\d+\.webp)" = \{ width = 2048, height = 1920, rgba_sha256 = "([a-f0-9]{64})"/gm)){
-  prior.set(m[2],m[1]);
+for(const dir of [single,reverse]){
+  const earlier=readFileSync(join(dir,'media.toml'),'utf8');
+  for(const m of earlier.matchAll(/^"((?:single|reverse)-\d+\.webp)" = \{ width = 2048, height = 1920, rgba_sha256 = "([a-f0-9]{64})"/gm)){
+    if(!prior.has(m[2])) prior.set(m[2],m[1]);
+  }
 }
 const files=new Map<string,Buffer>();
 const created=new Map<string,string>();
@@ -76,7 +79,7 @@ function pack(file:string,frames:number,bytes:Buffer) {
   const shared=prior.get(sha), duplicate=created.get(sha);
   if(duplicate)return duplicate;
   if(shared || verify){
-    const dir=shared?.startsWith('single-')?single:shared?old:output;
+    const dir=shared?.startsWith('reverse-')?reverse:shared?.startsWith('single-')?single:shared?old:output;
     writeFileSync(encoded,readFileSync(join(dir,shared??file)));
   } else {
     writeFileSync(source,Buffer.concat([header,sheet]));
