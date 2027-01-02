@@ -2,41 +2,48 @@ use crate::{board::Board, ppu::Ppu};
 
 fn compare<const VIDEO: bool>(initial: &Ppu, dots: u32, case: u32) {
     let mut scalar = initial.clone();
-    let mut batched = initial.clone();
+    let mut event_driven = initial.clone();
     for _ in 0..dots {
         scalar.tick::<VIDEO>();
     }
-    batched.catch_up::<VIDEO>(dots);
+    event_driven.catch_up::<VIDEO>(dots);
     let line = initial.scanline;
     for (plane, expected, actual) in [
-        ("color", &scalar.video.pixels, &batched.video.pixels),
-        ("emphasis", &scalar.video.emphasis, &batched.video.emphasis),
+        ("color", &scalar.video.pixels, &event_driven.video.pixels),
+        (
+            "emphasis",
+            &scalar.video.emphasis,
+            &event_driven.video.emphasis,
+        ),
     ] {
         assert_eq!(expected.len(), actual.len());
         if let Some(x) = expected.iter().zip(actual.iter()).position(|(a, b)| a != b) {
             panic!(
-                "{plane} ({x}, {line}), case {case}: scalar {}, batched {}",
+                "{plane} ({x}, {line}), case {case}: scalar {}, event-driven {}",
                 expected[x], actual[x]
             );
         }
     }
     assert_eq!(
-        scalar.status, batched.status,
+        scalar.status, event_driven.status,
         "status at line {line}, case {case}"
     );
-    assert_eq!(scalar.v, batched.v, "scroll at line {line}, case {case}");
     assert_eq!(
-        scalar.sprites, batched.sprites,
+        scalar.v, event_driven.v,
+        "scroll at line {line}, case {case}"
+    );
+    assert_eq!(
+        scalar.sprites, event_driven.sprites,
         "sprite state at line {line}, case {case}"
     );
     assert!(
-        scalar == batched,
+        scalar == event_driven,
         "PPU state at line {line}, case {case}, video {VIDEO}"
     );
 }
 
 #[test]
-fn batched_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
+fn event_driven_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
     let mut seed = 0x936a_f835_u32;
     let mut next = || {
         seed ^= seed << 13;

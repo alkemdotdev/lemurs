@@ -1,22 +1,23 @@
-//! Public boundaries: resets, errors, output selection and picture edges.
+//! Soft resets, jams and the scene that the picture groups share.
 use crate::asm::Asm;
 use crate::cart::{Cart, Scenario};
 use crate::interrupts::{park, prologue, vblank};
 use crate::run;
 
-/// Load 32 distinct colors, a filled nametable and a zero scroll position.
+/// Load 32 distinct colors, two different nametables and a zero scroll position.
 pub fn scene(a: &mut Asm) {
     a.i(&[0x2c, 2, 0x20]);
     a.poke(0x2006, 0x3f).poke(0x2006, 0);
-    // LDX #0, TXA, ORA #$10, STA $2007, INX, CPX #32, BNE.
+    // LDX #0, TXA, EOR #$2A, STA $2007, INX, CPX #32, BNE.
     a.raw(&[
-        0xa2, 0, 0x8a, 0x09, 0x10, 0x8d, 7, 0x20, 0xe8, 0xe0, 32, 0xd0, 0xf5,
+        0xa2, 0, 0x8a, 0x49, 0x2a, 0x8d, 7, 0x20, 0xe8, 0xe0, 32, 0xd0, 0xf5,
     ]);
     a.cycle += 2 + 32 * (2 + 2 + 4 + 2 + 2 + 3) - 1;
     a.poke(0x2006, 0x20).poke(0x2006, 0);
-    for _ in 0..8 {
-        // 256 bytes that differ by column and row.
-        a.raw(&[0xa2, 0, 0x8a, 0x8d, 7, 0x20, 0xe8, 0xd0, 0xf9]);
+    for page in 0..8 {
+        // INX counts up in the first nametable, DEX counts down in the second.
+        let step = if page < 4 { 0xe8 } else { 0xca };
+        a.raw(&[0xa2, 0, 0x8a, 0x8d, 7, 0x20, step, 0xd0, 0xf9]);
         a.cycle += 2 + 256 * (2 + 4 + 2 + 3) - 1;
     }
     a.poke(0x2006, 0).poke(0x2006, 0);

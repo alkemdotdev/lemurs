@@ -19,11 +19,11 @@ provides = ["frame-timing", "work-ram", "palette-indices"]
 aliases = ["rust"]
 compare = "compare"
 
-[engines.lemurs-nes-rust-batched]
-display_name = "Lemurs NES (Rust, batched)"
-adapter = "batched"
+[engines.lemurs-nes-rust-event-driven]
+display_name = "Lemurs NES (Rust, event-driven)"
+adapter = "event-driven"
 provides = ["frame-timing", "work-ram", "palette-indices"]
-compare = "compare-batched"
+compare = "compare-event-driven"
 
 [games.smb1]
 manifest = "Games/SMB1/game.toml"
