@@ -109,6 +109,18 @@ theorem step_eq (dx : Int) {s : State} (h : s.legal) :
     simp only [reverse_x, Bool.false_eq_true, false_iff] at next ⊢
     omega
 
+/-- Start one pixel from the stair edge, after reflecting rightward floors.
+Assume the walk is permitted. Only a carry can trigger the stairs now. -/
+theorem last_pixel (fraction : UInt8) :
+    let pixels := (Walk.advance fraction).2
+    (step ⟨64, 111⟩ (-(pixels : Int))).2 = true ↔ 224 ≤ fraction := by
+  have legal : (State.mk 64 111).legal := by decide
+  have speed := (Prod.mk.injEq ..).mp (Walk.advance_eq fraction)
+  dsimp only
+  rw [(step_eq _ legal).2.2]
+  simp only [State.x, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
+  omega
+
 theorem controls :
     normalize .right 1472 (-112) = ⟨64, 112⟩ ∧ step ⟨900, 0⟩ (-1) = (⟨899, 0⟩, false) ∧
     step ⟨64, 112⟩ (-1) = (⟨64, 112⟩, true) ∧

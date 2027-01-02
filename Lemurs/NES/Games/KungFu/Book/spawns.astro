@@ -1,0 +1,202 @@
+---
+import Frame from './Frame.astro';
+import Lean from './Lean.astro';
+import model from '../Physics/Spawns.lean?raw';
+
+export const chapter = {
+  title: 'Four occupied slots hold up the next wave',
+  summary: 'On floor 3, the first gripper in a new wave arrives 95 frames after the game schedules it.',
+  frame: 6630,
+  alt: 'Thomas kicks two grippers into the air as two more fighters approach from the right.',
+};
+
+// One-based post-frame measurements from the 3:30.287 run. A free slot has no position.
+type Slot = readonly [fighter: string, worldX: number, y: number] | null;
+type Moment = {
+  label: string;
+  frame: number;
+  alt: string;
+  caption: string;
+  remaining: number;
+  slots: [Slot, Slot, Slot, Slot];
+};
+const moments: Moment[] = [
+  {
+    label: 'Chase', frame: 6569, remaining: 4,
+    alt: 'Three tall fighters and a short one chase Thomas to the left.',
+    caption: 'The game sets aside four more arrivals. All four pursuers still need their slots.',
+    slots: [['Gripper', 1170, 135], ['Short', 1158, 135], ['Gripper', 1147, 135], ['Gripper', 1136, 135]],
+  },
+  {
+    label: 'Kick', frame: 6630, remaining: 4,
+    alt: chapter.alt,
+    caption: 'The kick sends the two nearest grippers backwards. The game keeps moving them in slots 2 and 3.',
+    slots: [['Gripper', 1077, 135], ['Short', 1065, 135], ['Hit', 1066, 134], ['Hit', 1054, 134]],
+  },
+  {
+    label: 'Fall', frame: 6663, remaining: 4,
+    alt: 'The two grippers are partly visible in the bottom right corner.',
+    caption: 'Both grippers are 1 px short of the cutoff. Watch their Y positions on the next frame.',
+    slots: [['Gripper', 1026, 135], ['Short', 1014, 135], ['Falling', 1115, 215], ['Falling', 1103, 215]],
+  },
+  {
+    label: 'Refill', frame: 6664, remaining: 3,
+    alt: 'The picture still shows the falling pair in the corner. No new fighter is visible.',
+    caption: 'Slot 2 is free. Slot 3 already holds a new gripper off the right edge, back at Y = 135 px.',
+    slots: [['Gripper', 1025, 135], ['Short', 1013, 135], null, ['New', 1132, 135]],
+  },
+  {
+    label: 'Entry', frame: 6720, remaining: 2,
+    alt: 'Two more grippers have come into view at the right edge.',
+    caption: 'The next gripper took slot 2 on frame 6,693. Now you can see both newcomers on the right.',
+    slots: [['Gripper', 939, 135], ['Short', 927, 135], ['Gripper', 1058, 135], ['Gripper', 1047, 135]],
+  },
+];
+const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+---
+<fieldset>
+  <legend>Follow the two grippers in slots 2 and 3</legend>
+  <div class="moments">
+    {moments.map(({ frame, label, alt, caption, remaining, slots }, i) => <>
+      <input type="radio" name="wave" id={'wave-' + frame} checked={i === 0}
+        aria-describedby={'reading-' + frame} />
+      <label for={'wave-' + frame}>{label}</label>
+      <figure>
+        <Frame frame={frame} alt={alt} crop={[96, 108, 160, 132]} />
+        <figcaption>
+          <strong>Wave · {remaining} fighters waiting</strong>
+          <table aria-label={'Enemy slots after frame ' + frame.toLocaleString('en-US')}>
+            <thead><tr><th>Slot</th><th>Fighter</th><th>X</th><th>Y</th></tr></thead>
+            <tbody>
+              {slots.map((slot, index) => <tr>
+                <th scope="row">{index}</th>
+                <td>{slot?.[0] ?? 'Free'}</td>
+                <td>{slot ? slot[1].toLocaleString('en-US') + ' px' : '—'}</td>
+                <td>{slot ? slot[2] + ' px' : '—'}</td>
+              </tr>)}
+            </tbody>
+          </table>
+          <p id={'reading-' + frame}>{caption}</p>
+        </figcaption>
+      </figure>
+    </>)}
+  </div>
+  <p class="key">
+    Floor 3 of the <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a>.
+    X runs along the floor. Y increases downward. Each row shows the slot after the frame.
+    The crop starts at x = 96 px, y = 108 px from the top left and measures 160 px × 132 px.
+  </p>
+</fieldset>
+<p>
+  Each slot holds one fighter’s position and current action. The{' '}
+  <a href="/games/nes/kungfu/articles/spacing/">walking check</a> looks at six
+  slots, but ordinary waves can use only slots 0 through 3. After Thomas
+  knocks out a gripper, the game keeps updating his position so it can
+  draw him falling off the screen.
+</p>
+<p>
+  On frame 6,663 both falling grippers reach y = 215 px. Their next step
+  takes them 4 px down, past the cutoff at y = 216 px. The game clears both
+  slots, then looks for room starting at slot 3 and counting down. It takes
+  the first opening. That explains why slot 3 looks occupied in both readings.
+</p>
+<p>
+  The new gripper starts 266 px to the right of the camera’s left edge.
+  Add the camera position of 866 px and you get x = 1,132 px.
+  He’s already moving into the fight by the time you can{' '}
+  <a href={replay(6698)}>see him at the right edge</a>.
+</p>
+<p>
+  Lean proves that the search returns the highest free slot and fails
+  exactly when all four are busy. That proof assumes we already know
+  which slots are free. We checked the timing separately in two replays.
+  When we checked for space before moving the fighters, we got the slot
+  wrong on 9 of 70 arrivals in the 3:30.287 run and 7 of 71 in the
+  3:30.836 run. The first error in the faster run came on{' '}
+  <a href={replay(6138)}>frame 6,138</a>. We predicted slot 1. The game
+  reused slot 3.
+</p>
+<Lean source={model} names={['allocate', 'full', 'highest']} title="Why slot 3 wins when two slots open together" />
+
+<h2>Thomas crosses four sectors while the wave waits</h2>
+<p>
+  The game counts off 24 px sections of the floor called sectors.
+  Each floor has a table of rules. The current sector tells the game whether
+  it can start a wave and supplies a pattern for the order of entry from
+  left and right. A wave has three fighters on the first two floors and
+  four on the last three.
+</p>
+<p>
+  On frame 6,569 Thomas is at x = 1,098 px and the counter reads sector 44.
+  The game sets the wave size now and chooses each fighter later, when a
+  slot opens. By frame 6,664 Thomas has walked left to x = 994 px in sector 40.
+  The first arrival comes from the right, so the game reads the next
+  sector’s entry, 41, to choose the fighter.
+</p>
+<p>
+  Some entries specify a gripper or a short fighter. Others use one
+  bit from the game’s random number generator to choose between them.
+  A separate counter for each side can send a knife thrower instead.
+  On floor 1, the first eleven fighters from the left are grippers.
+  The twelfth takes slot 1 on <a href={replay(1287)}>frame 1,287</a>.
+  By <a href={replay(1330)}>frame 1,330</a> his knife is in the air.
+</p>
+<Lean source={model} names={['Group', 'Arrival', 'Scene', 'Scene.edge', 'step']} title="How the game chooses a side, a fighter and a delay" />
+
+<h2>Two timers can tick on the same frame</h2>
+<p>
+  Compare the first wave on floor 1. All four slots are free on frame 487.
+  The game schedules three fighters, then sends them on frames 488, 508
+  and 556. The last arrival sets two timers. The gap between fighters
+  starts at 64 ticks. The rest between waves starts at 120 ticks.
+</p>
+<p>
+  The game subtracts a tick from the gap before it checks whether to wait.
+  On <a href={replay(620)}>frame 620</a> the gap drops from 1 tick to
+  0 ticks. That lets the rest timer drop to 119 ticks on that same frame.
+  The rest ends on frame 739. The game schedules the next wave on
+  frame 740 and sends the first fighter on <a href={replay(741)}>frame 741</a>.
+</p>
+<p>
+  In Lean, <code>debt</code> counts how many calls to the wave routine must
+  pass before it can make another decision. Here that’s 63 calls plus
+  120 calls, or 183 calls. The theorem <code>no_early_decision</code> proves
+  that even if a boss interrupts the routine, the wait can only stay the
+  same or grow. With no interruptions, <code>uninterrupted</code> proves
+  that the timers allow a decision on call 184 in this example.
+</p>
+<Lean source={model} names={['Clock', 'wait', 'debt', 'ready', 'no_early_decision', 'uninterrupted']} title="Why a boss can’t shorten the wait" />
+<p>
+  We fed the Lean model the US cartridge tables and the scene at each
+  call to the ordinary wave routine. It matched the wave state and arrivals
+  on all 5,846 calls in the 3:30.287 run and all 5,849 calls in the
+  3:30.836 run. Both runs cover the first five floors of Game A.
+  On floor 3, the timers already read zero on frame 6,569. Only when
+  the two grippers drop past the cutoff can the next one join the fight.
+</p>
+
+<style>
+  fieldset {min-width:0;border:0;padding:0;margin-inline:0;container-type:inline-size}
+  legend {padding:0;max-width:100%;margin-bottom:12px;font-size:clamp(19px,2.1vw,23px);font-weight:680}
+  .moments {display:flex;flex-wrap:wrap;gap:3px}
+  input {position:absolute;margin:0;width:1px;height:1px;opacity:0}
+  label {display:grid;place-items:center;flex:1 1 auto;min-height:44px;padding:4px;
+    font-size:16px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+  label:hover {text-decoration:underline;text-underline-offset:3px}
+  input:checked+label {background:var(--night);color:var(--cream);box-shadow:inset 0 3px var(--gold)}
+  input:focus-visible+label {outline:3px solid var(--smoke);outline-offset:1px;z-index:1}
+  figure {display:none;order:1;flex:1 0 100%;grid-template-columns:minmax(0,1fr);
+    background:var(--night);align-items:center}
+  input:checked+label+figure {display:grid}
+  figcaption {color:var(--cream);margin:0;padding:12px clamp(8px,3cqi,22px) 18px;font-size:17px}
+  strong {display:block;color:var(--gold)}
+  table {margin:10px 0 16px;font-size:16px}
+  td,th {padding:6px 2px;border-bottom:1px solid #ffffff38}
+  td:nth-child(2),th:nth-child(2) {text-align:left;font-family:inherit}
+  tbody tr:nth-child(n+3) {background:#ffffff0d}
+  th:first-child {text-align:center}
+  .key {font-size:15px;line-height:1.45;color:var(--muted);margin-top:10px}
+  @container (min-width:780px) {figure {grid-template-columns:480px minmax(0,1fr)}}
+  @container (min-width:610px) and (max-width:779px) {figure {grid-template-columns:320px minmax(0,1fr)}}
+  @container (max-width:315px) {label,table,td:nth-child(n) {font-size:14px}}
+</style>

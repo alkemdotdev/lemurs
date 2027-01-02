@@ -1,0 +1,195 @@
+---
+import Frame from './Frame.astro';
+import Lean from './Lean.astro';
+import jump from '../Physics/Jump.lean?raw';
+import machine from '../Decomp/Dispatch.lean.inc?raw';
+import events from '../film/events.json';
+
+export const chapter = {
+  title: 'Press B on jump frame 13 to beat Mr. X',
+  summary: 'The game reads B on jump frame 12 but skips the attack check, so a tap 1 frame later lands the kick.',
+  frame: 12961,
+  alt: 'Thomas extends a leg above Mr. X, who is still standing.',
+};
+
+const runs = [
+  { scene: 'run', label: 'Both', buttons: 'B on both frames' },
+  { scene: 'final', label: 'First only', buttons: 'B on the first frame only' },
+  { scene: 'early', label: 'Second only', buttons: 'B on the second frame only' },
+] as const;
+const stages = [
+  { frame: 12959, note: 'The game has chosen whether to kick. All three pictures still match.' },
+  { frame: 12961, note: 'Watch Thomas’s front foot. Where his leg extends, Mr. X has already lost his last 24 health points.' },
+  { frame: 12964, note: 'Look for the 10,000 points over Mr. X. Holding B for both frames and tapping it on the second give the same picture.' },
+];
+const replay = (scene: string, frame: number) =>
+  `/games/nes/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
+function boss(scene: (typeof runs)[number]['scene'], frame: number) {
+  const reading = events[scene].changes.findLast(row => Number(row[0]) <= frame);
+  if (!reading?.[4]) throw new Error(`Missing Mr. X reading in ${scene} on frame ${frame}`);
+  return reading[4];
+}
+---
+<p>
+  As Thomas jumps toward Mr. X, hold <kbd>Left</kbd> and add <kbd>B</kbd>{' '}
+  on frames 12,958 and 12,959. Compare that kick with a tap on the
+  first frame alone, then with a tap on the second.
+</p>
+<fieldset>
+  <legend>Compare three timings for B</legend>
+  <div class="choices">
+    {stages.map(({ frame, note }) => <>
+      <input type="radio" name="kick" id={'kick-' + frame} checked={frame === 12964}
+        aria-describedby={'result-' + frame} />
+      <label for={'kick-' + frame}>Frame {frame.toLocaleString('en-US')}</label>
+      <figure>
+        <div class="trio">
+          {runs.map(({ scene, label, buttons }) => {
+            const health = boss(scene, frame);
+            const alt = health !== 'KO' ? 'Thomas raises one knee above a standing Mr. X.' :
+              frame === 12961 ? chapter.alt : 'The 10,000-point award appears as Mr. X falls.';
+            return <a href={replay(scene, frame)} aria-label={`Replay ${buttons} at frame ${frame.toLocaleString('en-US')}. Mr. X, ${health}.`}>
+              <strong>{label}</strong>
+              <Frame frame={frame} scene={scene} alt={alt} crop={[80, 108, 80, 80]} link={false} />
+              <span class="health">{health}</span>
+            </a>;
+          })}
+        </div>
+        <figcaption id={'result-' + frame}>
+          {note}
+          <small>Mr. X’s health below each picture. Open a picture for the full replay.
+            Each crop measures 80 px × 80 px at x = 80 px, y = 108 px from the top left.</small>
+        </figcaption>
+      </figure>
+    </>)}
+  </div>
+</fieldset>
+<p>
+  We changed one button for 1 frame at a time in our{' '}
+  <a href={replay('run', 12945)}>3:30.287 Game A run</a>{' '}
+  on the NTSC NES. Remove B on frame 12,958 and every pixel still matches
+  the original across all 219 frames of the comparison, from frame 12,937
+  through frame 13,155. Remove B on frame 12,959 and the pictures first
+  differ on frame 12,961. With the remaining inputs unchanged, Thomas{' '}
+  <a href={replay('final', 13540)}>loses a life on frame 13,540</a>.
+</p>
+
+<h2>The animation changes just before the first press</h2>
+<ol>
+  <li>Count completed frames from 1 at power-on. On frame 12,945, hold{' '}
+    <kbd>Up</kbd> + <kbd>Left</kbd> for 6 frames. Release Up and keep holding Left.</li>
+  <li>Start a second count at <strong>0</strong> when Thomas enters the jump
+    on frame 12,946. Subtract 12,946 from the replay frame to get the jump frame.</li>
+  <li>For the shorter input, wait through jump frame 12. Tap B for 1 frame
+    on jump frame 13. Release B on replay frame 12,960.</li>
+</ol>
+<p>
+  Those counts come from stepping the replay. Inside the game, an animation
+  step can last several frames. The game compares the current pose and step
+  with the pair it saved last time. If either changed, it skips the routine
+  that would start an attack. Here the pose stays at 4, the ordinary jump.
+  Watch the step numbers at the start of each update in the original run.
+</p>
+<table>
+  <thead>
+    <tr><th>Replay frame</th><th>Jump frame</th><th>Step saved → now</th><th>Attack check</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">12,958</th><td>12</td><td>5 → 4</td><td>Skipped</td></tr>
+    <tr><th scope="row">12,959</th><td>13</td><td>4 → 4</td><td>Kick</td></tr>
+  </tbody>
+</table>
+<p>
+  The comparison saves step 4 even when it skips the attack check. That
+  gives the next frame a match. A flag can still block the call even
+  when the numbers match. The Lean model assumes that two routines
+  between the comparison and the call return with that flag intact.
+</p>
+<Lean source={jump} names={['dispatch', 'dispatch_iff']} title="The pose and step must both match" />
+
+<h2>Holding B can still count as a new press</h2>
+<p>
+  A simple rule like “B was up last frame and is down now” would miss
+  the winning kick. B was already down on frame 12,958.
+</p>
+<p>
+  The game keeps one bit of memory for each attack button. This bit is
+  the <strong>latch</strong>. Polling the controller clears that bit when
+  you release the button. Holding the button preserves the bit.
+  So the poll alone can clear a 1, but it can never turn a 0 into a 1.
+</p>
+<p>
+  On frame 12,958 the B bit starts clear and stays clear. On frame 12,959,
+  the attack routine sees B down with the bit still clear. It treats B
+  as fresh. The frame ends with the kick active and the B bit set.
+</p>
+<Lean source={jump} expanded names={['poll', 'fresh', 'fresh_iff', 'release_on_skip', 'hold_on_skip']}
+  title="Release a button on a skipped frame to make the next press fresh" />
+
+<h2>A release still counts when the game skips a check</h2>
+<p>
+  We checked 7,341 gameplay frames in this QuickNES replay. The model
+  predicted all 5,860 calls and 1,481 skips in the instruction log.
+  Ignoring the animation step would predict 1,294 extra calls, including
+  a call on frame 12,958. On every skip, both attack bits at the end
+  of the frame matched the poll rule. On 25 of those frames, a release
+  cleared a set bit.
+</p>
+<p>
+  Try it with the punch button on floor 3.{' '}
+  <a href={replay('run', 7293)}>Step forward from frame 7,293</a>.
+  Thomas holds Right + A through frame 7,294. The game skips the first
+  check and starts a punch on the second. On frame 7,295 both buttons
+  come up. The game skips another check and clears the A bit anyway.
+</p>
+<p>
+  We also checked the arithmetic against the US cartridge instructions.
+  At <code>$9019</code> the poll keeps only the held attack bits in the
+  latch. At <code>$A587</code> the game takes the exclusive OR of the
+  buttons and the latch, then keeps only buttons that are down.
+  For each bit, Lean proves that these two operations give the same
+  answer as <code>fresh</code> above, provided the attack check gets
+  the same buttons and the latch survives between the two routines.
+</p>
+<Lean source={machine} names={['edges', 'fresh_exact']} title="Check the attack mask one bit at a time" />
+<p>
+  A fresh press still needs an open attack window and a target in reach.
+  The proof covers the button test. The{' '}
+  <a href={replay('early', 12961)}>kick with just the second frame of B</a>{' '}
+  shows that Thomas can actually reach Mr. X.
+</p>
+
+<style>
+  fieldset {min-width:0;border:0;padding:0;margin-inline:0;container-type:inline-size}
+  legend {font-weight:680;padding:0 0 10px;line-height:1.3}
+  .choices {display:flex;flex-wrap:wrap;gap:3px}
+  input {position:absolute;opacity:0;width:1px;height:1px;margin:0}
+  label {display:grid;place-items:center;flex:1 1 0;min-height:44px;cursor:pointer;
+    background:color-mix(in srgb,var(--ink) 9%,transparent);font-size:16px;font-weight:600;
+    padding:6px;text-align:center;line-height:1.2;font-variant-numeric:tabular-nums}
+  label:hover {text-decoration:underline}
+  input:checked + label {color:var(--cream);background:var(--night);box-shadow:inset 0 3px var(--gold)}
+  input:focus-visible + label {outline:3px solid var(--smoke);outline-offset:1px;z-index:1}
+  figure {display:none;order:1;flex:1 0 100%;background:var(--night);color:var(--cream)}
+  input:checked + label + figure {display:block}
+  .trio {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center;
+    grid-template-columns:repeat(3,round(down, 100% / 3, 1px))}
+  .trio a {min-width:0;display:grid;grid-template-rows:3.1em auto auto;color:inherit;
+    align-items:center;text-align:center;line-height:1.2;text-decoration:none;font-size:17px}
+  .trio a + a {box-shadow:inset 1px 0 #ffffff38}
+  .trio a:focus-visible {outline-offset:-3px;outline-color:var(--gold)}
+  .trio a:hover strong {text-decoration:underline;text-underline-offset:3px}
+  .health {padding-block:12px;color:var(--gold);font-weight:680}
+  figcaption {padding:14px 18px 18px;margin:0;color:inherit;border-top:1px solid #ffffff38;font-size:17px}
+  small {display:block;margin-top:10px;color:var(--lemurs-lettering);font-size:14px}
+  table {table-layout:fixed}
+  th,td {padding:8px 4px;font-size:17px}
+  @container (max-width:470px) {
+    .trio a,label {font-size:15px}
+  }
+  @media (max-width:540px) {
+    table th,table td {font-size:14px;padding:8px 2px;line-height:1.25}
+    th:nth-child(2) {width:19%}
+    th:nth-child(3) {width:30%}
+  }
+</style>

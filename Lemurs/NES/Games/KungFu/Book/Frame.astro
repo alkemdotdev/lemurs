@@ -1,0 +1,81 @@
+---
+import sheets from '../frames/index.json';
+import tracks from '../film/events.json';
+
+// Both rectangles use the top left of the full picture as their origin.
+export type Rect = readonly [x: number, y: number, width: number, height: number];
+export interface Props {
+  frame: number;
+  alt: string;
+  scene?: keyof typeof sheets;
+  crop?: Rect;
+  box?: Rect;
+  link?: boolean;
+}
+
+const { frame, alt, scene = 'run', crop = [0, 0, 256, 240], box, link = true }: Props = Astro.props;
+const { first, last } = tracks[scene];
+if (!Number.isInteger(frame) || frame < first || frame > last)
+  throw new Error(`Kung Fu ${scene} has frames ${first} through ${last}, requested ${frame}`);
+for (const [name, rect] of Object.entries({ crop, box })) {
+  if (!rect) continue;
+  const [x, y, w, h] = rect;
+  if (rect.length !== 4 || !rect.every(Number.isInteger) ||
+      x < 0 || y < 0 || w < 1 || h < 1 || x + w > 256 || y + h > 240)
+    throw new Error(`Invalid Kung Fu ${name} on frame ${frame}: ${rect}`);
+}
+
+// The player packs 64 pictures per sheet, starting at each track's first frame.
+const index = frame - first;
+const sheet = sheets[scene][Math.floor(index / 64)];
+const [x, y, w, h] = crop;
+const left = (index % 8) * 256 + x;
+const top = (Math.floor(index / 8) % 8) * 240 + y;
+const href = `/games/nes/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
+const label = 'Frame ' + frame.toLocaleString('en-US');
+---
+<span class="plate">
+  <span class="window">
+    <span class="crop" style={{ '--w': w, '--h': h }}>
+      <img src={'/replays/kungfu/' + sheet} alt={alt} width="2048" height="1920" loading="lazy"
+        style={{ left: `calc(-${left} * var(--px))`, top: `calc(-${top} * var(--px))` }} />
+      {box && <span class="guide" aria-hidden="true" style={{
+        left: `calc(${box[0] - x} * var(--px))`, top: `calc(${box[1] - y} * var(--px))`,
+        width: `calc(${box[2]} * var(--px))`, height: `calc(${box[3]} * var(--px))`,
+      }} />}
+    </span>
+  </span>
+  {(link || box) && <span class="tools">
+    {link && <a href={href} aria-label={label + ' in the replay'}>{label} <span aria-hidden="true">→</span></a>}
+    {box && <label><input type="checkbox" checked /> Show guide</label>}
+  </span>}
+</span>
+<style>
+  .plate {display:block;position:relative;min-width:0;background:var(--night);color:var(--cream)}
+  .window {display:block;container-type:inline-size;overflow:auto}
+  .crop {
+    --px:1px;
+    display:block;position:relative;margin:auto;overflow:hidden;
+    width:calc(var(--w) * var(--px));height:calc(var(--h) * var(--px));
+  }
+  /* Fit the crop in a 512 by 480 viewport using whole CSS pixels. */
+  @supports (width: round(down, 100cqi, 1px)) {
+    .crop {
+      --fit:min(min(100cqi, 512px) / var(--w), 480px / var(--h));
+      --px:clamp(1px, round(down, var(--fit), 1px), 8px);
+    }
+  }
+  .crop img {position:absolute;max-width:none;margin:0;image-rendering:pixelated;
+    width:calc(2048 * var(--px));height:calc(1920 * var(--px))}
+  .guide {position:absolute;outline:2px solid white;box-shadow:0 0 0 3px black}
+  .plate:has(input:not(:checked)) .guide {display:none}
+  .tools {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-evenly;
+    gap:0 8px;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.25}
+  a,label {display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+  a {color:inherit;padding-inline:6px}
+  a:focus-visible {outline-offset:-2px}
+  a::before {content:"";position:absolute;inset:0}
+  label {position:relative}
+  input {margin:0;accent-color:var(--gold);width:17px;height:17px;cursor:pointer}
+  :focus-visible {outline-color:var(--gold)}
+</style>

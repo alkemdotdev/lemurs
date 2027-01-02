@@ -15,6 +15,7 @@
     "camera": "One more pixel starts the stairs"
   },
   "links": {
+    "Taking apart Kung Fu on the NES": "/blog/kung-fu/",
     "Speedrun.com rules": "https://www.speedrun.com/api/v1/categories/5dw54ndg",
     "Replay a run": "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/KungFu",
     "Search tools": "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md",

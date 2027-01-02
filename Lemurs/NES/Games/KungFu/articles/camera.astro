@@ -114,8 +114,9 @@ const replay = (frame: number) => '../fights/?scene=full&frame=' + frame + '#wat
   </p>
   <p>
     The model matched all 14,685 updates in two recordings, including
-    10 stair entries. We haven’t proved that the cartridge instructions
-    implement this camera rule.
+    10 stair entries. The <a href="/blog/kung-fu-proof/">cartridge proof</a> now
+    checks a permitted step through the stair decision. It assumes valid
+    positions, up-to-date actor measurements and no intervening interrupt.
   </p>
   <pre tabindex="0"><code>{camera}</code></pre>
 </details>

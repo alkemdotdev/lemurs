@@ -1,0 +1,243 @@
+---
+import Frame from './Frame.astro';
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import arc from '../Physics/Arc.lean?raw';
+import jump from '../Physics/Jump.lean?raw';
+
+export const chapter = {
+  title: 'Thomas lands 17 frames after the kick',
+  summary: 'A late kick against the Giant adds 7 frames to an ordinary jump, while an earlier kick against Mr. X cuts 3 frames.',
+  frame: 7277,
+  alt: 'Thomas kicks left above the Giant’s head while two enemies close in from the right.',
+};
+
+// Measured heights (135 − $B6). The rise starts at takeoff. The fall uses the
+// kick as its origin. Each pair gives the first offset and the height in pixels.
+const rise = [[0, 3], [2, 11], [4, 15], [6, 19], [8, 23], [11, 27]];
+const fall = [[10, 15], [13, 11], [15, 3], [17, 0]];
+const jumps = [
+  { opponent: 'The Giant', launch: 7252, kick: 23 },
+  { opponent: 'Mr. X', launch: 12946, kick: 13 },
+];
+const start = 25;
+const crop = [30, 104, 124, 88] as const;
+const box = [112, 112, 24, 24] as const;
+
+function picture(offset: number, kick: number) {
+  const since = offset - kick;
+  const height = fall.findLast(([at]) => at <= since) ?? rise.findLast(([at]) => at <= offset)!;
+  const pose = offset < 2 || since >= 19 ? 'on the floor'
+    : since >= 2 && since < 9 ? 'kicking to the left in midair'
+    : 'in the air with one knee raised';
+  return { height: height[1], pose };
+}
+---
+<p>
+  Watch Thomas’s front foot 25 frames after takeoff. He’s kicking at
+  the Giant and already pulling his leg back against Mr. X. Choose{' '}
+  <strong>From the kick</strong> to line up the attacks. Now the two
+  descents match all the way to the floor.
+</p>
+
+<figure class="jumps" aria-label="Compare the two jumps frame by frame">
+  <div class="alignment" hidden>
+    <button type="button" aria-pressed="true">From takeoff</button>
+    <button type="button" aria-pressed="false">From the kick</button>
+  </div>
+  <div class="pair">
+    {jumps.map(({opponent, launch, kick}) => (
+      <div data-kick={kick}>
+        <strong>{opponent}</strong>
+        {Array.from({length: 43}, (_, offset) => {
+          const {height, pose} = picture(offset, kick);
+          return (
+            <div data-still hidden={offset !== start}>
+              <Frame frame={launch + offset} crop={crop} alt={`${opponent} fight. Thomas is ${pose}.`} />
+              <span>{height} px high</span>
+            </div>
+          );
+        })}
+      </div>
+    ))}
+  </div>
+  <output aria-live="polite">{start} frames after takeoff</output>
+  <div class="scrub" hidden>
+    <button type="button" aria-label="Previous frame">−1f</button>
+    <input type="range" min="0" max="42" step="1" value={start} aria-label="Elapsed frames" />
+    <button type="button" aria-label="Next frame">+1f</button>
+  </div>
+  <figcaption>
+    Height comes from the game’s position after each frame. The picture catches up later.
+    At 17 frames after the kick the game has Thomas on the floor.
+    Advance 2 more frames to see his feet touch down.
+    <small>Both crops measure 124 px × 88 px at x = 30 px, y = 104 px from the top left.</small>
+  </figcaption>
+</figure>
+
+<h2>The kick replaces the rest of the jump</h2>
+<p>
+  In our <a href="/games/nes/kungfu/runs/#Skim">3:30.287 Game A run</a>,
+  Thomas makes an ordinary jump on floor 1. He takes off on{' '}
+  <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=1262#watch">frame 1,262</a>{' '}
+  and lands on frame 1,295. Count takeoff as frame 0 and that’s a jump of 33 frames.
+</p>
+<p>
+  A timer in <code>$21</code> counts down to the next animation step.
+  The steps in <code>$68</code> run from 9 down to 0. Step 4 holds Thomas
+  at the top for 12 frames. On the next update, step 3 would drop him
+  from 27 px to 19 px above the floor.
+</p>
+<p>
+  Against the Giant we press <kbd>B</kbd> on that very update.
+  The game accepts the kick before it changes the height. It gives step 4
+  a new timer of 7 frames. When the timer expires, the game clears the
+  attack and gives step 3 another 3 frames. It skips the usual height
+  change here too. Thomas is still 27 px up.
+</p>
+<p>
+  That accounts for the first 10 frames. The last three steps take
+  3 frames at 15 px, 2 frames at 11 px and 2 frames at 3 px.
+  Add them up and Thomas lands <strong>17 frames after the game accepts the kick</strong>.
+</p>
+<Lean source={arc} names={['tick', 'strike']} title="Follow the two branches that keep the old height" />
+
+<h2>Kick 16 frames after takeoff to match the ordinary jump</h2>
+<p>
+  Call the number of frames from takeoff to the kick <em>k</em>.
+  The new jump takes <em>k</em> + 17 frames. Subtract the ordinary
+  33 frames and the difference is <strong><em>k</em> − 16 frames</strong>.
+  Each frame you wait past that point adds one frame in the air,
+  up to the last chance to kick on jump frame 23.
+</p>
+<ul>
+  <li>
+    <strong>The Giant.</strong> Thomas takes off on frame 7,252. We tap <kbd>B</kbd>{' '}
+    for 1 frame on frame 7,275. The kick comes 23 frames into the jump.
+    Thomas lands on frame 7,292 after 40 frames.
+  </li>
+  <li>
+    <strong>Mr. X.</strong> Thomas takes off on frame 12,946. We hold <kbd>B</kbd> for
+    2 frames starting on frame 12,958. The game skips the attack check
+    that frame and accepts the kick on frame 12,959, 13 frames into the jump.
+    Thomas lands on frame 12,976 after 30 frames.
+  </li>
+</ul>
+<p>
+  Thomas stays at the peak for 22 frames against the Giant and 12 frames
+  against Mr. X. To check which press starts the count,{' '}
+  <a href="/games/nes/kungfu/articles/fights/?scene=early&frame=12958#watch">remove the first frame of B</a>.
+  The second still beats Mr. X.{' '}
+  <a href="/games/nes/kungfu/articles/fights/?scene=final&frame=12959#watch">Remove the second frame</a>{' '}
+  and Thomas misses.
+</p>
+<p>
+  That gap on jump frame 12 splits the move in two. A kick on
+  jump frame 10 or 11 holds Thomas at 23 px. A kick from jump frame
+  13 through jump frame 23 holds him at 27 px.
+</p>
+<Lean source={jump} names={['air_window', 'skip_control']} title="Check every chance to kick in an uninterrupted jump" />
+
+<h2>The same pose hides 4 px of height</h2>
+<Scenes title="Compare Thomas’s head and foot against the Giant" crop={[72, 96, 96, 96]} items={[
+  {label: 'First kick · 27 px', frame: 7277, box,
+    alt: 'Thomas extends his foot above the Giant, who is still several steps away.',
+    caption: 'The game accepted this kick 23 frames after takeoff. Thomas reached the top of his jump.'},
+  {label: 'Last kick · 23 px', frame: 7342, box,
+    alt: 'Thomas extends his foot in the same spot with the Giant directly underneath him.',
+    caption: 'The game accepted this kick 11 frames after takeoff. It kept Thomas 4 px below his usual peak.'},
+]} />
+<p>
+  All 576 pixels inside the box match. Compare the 24 px × 24 px square
+  at x = 112 px, y = 112 px in each full picture. Yet the game stores
+  a different vertical coordinate in <code>$B6</code>. It counts down the
+  screen from the top, so we subtract it from the standing value of 135 px.
+  The first kick gives 135 px − 108 px = 27 px. The last gives
+  135 px − 112 px = 23 px.
+</p>
+<p>
+  Thomas takes off on frame 7,329. On frame 7,340 the kick takes the
+  place of the last upward step.
+  Count forward 17 frames and Thomas lands on frame 7,357, just
+  28 frames after takeoff. The same rule works at both heights.
+</p>
+<Lean source={arc} names={['plain_arc', 'strike_height', 'strike_arc']} title="Prove the first landing at either kick height" />
+<p>
+  In <code>strike_arc</code>, <code>Fin 17</code> covers offsets 0
+  through 16. Lean checks that Thomas is airborne at each one, then
+  checks that he lands at offset 17. Each update
+  takes one frame in these jumps. The proof assumes Thomas can keep
+  moving without a freeze or a hit. It leaves the question of whether
+  his foot reaches the enemy to the <a href="/games/nes/kungfu/articles/fights/#watch">fight replay</a>.
+</p>
+<p>
+  Watch what happens between those two kicks at the Giant. Thomas{' '}
+  <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=7308#watch">jumps on frame 7,308</a>.
+  He loses 21 health points on frame 7,309. In the model the hit sends
+  him straight from step 9 to step 0. His entire jump lasts 1 frame.
+</p>
+
+<script>
+  const jumps = document.querySelector<HTMLElement>('.jumps')!;
+  const slider = jumps.querySelector('input')!;
+  const readout = jumps.querySelector('output')!;
+  const [launch, kick] = jumps.querySelectorAll<HTMLButtonElement>('.alignment button');
+  const [back, next] = jumps.querySelectorAll<HTMLButtonElement>('.scrub button');
+  const sides = Array.from(jumps.querySelectorAll<HTMLElement>('[data-kick]'), side => ({
+    kick: Number(side.dataset.kick),
+    stills: side.querySelectorAll<HTMLElement>('[data-still]'),
+  }));
+
+  function show(fromKick: boolean, giantOffset: number) {
+    // Keep the Giant's picture fixed when realigning the other jump.
+    const origin = fromKick ? sides[0].kick : 0;
+    slider.max = String(sides[0].stills.length - 1 - origin);
+    slider.valueAsNumber = Math.max(0, giantOffset - origin);
+    const elapsed = slider.valueAsNumber;
+    const label = fromKick ? 'the kick' : 'takeoff';
+    const time = elapsed === 0 ? `At ${label}` : `${elapsed} ${elapsed === 1 ? 'frame' : 'frames'} after ${label}`;
+    readout.value = time;
+    slider.setAttribute('aria-valuetext', time);
+    launch.setAttribute('aria-pressed', String(!fromKick));
+    kick.setAttribute('aria-pressed', String(fromKick));
+    back.disabled = elapsed === 0;
+    next.disabled = elapsed === Number(slider.max);
+    for (const side of sides) {
+      const offset = elapsed + (fromKick ? side.kick : 0);
+      side.stills.forEach((still, i) => { still.hidden = i !== offset; });
+    }
+  }
+
+  const fromKick = () => kick.getAttribute('aria-pressed') === 'true';
+  const current = () => slider.valueAsNumber + (fromKick() ? sides[0].kick : 0);
+  launch.onclick = () => show(false, current());
+  kick.onclick = () => show(true, current());
+  back.onclick = () => show(fromKick(), current() - 1);
+  next.onclick = () => show(fromKick(), current() + 1);
+  slider.oninput = () => show(fromKick(), current());
+  show(false, slider.valueAsNumber);
+  jumps.querySelectorAll<HTMLElement>('.alignment,.scrub').forEach(el => { el.hidden = false; });
+</script>
+
+<style>
+  .jumps {background:var(--night);color:var(--cream);text-align:center;font-size:17px;
+    line-height:1.35;font-variant-numeric:tabular-nums;container-type:inline-size}
+  .pair,.alignment,.scrub {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  .pair {gap:2px;justify-content:center;grid-template-columns:repeat(2,round(down, 50% - 1px, 1px))}
+  button {min-height:44px;background:#ffffff18;font-weight:600}
+  button[aria-pressed=true] {box-shadow:inset 0 3px var(--gold);color:var(--gold)}
+  button:enabled:hover {text-decoration:underline;text-underline-offset:4px}
+  button:disabled {opacity:0.5;cursor:default}
+  :focus-visible {outline:3px solid var(--gold);outline-offset:-3px}
+  .pair strong {display:block;padding:12px 0 9px}
+  [data-still] > span:last-child {display:block;color:var(--gold);font-weight:680}
+  output {display:block;margin:12px 0 0;padding:12px 0 6px;border-top:1px solid #ffffff38}
+  .scrub {grid-template-columns:54px minmax(0,1fr) 54px;gap:12px;padding:0 12px}
+  input {width:100%;margin:0;accent-color:var(--gold);cursor:pointer}
+  .jumps figcaption {color:var(--cream);padding:14px 18px 18px;text-align:left;line-height:1.45;text-wrap:pretty}
+  small {display:block;font-size:14px;margin-top:10px;color:var(--lemurs-lettering)}
+  @container (max-width:460px) {
+    button,.pair strong,[data-still] > span:last-child {font-size:15px}
+    .scrub {gap:6px;padding-inline:6px}
+  }
+</style>

@@ -45,6 +45,19 @@ comparisons with the arrow keys.
 [Floor 1 saves 77 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
 [Time a jump kick](Physics.md)
 
+## Rebuild and inspect the US cartridge
+
+We decoded [8,355 instructions](Decomp/Map.md) and translated them into
+[2,544 C blocks](Decomp/Lift.md). The [assembler](Decomp/Disassemble.md)
+reproduces every byte using the original data. The [C replay](Decomp/ReplayC/README.md)
+checks the translated code against the console one instruction at a time.
+All three tools use the local cartridge.
+
+The [series](../../../../site/src/pages/blog/kung-fu/index.astro) uses
+the same [12 chapters](Book/) and gameplay frames in the development
+and production builds. Run the [site](../../../../site/README.md) and
+open `/blog/kung-fu/`.
+
 ## Mr. X blocks a step that the Giant allows
 
 At a gap of 18 px, Thomas can move 2 px toward the Giant. Mr. X stops him.

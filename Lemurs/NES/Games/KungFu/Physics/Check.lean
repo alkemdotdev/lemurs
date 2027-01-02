@@ -1,5 +1,6 @@
 import Lemurs.NES.Games.KungFu.Physics
 import Lemurs.Core.Fixture
+import Lean.Data.Json
 
 /-! Private, post-frame QuickNES trace check. No playback, ranking or state restoration. -/
 open Lemurs.NES.Games.KungFu.Physics
@@ -216,9 +217,22 @@ private def inspectRows (pads ram : ByteArray) (skim : Bool) : IO String := do
     s!"{padMisses} current-pad X errors (first on frame {first}), " ++
     s!"{skipped} skipped calls, {attacks} airborne attacks"
 
+private def loadImage (image : String) : IO ByteArray := do
+  let manifest ← IO.FS.readFile "Lemurs/NES/Games/KungFu/cartridge.json"
+  let id ← IO.ofExcept (Lean.Json.parse manifest)
+  let sha ← IO.ofExcept (id.getObjValAs? String "file_sha256")
+  Lemurs.Fixture.load image "Kung Fu (USA)" 40976 sha
+
 def main (args : List String) : IO Unit := do
-  let [route, input, trace] := args
-    | throw <| IO.userError "expected onyx|skim PADS RAM"
+  let usage := "expected onyx|skim PADS RAM [--rom ROM] [--pixels RGBA]"
+  let route :: input :: trace :: opts := args | throw <| IO.userError usage
+  let (image, rest) ← match opts with
+    | "--rom" :: file :: tail => do pure (some (← loadImage file), tail)
+    | _ => pure (none, opts)
+  let pixels ← match rest with
+    | ["--pixels", file] => pure (some file)
+    | [] => pure none
+    | _ => throw <| IO.userError usage
   let (padHash, ramHash) ← match route with
     | "onyx" => pure ("8a654a5aae849b0f7562cbba324d5f4a1a3d0b07967869bf5aa3a69591e2c517",
                       "21eee5868327446f67bf28a0a91a7de957e4f9322ad22c14e4f0818c119da7bc")
@@ -232,3 +246,13 @@ def main (args : List String) : IO Unit := do
   Lemurs.Fixture.verify ram "RAM stream" ramHash
   let report ← inspectRows pads ram (route == "skim")
   IO.println s!"{route}: {report}"
+  IO.println (← Modes.checkTrace pads ram)
+  IO.println (← Arc.checkTrace pads ram)
+  IO.println (← Spawns.checkTrace pads ram image)
+  IO.println (← Knife.checkTrace pads ram)
+  IO.println (← Boss.checkTrace route pads ram)
+  IO.println (← Score.checkTrace pads ram)
+  if let some path := pixels then
+    IO.println (← Display.checkPixels pads ram path)
+  else
+    IO.println (← Display.checkTrace pads ram)

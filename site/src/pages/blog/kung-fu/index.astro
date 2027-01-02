@@ -1,0 +1,82 @@
+---
+import Site from '../../../layouts/Site.astro';
+import KungFuContents from '../../../components/KungFuContents.astro';
+import { chapters, series } from '../../../lib/kung-fu-series';
+import Frame from '../../../../../Lemurs/NES/Games/KungFu/Book/Frame.astro';
+const picks = [
+  ['jump', 7277, 'Thomas kicks over the Giant.', 'The jump'],
+  ['bosses', 7310, 'The Giant strikes Thomas.', 'The hit'],
+  ['display', 12964, 'A 10,000-point award appears after Mr. X falls.', 'The knockout'],
+] as const;
+---
+<Site title={series.title} description={series.summary}>
+  <article class="wrap page collection">
+    <header class="intro">
+      <a href="/blog/" class="back">← Development blog</a>
+      <h1>Taking apart <span>Kung Fu</span> on the NES</h1>
+      <p><strong>TL;DR</strong> {series.summary}</p>
+    </header>
+    <div class="spread">
+      {picks.map(([id, frame, alt, label]) =>
+        <a href={'/blog/kung-fu-'+id+'/'}>
+          <Frame {frame} {alt} crop={[76,107,104,84]} link={false}/>
+          <span><b>{label}</b> <span>Frame {frame.toLocaleString('en-US')}</span></span>
+        </a>)}
+    </div>
+    <div class="invitation">
+      <p>One tap on the controller makes the Giant’s kick hurt more.
+        Thomas reaches the stairs at the same time either way.
+        The harder hit saves 22 frames by leaving less health to count.</p>
+      <p>Follow that <a href="/blog/kung-fu-bosses/">one-button experiment</a>
+        {' '}or read all {chapters.length} parts in order. Each chapter pairs the
+        original gameplay with a rule you can test and the Lean code behind it.</p>
+    </div>
+    <div class="go">
+      <a class="btn" href="/blog/kung-fu-program/">Start with the cartridge →</a>
+      <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=487#watch">Watch the 3:30.287 run</a>
+    </div>
+    <section id="contents">
+      <h2>Inside the game</h2>
+      <KungFuContents/>
+    </section>
+    <footer class="credits">
+      <h2>Recordings and sources</h2>
+      <p>The main replay is a tool-assisted first clear of the US NES game,
+        built on work by eien86 and Phil. All times count from the first picture
+        without READY to the first without enemies at the final exit.{' '}
+        <a href="/games/nes/kungfu/runs/">Review the recordings and credits</a>.</p>
+      <p>We used <a href="https://github.com/ghostdogtm/spartan_x_disassembly/tree/e415392a46b6f1b99a60e24d2a9d1f627fdc7ca0">GhostDog’s Japanese disassembly</a>{' '}
+        to identify routines and checked the US cartridge separately.
+        Selected routines have instruction-level proofs. The series explains
+        where the models still rely on observations.</p>
+    </footer>
+  </article>
+</Site>
+<style>
+  .collection {max-width:948px}
+  .intro {margin-bottom:30px}
+  h1 {max-width:21ch;line-height:1.02}
+  h1 span {white-space:nowrap}
+  .spread {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--paper)}
+  .spread a {min-width:0;padding:14px 0;color:var(--cream);background:var(--night);text-decoration:none;display:grid;align-content:start}
+  .spread a:hover b {text-decoration:underline}
+  .spread a > span:last-child {padding:12px 14px 0;display:flex;justify-content:space-between;align-items:baseline;
+    gap:2px 12px;flex-wrap:wrap;font-size:15px;font-variant-numeric:tabular-nums}
+  .spread b {color:var(--gold);font-size:19px}
+  .invitation {display:grid;grid-template-columns:1fr 1fr;gap:34px;margin:26px 0 20px}
+  .go {display:flex;align-items:center;gap:16px 30px;flex-wrap:wrap}
+  #contents {margin-top:52px}
+  .collection h2 {font-size:clamp(29px,4vw,42px);margin-bottom:16px}
+  .credits {padding-top:30px;max-width:66ch}
+  .credits p + p {margin-top:14px}
+  @media(max-width:690px) {
+    .invitation {grid-template-columns:1fr;gap:14px}
+    .spread {gap:3px}
+    .spread a > span:last-child {display:grid;padding:8px 4px 0;justify-content:center;text-align:center;font-size:13px}
+    .spread a > span:last-child b {font-size:15px;line-height:1.13}
+  }
+  @media(max-width:365px) {
+    .spread {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .spread a:last-child {display:none}
+  }
+</style>

@@ -1,0 +1,215 @@
+---
+import Frame from './Frame.astro';
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import boss from '../Physics/Boss.lean?raw';
+import contact from '../Physics/Contact.lean?raw';
+import bonus from '../Model.lean?raw';
+
+export const chapter = {
+  title: 'Taking 9 extra damage cuts 22 frames off the bonus',
+  summary: 'Tap Left on frame 7,301 and the Giant’s kick costs Thomas 21 health points instead of 12, shortening the bonus on floor 3.',
+  frame: 7310,
+  alt: 'The Giant kicks Thomas in the waist as another fighter tumbles past them.',
+};
+
+// Width of the red run starting at (64, 40) in the public pictures.
+// The health reading comes from $04A6 after the corresponding update.
+const crouch = 'Thomas crouches beside the Giant, who still has both feet beneath him.';
+const moments = [
+  {frame: 7308, hp: 46, red: 47, alt: crouch,
+    note: 'Thomas starts a jump. The game still holds 9 points of damage from his punch.'},
+  {frame: 7309, hp: 25, red: 47, alt: crouch,
+    note: 'The first hit takes 21 health points. The picture still shows Thomas crouching.'},
+  {frame: 7310, hp: 25, red: 47, alt: chapter.alt,
+    note: 'The kick appears 1 frame after the hit. The red bar still shows the old length.'},
+  {frame: 7313, hp: 25, red: 26, alt: 'The Giant’s foot still crosses Thomas’s waist.',
+    note: 'The bar finally shrinks by 21 px. Thomas starts another jump.'},
+  {frame: 7315, hp: 13, red: 26, alt: 'Thomas rises above the Giant’s outstretched leg.',
+    note: 'The same kick takes another 12 health points. The bar hasn’t moved yet.'},
+  {frame: 7316, hp: 13, red: 14, alt: 'Thomas is still above the Giant’s extended leg.',
+    note: 'The bar shrinks by 12 px. This time the display took just 1 frame to catch up.'},
+];
+const n = (value: number) => value.toLocaleString('en-US');
+const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+---
+<p>
+  The Giant holds out one leg. Thomas takes two hits, 6 frames apart.
+  Watch the red PLAYER bar. It takes 4 frames to show the first hit.
+</p>
+<fieldset class="hits">
+  <legend>Compare Thomas’s health points (HP) with the red bar</legend>
+  <div class="frames">
+    {moments.map(({frame, hp, red, alt, note}) => <>
+      <input type="radio" name="giant-hit" id={'hit-' + frame} checked={frame === chapter.frame}
+        aria-describedby={'hit-note-' + frame} />
+      <label for={'hit-' + frame}>{n(frame)}</label>
+      <figure>
+        <Frame frame={frame} crop={[88, 128, 88, 64]} alt={alt} />
+        <figcaption id={'hit-note-' + frame}>
+          <Frame frame={frame} crop={[16, 36, 96, 16]} link={false} alt={`Player bar with ${red} red pixels across.`} />
+          <dl>
+            <div><dt>Health in memory</dt><dd>{hp} HP</dd></div>
+            <div><dt>Red bar</dt><dd>{red} px</dd></div>
+          </dl>
+          <p>{note}</p>
+        </figcaption>
+      </figure>
+    </>)}
+  </div>
+</fieldset>
+<details>
+  <summary>Measure both crops in the replay</summary>
+  <p>
+    Open the frame link for the full picture from our{' '}
+    <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a>.
+    We count completed QuickNES frames from power-on, starting at 1.
+    From the top left, the fight covers 88 px × 64 px at x = 88 px,
+    y = 128 px. The bar crop covers 96 px × 16 px at x = 16 px, y = 36 px.
+    Count red pixels from x = 64 px along y = 40 px.
+    Here the bar settles at 1 px more than the number of health points.
+    We read Thomas’s health at <code>$04A6</code> after each frame.
+  </p>
+</details>
+
+<h2>The game adds Thomas’s punch to the Giant’s kick</h2>
+<p>
+  Rewind to the fighter on Thomas’s right. Once Thomas hits him, the game
+  sets a flag at <code>$04B6</code>. That tells the game the punch has
+  already connected. The Giant stands 18 px to Thomas’s left, just within reach.
+</p>
+<Scenes title="The same punch reaches both sides" crop={[88, 128, 88, 64]} items={[
+  {label: 'Hit right', frame: 7298, alt: 'Thomas faces right with a fighter pressed against him.',
+    caption: 'The punch lands on the fighter to the right. The Giant has 24 HP.'},
+  {label: 'Tap Left', frame: 7301, alt: 'The fighter on the right flies back under a 200-point award.',
+    caption: 'Press Left for 1 frame. Thomas turns in place. The picture still shows him facing right.'},
+  {label: 'Check the Giant', frame: 7302, alt: 'Thomas still faces the falling fighter on the right.',
+    caption: 'The game checks the punch facing left. It writes 9 points of damage and leaves the Giant at 24 HP.'},
+  {label: 'Clear the flag', frame: 7304, alt: 'Thomas now faces left with his fist at the Giant’s chest.',
+    box: [110, 150, 9, 11],
+    caption: 'The guide marks the punch area tested on frame 7,302. By the time we see the punch, the flag has cleared. The 9 points remain.'},
+]} />
+<p>
+  The order matters. The US game looks up the damage for a punch against
+  the Giant and stores it at <code>$037A</code>. Only then does it check
+  the flag. It skips the second hit, so it also skips the step that would
+  clear the damage. On frame 7,309 the Giant’s attack <em>adds</em> its
+  own 12 points to that same byte. Thomas pays for both moves.
+</p>
+<p>
+  We tested the addition separately in a temporary copy. We kept every
+  button press and replaced the addition at <code>$C931</code> with a read
+  that left the 12 intact. The first difference in RAM came on frame
+  7,309. Only Thomas’s health changed, from 25 HP to 34 HP.
+</p>
+<Lean source={boss} names={['damage', 'State', 'strike', 'spent_punch', 'Player', 'defend', 'giant_counter']}
+  title="Check how the punch leaves 9 points for the kick in Lean" />
+
+<h2>A jump lets the same kick hit twice</h2>
+<p>
+  The game uses a second flag, <code>$04B5</code>, to keep a single kick
+  from hurting Thomas over and over. Each time the game checks the kick
+  and finds a miss, it clears that flag.
+</p>
+<p>
+  The game checks the Giant’s kick every other frame. On{' '}
+  <a href={replay(7313)}>frame 7,313</a>, tap <kbd>Up</kbd> for 1 frame.
+  The jump starts at step 10. The two tables for Thomas’s top and bottom
+  have entries only for steps 0 through 9. Reading one entry past each gives
+  a top at y = 178 px and a bottom at y = 4 px. The game checks those
+  values in order. The top alone sits below the kick, which runs from
+  y = 160 px to y = 168 px. That miss clears the flag.
+</p>
+<p>
+  At the next check on frame 7,315, step 9 puts Thomas between y = 143 px
+  and y = 178 px. The kick hits again. The first hit cleared the damage
+  byte, so this one costs just 12 HP. Lean checks both hits and the miss
+  between them given these poses and positions.
+</p>
+<Lean source={boss} names={['touches', 'melee', 'playerBox', 'rearm']}
+  title="Follow the two hits and the missed check in Lean" />
+<p>
+  We replayed the fight without that tap of Up. The flag stayed set.
+  Thomas kept all 25 HP through frame 7,315. He also missed his chance
+  to knock out the Giant on frame 7,340. The Giant still had 24 HP.
+</p>
+<p>
+  In the original run both hits find Thomas airborne. His recovery counter stays at zero.
+  Hold <kbd>Left</kbd> from frame 7,314 through frame 7,319 and he{' '}
+  <a href="/games/nes/kungfu/articles/spacing/">moves on frame 7,318</a>,
+  3 frames after the second hit. For comparison, a grounded hit on frame
+  9,922 of our <a href="/games/nes/kungfu/runs/#Onyx">3:30.836 run</a>{' '}
+  sets the counter to 10. With Right held, Thomas moves again 13 frames later.
+</p>
+<Lean source={contact} names={['Hit', 'recovery', 'remaining', 'onyx_controls']}
+  title="Compare ordinary recovery on the ground and in the air" />
+
+<h2>The shorter bonus saves 22 frames at the finish</h2>
+<p>
+  Leave the controller neutral on frame 7,301. Thomas keeps facing right.
+  The Giant still falls on <a href={replay(7340)}>frame 7,340</a>, and a{' '}
+  <a href={replay(7356)}>knife takes 12 HP</a> in both runs.
+  Thomas reaches the stairs with 9 more points to count.
+</p>
+<table>
+  <thead><tr><th>Frame 7,301</th><th>Left</th><th>Released</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">After hit 1</th><td>25 HP</td><td>34 HP</td></tr>
+    <tr><th scope="row">After hit 2</th><td>13 HP</td><td>22 HP</td></tr>
+    <tr><th scope="row">Stair entry</th><td>frame 7,529</td><td>frame 7,529</td></tr>
+    <tr><th scope="row">At the stairs</th><td>1 HP</td><td>10 HP</td></tr>
+    <tr><th scope="row">Timer at zero</th><td>frame 8,375</td><td>frame 8,393</td></tr>
+    <tr><th scope="row">Floor 4 loads</th><td>frame 8,444</td><td>frame 8,466</td></tr>
+  </tbody>
+</table>
+<p>
+  Each extra point takes 2 frames. Counting 9 more takes 18 frames.
+  The <a href="/games/nes/kungfu/articles/bonus/">bonus</a> then waits
+  for the next update on an 11-frame cycle. The shorter count waits
+  1 frame and the longer count waits 5 frames. That adds another 4 frames
+  to the gap.
+</p>
+<Lean source={bonus} names={['align', 'first_update', 'events']}
+  title="Check how the bonus rounds up to the next update" />
+<p>
+  Keeping every later input on its original frame sends Thomas into
+  floor 4 with the controls running 22 frames early. He loses a life
+  on frame 10,010. We added 22 frames with all buttons released after
+  frame 8,444 in the slower run. This delayed the controls for
+  floor 4 so both runs use identical inputs from their respective loads.
+</p>
+<p>
+  With that timing, the final enemies disappear on frame 13,147.
+  The original turn finishes on <a href={replay(13125)}>frame 13,125</a>.
+  From the first blank READY picture on frame 487, that’s 12,660 frames
+  against 12,638 frames. Two fresh QuickNES replays of each run and
+  Lemurs with full video agreed on both finishes.
+</p>
+<style>
+  .hits {margin-inline:0;padding:0;border:0;min-width:0;container-type:inline-size}
+  legend {font-weight:680;line-height:1.3;padding:0 0 12px}
+  .frames {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;font-variant-numeric:tabular-nums}
+  input {position:absolute;opacity:0;width:1px;height:1px}
+  label {display:grid;place-items:center;min-height:44px;cursor:pointer;font-size:17px;
+    background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:650}
+  label:hover {text-decoration:underline}
+  input:checked + label {background:var(--night);color:var(--cream);box-shadow:inset 0 3px var(--gold)}
+  input:focus-visible + label {outline:2px solid var(--cream);outline-offset:-5px}
+  figure {display:none;grid-column:1 / -1;order:1;background:var(--night);align-items:center;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  input:checked + label + figure {display:grid}
+  figcaption {margin:0;color:var(--cream);padding:16px;font-size:17px}
+  dl {margin:14px 0}
+  dl div {display:flex;justify-content:space-between;gap:6px;padding:5px 0;border-top:1px solid #ffffff38}
+  dt {font-weight:450}
+  dd {margin:0;color:var(--gold);font-weight:680}
+  @container (max-width:630px) {
+    figure {grid-template-columns:minmax(0,1fr)}
+    figcaption {padding-top:0}
+  }
+  @container (max-width:410px) {.frames {grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:520px) {
+    th,td:not(:first-child) {font-size:15px;padding:8px 2px;line-height:1.3}
+    td:not(:first-child) {font-family:inherit;white-space:nowrap}
+  }
+</style>

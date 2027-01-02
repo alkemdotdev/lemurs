@@ -1,0 +1,158 @@
+---
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import model from '../Physics/Knife.lean?raw';
+import splits from '../splits.json';
+
+export const chapter = {
+  title: 'A knife hits on the stairs and Thomas keeps his life',
+  summary: 'Wait 17 frames on floor 3 and the game writes 255 for health just as Thomas starts climbing.',
+  frame: 7343,
+  alt: 'Thomas kicks above the Giant as a knife flies toward his back from the right.',
+};
+
+// Screen X at the collision test, before the knife advances. See edge_control.
+const tests = [
+  { frame: 7355, knife: 130 },
+  { frame: 7356, knife: 129 },
+];
+const player = 128;
+const columns = Array.from({ length: 8 }, (_, i) => player + i);
+const number = (n: number) => n.toLocaleString('en-US');
+const control = splits.Lapis;
+const stairs = splits.Ghost;
+const lost = stairs.loads[2] - control.loads[2];
+---
+<p>
+  Watch the knife as Thomas comes down from his kick. It disappears into the white
+  of his sleeve before he takes damage. These pictures come from the{' '}
+  <a href="/games/nes/kungfu/runs/#Skim">two-frame turn run</a> in NTSC Game A.
+  We’ll use a different run to catch the next knife on the stairs.
+</p>
+<Scenes title="The knife catches Thomas as he lands" crop={[88, 104, 88, 88]} items={[
+  { label: 'Approach', frame: 7343, alt: chapter.alt, box: [142, 147, 8, 4],
+    caption: 'The Giant is down. Thomas has 13 health points. The high knife on his right can take 12.' },
+  { label: 'Miss', frame: 7355, alt: 'The white blade blends into Thomas’s sleeve. The blue guard and orange handle stick out.',
+    box: [131, 147, 8, 4], caption: 'Hide the guide and look for the handle. The blade already looks buried, but the game still counts a miss.' },
+  { label: 'Hit', frame: 7356, alt: 'The knife handle sits one pixel farther left against Thomas’s arm.',
+    box: [130, 147, 8, 4], caption: 'Thomas drops to 1 health point on this frame. The knife is still in the picture.' },
+  { label: 'Impact mark', frame: 7358, alt: 'A red star appears by Thomas’s head as he lands next to the falling Giant.',
+    box: [129, 145, 8, 8], caption: 'The red burst appears 2 frames after the hit. The health bar takes another 2 frames to shrink.' },
+]} />
+
+<h2>The first shared column counts</h2>
+<p>
+  Kung Fu moves Thomas, tests the knife, then moves the knife if it missed.
+  The game compares small regions called hitboxes. In this jump, Thomas’s
+  hitbox starts at his screen position of 128 px and ends 4 px to the right.
+  The knife’s hitbox starts 3 px to the right of its stored position and
+  ends 5 px to the right. Both ends count.
+</p>
+<figure class="edges">
+  <h3>Kung Fu · The knife’s first contact</h3>
+  <p>Floor 3 · Screen columns at the collision test, measured from the left</p>
+  <div class="pair">
+    {tests.map(({frame, knife}) => {
+      const first = knife + 3;
+      const touch = first === player + 4;
+      return <div>
+        <strong>Frame {number(frame)} · {touch ? 'Hit' : 'Miss'}</strong>
+        <svg viewBox="0 0 320 122" role="img"
+          aria-label={`Thomas covers 128 px through 132 px. The knife covers ${first} px through ${knife + 5} px. ${touch ? 'Both cover 132 px.' : 'No overlap.'}`}>
+          {columns.map((x, i) => <g transform={`translate(${40*i} 0)`}>
+            <rect x="1" y="1" width="38" height="120" fill="currentColor" opacity=".09"/>
+            <text x="20" y="20">{x}</text>
+            <text x="20" y="36">px</text>
+          </g>)}
+          <rect y="44" width="200" height="31" fill="var(--cream)"/>
+          <rect x={(first-player)*40} y="83" width="120" height="31" fill="var(--gold)"/>
+          <g class="names">
+            <text x="100" y="65">Thomas</text>
+            <text x={(first-player)*40+60} y="104">Knife</text>
+          </g>
+          {touch && <rect x="162" y="41" width="36" height="76" fill="none" stroke="white" stroke-width="2"/>}
+        </svg>
+      </div>;
+    })}
+  </div>
+  <figcaption>
+    On frame 7,355 the knife starts at 133 px. On frame 7,356 it reaches
+    132 px, exactly the right edge of Thomas’s hitbox.
+  </figcaption>
+</figure>
+<p>
+  Try moving the knife first in the calculation. On frame 7,355 it travels
+  2 px left while the scrolling background carries it 1 px right.
+  Its position changes from 130 px to 129 px. Use that new position too soon
+  and you predict a hit 1 frame early.
+</p>
+<p>
+  A high knife can reach Thomas in all 10 phases of a jump. A low one passes
+  underneath during the middle 6 phases. Lean proves these limits for the
+  contact test below, assuming the screen coordinates stay clear of byte
+  wraparound. The replay supplies the positions and the jump pose.
+</p>
+<Lean source={model} names={['Body', 'overlaps', 'airBounds', 'vertical', 'contact', 'standing_iff', 'vertical_iff', 'jump_iff']}
+  title="Check which columns and jump phases can touch" />
+
+<h2>One more frame puts the hit on the stairs</h2>
+<p>
+  In the pictured run, Thomas <a href="/games/nes/kungfu/articles/fights/?scene=full&frame=7529#watch">reaches the stairs on frame 7,529</a>{' '}
+  with the second knife still well behind him. For the timing test we used
+  the <a href="/games/nes/kungfu/runs/#Lapis">run with a hit on frame 7,384</a>.
+  The following measurements all start from that recording.
+</p>
+<ol>
+  <li>After the hit leaves Thomas with 1 health point, hold <kbd>Left</kbd>.</li>
+  <li>On frame 7,510 from power-on, release <kbd>Left</kbd> for 17 frames.</li>
+  <li>On frame 7,527, hold <kbd>Left</kbd> again until the game takes over.</li>
+</ol>
+<table>
+  <thead><tr><th>Wait</th><th>Stair entry</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">None</th><td>Frame {number(control.stairs[2])}</td><td>Floor 4 on frame {number(control.loads[2])}</td></tr>
+    <tr><th scope="row">16 frames</th><td>Frame 7,567</td><td>Floor 4 on frame 8,488</td></tr>
+    <tr><th scope="row">17 frames</th><td>Frame {number(stairs.stairs[2])}</td><td>Floor 4 on frame {number(stairs.loads[2])}</td></tr>
+    <tr><th scope="row">18 frames</th><td>Missed</td><td>Life lost on frame 7,772</td></tr>
+  </tbody>
+</table>
+<p>
+  On the <a href="/games/nes/kungfu/runs/#Ghost">17-frame wait</a>, Thomas is
+  standing. His right edge now extends 5 px from his position.
+  On frame 7,567 his position is 17 px, so that edge sits at 22 px.
+  The knife’s left edge is at 23 px. On frame 7,568 Thomas steps left
+  1 px and both edges meet at 21 px. By the time the game tests the knife,
+  it has already switched to the stairs.
+</p>
+<h2>Why the health byte reads 255</h2>
+<p>
+  Subtract 12 from 1 and you get −11. An unsigned byte would show that
+  as 245. The damage routine detects the negative result and explicitly
+  writes <strong>255</strong> at instruction <code>$C52E</code>.
+  Exactly 12 health points would leave Thomas at zero and skip that write.
+</p>
+<Lean source={model} names={['damage', 'stairs_control']} title="Check the two stair frames and the lethal damage threshold" />
+<p>
+  The proof stops at the health value. We followed the replay to see what
+  happened to Thomas. He kept all 3 lives through the hit. On floor 4
+  his health reset to 48 points. Compared with holding Left throughout,
+  the wait cost {stairs.stairs[2] - control.stairs[2]} frames
+  at the stairs and <strong>{lost} frames by the next load</strong>.
+  The full run kept that same {stairs.finish - control.finish}-frame deficit
+  through the <a href="/games/nes/kungfu/articles/first-clear/">visible finish</a>.
+</p>
+
+<style>
+  .edges {padding:clamp(12px, 3vw, 24px);background:var(--night);color:var(--cream)}
+  .edges h3 {color:inherit}
+  .edges p, .edges figcaption {font-size:16px;line-height:1.4;color:inherit}
+  .edges p {margin:8px 0 18px}
+  .pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,314px),1fr));gap:18px 26px}
+  .pair > div {width:100%;max-width:400px;justify-self:center}
+  .pair svg {display:block;width:100%;margin-top:6px;font:var(--lemurs-code);text-anchor:middle;fill:currentColor}
+  .names {fill:var(--night);font:680 17px var(--lemurs-book)}
+  td:last-child {font-family:inherit}
+  @media (max-width:520px) {
+    th,td,td:not(:first-child) {font-size:15px;line-height:1.3;padding:10px 4px}
+  }
+</style>

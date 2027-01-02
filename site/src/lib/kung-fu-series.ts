@@ -1,0 +1,22 @@
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import { z } from 'astro/zod';
+
+export const series = {
+  href: '/blog/kung-fu/',
+  title: 'Taking apart Kung Fu on the NES',
+  summary: 'We traced a five-floor speedrun back to the instructions that read the controller, move Thomas and decide when a hit lands.',
+};
+const record = z.object({
+  title: z.string().min(1), summary: z.string().min(1),
+  frame: z.number().int().min(1).max(14256), alt: z.string().min(1),
+});
+type Part = { chapter: z.infer<typeof record>; default: AstroComponentFactory };
+const content = import.meta.glob<Part>('../../../Lemurs/NES/Games/KungFu/Book/[a-z]*.astro', { eager: true });
+const order = ['program', 'boot', 'display', 'inputs', 'jump', 'spacing', 'spawns', 'knife', 'bosses', 'score', 'stairs', 'proof'];
+export const chapters = order.map((slug, i) => {
+  const entry = Object.entries(content).find(([path]) => path.endsWith('/' + slug + '.astro'))?.[1];
+  if (!entry) throw new Error('Missing Kung Fu chapter ' + slug);
+  const chapter = record.parse(entry.chapter);
+  return { ...chapter, slug, id: 'kung-fu-' + slug, part: i+1,
+    href: '/blog/kung-fu-' + slug + '/', Body: entry.default };
+});

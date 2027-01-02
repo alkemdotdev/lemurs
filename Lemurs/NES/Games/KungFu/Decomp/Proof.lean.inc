@@ -1,6 +1,8 @@
 import Lean
 import Lemurs.Hardware.MOS6502.Step
 import Lemurs.NES.Games.KungFu.Physics.Geometry
+import Lemurs.NES.Games.KungFu.Physics.Camera
+import Lemurs.NES.Games.KungFu.Physics.Jump
 import Lemurs.NES.Games.KungFu.Physics.Progress
 import Lemurs.NES.Games.KungFu.Physics.Bytes
 

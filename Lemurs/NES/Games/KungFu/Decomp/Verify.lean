@@ -40,7 +40,9 @@ private def specialize (payload : ByteArray) (template : String) : Except String
   let mut source := template
   for (name, start, stop) in [("WALK", 0xa6d1, 0xa6e3), ("SIDE", 0xba0f, 0xba36),
       ("GAP", 0xb9da, 0xba09), ("GATE", 0xa696, 0xa6d1), ("LIMITS", 0x9ba7, 0x9bae),
-      ("STAIRS", 0xa6f6, 0xa708), ("EDGES", 0x9b7a, 0x9b7d), ("PROBE", 0xa7e9, 0xa7f5)] do
+      ("STAIRS", 0xa6f6, 0xa708), ("EDGES", 0x9b7a, 0x9b7d), ("PROBE", 0xa7e9, 0xa7f5),
+      ("D_DISPATCH", 0x87b5, 0x87e0), ("D_POLL", 0x9019, 0x9023), ("D_FRESH", 0xa587, 0xa590),
+      ("P_LOOP", 0xa6e3, 0xa6f6), ("P_BODY", 0xa797, 0xa826), ("P_TABLE", 0x9b6e, 0x9b80)] do
     let marker := "REPLACE_" ++ name
     unless source.contains marker do throw s!"missing {marker} in Proof.lean.inc"
     let bytes := payload.extract (start - 0x8000) (stop - 0x8000)
@@ -50,7 +52,8 @@ private def specialize (payload : ByteArray) (template : String) : Except String
 
 /-- Restrict diagnostics to known strings. Goals, filenames and error messages
 can all contain private data. -/
-private def checkCompiler (result : IO.Process.Output) : Except String Unit := do
+private def checkCompiler (result : IO.Process.Output) (lines : Array (String × Nat)) :
+    Except String Unit := do
   for line in result.stdout.splitOn "\n" do
     if line.isEmpty then continue
     let .ok json := Json.parse line | throw "unexpected Lean output"
@@ -60,7 +63,8 @@ private def checkCompiler (result : IO.Process.Output) : Except String Unit := d
       "unexpected token", "unknown identifier", "unknown module", "object file",
       "kernel", "maximum recursion depth", "timeout", "tactic", "unused"]
     let reason := (labels.find? (msg.toLower.contains ·)).getD "Lean diagnostic"
-    throw s!"Proof.lean.inc:{pos.line}:{pos.column}: {reason}"
+    let (file, first) := (lines.find? (fun p => p.2 ≤ pos.line)).getD ("Proof", 1)
+    throw s!"{file}.lean.inc:{pos.line + 1 - first}:{pos.column}: {reason}"
   unless result.exitCode == 0 && result.stderr.isEmpty do
     throw s!"Lean compilation failed (status {result.exitCode})"
 
@@ -85,13 +89,14 @@ private def audit (required : List Name) : CoreM (Except String Nat) := do
 
 /-- As in infra/ProofAudit.lean, import private declarations without running
 initializers. Only the audit result escapes the imported environment. -/
-private unsafe def verify (dir : FilePath) (source : String) (required : List Name) :
+private unsafe def verify (dir : FilePath) (source : String) (required : List Name)
+    (lines : Array (String × Nat)) :
     IO (Except String Nat) := do
   let file := dir / "KungFuLocal.lean"
   IO.FS.writeFile file source
   let result ← IO.Process.output { cmd := "lean", args := #["--json", s!"--root={dir}",
     "-o", (file.withExtension "olean").toString, file.toString] }
-  if let .error msg := checkCompiler result then return .error msg
+  if let .error msg := checkCompiler result lines then return .error msg
   searchPathRef.modify (dir :: ·)
   let checked ← withImportModules #[{module := `KungFuLocal}] {} fun env => do
     let (n, _) ← (audit required).toIO {fileName := "", fileMap := default} {env}
@@ -107,15 +112,26 @@ unsafe def main (args : List String) : IO UInt32 := do
   let fail := fun (msg : String) => do IO.eprintln msg; pure (1 : UInt32)
   let [image] := args | return ← fail "expected one argument, the Kung Fu (USA) iNES file"
   let payload ← try loadCartridge image catch err => return ← fail (cartridgeFailure err)
-  let template ← try IO.FS.readFile (game / "Decomp/Proof.lean.inc") catch _ =>
-    return ← fail "cannot read Proof.lean.inc from the repository root"
+  let mut parts := #[]
+  for name in ["Proof", "Dispatch", "Pixel"] do
+    let text ← try IO.FS.readFile (game / "Decomp" / (name ++ ".lean.inc")) catch _ =>
+      return ← fail s!"cannot read {name}.lean.inc from the repository root"
+    parts := parts.push text
+  let close := "end Lemurs.NES.Games.KungFu.Decomp"
+  let [body, tail] := parts[0]!.splitOn close | return ← fail "missing proof namespace"
+  let next := body ++ parts[1]! ++ "\n"
+  let template := next ++ parts[2]! ++ "\n" ++ close ++ tail
+  let lines := #[("Pixel", (next.splitOn "\n").length), ("Dispatch", (body.splitOn "\n").length)]
   let source ← match specialize payload template with
     | .error msg => return ← fail msg
     | .ok source => pure source
   let names := [`distance_exact, `side_exact, `walk_exact, `gate_cached, `gate_exact, `request_exact,
-    `probe_exact, `stairs_exact, `exit_join]
+    `probe_exact, `stairs_exact, `exit_join, `Dispatch.save_exact, `Dispatch.compare_exact,
+    `Dispatch.dispatch_exact, `Dispatch.poll_exact, `Dispatch.attack_exact, `Dispatch.fresh_exact,
+    `Pixel.world_exact, `Pixel.pixel_exact, `Pixel.loop_exact, `Pixel.camera_exact,
+    `Pixel.walk_to_stairs]
   let required := names.map (`Lemurs.NES.Games.KungFu.Decomp ++ ·)
-  let result ← try IO.FS.withTempDir fun dir => verify dir source required catch _ =>
+  let result ← try IO.FS.withTempDir fun dir => verify dir source required lines catch _ =>
     return ← fail "private proof check failed, check the Lean toolchain, imports and temporary directory"
   let count ← match result with
     | .error msg => return ← fail msg

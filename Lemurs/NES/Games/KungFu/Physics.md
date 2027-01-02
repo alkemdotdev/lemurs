@@ -75,6 +75,20 @@ lake env lean --run "$check" onyx "$SLOW_PADS" "$SLOW_RAM"
 lake env lean --run "$check" skim "$FAST_PADS" "$FAST_RAM"
 ```
 
+The same command now checks the game modes, jump heights, group arrivals,
+knife contacts, boss attacks, scoring and enemy health bar. For all
+checks, give it the original US image and the silent RGBA capture described
+in the [replay guide](film/README.md).
+
+```sh
+lake env lean --run "$check" skim "$FAST_PADS" "$FAST_RAM" --rom "$ROM" --pixels "$FAST_RGBA"
+```
+
+The cartridge argument checks spawn records against the US tables.
+The pixel argument checks every column of the enemy bar, including
+its moving sprite. Both inputs stay local. The [study index](Decomp/README.md)
+links the individual models and identifies which depend on observed events.
+
 | Matched observations | 3:30.836 run | 3:30.287 run |
 | --- | ---: | ---: |
 | Predicted walking fraction | 7,344 steps | 7,341 steps |

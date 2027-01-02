@@ -1,0 +1,268 @@
+---
+import Scenes from './Scenes.astro';
+import Lean from './Lean.astro';
+import geometry from '../Physics/Geometry.lean?raw';
+import bytes from '../Physics/Bytes.lean?raw';
+import walk from '../Physics/Walk.lean?raw';
+import proof from '../Decomp/Proof.lean.inc?raw';
+
+export const chapter = {
+  title: 'The same 256 px gap can store 255 or 511',
+  summary: 'Lean proves that an opponent stops Thomas at the same range on either side, even when the game stores two different distances.',
+  frame: 4301,
+  alt: 'Thomas jumps toward the boomerang thrower on floor 2.',
+};
+const replay = (frame: number) => '/games/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant', 'Wizard', 'Mr. X', 'Wizard’s double'];
+---
+<p>
+  On floor 2, Thomas jumps at the boomerang thrower. Watch his feet.
+  They keep rising even when the game stops him from moving right.
+</p>
+<Scenes title="The boomerang thrower stops Thomas at 8 px" crop={[64, 100, 128, 96]} items={[
+  { label: '9 px apart', frame: 4300, alt: 'Thomas has both feet off the ground to the left of the thrower.',
+    caption: 'Thomas reaches x = 1,522 px. The thrower stands at x = 1,531 px. The game stores 8 and allows the next step.' },
+  { label: '8 px apart', frame: 4301, alt: 'Thomas raises a knee beside the thrower.',
+    caption: 'Thomas reaches x = 1,523 px. The game stores 7. That falls below the thrower’s limit of 8, so he blocks the next step.' },
+  { label: 'Still 8 px apart', frame: 4302, alt: 'Thomas rises above the thrower, with his lower foot now clear of the floor.',
+    caption: 'Thomas stays at x = 1,523 px. The game still has Right saved. Only the horizontal part of the jump has stopped.' },
+]} />
+<p>
+  We read both positions from QuickNES memory after each frame of the{' '}
+  <a href="/games/nes/kungfu/runs/#Skim">3:30.287 run</a> in NTSC Game A.
+  The game measures between two points along the floor. Counting empty
+  pixels between the fighters’ shoes would give a different answer.
+</p>
+<h2>One step closer adds 255 to the stored value</h2>
+<p>
+  The first two readings suggest a rule. Subtract 1 from the gap,
+  then check whether the result falls below 8. Rewind to the same
+  opponent at x = 1,568 px, still offscreen to the right.
+</p>
+<table class="recording">
+  <thead><tr><th>Frame</th><th>Thomas’s X</th><th>Gap</th><th>Stored</th></tr></thead>
+  <tbody>
+    {[[4108, 1311, 257, 256], [4109, 1312, 256, 511], [4110, 1313, 255, 254]].map(([frame, x, gap, stored]) =>
+      <tr>
+        <td><a href={replay(frame)}>{frame.toLocaleString('en-US')}</a></td>
+        <td>{x.toLocaleString('en-US')} px</td><td>{gap} px</td><td>{stored}</td>
+      </tr>
+    )}
+  </tbody>
+</table>
+<p>
+  Now look left. On <a href={replay(1588)}>frame 1,588</a>, Thomas is at
+  x = 480 px and the staff fighter is at x = 224 px. The same 256 px gap
+  gives <strong>255</strong>. Both opponents have the same walking limit.
+  The difference comes from the way the NES handles two bytes.
+</p>
+<h2>Only the low byte wraps</h2>
+<p>
+  Each position has a high byte worth 256 px per count and a low byte
+  worth 1 px per count. Read the bytes in hexadecimal, where{' '}
+  <code>FF</code> means 255. The game subtracts Thomas’s position from
+  the opponent’s, starting with the low byte. If that subtraction needs
+  a borrow, the CPU clears the carry flag to 0 and subtracts an extra 1
+  from the high byte. Otherwise the carry is 1.
+</p>
+<ul>
+  <li>
+    <strong>On the right,</strong> a gap of 256 px gives <code>01 00</code>.
+    The game adds <code>FF</code> to the low byte alone. This subtracts 1
+    with wraparound. The high byte stays at 1, so <code>01 FF</code> means
+    256 + 255 = 511.
+  </li>
+  <li>
+    <strong>On the left,</strong> the difference is −256 px, or <code>FF 00</code>{' '}
+    in 16 bits. Flipping every bit gives <code>00 FF</code>, or 255.
+  </li>
+</ul>
+<figure id="gap-lab">
+  <figcaption>
+    <strong>Kung Fu · One opponent’s walking test</strong>
+    Thomas stays at x = 1,312 px. The model changes the opponent’s position.
+  </figcaption>
+  <div class="controls" hidden>
+    <p>
+      Start with frame 4,109. Move the thrower to the left and keep
+      Right saved. Then try a gap of 8 px and change the saved step to Left.
+    </p>
+    <div class="choices">
+      <label>Opponent
+        <select name="kind">
+          {opponents.map((name, i) => <option value={i + 2} selected={i === 2}>{name}</option>)}
+        </select>
+      </label>
+      <label>Side
+        <select name="side"><option>Right</option><option>Left</option></select>
+      </label>
+      <label>Saved step
+        <select name="step"><option>Right</option><option>Left</option></select>
+      </label>
+    </div>
+    <label class="ruler">Gap
+      <input name="gap" type="range" min="0" max="257" step="1" value="256" />
+      <span data-gap>256 px</span>
+    </label>
+    <div class="stops">
+      {[0, 8, 9, 18, 256, 257].map(gap => <button type="button" value={gap}>{gap} px</button>)}
+    </div>
+  </div>
+  <div class="registers">
+    <noscript>Boomerang thrower 256 px to the right, saved step Right.</noscript>
+    <table aria-label="Position and distance bytes in hexadecimal, with decimal values">
+      <thead><tr><th>Reading</th><th>High</th><th>Low</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Opponent</th><td>06</td><td>20</td><td>1,568 px</td></tr>
+        <tr><th scope="row">Thomas</th><td>05</td><td>20</td><td>1,312 px</td></tr>
+        <tr><th scope="row">Difference</th><td>01</td><td>00</td><td>256 px</td></tr>
+        <tr><th scope="row">Stored</th><td>01</td><td>FF</td><td>511</td></tr>
+      </tbody>
+    </table>
+    <p data-operation>Low byte carry = 1. Add FF to the low byte.</p>
+    <p role="status" aria-atomic="true">Right clear. The stored value 511 is at least 8.</p>
+  </div>
+</figure>
+<h2>The walking test never needs the exact distance</h2>
+<p>
+  For a positive gap of <em>g</em> pixels, flipping the bits of −<em>g</em> gives{' '}
+  <em>g</em> − 1. On the right the game gets the same result unless the low byte
+  starts at zero. A tie also has a zero low byte. The side test puts a tied
+  opponent on the left, but the distance calculation starts with{' '}
+  <code>00 00</code> and stores <code>00 FF</code>. Neither step gets blocked.
+</p>
+<p>
+  Every exceptional result is at least 255. Even Mr. X, who has the
+  longest reach in this test, needs a value below 18. At every gap that
+  could matter, the two comparisons agree. For a positive whole number
+  of pixels, <strong>g − 1 &lt; limit</strong> means exactly{' '}
+  <strong>g ≤ limit</strong>.
+</p>
+<Lean source={geometry} names={['stored', 'blocks']} title="Turn the two byte operations into one rule for positions" />
+<p>
+  In Lean, <code>~~~</code> flips bits. Converting to <code>UInt8</code>{' '}
+  keeps just the low byte. The second definition skips all that arithmetic.
+  It asks whether the opponent is strictly ahead and within range.
+</p>
+<Lean source={geometry} names={['limit_bound', 'below_iff', 'blocks_iff', 'permitted', 'permitted_eq']} title="Prove the same decision for one opponent and all six slots" />
+<p>
+  The double arrow <code>↔</code> gives both directions. Every block
+  found using the stored bytes also follows from the positions, and every
+  geometric block is caught. The proof requires all positions below
+  32,768 px so the sign bit reliably distinguishes left from right.
+  It also requires current measurements. Mixing an old distance with
+  a new position would break that argument.
+</p>
+<p>
+  The game checks up to six opponents and stops at the first block.
+  One match suffices, so the result survives a change in scan order.
+  This tells us whether a step passes the opponents. It leaves the{' '}
+  <a href="/games/nes/kungfu/articles/spacing/">choice of direction</a>{' '}
+  and the reach of a punch to other routines.
+</p>
+<h2>Check the two bytes against the cartridge</h2>
+<p>
+  We compared the browser calculation with Lean for all 7,224 settings
+  above. That checks the example. A separate theorem follows the US
+  instructions for one opponent from <code>$B9DA</code> to <code>$BA09</code>.
+  With ordinary memory and no interrupt, it proves that both output bytes
+  agree with <code>stored</code> for every pair of 16-bit positions.
+</p>
+<Lean source={walk} names={['limit', 'blocks']} title="Read the seven limits and the side check" />
+<Lean source={bytes} names={['sbc_a', 'sbc_carry']} title="Check the subtraction and carry on the NES CPU" />
+<Lean source={proof} names={['distance_exact']} title="Follow both branches to the two stored bytes" />
+<script>
+  // One slot, with the player's X fixed to the post-frame reading at 4,109.
+  function measure(gap: number, left: boolean, stepLeft: boolean, kind: number) {
+    const player = 1312;
+    const actor = player + (left ? -gap : gap);
+    const carry = Number((actor & 255) >= (player & 255));
+    const delta = (actor - player) & 0xffff;
+    const negative = delta >= 0x8000;
+    const stored = negative ? 0xffff ^ delta : (delta & 0xff00) | ((delta - 1) & 255);
+    const limit = [0, 0, 8, 8, 8, 10, 13, 18, 13][kind];
+    const ahead = (actor <= player) === stepLeft;
+    const blocked = ahead && stored < limit;
+    return {player, actor, carry, delta, negative, stored, limit, ahead, blocked};
+  }
+
+  function setup(lab: HTMLElement) {
+    const gap = lab.querySelector<HTMLInputElement>('[name=gap]')!;
+    const kind = lab.querySelector<HTMLSelectElement>('[name=kind]')!;
+    const side = lab.querySelector<HTMLSelectElement>('[name=side]')!;
+    const step = lab.querySelector<HTMLSelectElement>('[name=step]')!;
+    const rows = lab.querySelector('tbody')!.rows;
+    const hex = (byte: number) => byte.toString(16).toUpperCase().padStart(2, '0');
+
+    function showWord(row: number, word: number, value: string) {
+      const cells = rows[row].cells;
+      cells[1].textContent = hex(word >> 8);
+      cells[2].textContent = hex(word & 255);
+      cells[3].textContent = value;
+    }
+
+    function update() {
+      const g = gap.valueAsNumber;
+      const m = measure(g, side.value === 'Left', step.value === 'Left', Number(kind.value));
+      lab.querySelector('[data-gap]')!.textContent = g + ' px';
+      gap.setAttribute('aria-valuetext', g + ' px');
+      showWord(0, m.actor, m.actor.toLocaleString('en-US') + ' px');
+      showWord(2, m.delta, (m.negative ? '−' : '') + g + ' px');
+      showWord(3, m.stored, String(m.stored));
+      const operation = m.negative ? 'Flip all 16 bits.' : 'Add FF to the low byte.';
+      lab.querySelector('[data-operation]')!.textContent = 'Low byte carry = ' + m.carry + '. ' + operation;
+      const reason = g === 0 ? 'A tie counts as left and stores 255.' :
+        !m.ahead ? 'The opponent is behind Thomas.' :
+        'The stored value ' + m.stored + (m.blocked ? ' is below ' : ' is at least ') + m.limit + '.';
+      lab.querySelector('[role=status]')!.textContent =
+        step.value + (m.blocked ? ' blocked. ' : ' clear. ') + reason;
+    }
+
+    lab.addEventListener('input', update);
+    for (const button of lab.querySelectorAll('button')) {
+      button.addEventListener('click', () => {
+        gap.value = button.value;
+        update();
+      });
+    }
+    update();
+    lab.querySelector<HTMLElement>('.controls')!.hidden = false;
+  }
+  document.querySelectorAll<HTMLElement>('#gap-lab').forEach(setup);
+</script>
+<style>
+  .recording tbody tr:nth-child(2) {background:color-mix(in srgb,var(--gold) 32%,transparent)}
+  .recording tbody tr:nth-child(2) td:last-child {color:var(--red)}
+  #gap-lab {container-type:inline-size;line-height:1.4;font-size:17px;
+    font-variant-numeric:tabular-nums;border-top:2px solid var(--ink)}
+  figcaption {padding-block:4px 14px;color:var(--ink)}
+  figcaption strong {display:block;font-size:21px;margin-bottom:3px}
+  .controls {padding-bottom:14px}
+  .controls p {margin-bottom:14px}
+  .choices {display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+  label {display:grid;gap:4px;min-width:0;font-weight:600}
+  select {min-width:0;width:100%;padding-inline:8px;min-height:44px;
+    background:var(--cream);border:var(--line);border-radius:2px;font-size:16px}
+  .ruler {grid-template-columns:auto 1fr 62px;align-items:center;gap:10px;margin:10px 0 4px}
+  .ruler span {text-align:right}
+  input {width:100%;min-width:0;margin:0;accent-color:var(--red);height:44px;cursor:pointer}
+  .stops {display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  button {background:color-mix(in srgb,var(--ink) 8%,transparent);min-height:44px;font-size:16px;font-weight:600}
+  button:hover {text-decoration:underline;text-underline-offset:4px}
+  .registers {padding:10px clamp(10px,4cqi,28px) 16px;background:var(--night);color:var(--cream);
+    --line:1px solid #ffffff38}
+  .registers :is(th,td) {padding-block:8px}
+  .registers thead th {border-bottom:var(--line)}
+  .registers tbody th {font-weight:470}
+  .registers td {white-space:nowrap;font-size:18px}
+  .registers tbody tr:last-child {color:var(--gold)}
+  .registers p {margin-top:12px}
+  [role=status] {font-weight:650}
+  @container (max-width:500px) {
+    .choices {grid-template-columns:1fr 1fr}
+    .choices label:first-child {grid-column:1/-1}
+    .stops {grid-template-columns:repeat(3,1fr)}
+    .registers :is(th,td) {padding-inline:2px;font-size:14px}
+    .registers p {font-size:16px}
+  }
+</style>

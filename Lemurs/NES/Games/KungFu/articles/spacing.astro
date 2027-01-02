@@ -162,7 +162,8 @@ if (!theorem) throw new Error('Missing gate_exact in the cartridge proof');
     to the first exit. With a valid saved direction, current measurements
     and coordinates below 32,768 px, the exit agrees with the position rule.
     If Thomas can walk, the next instructions request 1 px or 2 px.
-    The <a href="../camera/">floor edge</a> can still stop him.
+    The <a href="/blog/kung-fu-proof/">pixel loop</a> then checks the edge
+    once for each pixel.
   </p>
   <p>
     The proof assumes ordinary memory reads and no interrupt during these

@@ -1,0 +1,46 @@
+---
+import { leanTokens } from '../../../../../site/src/lib/lean-theme';
+interface Props {
+  source: string;
+  title: string;
+  names?: string[];
+  expanded?: boolean;
+}
+const { source, title, names, expanded = false }: Props = Astro.props;
+if (source.includes('REPLACE_') && !names?.length) throw new Error('Select the public theorem in ' + title);
+const lines = source.split('\n');
+const declarations: {name: string; start: number; end: number}[] = [];
+for (let i = 0; i < lines.length; i++) {
+  const match = lines[i].match(/^(?:@\[.+?\]\s+)?(?:(?:private|protected|noncomputable|partial|unsafe)\s+)*(?:theorem|lemma|def|abbrev|structure|inductive)\s+([^\s(:{]+)/);
+  if (!match) continue;
+  let start = i;
+  if (lines[start-1]?.startsWith('set_option ')) start--;
+  if (lines[start-1]?.trimEnd().endsWith('-/')) {
+    let j = start - 1;
+    while (j > 0 && !lines[j].startsWith('/-')) j--;
+    if (lines[j].startsWith('/--')) start = j;
+  }
+  let end = i + 1;
+  while (end < lines.length && (!lines[end] || /^\s|^\||^deriving |^where$|^termination_by|^decreasing_by/.test(lines[end]))) end++;
+  declarations.push({name:match[1],start,end});
+}
+const selection = names?.map(name => {
+  const matches = declarations.filter(d => d.name === name);
+  if (matches.length !== 1) throw new Error(title + ' requires one Lean declaration named ' + name);
+  return matches[0];
+}).sort((a,b) => a.start - b.start);
+const excerpt = selection?.map(({start,end}) => lines.slice(start,end).join('\n').trimEnd()).join('\n\n') ?? source.trimEnd();
+if (excerpt.includes('REPLACE_')) throw new Error('Template data cannot appear in ' + title);
+const tokens = await leanTokens(excerpt);
+---
+<details class="lean-reading" open={expanded}>
+  <summary>{title}</summary>
+  <pre tabindex="0" aria-label={title}><code>{tokens.map((line,i) => <>{i>0 && '\n'}{line.map(t => <span style={{color:t.color}}>{t.content}</span>)}</>)}</code></pre>
+</details>
+<style>
+  .lean-reading {max-width:100%;min-width:0}
+  summary {display:list-item}
+  pre {max-width:100%;tab-size:2;font-size:15px;line-height:1.5}
+  code {font-size:inherit;line-height:inherit;white-space:pre}
+  @media(max-width:560px){pre{font-size:13px;padding:14px}}
+</style>
