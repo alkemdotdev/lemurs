@@ -4,7 +4,7 @@
 
 Read each cell as **passed / failed / no verdict**. Select a cell to
 inspect the original test IDs, exact outcomes and executable hashes.
-[Compare two engines](https://lemurs.alkem.dev/docs/nes-benchmarks/#checks).
+[Compare two engines](https://lemurs.alkem.dev/nes/perf/emulators/#checks).
 
 | Engine | 68 RAM tests | 16 sprite tests | 147 AccuracyCoin checks |
 | --- | ---: | ---: | ---: |

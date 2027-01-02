@@ -1,12 +1,12 @@
 ---
-import Site from '../../layouts/Site.astro';
-import NesSpeed from '../../components/NesSpeed.astro';
-import NesStreams from '../../components/NesStreams.astro';
-import DiagnosticResults from '../../components/DiagnosticResults.astro';
-import {repo} from '../../lib/library';
-import {frames, rounds, measured, scenes} from '../../lib/nes-benchmarks';
-import edge from '../../../../benchmarks/nesemu/pixels/edge.svg?url';
-import scroll from '../../../../benchmarks/nesemu/pixels/scroll-register.svg?url';
+import Site from '../../../../layouts/Site.astro';
+import NesSpeed from '../../../../components/NesSpeed.astro';
+import NesStreams from '../../../../components/NesStreams.astro';
+import DiagnosticResults from '../../../../components/DiagnosticResults.astro';
+import {repo} from '../../../../lib/library';
+import {frames, rounds, measured, scenes} from '../../../../lib/nes-benchmarks';
+import edge from '../../../../../../benchmarks/nesemu/pixels/edge.svg?url';
+import scroll from '../../../../../../benchmarks/nesemu/pixels/scroll-register.svg?url';
 
 const title='NES emulator benchmarks';
 const summary='Compare 13 NES emulator configurations across seven scenes, four output modes and 231 correctness checks.';
@@ -16,10 +16,10 @@ const number=(n:number)=>n.toLocaleString('en-US');
 <Site {title} description={summary}>
   <article class="wrap page benchmarks">
     <header class="intro">
-      <a href="/docs/" class="back">← Reference</a>
+      <a href="/nes/" class="back">← NES</a>
       <h1>{title}</h1>
       <p><strong>TL;DR</strong> Compare 13 NES emulator configurations across <a href="#compare">seven scenes</a>, four output modes and <a href="#checks">231 correctness checks</a>.</p>
-      <a class="variants" href="/docs/nes-benchmarks/patched/">Compare patched builds for missing outputs →</a>
+      <a class="variants" href="/nes/perf/emulators/patched/">Compare patched builds for missing outputs →</a>
       <a class="variants" href="/docs/benchmarks/?workload=ntsc-audio-v1&amp;mode=av">View benchmark history →</a>
     </header>
     <NesSpeed/>
@@ -38,7 +38,7 @@ const number=(n:number)=>n.toLocaleString('en-US');
       <DiagnosticResults/>
       <p>Some cartridges report results through memory at <code>$6000</code>. If an emulator leaves it unmapped or a test never finishes, the table shows no verdict. <a href={source+'diagnostics/README.md'}>Read the diagnostic notes</a>.</p>
       <p>For 120 missing RAM results we also checked the screen. In 118 cases the picture matched a passing run. Two QuickNES tests displayed “Failed.” These observations appear beside the RAM results and do not affect scores. <a href={source+'screens/README.md'}>See the screen checks</a>.</p>
-      <p class="license">The <a href="/docs/nes-benchmarks/accuracycoin.txt">AccuracyCoin license</a> applies to the AccuracyCoin dataset.</p>
+      <p class="license">The <a href="/nes/perf/emulators/accuracycoin.txt">AccuracyCoin license</a> applies to the AccuracyCoin dataset.</p>
     </section>
     <section class="chapter" id="pixels">
       <h2>NES rendering differences</h2>

@@ -2,7 +2,7 @@
 
 **TL;DR** Compare 13 emulator configurations on seven NTSC scenes, with a separate TetaNES baseline for each output mode.
 
-[Explore the charts](https://lemurs.alkem.dev/docs/nes-benchmarks/) · [Compare individual tests](https://lemurs.alkem.dev/docs/nes-benchmarks/#checks) · [See the rendering differences](pixels/)
+[Explore the charts](https://lemurs.alkem.dev/nes/perf/emulators/) · [Compare individual tests](https://lemurs.alkem.dev/nes/perf/emulators/#checks) · [See the rendering differences](pixels/)
 
 ![NES emulator speed with a scrolling scene, 64 sprites and four active sound channels. TetaNES 1.0.0 sets the baseline at 1.00×.](example/audio/av.svg)
 
@@ -44,7 +44,7 @@ the reason for every untimed row. The [direct adapters](direct/)
 explain how we check that each core actually omits disabled work.
 
 [Patched builds](patched/) cover all 105 missing outputs in a separate
-experiment. [View the patched results](https://lemurs.alkem.dev/docs/nes-benchmarks/patched/)
+experiment. [View the patched results](https://lemurs.alkem.dev/nes/perf/emulators/patched/)
 to compare them with fresh TetaNES trials. The table above stays on the
 original cores.
 

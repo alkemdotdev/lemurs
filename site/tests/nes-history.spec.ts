@@ -80,7 +80,7 @@ test('scrub comparable measurements, inspect the paired baseline and reload a fi
 });
 
 test('NES scenes compare each measured engine with the same run of TetaNES',async({page})=>{
-  await page.goto('/docs/nes-benchmarks/');
+  await page.goto('/nes/perf/emulators/');
   await page.locator('main a[href^="'+route+'"]').click();
   await expect(page.locator('#workload')).toHaveValue('ntsc-audio-v1');
   const history=await served(page);
