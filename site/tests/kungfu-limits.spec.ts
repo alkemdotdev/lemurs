@@ -4,7 +4,7 @@ for (const width of [320, 1110]) {
   test(`Kung Fu fight assumptions at ${width} pixels without scripts`, async ({browser}) => {
     const page = await browser.newPage({javaScriptEnabled:false,viewport:{width,height:900}});
     try {
-      await page.goto('/nes/kungfu/articles/limits/');
+      await page.goto('/nes/games/kungfu/articles/limits/');
       const selector = page.getByRole('group', {name:'Required fight sequences'});
       const output = selector.locator('.result:visible');
       await expect(output).toContainText('12,468 frames');

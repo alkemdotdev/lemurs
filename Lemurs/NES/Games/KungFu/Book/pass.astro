@@ -1,5 +1,7 @@
 ---
 import PassReplay from './PassReplay.astro';
+import RunInputs from './RunInputs.astro';
+import WizardSteps from './WizardSteps.astro';
 import Lean from './Lean.astro';
 import splits from '../splits.json';
 import {clipFor, count} from './pass-replay';
@@ -31,6 +33,27 @@ for (const [track,x,fraction,end] of [['pass',1182,96,1149],['stay',1183,64,1151
   stopped Thomas 45 px short of the stairs. This time we walked
   <em>away</em> from the stairs as the double vanished. That put one of
   the two figures just beyond the right edge of the screen.
+</p>
+<p>
+  <a href="#wizard-inputs">Scrub all the inputs or save the full run</a>.
+  The recording goes from power-on through the fight with Mr. X and Sylvia’s rescue.
+</p>
+<h2>Turn away while the Wizard casts</h2>
+<p>
+  Walk back to the left on frame 9,789. Wait from frame 10,024 through
+  frame 11,396. The Wizard needs time to create his double. His countdown
+  starts at 156, and the game normally subtracts 1 every 11 frames.
+  Even if the first subtraction comes immediately on the next frame,
+  the wait takes at least <strong>1 + 155 × 11 = 1,706 frames</strong>
+  from the moment the game sets the timer.
+</p>
+<p>
+  Hold Right for 26 frames from frame 11,397. When the Wizard starts
+  casting, turn left for 32 frames. The game remembers that Thomas was
+  in range when the cast started. It checks that flag again before
+  measuring the new separation. By then the gap has grown. The double
+  can now stand 95 px from Thomas, enough for the camera to push the
+  right figure off screen later.
 </p>
 <h2>Change one input on floor 4</h2>
 <p>
@@ -71,16 +94,19 @@ for (const [track,x,fraction,end] of [['pass',1182,96,1149],['stay',1183,64,1151
 </table>
 
 <p>
-  Each <a href="/nes/kungfu/articles/movement/">walking step</a> adds
-  1 px and another 32/256 px to the fraction. The earlier turn earns
-  exactly enough for one more whole pixel on the last step.
-  On frame 11,832, the right figure reaches screen x = 256 px
-  in one attempt and x = 255 px in the other.
+  Each <a href="/nes/games/kungfu/articles/movement/">walking step</a> adds
+  1 px and carries another 32/256 px in a separate byte. Every time the
+  byte rolls over, Thomas moves one extra pixel. The previous turn
+  determines which attempt earns that extra pixel on the last step.
 </p>
+<WizardSteps />
 <p>
-  The <a href={source+'Decomp/Source/kungfu.s#L10654'}>comparison at <code>$D9E7</code></a>
-  reads just the low byte of each screen coordinate. A byte holds
-  256 different values, from 0 through 255. At 256 px the count wraps to 0.
+  During the disappearance, the game runs the
+  <a href={source+'Decomp/Source/kungfu.s#L10654'}>comparison at <code>$D9E7</code></a>
+  31 times. Whenever the double’s byte is at least the Wizard’s, the
+  figures exchange positions and facing directions. After the last check,
+  the game removes the double. On the successful attempt, the last swap
+  leaves the Wizard on the left.
 </p>
 <table>
   <thead><tr><th>What the game reads</th><th>Left earlier</th><th>Left later</th></tr></thead>
@@ -125,7 +151,7 @@ for (const [track,x,fraction,end] of [['pass',1182,96,1149],['stay',1183,64,1151
 
 <h2>Waiting for the double costs time</h2>
 <p>
-  The <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a> beats the Wizard
+  The <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a> beats the Wizard
   and loads floor 5 on frame {count(splits.Skim.loads[3])}. Going past him
   alive loads it on frame {count(fifth)}, <strong>{count(behind)} frames
   later</strong>. This route settles whether Thomas can take the stairs
@@ -154,6 +180,22 @@ for (const [track,x,fraction,end] of [['pass',1182,96,1149],['stay',1183,64,1151
     <li><a href={source+'DoubleProbe/README.md'}>Trace the last comparison and the stair decision</a></li>
   </ul>
 </details>
+<h2>Finish the run with the Wizard still alive</h2>
+<p>
+  Release Right after frame 12,337. The next floor loads on frame 13,745.
+  Thomas beats Mr. X on frame 15,205. The last enemies leave the picture on
+  frame 15,369. Subtract the first picture without READY, frame 487,
+  to get <strong>14,882 frames (4:07.625)</strong>. The rescue message
+  appears on frame 16,109.
+</p>
+<p>
+  Two QuickNES runs from power-on reproduced the pass, all five stair entries
+  and the rescue without a lost life. The standalone program and QuickNES
+  agree on every byte of working RAM from frame 2 through frame 17,200.
+  Their startup data differs on frame 1. The normal Lemurs grader requires
+  five boss defeats. This demonstration has four and stays off that board.
+</p>
+<RunInputs name="wizard"/>
 <style>
   table {font-variant-numeric:tabular-nums}
   th,td,td:last-child {text-align:left;line-height:1.4;font:inherit}

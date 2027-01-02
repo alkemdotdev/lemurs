@@ -42,7 +42,7 @@ const targets = [210000, 209800].map(ms => ({
 ---
 <p>
   Watch the last 30 points go on the board. In the{' '}
-  <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a>, the timer already
+  <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a>, the timer already
   shows zero when the score changes. Even after Thomas disappears up the stairs,
   the game still has work to do.
 </p>
@@ -70,11 +70,11 @@ const targets = [210000, 209800].map(ms => ({
 </p>
 <p>
   The game asks whether a step would take him <em>past</em> that edge.
-  On <a href="/nes/kungfu/articles/fights/?scene=full&frame=7529#watch">frame 7,529</a>,
+  On <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=7529#watch">frame 7,529</a>,
   a 2 px step from 81 px tries to reach 79 px. Thomas stops at 80 px and starts the stairs.
-  On <a href="/nes/kungfu/articles/fights/?scene=full&frame=10084#watch">frame 10,084</a>,
+  On <a href="/nes/games/kungfu/articles/fights/?scene=full&frame=10084#watch">frame 10,084</a>,
   he spends his only pixel reaching the opposite edge. He needs another attempt.
-  The <a href="/nes/kungfu/articles/camera/">two camera readings</a> let you check the difference.
+  The <a href="/nes/games/kungfu/articles/camera/">two camera readings</a> let you check the difference.
 </p>
 <Lean file="Physics/Camera.lean" names={['normalize','State.x','advance','advance_eq']}
   title="See why reaching 80 px leaves the crossing flag clear" />
@@ -96,7 +96,7 @@ const targets = [210000, 209800].map(ms => ({
     Starting below half a pixel takes 74 frames.
     Add 1 frame for the flag and 220 frames for the climb. That lands exactly
     on update 36, after 396 frames. Health counting begins 254 frames later,
-    at 650 frames. A <a href="/nes/kungfu/articles/bonus/">smaller stair fraction</a>{' '}
+    at 650 frames. A <a href="/nes/games/kungfu/articles/bonus/">smaller stair fraction</a>{' '}
     misses that update on floors 1 and 3.
   </li>
   <li>
@@ -182,7 +182,7 @@ const targets = [210000, 209800].map(ms => ({
 <p>
   At 3:29.800, frames 7,486 through 7,489 miss even though frame 7,490 passes.
   A search that keeps only the earliest arrival could throw away the useful one.
-  These are arithmetic tests. The <a href="/nes/kungfu/articles/giant/">fight with the Giant</a>{' '}
+  These are arithmetic tests. The <a href="/nes/games/kungfu/articles/giant/">fight with the Giant</a>{' '}
   still has to let Thomas get there alive.
 </p>
 <Lean file="Route.lean" names={['under330','target','last_window']}

@@ -5,7 +5,7 @@ const parts = ['program','boot','display','inputs','jump','spacing','spawns','kn
 const path = (part: string) => '/blog/kung-fu-' + part + '/';
 
 test('the home page, blog and game point to one ordered series', async ({ page }) => {
-  for (const url of ['/', '/blog/', '/nes/kungfu/']) {
+  for (const url of ['/', '/blog/', '/nes/games/kungfu/']) {
     await page.goto(url);
     await expect(page.locator('main a[href="/blog/kung-fu/"]')).toBeVisible();
   }

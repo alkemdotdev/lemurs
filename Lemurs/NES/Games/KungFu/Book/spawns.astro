@@ -51,7 +51,7 @@ const moments: Moment[] = [
     slots: [['Gripper', 939, 135], ['Short', 927, 135], ['Gripper', 1058, 135], ['Gripper', 1047, 135]],
   },
 ];
-const replay = (frame: number) => '/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+const replay = (frame: number) => '/nes/games/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
 ---
 <fieldset>
   <legend>Follow the two grippers in slots 2 and 3</legend>
@@ -81,14 +81,14 @@ const replay = (frame: number) => '/nes/kungfu/articles/fights/?scene=full&frame
     </>)}
   </div>
   <p class="key">
-    Floor 3 of the <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a>.
+    Floor 3 of the <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a>.
     X runs along the floor. Y increases downward. Each row shows the slot after the frame.
     The crop starts at x = 96 px, y = 108 px from the top left and measures 160 px × 132 px.
   </p>
 </fieldset>
 <p>
   Each slot holds one fighter’s position and current action. The{' '}
-  <a href="/nes/kungfu/articles/spacing/">walking check</a> looks at six
+  <a href="/nes/games/kungfu/articles/spacing/">walking check</a> looks at six
   slots, but ordinary waves can use only slots 0 through 3. After Thomas
   knocks out a gripper, the game keeps updating his position so it can
   draw him falling off the screen.

@@ -21,7 +21,7 @@ const stages = [
   { frame: 12964, note: 'Look for the 10,000 points over Mr. X. Holding B for both frames and tapping it on the second give the same picture.' },
 ];
 const replay = (scene: string, frame: number) =>
-  `/nes/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
+  `/nes/games/kungfu/articles/fights/?scene=${scene === 'run' ? 'full' : scene}&frame=${frame}#watch`;
 function boss(scene: (typeof runs)[number]['scene'], frame: number) {
   const reading = events[scene].changes.findLast(row => Number(row[0]) <= frame);
   if (!reading?.[4]) throw new Error(`Missing Mr. X reading in ${scene} on frame ${frame}`);

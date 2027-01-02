@@ -8,7 +8,7 @@ export const chapter = {
   frame: 4301,
   alt: 'Thomas jumps toward the boomerang thrower on floor 2.',
 };
-const replay = (frame: number) => '/nes/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
+const replay = (frame: number) => '/nes/games/kungfu/articles/fights/?scene=full&frame=' + frame + '#watch';
 const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant', 'Wizard', 'Mr. X', 'Wizard’s double'];
 ---
 <p>
@@ -25,7 +25,7 @@ const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant
 ]} />
 <p>
   We read both positions from QuickNES memory after each frame of the{' '}
-  <a href="/nes/kungfu/runs/#Skim">3:30.287 run</a> in NTSC Game A.
+  <a href="/nes/games/kungfu/runs/#Skim">3:30.287 run</a> in NTSC Game A.
   The game measures between two points along the floor. Counting empty
   pixels between the fighters’ shoes would give a different answer.
 </p>
@@ -153,7 +153,7 @@ const opponents = ['Knife thrower', 'Staff fighter', 'Boomerang thrower', 'Giant
   The game checks up to six opponents and stops at the first block.
   One match suffices, so the result survives a change in scan order.
   This tells us whether a step passes the opponents. It leaves the{' '}
-  <a href="/nes/kungfu/articles/spacing/">choice of direction</a>{' '}
+  <a href="/nes/games/kungfu/articles/spacing/">choice of direction</a>{' '}
   and the reach of a punch to other routines.
 </p>
 <h2>Check the two bytes against the cartridge</h2>
