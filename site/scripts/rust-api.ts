@@ -8,7 +8,10 @@ import { parse, ELEMENT_NODE, TEXT_NODE, type ElementNode, type Node } from 'ult
 import { querySelector, querySelectorAll } from 'ultrahtml/selector';
 import { revision } from './debugger-build.ts';
 
-type Package = { name: string; version: string; targets: { name: string; kind: string[]; src_path: string }[] };
+type Package = {
+  name: string; version: string; targets: { name: string; kind: string[]; src_path: string }[];
+  dependencies: { name: string; kind: string | null }[];
+};
 type Metadata = { packages: Package[]; target_directory: string };
 export type Library = { name: string; crate: string; version: string; source: string };
 export type Member = { name: string; kind: string; anchor: string };
@@ -37,6 +40,15 @@ function article(file: string) {
   };
   const [kind, name] = filename.split('.');
   return { crate, kind, name, path: [crate, ...parts, name].join('::'), route: [crate, ...parts, kind, name].join('/') };
+}
+
+// Rustdoc links a type of another crate at the module that defines it. If that
+// module is private, the file there only redirects to the public page.
+function publicFile(docRoot: string, file: string) {
+  const path = join(docRoot, file);
+  if (!existsSync(path)) return '';
+  const to = readFileSync(path, 'utf8').match(/<meta http-equiv="refresh" content="0;URL=([^"#]+)/);
+  return to ? posix.join(posix.dirname(file), to[1]) : file;
 }
 
 function pagesFor(docRoot: string, libraries: Library[], sha: string) {
@@ -77,7 +89,10 @@ function pagesFor(docRoot: string, libraries: Library[], sha: string) {
         const lines = fragment?.match(/^(\d+)(?:-(\d+))?$/);
         return repo + sha + '/' + path + (lines ? '#L' + lines[1] + (lines[2] ? '-L' + lines[2] : '') : '');
       }
-      if (base.endsWith('.html') && known.has(name.split('/')[0])) return root + article(name).route + '/' + hash;
+      if (base.endsWith('.html') && known.has(name.split('/')[0])) {
+        const page = publicFile(docRoot, name);
+        return page && root + article(page).route + '/' + hash;
+      }
       // Relative links in crate-level README examples refer to the crate root.
       if (/^[\w/.-]+\.(rs|md|json)$/.test(base)) {
         const path = posix.join(posix.dirname(posix.dirname(lib.source)), base);
@@ -154,8 +169,19 @@ if (import.meta.main) {
     .map(t => ({name:pkg.name, crate:t.name, version:pkg.version, source:relative('.',t.src_path).replaceAll('\\','/')})))
     .sort((a,b)=>a.name.localeCompare(b.name, 'en'));
   if (!libraries.length || libraries.some(l => !/^(?:\w[\w-]*\/)+[\w-]+\.rs$/.test(l.source))) throw Error('Invalid Cargo library inventory');
-  execFileSync('cargo', ['doc','--locked','--workspace','--lib','--no-deps','--quiet'],
-    {stdio:'inherit', env:{...process.env, LEMURS_RUSTDOC:'1'}});
+  // Rustdoc links to another crate only if that crate's pages exist by then, and
+  // Cargo deletes them before it writes them again. So document each library
+  // after the ones that it uses.
+  const uses = new Map(meta.packages.map(pkg => [pkg.name, pkg.dependencies.filter(d => d.kind === null).map(d => d.name)]));
+  let waiting = libraries.map(lib => lib.name);
+  while (waiting.length) {
+    const later = waiting.filter(name => uses.get(name)!.some(used => waiting.includes(used)));
+    const ready = waiting.filter(name => !later.includes(name));
+    if (!ready.length) throw Error('Rust libraries use each other: ' + later.join(', '));
+    execFileSync('cargo', ['doc','--locked',...ready.flatMap(name => ['-p',name]),'--lib','--no-deps','--quiet'],
+      {stdio:'inherit', env:{...process.env, LEMURS_RUSTDOC:'1'}});
+    waiting = later;
+  }
   const pages = pagesFor(join(meta.target_directory,'doc'),libraries,revision());
   const catalog: RustApi = {libraries, pages};
   const data = JSON.stringify(catalog);
