@@ -169,10 +169,11 @@ impl A12Counter {
             replay.pending
         })?;
         // A12 rises on the first pattern address of a tile that lies in the span. An
-        // MC-ACC counts the fall on the first name table address instead.
+        // MC-ACC counts the fall instead, mostly on the first name table address. If
+        // the span begins behind that one, A12 falls on the next odd dot.
         let falls = self.chip() == Mmc3Chip::McAcc;
         let first = 8 * tile + if falls { 1 } else { 5 };
-        Some(if from <= first { first } else { first + 2 })
+        Some(first.max(from | 1))
     }
 
     /// Clocks until the interrupt rises, or `None` if the counter rests at
