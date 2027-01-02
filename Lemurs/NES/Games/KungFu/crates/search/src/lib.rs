@@ -1,4 +1,6 @@
 //! Game A input rules for local replay and search. Never rewrite a source row.
+
+pub mod frame;
 use lemurs_nes_cartridge::Cartridge;
 use lemurs_nes_movie::{Movie, Region, decode_quicknes, fm2};
 use std::{fs::File, io::Read, path::Path};
