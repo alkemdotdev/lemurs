@@ -488,7 +488,7 @@ names no registers, [these notes](Evidence.md) say what we know instead.
 | 353 | 0 | [81-03-05-C](https://www.nesdev.org/wiki/NES_2.0_Mapper_353) | its page | interrupt, reset |
 | 354 | 0 | [250-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_354) | its page | reset |
 | 354 | 1 | [250-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_354) | its page | reset |
-| 355 | 0 | [3D-BLOCK](https://www.nesdev.org/wiki/NES_2.0_Mapper_355) | its page | interrupt, sound |
+| 355 | 0 | [3D-BLOCK](https://www.nesdev.org/wiki/NES_2.0_Mapper_355) | its page | interrupt, microcontroller |
 | 356 | 0 | [JY-208](https://www.nesdev.org/wiki/NES_2.0_Mapper_356) | its page | interrupt, reset |
 | 357 | 0 | [Bit Corp. 4602](https://www.nesdev.org/wiki/NES_2.0_Mapper_357) | its page | interrupt, reset |
 | 358 | 0 | [YY860606C](https://www.nesdev.org/wiki/NES_2.0_Mapper_358) | its page | interrupt, readable registers, reset |
