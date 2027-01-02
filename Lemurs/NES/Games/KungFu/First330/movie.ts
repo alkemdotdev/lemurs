@@ -51,7 +51,7 @@ const reverseNotes: [number,string][] = [
   [7353,'Keep moving left. The second knife is coming from behind.'],
   [7493,'Hold Up and Right for 2 frames. Thomas turns to face the incoming knife.'],
   [7495,'Hold Left again. Thomas faces right as he moves toward the stairs.'],
-  [7515,'The second knife pushes Thomas left to 76px. He has already started climbing.'],
+  [7515,'The second knife pushes Thomas left to x = 76 px. He has already started climbing.'],
   [8389,'Floor 4 loads 22 frames earlier than in the previous two-jump run.'],
   [9833,'Thomas defeats the Wizard. This run beats all five bosses.'],
   [11446,'Floor 5 loads. The last fight follows the same inputs as the previous run.'],
