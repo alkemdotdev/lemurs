@@ -173,7 +173,7 @@ impl Pulse {
 
     fn run(&mut self, cycles: u32, even: bool) {
         let (clocks, left) = self.divider(even).run(cycles);
-        self.timer = halve(left, even ^ (cycles % 2 != 0));
+        self.timer = halve(left, even ^ !cycles.is_multiple_of(2));
         self.phase = (u32::from(self.phase) + clocks) as u8 & 7;
     }
 }
@@ -222,7 +222,7 @@ impl Noise {
 
     fn run(&mut self, cycles: u32, even: bool) {
         let (clocks, left) = self.divider(even).run(cycles);
-        self.timer = halve(left, even ^ (cycles % 2 != 0));
+        self.timer = halve(left, even ^ !cycles.is_multiple_of(2));
         if clocks != 0 {
             self.shift = ShiftRegister::new(self).after(clocks);
         }
