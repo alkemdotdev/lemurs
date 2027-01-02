@@ -1,0 +1,86 @@
+//! The MMC3 scanline counter against a beam that begins to render.
+use crate::asm::Asm;
+use crate::cart::{Board, Cart, IRQ_COUNT, Scenario};
+use crate::interrupts::{park, prologue, vblank};
+use crate::run;
+use std::collections::BTreeSet;
+
+/// Where the handler leaves X, which counts cycles in pairs.
+const LATE: u8 = 0x10;
+
+/// Turn rendering on during the sprite fetches of a line with the cartridge
+/// interrupt ready, while a sample plays. Rendering stopped earlier on lines with
+/// eight tall sprites, so the unit under the beam still holds one of their tiles.
+/// The sample fetch is what makes an engine ask for the next interrupt right then.
+fn begin_to_render(line: u64, phase: u64, dots: i64) -> Scenario {
+    let mut cart = Cart::new();
+    cart.board = Board::Mmc3;
+    let mut handler = Asm::boot(0xf200);
+    // STX late, STA $E000, INC count, RTI.
+    let code = [0x86, LATE, 0x8d, 0x00, 0xe0, 0xe6, IRQ_COUNT, 0x40];
+    handler.label("irq").raw(&code);
+    let labels = cart.place(handler);
+    cart.write(0xfffe, &labels["irq"].to_le_bytes());
+
+    let mut a = Asm::boot(0x8000);
+    prologue(&mut a, true);
+    // Choose the cycle on which the sample fetches fall.
+    a.poke(0x4010, 0x40).poke(0x4012, 0).poke(0x4013, 1);
+    a.until(30_000 + 428 * phase);
+    a.poke(0x4010, 0x4f);
+    a.until(vblank(4) + 20);
+    a.poke(0x2003, 0);
+    for i in 0..64u8 {
+        // The first tile comes from the high pattern table and the last from the low one.
+        let y = if i < 8 { line as u8 - 4 } else { 0xf8 };
+        for byte in [y, if i == 7 { 2 } else { 3 }, 0, i.wrapping_mul(8)] {
+            a.poke(0x2004, byte);
+        }
+    }
+    a.poke(0x2000, 0x20);
+    a.i(&[0xad, 0x02, 0x20]); // LDA $2002
+    a.poke(0x2005, 0).poke(0x2005, 0).poke(0x2001, 0x1e);
+    // Picture five starts on dot 446,709. A store takes six cycles to land.
+    let store = |line: u64, dot: i64| (446_709 + 341 * line as i64 + dot) as u64 / 3 - 6;
+    a.until(store(line, 71));
+    a.poke(0x2001, 0);
+    a.i(&[0xad, 0x02, 0x20]);
+    a.poke(0x2006, 0x10).poke(0x2006, 0);
+    a.poke(0xe000, 0)
+        .poke(0xc000, 0)
+        .poke(0xc001, 0)
+        .poke(0xe001, 0);
+    a.i(&[0x58]).i(&[0xa2, 0]); // CLI, LDX #0
+    let on = (store(line + 12, 260) as i64 + dots) as u64;
+    a.until(on - 480);
+    a.poke(0x4015, 0x10);
+    a.until(on);
+    a.poke(0x2001, 0x1e);
+    for _ in 0..200 {
+        a.i(&[0xe8]); // INX
+    }
+    a.i(&[0x78]); // SEI
+    a.poke(0x4015, 0);
+    park(&mut a);
+    cart.place(a);
+    Scenario::new(format!("render-{line}-{phase}-{dots}"), &cart, 7)
+}
+
+#[test]
+fn rendering_that_begins_inside_a_sprite_fetch_keeps_the_mapper_interrupt() {
+    let scenarios = [(100, 120), (101, 51), (103, 62), (104, 209)]
+        .into_iter()
+        .flat_map(|(line, phase)| (-20..=4).map(move |cycles| begin_to_render(line, phase, cycles)))
+        .collect();
+    let runs = run("mapper-interrupts", scenarios);
+    // Each cartridge gets one interrupt, and its moment depends on the write.
+    let late: BTreeSet<_> = runs
+        .iter()
+        .map(|(_, run)| {
+            let ram = &run[6].as_ref().unwrap().ram;
+            assert_eq!(ram[usize::from(IRQ_COUNT)], 1);
+            ram[usize::from(LATE)]
+        })
+        .collect();
+    assert!(late.len() > 20, "{late:?}");
+}
