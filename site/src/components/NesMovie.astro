@@ -1,4 +1,5 @@
 ---
+import registry from '../generated/registry.json';
 import Icon from './Icon.astro';
 import Pad from './Pad.astro';
 import type { Recording } from '../scripts/nes/movie';
@@ -6,9 +7,10 @@ interface Props {
   movies: Recording[]; href: string; initial: string; image: string; checksum: string; name: string;
 }
 const { movies, href, initial, image, checksum, name } = Astro.props;
+const engine = registry.platforms.nes.engines['lemurs-nes-rust-batched'].display_name;
 const title = name.replace(/ \(World\)$/, '');
 ---
-<section class="movie" data-nes-movie data-movies={JSON.stringify(movies)}
+<section class="movie" data-nes-movie data-engine={engine} data-movies={JSON.stringify(movies)}
   data-image={image} data-checksum={checksum} data-initial={initial} aria-label="NES movie player">
   <div class="selection">
     <select aria-label="Recording" data-recording>
@@ -81,7 +83,7 @@ const title = name.replace(/ \(World\)$/, '');
     <p>We fetch the selected public recording from GitHub and verify its SHA-256.
     Open FM2 reads a file on this device. Use an NTSC power-on movie with the legacy FCEUX
     settings, up to 100,000 rows and 4MiB. Local edits carry no verified finish.</p>
-    <p>The player uses the Lemurs batched engine with sound off. Remembering a cartridge
+    <p>The player uses the {engine} engine with sound off. Remembering a cartridge
     replaces the NES debugger’s saved copy. Use Forget to remove it.</p>
   </details>
 </section>

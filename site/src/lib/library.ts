@@ -1,13 +1,18 @@
 import { getCollection } from 'astro:content';
 import { gamePages } from './game-pages';
+import { platformPages } from './platforms';
 
 export const repo = 'https://github.com/alkemdotdev/lemurs';
-export const game = '/games/nes/switchback/';
+export const game = '/nes/switchback/';
 export const story = game + 'boost-timing/';
 export const sections = [
   ['/games/', 'Games'], ['/blog/', 'Blog'], ['/guide/', 'Guide'], ['/docs/', 'Docs'],
 ];
 export const pageLinks = [
+  ...platformPages.flatMap(p => [
+    [p.href, p.title, p.summary],
+    ...p.articles.map(a => [a.href, a.title, a.summary]),
+  ]),
   ...gamePages.flatMap(g => [
     [g.href, g.title, g.summary],
     ...(g.Replay ? [[g.href + 'replay/', g.title + ' replay', 'Watch both controllers and scrub a recorded movie.']] : []),
@@ -24,7 +29,8 @@ export const pageLinks = [
   ['/docs/nes-benchmarks/patched/', 'Patched NES emulator benchmarks', 'Compare experimental builds for outputs missing from the stock NES speed tests.'],
   ['/docs/nes/', 'NES debugger', 'Run a local cartridge, step through instructions and watch RAM change.'],
   ['/docs/replay/', 'Switchback replay data', 'Inspect a recorded frame, input masks, progress and timer values.'],
-  ['/docs/lean/', 'Dash in Lean', 'Read Model.lean and TraceExample.lean with links to the definitions and proofs.'],
+  ['/docs/lean/', 'Lean reference', 'Search the source for hardware, game models, algorithms and proofs.'],
+  ['/docs/lean/dash/', 'Dash in Lean', 'Read Model.lean and TraceExample.lean with links to the definitions and proofs.'],
   ['/docs/rust/', 'Rust — Run a game check', 'Use the command line and the workspace library.'],
   ['/style/', 'Lemurs style manual', 'Explore the Ember palette, type, game art and writing.'],
   ['/style/reference/', 'Ember quick reference', 'Print the one-page reference for Lemurs.'],
