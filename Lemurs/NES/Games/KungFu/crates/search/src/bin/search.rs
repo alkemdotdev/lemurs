@@ -1,6 +1,8 @@
 //! Search one-based Game A input windows. Only the full replay can award a finish.
 #![forbid(unsafe_code)]
 
+#[path = "search/grid.rs"]
+mod grid;
 #[path = "search/schedules.rs"]
 mod schedules;
 
@@ -9,7 +11,7 @@ use lemurs_nes_kungfu_search::{STARTUP_PICTURES, load};
 use schedules::{Edit, Plan, Study};
 use std::{env, fs::OpenOptions, io::Write, path::Path};
 
-const USAGE: &str = "search ROM MOVIE (knife | staff | buttons FRAME THROUGH | approach FRAME AT DEADLINE THROUGH | pulse FIRST LAST THROUGH COUNT SEED) [--trials FIRST_ID LAST_ID | --save ID NEW.pads]\nsearch ROM MOVIE splice FLOOR DONOR NEW.pads";
+const USAGE: &str = "search ROM MOVIE (knife | staff | buttons FRAME THROUGH | approach FRAME AT DEADLINE THROUGH | pulse FIRST LAST THROUGH COUNT SEED) [--trials FIRST_ID LAST_ID | --save ID NEW.pads]\nsearch ROM MOVIE splice FLOOR DONOR NEW.pads\nsearch ROM MOVIE grid THROUGH ROW:MASK,MASK,... [ROW:all ...] [--by DEADLINE] [--cold] [--save ID FILE.pads]";
 type Ram = [u8; 2048];
 
 fn step(machine: &mut Machine, row: usize, pad: u8) -> Result<&Ram, String> {
@@ -243,6 +245,11 @@ fn run(args: &[String]) -> Result<(), String> {
     };
     let image = Path::new(rom);
     let (rom, seed) = load(image, Path::new(movie))?;
+    if let [op, args @ ..] = rest
+        && op == "grid"
+    {
+        return grid::run(&rom, &seed, args);
+    }
     if let [op, floor, donor, path] = rest
         && op == "splice"
     {
