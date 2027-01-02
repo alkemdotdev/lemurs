@@ -16,7 +16,7 @@ fn phase(m: u64) -> u64 {
 pub fn aim(at: u64) -> u64 {
     assert_eq!(at % 2, 0, "reload requests only occur on even cycles");
     (1..300)
-        .find(|&m| phase(m) + 432 <= at && (at - phase(m)) % 432 == 0)
+        .find(|&m| phase(m) + 432 <= at && (at - phase(m)).is_multiple_of(432))
         .expect("no divider phase reaches this cycle")
 }
 
@@ -51,7 +51,7 @@ fn stalled_vectors() -> Vec<Scenario> {
         let edge = vblank(k);
         for before in 0..=5 {
             let fetch = edge - before;
-            if fetch % 2 != 0 {
+            if !fetch.is_multiple_of(2) {
                 continue;
             }
             for lead in 0..=8 {
