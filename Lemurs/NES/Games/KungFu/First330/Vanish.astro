@@ -1,0 +1,67 @@
+---
+import sheet from './Vanish/vanish.webp?url&no-inline';
+
+const rows = [
+  [9805, 'Second hit', '23 HP · Stays', '23 HP · Vanishing',
+    'Only 3 pixels differ in these crops. On the right the hit landed on frame 9,803. The Wizard started his trick on frame 9,804 with 2 updates left on his counter.',
+    'Thomas punches the Wizard as a fireball passes overhead.', 'Thomas and the Wizard are still touching before the smoke appears.'],
+  [9829, 'Smoke', '10 HP', '23 HP',
+    'On the left the third punch took 13 more health points. On the right the Wizard is hidden in the smoke and the punch misses.',
+    'Thomas punches the Wizard at close range.', 'White smoke covers the Wizard beside Thomas.'],
+  [9838, 'Result', 'Knocked out', '23 HP · Hidden',
+    'Look for the 5,000 points on the left. The fourth punch knocked the Wizard out on frame 9,833. On the right he vanished and still has 23 health points.',
+    'The Wizard falls back under a 5,000-point award.', 'Thomas stands alone. The Wizard is still alive but invisible.'],
+] as const;
+---
+<figure class="vanish" data-vanish>
+  <fieldset>
+    <legend>Press A one frame early and the Wizard vanishes</legend>
+    <div class="stops">
+      {rows.map(([frame, label, pass, miss, note, left, right], i) => <>
+        <input type="radio" name="vanish" id={'vanish-'+frame} checked={i===2}/>
+        <label for={'vanish-'+frame}>{label}<small>{frame.toLocaleString('en-US')}</small></label>
+        <div class="pair" data-vanish-frame={frame}>
+          {([['A on 9,803',pass,left],['A on 9,802',miss,right]] as const).map(([button, result, alt], j) =>
+            <div class="attempt">
+              <strong>{button}</strong>
+              <div class="window">
+                <div class="crop" style={{'--x':j*256+96,'--y':i*240+96}}>
+                  <img src={sheet} alt={alt} width="512" height="720"/>
+                </div>
+              </div>
+              <b>{result}</b>
+            </div>)}
+          <p><strong>Frame {frame.toLocaleString('en-US')}</strong> {note}</p>
+        </div>
+      </>)}
+    </div>
+  </fieldset>
+  <figcaption>Move the same one-frame press of A from frame 9,803 to frame 9,802. All other inputs match.
+    Health points (HP) come from memory after each update. Each crop measures 96 px × 96 px at x = 96 px, y = 96 px.</figcaption>
+</figure>
+<style>
+  .vanish{margin-inline:0;min-width:0;container-type:inline-size}
+  fieldset{padding:0;margin:0;min-width:0;border:0}
+  legend{padding:0 0 12px;font:760 clamp(22px,3vw,30px)/1.16 var(--lemurs-display)}
+  .stops,.pair{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+  .stops{display:grid;background:var(--night);color:var(--cream);position:relative;font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums}
+  input{opacity:0;position:absolute;width:1px;height:1px}
+  label{text-align:center;background:#ffffff19;cursor:pointer;padding:8px 2px;font-weight:650}
+  label small{display:block;font-size:14px;font-weight:450}
+  input:checked+label{background:var(--gold);color:var(--night)}
+  input:focus-visible+label{outline:2px solid currentColor;outline-offset:-5px}
+  .pair{display:none;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));order:5}
+  input:checked+label+.pair{display:grid}
+  .attempt{text-align:center;min-width:0}
+  .attempt strong,.attempt b{display:block;padding:9px 2px}
+  .attempt b,.pair p strong{color:var(--gold)}
+  .window{display:block;container-type:inline-size;overflow:auto;background:#000}
+  .crop{--scale:1px;--w:96;--h:96;width:calc(var(--w)*var(--scale));height:calc(var(--h)*var(--scale));overflow:hidden;position:relative;margin:auto}
+  .crop img{display:block;margin:0;position:absolute;max-width:none;image-rendering:pixelated;
+    width:calc(512*var(--scale));height:calc(720*var(--scale));left:calc(-1*var(--x)*var(--scale));top:calc(-1*var(--y)*var(--scale))}
+  .pair p{grid-column:1/-1;margin:0;padding:12px 16px;font-size:16px;line-height:1.45;border-top:1px solid #fff3}
+  @container(min-width:192px){.pair .crop{--scale:2px}}
+  @container(min-width:288px){.pair .crop{--scale:3px}}
+  @container(min-width:384px){.pair .crop{--scale:4px}}
+  @container(max-width:520px){.stops{font-size:14px}.pair b{padding-inline:3px}}
+</style>

@@ -3,7 +3,7 @@ import '../styles/tokens.css';
 import '../styles/site.css';
 import Icon from '../components/Icon.astro';
 import { repo, sections, pageLinks, posts } from '../lib/library';
-import { series, chapters, firstSub, wizardTime, gameA } from '../lib/kung-fu-series';
+import { series, chapters, firstSub, wizardTime } from '../lib/kung-fu-series';
 import registry from '../generated/registry.json';
 interface Props {
   title: string;
@@ -17,7 +17,6 @@ const fullTitle = home ? 'Lemurs · Lean Emulators with Rust' : title + ' · Lem
 const url = new URL(Astro.url.pathname, Astro.site);
 const section = Object.hasOwn(registry.platforms, url.pathname.split('/')[1]) ? '/games/' : url.pathname;
 const results = [...pageLinks, [series.href, series.title, series.summary],
-  [gameA.href,gameA.title,gameA.summary],
   [firstSub.href,firstSub.title,firstSub.summary],
   [wizardTime.href,wizardTime.title,wizardTime.summary],
   ...chapters.map(p => [p.href,'Kung Fu — '+p.title,p.summary]),

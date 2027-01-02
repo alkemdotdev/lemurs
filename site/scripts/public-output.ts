@@ -7,6 +7,7 @@ import { join, posix } from 'node:path';
 export const latch = 'guide/nes-measurements/latch.nes';
 const latchDigest = '581fde7b8a0e310b3b2b0e0b1c6d70f425541168bad6d9d5ca0a6d98753585ed';
 const redirects = [
+  '/blog/kung-fu-329/ /nes/games/kungfu/articles/kungfu-tas-gamea-3m29s372ms/ 301',
   '/games/nes /nes/ 301',
   '/games/nes/ /nes/ 301',
   '/nes/games /nes/ 301',

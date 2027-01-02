@@ -4,36 +4,42 @@ import single from '../Book/Inputs/single.csv?raw';
 import reverse from '../Book/Inputs/reverse.csv?raw';
 import originalSheets from './sheets/index.json';
 import reverseSheets from './reverse/index.json';
-import {recording,fmt,type Recording} from './movie';
+import {fmt,type Recording} from './movie';
+import {scene} from './scenes';
 
-interface Props { name?: Recording }
-const {name='single'}=Astro.props;
-const {initial,last,stops,time,caption,finish}=recording(name);
+interface Props { name?: Recording; floor?: number }
+const {name='single',floor}:Props=Astro.props;
+const {initial,first,last,stops,time,caption,finish,alt}=scene(name,floor);
 const inputs = name==='reverse' ? reverse : single;
 const sheets = name==='reverse' ? reverseSheets : originalSheets;
 const local=import.meta.glob<string>(['./sheets/*.webp','./reverse/*.webp'],{eager:true,query:'?url&no-inline',import:'default'});
-const urls=sheets.map(file=>{
+// Keep the shared movie clock even for a slice starting mid-sheet.
+const firstSheet=Math.floor((first-1)/64);
+const urls=sheets.slice(firstSheet,Math.ceil(last/64)).map(file=>{
   const dir = file.startsWith('reverse-') ? 'reverse' : 'sheets';
   const url=file.startsWith('run-')?'/replays/kungfu/'+file:local['./'+dir+'/'+file];
   if(!url)throw new Error('Missing replay sheet '+file);
   return url;
 });
-if(urls.length!==Math.ceil(last/64))throw new Error('Incomplete replay for '+name);
-const buttons=inputs.trim().split('\n').slice(1).map(line=>{
-  const [,end,,held]=line.split(',');
-  return [Number(end),held==='None'?'No buttons':held] as const;
+if(urls.length!==Math.ceil(last/64)-firstSheet)throw new Error('Incomplete replay for '+name);
+const buttons=inputs.trim().split('\n').slice(1).flatMap(line=>{
+  const [begin,end,,held]=line.split(',');
+  if(Number(end)<first || Number(begin)>last)return [];
+  return [[Math.min(last,Number(end)),held==='None'?'No buttons':held] as const];
 });
 if(buttons.at(-1)?.[0]!==last)throw new Error('Controller rows and video differ for '+name);
 const held=buttons.find(([end])=>end>=initial)![1];
 const cell=(initial-1)%64;
 ---
-<figure class="first" id={name==='single'?'first330':'reverse-jump'} aria-label={'Kung Fu in '+time(finish)} data-first330={name} data-sheets={JSON.stringify(urls)} data-holds={JSON.stringify(buttons)}>
+<figure class="first" id={floor?'scene-'+floor:name==='single'?'first330':'reverse-jump'}
+  aria-label={floor?'Kung Fu · Floor '+floor:'Kung Fu in '+time(finish)}
+  data-first330={name} data-floor={floor} data-sheets={JSON.stringify(urls)} data-holds={JSON.stringify(buttons)}>
   <div class="player">
     <div class="stage">
       <div class="screen">
         <div class="picture crop" style={{'--x':cell%8,'--y':Math.floor(cell/8)}}>
-          <img src={urls[Math.floor((initial-1)/64)]} width="2048" height="1920"
-            alt="Thomas is in the air beside the stairs as the last knife reaches him on floor 3." decoding="sync"/>
+          <img src={urls[Math.floor((initial-1)/64)-firstSheet]} width="2048" height="1920"
+            alt={alt} loading={floor?'lazy':'eager'} decoding="sync"/>
         </div>
       </div>
       <div class="info">
@@ -43,7 +49,7 @@ const cell=(initial-1)%64;
         </div>
         <p data-caption>{caption(initial)}</p>
         <div class="controller">
-          <Pad held={held}/>
+          <Pad held={held==='No buttons'?'':held}/>
           <b data-held>{held}</b>
         </div>
         <div class="stops" hidden>
@@ -55,29 +61,34 @@ const cell=(initial-1)%64;
       </div>
     </div>
     <div class="controls" hidden>
-      <input type="range" aria-label="Movie frame" min="1" max={last} value={initial}
+      <input type="range" aria-label="Movie frame" min={first} max={last} value={initial}
         aria-valuetext={'Frame '+fmt(initial)} />
       <div class="transport">
         <button type="button" data-prev aria-label="Previous frame">←</button>
         <button type="button" data-play>Play</button>
         <button type="button" data-next aria-label="Next frame">→</button>
-        <button type="button" data-start>Play from start</button>
+        <button type="button" data-start>{floor?'Play floor '+floor:'Play from start'}</button>
         <select aria-label="Playback speed">
-          <option value=".125">⅛×</option><option value=".25">¼×</option>
-          <option value=".5">½×</option><option value="1" selected>1×</option>
+          <option value=".125">⅛×</option><option value=".25" selected={floor!==undefined}>¼×</option>
+          <option value=".5">½×</option><option value="1" selected={floor===undefined}>1×</option>
           <option value="2">2×</option><option value="4">4×</option>
         </select>
       </div>
       <span role="alert" hidden></span>
     </div>
   </div>
-  <figcaption>The full NTSC replay includes {fmt(last)} input rows. The timer runs from the first picture without READY on frame 487 to the empty exit on frame {fmt(finish)}.</figcaption>
+  <figcaption>{floor
+    ? 'Floor '+floor+' · Frames '+fmt(first)+'–'+fmt(last)+' of the '+time(finish)+' recording.'
+    : 'The full NTSC replay includes '+fmt(last)+' input rows. The timer runs from the first picture without READY on frame 487 to the empty exit on frame '+fmt(finish)+'.'}</figcaption>
 </figure>
 <script>
-  import {fmt,fps,recording} from './movie';
+  import {fmt,fps} from './movie';
+  import {scene} from './scenes';
 
+  let stopActive:(()=>void)|undefined;
   for(const root of document.querySelectorAll<HTMLElement>('[data-first330]')){
-    const {caption,initial,last,time}=recording(root.dataset.first330==='reverse'?'reverse':'single');
+    const floor=root.dataset.floor===undefined?undefined:Number(root.dataset.floor);
+    const {caption,initial,first,last,time}=scene(root.dataset.first330==='reverse'?'reverse':'single',floor);
     const get=<T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector)!;
     const files:string[]=JSON.parse(root.dataset.sheets!);
     const holds:[number,string][]=JSON.parse(root.dataset.holds!);
@@ -91,7 +102,8 @@ const cell=(initial-1)%64;
     const stops=root.querySelectorAll<HTMLButtonElement>('[data-seek]');
     const alert=get('[role=alert]');
     const cache=new Map<string,HTMLImageElement>();
-    const at=(row:number)=>files[Math.floor((row-1)/64)];
+    const offset=Math.floor((first-1)/64);
+    const at=(row:number)=>files[Math.floor((row-1)/64)-offset];
     let frame:number=initial, request=0, running=false, ticket=0, credit=0, since=0;
     cache.set(at(initial),picture);
 
@@ -108,11 +120,15 @@ const cell=(initial-1)%64;
     }
     function pause(){
       running=false;
+      if(stopActive===stop)stopActive=undefined;
       play.textContent=frame===last?'Replay':'Play';
       cancelAnimationFrame(request);
     }
+    // Stop pending decodes too, so a slowly loading panel cannot take
+    // over after a second player starts.
+    function stop(){++ticket;pause();}
     async function paint(row:number){
-      const target=Math.max(1,Math.min(row,last));
+      const target=Math.max(first,Math.min(row,last));
       const url=at(target), id=++ticket;
       const img=load(url);
       if(!img.complete || !img.naturalWidth){
@@ -141,7 +157,7 @@ const cell=(initial-1)%64;
       img.alt=label+'. '+note.textContent;
       rail.value=String(frame);
       rail.setAttribute('aria-valuetext',label);
-      prev.disabled=frame===1;
+      prev.disabled=frame===first;
       next.disabled=frame===last;
       const held=holds.find(([end])=>end>=frame)![1];
       if(pad.textContent!==held){
@@ -171,7 +187,8 @@ const cell=(initial-1)%64;
     }
     const seek=(row:number)=>{pause();void paint(row);};
     async function start(row:number){
-      pause();
+      stopActive?.();
+      stopActive=stop;
       const pending=ticket+1;
       await paint(row);
       if(pending!==ticket || !alert.hidden)return;
@@ -180,17 +197,19 @@ const cell=(initial-1)%64;
       since=performance.now();credit=0;
       request=requestAnimationFrame(tick);
     }
-    play.onclick=()=>running?seek(frame):void start(frame===last?1:frame);
-    button('start').onclick=()=>void start(1);
+    play.onclick=()=>running?seek(frame):void start(frame===last?first:frame);
+    button('start').onclick=()=>void start(first);
     prev.onclick=()=>seek(frame-1);
     next.onclick=()=>seek(frame+1);
     rail.oninput=()=>seek(rail.valueAsNumber);
     for(const stop of stops)stop.onclick=()=>seek(Number(stop.dataset.seek));
-    document.addEventListener('visibilitychange',()=>{if(document.hidden && running)seek(frame);});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden && stopActive===stop)stop();});
     get('.controls').hidden=false;
     get('.stops').hidden=false;
-    const requested=Number(new URLSearchParams(location.search).get('frame'));
-    seek(Number.isInteger(requested) && requested>=1 && requested<=last?requested:initial);
+    if(floor===undefined){
+      const requested=Number(new URLSearchParams(location.search).get('frame'));
+      seek(Number.isInteger(requested) && requested>=first && requested<=last?requested:initial);
+    }
   }
 </script>
 <style>

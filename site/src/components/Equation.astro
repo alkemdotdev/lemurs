@@ -1,0 +1,15 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex-swap.css';
+
+interface Props { tex:string }
+const math = katex.renderToString(Astro.props.tex, {
+  displayMode:true, output:'htmlAndMathml', throwOnError:true, strict:'error', trust:false,
+});
+---
+<div class="equation" set:html={math}/>
+<style>
+  .equation{max-width:100%;overflow-x:auto;padding:10px 6px;border-block:1px solid var(--line-color,#b29572);font-size:clamp(16px,2vw,21px);color:var(--ink)}
+  .equation :global(.katex-display){margin:5px 0;width:max-content;min-width:100%}
+  @media(max-width:480px){.equation{font-size:15px}}
+</style>

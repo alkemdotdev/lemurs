@@ -114,6 +114,13 @@ Without it, the site sorts by key. A game with a custom route can use
 `page = "custom"`. A game with a dedicated proof page can point there
 directly, as [Dash](../Lemurs/Toy/Games/Dash/game.toml) does.
 
+For a TAS walkthrough use `<game>-tas-<category>-<time>` as the article
+slug, for example `kungfu-tas-gamea-3m29s372ms`. Use one short, unique
+category label per game. Here `gamea` names the existing `game-a` category.
+Keep the grader key unchanged. Use the recorded time with three digits for
+milliseconds. Link the dated blog entry to the same article and keep the
+URL when a faster run appears.
+
 List articles in reading order. Use the filename without its extension as
 the slug. [State the action or finding](../AGENTS.md#start-with-the-answer)
 in the link. For example, [Kung Fu](../Lemurs/NES/Games/KungFu/game.toml)

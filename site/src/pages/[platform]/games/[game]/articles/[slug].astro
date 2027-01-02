@@ -11,11 +11,11 @@ export function getStaticPaths() {
   })));
 }
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { article: { Body, title, summary, wide }, back, label } = Astro.props;
+const { article: { Body, title, summary, wide, published, image }, back, label } = Astro.props;
 ---
-<Site {title} description={summary}>
+<Site {title} description={summary} {published} {image}>
   <article class:list={['wrap page', {article: !wide}]}>
-    <Intro {title} {summary} {back} {label}/>
+    <Intro {title} {summary} {back} {label} {published}/>
     <div class:list={{prose: !wide}}><Body {repo}/></div>
   </article>
 </Site>

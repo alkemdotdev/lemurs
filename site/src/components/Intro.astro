@@ -1,9 +1,13 @@
 ---
-interface Props { title:string; summary:string; back?:string; label?:string }
-const {title,summary,back,label}=Astro.props;
+interface Props { title:string; summary:string; back?:string; label?:string; published?:string }
+const {title,summary,back,label,published}=Astro.props;
 ---
 <header class="intro">
   {back && <a href={back} class="back">← {label}</a>}
+  {published && <time datetime={published}>{new Date(published).toLocaleDateString('en-US',{
+    month:'long',day:'numeric',year:'numeric',timeZone:'UTC',
+  })}</time>}
   <h1>{title}</h1>
   <p><strong>TL;DR</strong> {summary}</p>
 </header>
+<style>time{float:right;font-size:16px;color:var(--muted)}time+h1{clear:both}</style>
