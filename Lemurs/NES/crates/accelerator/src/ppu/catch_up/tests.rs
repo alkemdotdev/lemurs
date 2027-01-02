@@ -1,3 +1,4 @@
+use super::programs::Random;
 use crate::{board::Board, ppu::Ppu};
 
 fn compare<const VIDEO: bool>(initial: &Ppu, dots: u32, case: u32) {
@@ -221,6 +222,12 @@ fn rendering_can_begin_on_the_dot_that_an_odd_picture_skips() {
     assert_eq!(p.dots_to(0, 0), 1);
     compare::<false>(&p, 1, 0);
     compare::<false>(&p, 342, 0);
+
+    // A mask that lands one dot earlier is in time to skip it.
+    (p.scanline, p.dot, p.mask) = (261, 337, 0);
+    p.cpu_write(0x2001, 0x1e);
+    p.tick::<false>();
+    assert_eq!(p.dots_to(0, 0), 2);
 }
 
 /// An MMC3 board with tall sprites, the background on the low table and an
@@ -245,6 +252,57 @@ fn first_irq(p: &Ppu) -> u32 {
             p.board.irq()
         })
         .unwrap()
+}
+
+/// Compare the prediction with the dots left, on every dot before the interrupt.
+fn follow_to_irq(p: &Ppu, agree: fn(&u32, &u32) -> bool) {
+    let mut p = p.clone();
+    for left in (1..=first_irq(&p)).rev() {
+        let (dot, said) = (p.dot, p.dots_to_mapper_irq().unwrap());
+        assert!(agree(&said, &left), "dot {dot}: {said} dots, really {left}");
+        p.tick::<false>();
+    }
+}
+
+#[test]
+fn rendering_can_begin_on_any_dot_of_the_sprite_fetches() {
+    let mut r = Random::new(1);
+    for start in 257..=320 {
+        for address in 0..32 {
+            let mut p = tall_mmc3();
+            // Rendering stopped earlier. Evaluation left these bytes and this
+            // address behind, and an older fetch this tile.
+            p.sprites.secondary.fill_with(|| r.byte());
+            (p.sprites.addr, p.sprites.tile) = (address, r.byte());
+            (p.scanline, p.dot, p.mask) = (100, start - 2, 0);
+            p.cpu_write(0x2001, 0x1e);
+            p.catch_up::<false>(2);
+            if !p.board.irq() {
+                follow_to_irq(&p, u32::le);
+            }
+        }
+    }
+    // While rendering stays on, the prediction is exact from the first fetch.
+    for _ in 0..64 {
+        let mut p = tall_mmc3();
+        p.sprites.secondary.fill_with(|| r.byte());
+        (p.scanline, p.dot) = (100, 256);
+        follow_to_irq(&p, u32::eq);
+    }
+}
+
+#[test]
+fn the_pre_render_line_can_replace_two_sprites() {
+    let mut p = tall_mmc3();
+    // The first eight sprites use the low table, all others the high one.
+    p.sprites.secondary.fill(0);
+    for (i, sprite) in p.oam.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        *sprite = [0, u8::from(i >= 8), 0, 0];
+    }
+    // Dot 1 of line 261 copies sprites eight and nine over the first two.
+    (p.scanline, p.dot, p.oam_addr) = (260, 300, 4 * 8);
+    assert_eq!(first_irq(&p), 41 + 341 + 261);
+    follow_to_irq(&p, u32::le);
 }
 
 #[test]
@@ -339,6 +397,16 @@ fn check_status_forecast(p: &Ppu) {
     }
 }
 
+/// Check every dot before the overflow flag. Return the dot that raises it.
+fn follow_to_overflow(p: &Ppu) -> u16 {
+    let mut p = p.clone();
+    while p.status & 0x20 == 0 {
+        check_status_forecast(&p);
+        p.tick::<false>();
+    }
+    p.dot
+}
+
 #[test]
 fn a_flag_on_the_current_line_never_comes_sooner_than_predicted() {
     // Nine sprites in a row raise the overflow flag as early as the chip can.
@@ -346,25 +414,37 @@ fn a_flag_on_the_current_line_never_comes_sooner_than_predicted() {
     nine.warming = false;
     (nine.scanline, nine.mask) = (100, 0x1e);
     nine.oam.fill(0xff);
-    let mut shifted = nine.clone();
+    let mut eight = nine.clone();
     nine.oam[..36].fill(100);
-    while nine.status == 0 {
-        check_status_forecast(&nine);
-        nine.tick::<false>();
-    }
-    assert_eq!(nine.dot, 64 + 2 * 33);
+    assert_eq!(follow_to_overflow(&nine), 64 + 2 * 33);
 
-    // Evaluation that starts on byte two takes attributes for positions. No real
-    // position is in range, and the ninth match still raises the flag.
-    (shifted.scanline, shifted.dot) = (97, 10);
-    for sprite in shifted.oam.as_chunks_mut::<4>().0 {
-        *sprite = [0xff, 96, 96, 0];
+    // After eight, the faulty search takes a tile number for a position.
+    for sprite in 0..8 {
+        eight.oam[4 * sprite] = 100;
     }
-    shifted.oam_addr = 2;
-    check_status_forecast(&shifted);
-    // The same address can also wait for the next line.
-    (shifted.scanline, shifted.dot) = (96, 330);
-    check_status_forecast(&shifted);
+    eight.oam[4 * 9 + 1] = 100;
+    assert_eq!(follow_to_overflow(&eight), 64 + 2 * 34);
+
+    // Evaluation that starts on byte two or three takes those for positions. No
+    // real position is in range, and the ninth match still raises the flag.
+    let mut shifted = eight.clone();
+    for sprite in shifted.oam.as_chunks_mut::<4>().0 {
+        *sprite = [0xff, 96, 96, 96];
+    }
+    for byte in [2, 3] {
+        shifted.oam_addr = byte;
+        (shifted.scanline, shifted.dot) = (97, 10);
+        follow_to_overflow(&shifted);
+        // The same address can also wait for the next line.
+        (shifted.scanline, shifted.dot) = (96, 330);
+        check_status_forecast(&shifted);
+    }
+    // So does an address that moves in the middle of a copy.
+    (shifted.scanline, shifted.dot, shifted.oam_addr) = (97, 0, 0);
+    shifted.oam[0] = 96;
+    shifted.catch_up::<false>(70);
+    shifted.cpu_write(0x2003, 2);
+    follow_to_overflow(&shifted);
 
     // The first dot of an early line ignores the sprite counters.
     let mut early = Ppu::new(&[0xff; 8192], true);
@@ -373,6 +453,14 @@ fn a_flag_on_the_current_line_never_comes_sooner_than_predicted() {
     let units = &mut early.sprites;
     (units.x, units.lo, units.flags, units.counting) = (0xff, 0x80, 0x50, true);
     check_status_forecast(&early);
+
+    // So does a whole line if rendering began after dot 339 of the one before.
+    let mut stopped = early.clone();
+    stopped.sprites.counting = false;
+    (stopped.scanline, stopped.dot, stopped.mask) = (99, 338, 0);
+    stopped.cpu_write(0x2001, 0x1e);
+    stopped.catch_up::<false>(2);
+    check_status_forecast(&stopped);
 }
 
 #[test]

@@ -22,6 +22,8 @@ pub enum Board {
     NoWorkRam,
     /// 16 KiB PRG ROM mirrored at $8000 and $C000, with CHR RAM.
     ChrRam,
+    /// The ROMs of `Nrom256` on an MMC3, whose banks start in order.
+    Mmc3,
 }
 
 pub struct Cart {
@@ -105,6 +107,7 @@ impl Cart {
             Board::Nrom256 => (rom[4], rom[5]) = (2, 1),
             Board::NoWorkRam => (rom[4], rom[5], rom[7]) = (2, 1, 8),
             Board::ChrRam => rom[4] = 1,
+            Board::Mmc3 => (rom[4], rom[5], rom[6]) = (2, 1, 0x41),
         }
         if self.board == Board::ChrRam {
             // The upper half holds the vectors and handlers. Boot code goes there too.
