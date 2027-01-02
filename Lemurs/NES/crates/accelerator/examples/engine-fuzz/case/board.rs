@@ -49,12 +49,12 @@ pub enum Loader {
 }
 
 impl Loader {
-    pub fn load(self, rom: &[u8], batched: bool) -> Result<Machine, String> {
+    pub fn load(self, rom: &[u8], event_driven: bool) -> Result<Machine, String> {
         match self {
-            Self::Plain => Machine::load_with_ports(rom, batched, true),
-            Self::OnePad => Machine::load_with_ports(rom, batched, false),
-            Self::Sound => Machine::load_with_audio(rom, batched),
-            Self::Chip(chip) => Machine::load_mmc3(rom, chip, batched),
+            Self::Plain => Machine::load_with_ports(rom, event_driven, true),
+            Self::OnePad => Machine::load_with_ports(rom, event_driven, false),
+            Self::Sound => Machine::load_with_audio(rom, event_driven),
+            Self::Chip(chip) => Machine::load_mmc3(rom, chip, event_driven),
         }
     }
 }
