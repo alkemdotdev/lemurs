@@ -5,8 +5,8 @@ mod catch_up;
 #[cfg(test)]
 mod catch_up_tests;
 
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
-#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Units {
     secondary: [u8; 32],
     used: u8,

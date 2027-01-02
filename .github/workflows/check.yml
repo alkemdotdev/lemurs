@@ -54,6 +54,12 @@ jobs:
           fetch-depth: 0
       - name: Install WebP tools, the NES assembler and JSON Schema validator
         run: sudo apt-get update && sudo apt-get install -y webp cc65 python3-jsonschema
+      - name: Check the annotated Kung Fu sources with blank cartridge data
+        if: needs.plan.outputs.core != 'false'
+        run: python3 -B Lemurs/NES/Games/KungFu/Decomp/check_source.py --compile
+      - name: Check all four NES RAM mirrors and writes within a frame
+        if: needs.plan.outputs.core != 'false'
+        run: python3 -B Lemurs/NES/Games/KungFu/StairTrace/audit.py
       - name: Check Ember figure examples on scoped media edits
         if: needs.plan.outputs.full == 'false' && needs.plan.outputs.media == 'true'
         run: python3 -m unittest discover -s tests -p test_figures.py

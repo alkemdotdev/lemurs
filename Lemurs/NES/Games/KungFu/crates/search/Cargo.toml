@@ -21,6 +21,78 @@ name = "capture"
 path = "src/bin/capture.rs"
 required-features = ["tools"]
 
+[[bin]]
+name = "disassemble"
+path = "src/bin/disassemble.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "fight_cost"
+path = "src/bin/fight_cost.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "frame-check"
+path = "src/bin/frame-check.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "gate"
+path = "src/bin/gate.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "lift"
+path = "src/bin/lift.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "mrx_counter"
+path = "src/bin/mrx_counter.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "mrx_phase"
+path = "src/bin/mrx_phase.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "mrx_retreat"
+path = "src/bin/mrx_retreat.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "mrx_runup"
+path = "src/bin/mrx_runup.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "route"
+path = "src/bin/route.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "stairs"
+path = "src/bin/stairs.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "wizard"
+path = "src/bin/wizard.rs"
+required-features = ["tools"]
+
+[[example]]
+name = "boomerang"
+required-features = ["tools"]
+
+[[example]]
+name = "giant_wall"
+required-features = ["tools"]
+
+[[example]]
+name = "staff"
+required-features = ["tools"]
+
 [dependencies]
 lemurs-nes-accelerator = { path = "../../../../crates/accelerator", optional = true }
 lemurs-nes-cartridge = { path = "../../../../crates/cartridge" }
@@ -29,3 +101,11 @@ lemurs-nes-tetanes = { path = "../../../../crates/lemurs-tetanes", optional = tr
 serde_json = "1"
 sha2 = { version = "0.11", optional = true }
 hex = { version = "0.4", optional = true }
+
+[[example]]
+name = "forks"
+path = "examples/forks.rs"
+required-features = ["tools"]
+
+[dev-dependencies]
+lemurs-search = { path = "../../../../../Core/crates/search" }

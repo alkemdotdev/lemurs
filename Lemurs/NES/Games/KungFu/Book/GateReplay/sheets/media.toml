@@ -1,0 +1,25 @@
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "Book/GateReplay/export.ts · swap, frames 11530 through 12190 · Native RGBA SHA-256 9c20709ce4b5567924ef7518fe5df083fc12e1a0c4a8f0f6f3b2fd8d5ddda56b"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"swap-11530.webp" = { width = 2048, height = 1920, rgba_sha256 = "5e145c059a283fceaa595f0a43fb1031394d13fb161ce86a7d0d13a3b111c0be" }
+"swap-11594.webp" = { width = 2048, height = 1920, rgba_sha256 = "ff2414e19c7f0f638c51f5bed6c3455d33de30dfac2852aaa60ddd9d2ba6339d" }
+"swap-11658.webp" = { width = 2048, height = 1920, rgba_sha256 = "cc0b312b310d16dc034d8c468223bee84af789a21030286394cbcd2aac311e69" }
+"swap-11722.webp" = { width = 2048, height = 1920, rgba_sha256 = "f44a2de32924c5fd68cc5e648e13603ab09c710a9b5b25387b8a1c2977d53a26" }
+"swap-11786.webp" = { width = 2048, height = 1920, rgba_sha256 = "6ca5d1f8ff6d464cfb15da893435d4bd3a1afefe11976c12517c938e1aa5a53a" }
+"swap-11850.webp" = { width = 2048, height = 1920, rgba_sha256 = "0be62b624c180c1433c44b89be73b4f074dc1350335af548820a16b36d55080a" }
+"swap-11914.webp" = { width = 2048, height = 1920, rgba_sha256 = "67557d8f6b74a0d33c5e50a92e368c86bbbdea7e52bcc2fe1b69ef095be46e50" }
+"swap-11978.webp" = { width = 2048, height = 1920, rgba_sha256 = "d4a64ae73d2945034e860a1e92ce065ca9285070a3d054d51e439a503b89cb65" }
+"swap-12042.webp" = { width = 2048, height = 1920, rgba_sha256 = "e219e655861a9528362deefd4e6d4e07134f3c4e2931dbb102dc8a023cf30ff7" }
+"swap-12106.webp" = { width = 2048, height = 1920, rgba_sha256 = "76fc29651b88058bf778cfd53e228ec9eeb1b2e6376509b554fa4e519b77041f" }
+"swap-12170.webp" = { width = 2048, height = 1920, rgba_sha256 = "46bb88a0566ae5507a99374d04efffcfaa97a17b9f459c564304cd0fd5942a95" }
+
+[[source]]
+credit = "Lemurs gameplay capture · Kung Fu (NTSC NES) · Nintendo / Irem"
+origin = "Book/GateReplay/export.ts · contact, frames 7566 through 7599 · Native RGBA SHA-256 93f42ceadc25ccdc7b9441e59605bb0bb72ac71b8fe96c11a09eed54f629c12c"
+rights = "Editorial gameplay captures approved for publication by the project owner. The original rightsholders retain the game artwork."
+
+[source.images]
+"contact-7566.webp" = { width = 2048, height = 1920, rgba_sha256 = "5b8c4086498a020105930eb9d9b6106435039c3ef500bf760c5362810cd11476" }

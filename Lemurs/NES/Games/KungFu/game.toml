@@ -51,17 +51,70 @@ display_name = "Turn right for 2 frames to pass the knife thrower"
 slug = "bonus"
 display_name = "One late step costs 11 frames on floor 3"
 
+[[articles]]
+slug = "movement"
+display_name = "Thomas walks 9 pixels in 8 steps"
+
+[[articles]]
+slug = "giant"
+display_name = "Aim for the floor 3 stairs by frame 7,507"
+
+[[articles]]
+slug = "spacing"
+display_name = "Mr. X stops Thomas from 18 pixels away"
+
+[[articles]]
+slug = "camera"
+display_name = "One more pixel starts the stairs"
+
+[[articles]]
+slug = "limits"
+display_name = "How the Wizard and Mr. X cost 50 frames on one route"
+
+[[articles]]
+slug = "air-stairs"
+display_name = "Jump into two knives to clear Game A in 3:29.738"
+
 [[credits]]
 name = "bootgod"
 role = "Cartridge scan"
 source = "https://nescartdb.com/profile/view/1142/kung-fu"
 
 [links]
+"Taking apart Kung Fu on the NES" = "/blog/kung-fu/"
 "Lean timing model" = "/docs/lean/Lemurs/NES/Games/KungFu/Timing/"
 "Speedrun.com rules" = "https://www.speedrun.com/api/v1/categories/5dw54ndg"
 "Replay a run" = "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/KungFu"
 "Search tools" = "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md"
 "Physics and proofs" = "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Physics.md"
+
+# The two bosses are 18 pixels away. A positive request moves right.
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "left", playerX = 299, fraction = 224, actors = [{kind = 5, x = 281}] }
+response = { version = 1, requestedPixels = -2, fraction = 0 }
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "left", playerX = 281, fraction = 224, actors = [{kind = 7, x = 263}] }
+response = { version = 1, requestedPixels = 0, fraction = 224 }
+
+# Tied, behind, and one page ahead. The last slot can still block.
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "right", playerX = 300, fraction = 223, actors = [{kind = 7, x = 300}, {kind = 4, x = 299}, {kind = 6, x = 556}] }
+response = { version = 1, requestedPixels = 1, fraction = 255 }
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "right", playerX = 300, fraction = 223, actors = [{kind = 7, x = 300}, {kind = 4, x = 299}, {kind = 6, x = 556}, {kind = 0, x = 301}, {kind = 9, x = 301}, {kind = 4, x = 308}] }
+response = { version = 1, requestedPixels = 0, fraction = 223 }
+
+[[cases]]
+request = { version = 1, check = "walk", prior = "idle", playerX = 299, fraction = 224, actors = [] }
+response = { version = 1, requestedPixels = 0, fraction = 224 }
+
+[[cases]]
+request = { version = 1, check = "route" }
+response = { version = 1, runs = 25, floorMinima = [2546, 3013, 2524, 3057, 1465], matchingRuns = 1, shortestTail = 4681, matchingTails = 21, modelFrames = 12418 }
 
 [[cases]]
 request = { version = 1, check = "bonus" }
