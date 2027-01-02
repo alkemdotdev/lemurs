@@ -256,8 +256,11 @@ test('the page shows gameplay without a file picker or private input stream', as
   await expect(page.locator('#watch')).toBeVisible();
   await expect(page.locator('#floor-5 h2')).toHaveText('Press B on frame 12,959 to beat Mr. X');
   await expect(page.locator('#timing h2')).toHaveText('The timer stops 164 frames after Mr. X falls');
-  await expect(page.locator('.chapter figure img')).toHaveCount(18);
-  await expect(page.locator('.chapter figure img').first()).toHaveJSProperty('naturalWidth', 256);
+  const pictures = page.locator('.chapter figure img');
+  await expect(pictures).toHaveCount(18);
+  // The browser loads these pictures only when a reader comes near them.
+  await pictures.first().scrollIntoViewIfNeeded();
+  await expect(pictures.first()).toHaveJSProperty('naturalWidth', 256);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()!.width,
   );
