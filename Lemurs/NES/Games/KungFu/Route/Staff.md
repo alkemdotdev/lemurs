@@ -40,7 +40,9 @@ before the jump. Of the remaining 10,368 attempts, 74 loaded floor 2 on
 frame 2,874. A full rendered replay of the kick route alone cleared
 Game A on frame 13,114, 11 frames ahead of the original. Combining it
 with the [floor 3 knife](EarlyGiant.md) finished on frame 13,092,
-**3:29.738** from frame 487.
+**3:29.738** from frame 487. The [3:29.372 run](../Search.md#turn-right-in-the-floor-3-jump)
+keeps the no-kick jump on frame 1,978 and saves another 22 frames on
+floor 3.
 
 ## Trace the shove on floor 1
 

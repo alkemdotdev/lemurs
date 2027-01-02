@@ -1,6 +1,7 @@
 ---
 import {createHash} from 'node:crypto';
 import Pad from '../../../../../site/src/components/Pad.astro';
+import reverse from './Inputs/reverse.csv?raw';
 import wizard from './Inputs/wizard.csv?raw';
 import single from './Inputs/single.csv?raw';
 import double from './Inputs/double.csv?raw';
@@ -20,6 +21,11 @@ const plans = {
     text: single, label:'One knife jump · 3:29.921', end:14256, start:7533,
     stops: [[9,'Start'],[7454,'Release'],[7533,'Jump'],[7551,'Knife'],[8422,'Floor 4'],[12939,'Mr. X'],[13843,'Rescue']],
     hash:'13f867dc0d36d704b922aebb0ade8380d63c25ccdbafeec3e117b690367d3310',
+  },
+  reverse: {
+    text: reverse, label:'Turn right on floor 3 · 3:29.372', end:14234, start:7493,
+    stops: [[9,'Start'],[1996,'First stairs'],[7323,'Giant'],[7493,'Turn right'],[7515,'Third stairs'],[12906,'Mr. X'],[13070,'Exit'],[13810,'Rescue']],
+    hash:'e46655e7808ef08e9f990561997392db9ac8449c4d83b87b076144a32a2a0f49',
   },
 } as const;
 interface Props {name:keyof typeof plans}

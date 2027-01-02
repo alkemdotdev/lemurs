@@ -1,6 +1,6 @@
-# Kung Fu · Two knife jumps bring the Game A clear down to 3:29.738
+# Kung Fu · Turn right on floor 3 to clear Game A in 3:29.372
 
-**TL;DR** Jumping into a knife at the stairs on floors 1 and 3 saves 33 frames over our earlier 3:30.287 replay.
+**TL;DR** A faster fight with the Giant and a right turn in the last jump on floor 3 save 22 frames (366ms) over our previous two-knife run.
 
 On the NTSC NES, start when the music begins and you take control.
 Beat Mr. X, then keep going left until Thomas climbs the stairs
@@ -10,7 +10,8 @@ picture without enemies at the exit as visible cues for the
 
 | Run | Start | Mr. X down | Visible exit | Elapsed | Time |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Jump into both knives](Search.md#jump-into-the-high-knife-on-two-floors) | 487f | 12,928f | 13,092f | 12,605f | **3:29.738** |
+| [Face right on the floor 3 jump](Search.md#turn-right-in-the-floor-3-jump) | 487f | 12,906f | 13,070f | 12,583f | **3:29.372** |
+| [Jump into both knives](Search.md#jump-into-the-high-knife-on-two-floors) | 487f | 12,928f | 13,092f | 12,605f | 3:29.738 |
 | [Jump into the floor 3 knife](Search.md#jump-into-the-high-knife-on-two-floors) | 487f | 12,939f | 13,103f | 12,616f | 3:29.921 |
 | [Three ways to turn after the staff fight](Tools.md) | 487f | 12,961f | 13,125f | 12,638f | 3:30.287 |
 | Earlier jump against the Giant · 3 runs | 487f | 12,972f | 13,136f | 12,649f | 3:30.470 |
@@ -23,18 +24,22 @@ clock, continuing after the last input. Subtract start from exit, then
 convert at 3,579,546/59,561 frames per second. The 6908M input holds
 opposite directions on 5 frames. We include it for comparison only.
 
-## Jump as the knife reaches the stairs
+## Jump left while facing right
 
-Thomas reaches the first stairs 27 frames later than in the 3:30.287 run.
-He starts climbing higher up the screen, so floor 2 loads **11 frames
-earlier**. The third floor saves another **22 frames**. Both hits leave
-a health byte of 255, but the game has already started the climb.
-Thomas keeps his lives, defeats Mr. X and reaches the visible exit on
-frame 13,092. The rescue message appears on frame 13,832.
+![The 3:29.372 run leads by 6 frames at the Giant and 25 at the stairs. It saves 22 frames at the finish.](reverse-jump.svg)
 
-[Compare the two jumps](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/)
-and [repeat the inputs](Search.md#jump-into-the-high-knife-on-two-floors).
-These stair entries fall outside the ordinary health bonus model.
+[Watch the full replay](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#reverse-jump),
+[download the P1 recording](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#reverse-inputs)
+or [read the button schedule](Book/Inputs/reverse.csv).
+The first two floors match the 3:29.738 run. On floor 3 Thomas beats
+the Giant 6 frames earlier. Hold Up + Right on frames 7,493–7,494.
+Thomas keeps moving left, and the knife pushes him toward the exit.
+He takes the stairs on frame 7,515, **25 frames earlier**.
+
+The climb and bonus use 3 of those frames. Floor 4 loads on frame 8,389.
+[The same remaining inputs](Search.md#turn-right-in-the-floor-3-jump)
+keep the 22-frame lead through the exit. The rescue message appears
+on frame 13,810.
 
 ## Press B on frame 12,959 in the earlier 3:30.287 replay
 
@@ -56,8 +61,8 @@ moving the second punch 1 frame earlier makes the Wizard disappear.
 [Check the pictures and inputs](film/README.md) or step through the
 comparisons with the arrow keys.
 
-[All 26 runs and credits](runs.json) · [Five-floor measurements](splits.json) ·
-[Two jumps save 33 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
+[All 27 runs and credits](runs.json) · [Five-floor measurements](splits.json) ·
+[How the route saves 55 frames](Search.md) · [Test all 36 inputs](Tools.md) ·
 [Time a jump kick](Physics.md)
 
 ## Rebuild and inspect the US cartridge
@@ -231,13 +236,13 @@ interval is 1 frame longer.
   12,829 through 13,008 loses a life on frame 13,518 and earns no finish.
 
 Our runs build on eien86 and Phil’s route. The articles publish the
-[complete button schedules](Book/Inputs) for the Wizard pass and the two
+[complete button schedules](Book/Inputs) for the Wizard pass and the three
 knife routes. The reader can scrub each hold and generate the exact P1
 bytes locally. Original BK2 archives, the cartridge and raw memory
 traces stay private.
-[The split data](splits.json) records the
-SHA-256 of each QuickNES P1 stream padded to 14,256 frames and the
-concatenated post-frame RAM rows. The QuickNES core SHA-256 was
+[The split data](splits.json) records P1 and post-frame RAM digests
+for QuickNES replays. The new recording has 14,234 frames. Earlier
+14,256-frame checks include their neutral tails. The QuickNES core SHA-256 was
 `a882b263178645b0741beeea76384cc4756123f9d580f45d51a6746e968cf945`.
 The [figures](figures.ts) use the split data and eight measured exit samples.
 Run `node Lemurs/NES/Games/KungFu/figures.ts` to check them or add
