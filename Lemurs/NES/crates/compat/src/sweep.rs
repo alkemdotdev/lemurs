@@ -3,7 +3,7 @@
 use crate::{
     align::start_shift,
     calibration::Calibration,
-    console,
+    console::Power,
     examine::examine,
     index::{Entry, Index},
     outcome::{Outcome, SelfCheck},
@@ -11,10 +11,10 @@ use crate::{
     recording::Recording,
     schedule,
     selfcheck::Difference,
+    verdict::Verdict,
     worker::{self, Failure},
 };
 use anyhow::{Context, Result, bail, ensure};
-use lemurs_nes_accelerator::Startup;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -30,6 +30,9 @@ use std::{
     time::Duration,
 };
 
+/// One JSON line per image.
+const RESULTS: &str = "results.jsonl";
+
 /// What the results depend on. A resumed sweep must match all of it.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Setup {
@@ -44,6 +47,7 @@ pub struct Setup {
 /// Starts worker processes from one fixed copy of this program.
 pub struct Workers {
     program: PathBuf,
+    build: String,
     calibrations: PathBuf,
     references: Vec<Engine>,
     limit: Duration,
@@ -72,6 +76,7 @@ impl Workers {
         }
         let workers = Self {
             program: directory.join("worker"),
+            build: build_name(&setup.program),
             calibrations: directory.join("calibration"),
             references,
             limit,
@@ -96,6 +101,11 @@ impl Workers {
         }
         fs::write(record, serde_json::to_vec_pretty(&setup)?)?;
         Ok(workers)
+    }
+
+    /// The name of the program that judges the images.
+    pub fn build(&self) -> String {
+        self.build.clone()
     }
 
     pub fn references(&self) -> &[Engine] {
@@ -137,12 +147,10 @@ impl Workers {
         engine: &Engine,
         image: &Path,
         shift: i32,
-        startup: Option<Startup>,
+        power: Power,
     ) -> Result<Recording, Failure> {
         let mut command = self.command("play", engine);
-        if let Some(startup) = startup {
-            command.args(["--startup", console::name(startup)]);
-        }
+        command.args(power.arguments());
         command.arg(format!("--shift={shift}"));
         command.arg("--calibration");
         command.arg(self.calibration_file(engine));
@@ -174,12 +182,12 @@ impl Workers {
         image: &Path,
         native: &Recording,
     ) -> (Result<Recording, Failure>, i32) {
-        let first = self.record(engine, image, 0, None);
+        let first = self.record(engine, image, 0, Power::default());
         let shift = (first.as_ref()).map_or(0, |recording| start_shift(native, recording));
         if shift == 0 {
             return (first, 0);
         }
-        (self.record(engine, image, -shift, None), shift)
+        (self.record(engine, image, -shift, Power::default()), shift)
     }
 
     /// Ask for the first field that differs between the Lemurs engines.
@@ -217,12 +225,32 @@ impl Selection {
     }
 }
 
+/// Every finished result of a sweep. Results of older sweeps do not name the
+/// program that judged them, so take it from the setup next to them.
 pub fn load(directory: &Path) -> Result<Vec<Outcome>> {
-    let file = File::open(directory.join("results.jsonl")).context("no sweep results there")?;
-    let lines = BufReader::new(file).lines();
-    lines
-        .map(|line| Ok(serde_json::from_str(&line?)?))
-        .collect()
+    let setup = fs::read(directory.join("setup.json")).context("no sweep setup there")?;
+    let setup: Setup = serde_json::from_slice(&setup)?;
+    let file = File::open(directory.join(RESULTS)).context("no sweep results there")?;
+    let mut outcomes = Vec::new();
+    let mut lines = BufReader::new(file).lines().peekable();
+    while let Some(line) = lines.next() {
+        let parsed = serde_json::from_str::<Outcome>(&line?);
+        // A sweep that still runs may be in the middle of its last line.
+        if parsed.is_err() && lines.peek().is_none() {
+            break;
+        }
+        let mut outcome = parsed.context("invalid sweep result")?;
+        if outcome.build.is_empty() {
+            outcome.build = build_name(&setup.program);
+        }
+        outcomes.push(outcome);
+    }
+    Ok(outcomes)
+}
+
+/// Enough digits of a program's digest to tell builds apart.
+fn build_name(digest: &str) -> String {
+    digest.chars().take(12).collect()
 }
 
 /// Drop a last line that an interrupted sweep cut short.
@@ -238,6 +266,17 @@ fn repair(path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The images that a directory already holds a result for.
+fn finished(directory: &Path) -> Result<HashSet<String>> {
+    let results = directory.join(RESULTS);
+    if !results.exists() {
+        return Ok(HashSet::new());
+    }
+    repair(&results)?;
+    let outcomes = load(directory)?;
+    Ok(outcomes.into_iter().map(|outcome| outcome.sha256).collect())
+}
+
 /// Play the selected images that have no result yet.
 pub fn sweep(
     directory: &Path,
@@ -246,14 +285,9 @@ pub fn sweep(
     workers: &Workers,
     jobs: usize,
 ) -> Result<()> {
-    let results = directory.join("results.jsonl");
-    let mut done = HashSet::new();
-    if results.exists() {
-        repair(&results)?;
-        done.extend(load(directory)?.into_iter().map(|outcome| outcome.sha256));
-    }
+    let done = finished(directory)?;
     let images = selection.pick(index);
-    let todo: Vec<_> = (images.iter())
+    let todo: Vec<_> = (images.iter().copied())
         .filter(|entry| !done.contains(&entry.sha256))
         .collect();
     eprintln!(
@@ -261,8 +295,58 @@ pub fn sweep(
         images.len(),
         images.len() - todo.len()
     );
-    let out = OpenOptions::new().create(true).append(true).open(results)?;
-    let (out, next, finished) = (Mutex::new(out), AtomicUsize::new(0), AtomicUsize::new(0));
+    play(directory, &todo, workers, jobs)
+}
+
+/// Keep the matches of an older sweep and play the rest of its images again.
+/// Each result names the build that judged it.
+pub fn recheck(
+    from: &Path,
+    directory: &Path,
+    index: &Index,
+    workers: &Workers,
+    jobs: usize,
+) -> Result<()> {
+    ensure!(
+        from.canonicalize()? != directory.canonicalize()?,
+        "a recheck writes a new directory"
+    );
+    let done = finished(directory)?;
+    let old = load(from)?;
+    let fresh = old.iter().filter(|outcome| !done.contains(&outcome.sha256));
+    let (kept, open): (Vec<&Outcome>, Vec<_>) =
+        fresh.partition(|outcome| matches!(outcome.verdict(), Verdict::Matches { .. }));
+    let mut lines = Vec::new();
+    for outcome in &kept {
+        serde_json::to_writer(&mut lines, outcome)?;
+        lines.push(b'\n');
+    }
+    append(directory)?.write_all(&lines)?;
+    let open: HashSet<_> = open.iter().map(|outcome| &outcome.sha256).collect();
+    let todo: Vec<_> = (index.images.iter())
+        .filter(|entry| open.contains(&entry.sha256))
+        .collect();
+    eprintln!(
+        "{} old results, {} already done, {} matches kept, {} images to play, \
+         {} of them not in this index, {jobs} jobs",
+        old.len(),
+        done.len(),
+        kept.len(),
+        open.len(),
+        open.len() - todo.len()
+    );
+    play(directory, &todo, workers, jobs)
+}
+
+fn append(directory: &Path) -> Result<File> {
+    let path = directory.join(RESULTS);
+    Ok(OpenOptions::new().create(true).append(true).open(path)?)
+}
+
+/// Play these images on several threads and append a line for each.
+fn play(directory: &Path, todo: &[&Entry], workers: &Workers, jobs: usize) -> Result<()> {
+    let out = Mutex::new(append(directory)?);
+    let (next, finished) = (AtomicUsize::new(0), AtomicUsize::new(0));
     let work = || -> Result<()> {
         while let Some(entry) = todo.get(next.fetch_add(1, Relaxed)) {
             let mut line = serde_json::to_vec(&examine(workers, entry)?)?;
@@ -290,6 +374,71 @@ pub fn sweep(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{cart, header::Header};
+
+    fn setup(directory: &Path, program: &str) {
+        let setup = Setup {
+            program: program.into(),
+            references: BTreeMap::new(),
+            frames: schedule::FRAMES,
+            moments: schedule::MOMENTS.to_vec(),
+        };
+        let text = serde_json::to_vec(&setup).unwrap();
+        fs::write(directory.join("setup.json"), text).unwrap();
+    }
+
+    /// A result as the first version of this crate wrote it.
+    fn old_line(digest: &str, exact: bool) -> String {
+        let header = Header::parse(&cart::markers()).unwrap();
+        let run = r#"{"run":"played","frames":900,"ntsc":true,"blank":false}"#;
+        let moment = format!(
+            r#"{{"at":20,"plain":false,"best":{{"offset":0,"exact":{exact},
+            "differing":0,"pixels":1.0,"colors":1.0,"emphasis":true}}}}"#
+        );
+        let line = format!(
+            r#"{{"sha256":"{digest}","file":"a.nes","header":{},"startup":"nes001",
+            "native":{run},"event_driven":{run},
+            "other":{{"startup":"famicom","run":{run},"against":{{}}}},
+            "self_check":{{"result":"same"}},"references":{{"a":{run}}},
+            "start_shift":{{"a":0}},"against":{{"a":[{moment}]}},"among":[],
+            "milliseconds":1}}"#,
+            serde_json::to_string(&header).unwrap()
+        );
+        line.replace('\n', "") + "\n"
+    }
+
+    #[test]
+    fn a_recheck_keeps_old_matches_with_their_build_and_resumes() {
+        let root = tempfile::tempdir().unwrap();
+        let [from, to] = ["old", "new"].map(|name| root.path().join(name));
+        for (directory, program) in [(&from, "0123456789abcdef"), (&to, "fedcba9876543210")] {
+            fs::create_dir(directory).unwrap();
+            setup(directory, program);
+        }
+        // The old sweep still runs, so its last line is incomplete.
+        let lines = old_line("good", true) + &old_line("open", false) + "{\"sha";
+        fs::write(from.join(RESULTS), lines).unwrap();
+        let workers = Workers {
+            program: "unused".into(),
+            build: build_name("fedcba9876543210"),
+            calibrations: PathBuf::new(),
+            references: Vec::new(),
+            limit: Duration::ZERO,
+        };
+        // No image of the index is in the old sweep, so nothing plays.
+        let index = Index::default();
+        for _ in 0..2 {
+            recheck(&from, &to, &index, &workers, 1).unwrap();
+            let kept = load(&to).unwrap();
+            assert_eq!(kept.len(), 1);
+            assert_eq!(
+                (&*kept[0].sha256, &*kept[0].build),
+                ("good", "0123456789ab")
+            );
+            assert!(matches!(kept[0].verdict(), Verdict::Matches { .. }));
+        }
+        assert!(recheck(&from, &from, &index, &workers, 1).is_err());
+    }
 
     #[test]
     fn an_interrupted_line_is_dropped_and_whole_lines_stay() {

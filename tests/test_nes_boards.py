@@ -530,6 +530,45 @@ class CommandTest(unittest.TestCase):
                 self.main(*argv)
             self.assertEqual(stop.exception.code, 2)
 
+    def test_region_report_describes_the_clock_tests_and_their_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exe = Path(folder) / "nes-observe"
+            exe.write_bytes(b"binary")
+            report = Path(folder) / "report.json"
+            with (
+                patch.object(suite, "build", return_value=exe),
+                patch.object(boards, "run", return_value=[{"status": "pass"}]) as run,
+            ):
+                code, _ = self.main(
+                    folder,
+                    "--group",
+                    "regions",
+                    "--only",
+                    "clock-rate/*",
+                    "--engine",
+                    "native",
+                    "--report",
+                    report,
+                )
+            self.assertEqual(code, 0)
+            cases = run.call_args.args[2]
+            self.assertEqual({c["region"] for c in cases}, {"ntsc", "pal", "dendy"})
+            self.assertTrue(all(c["pads"] for c in cases))
+            profile = json.loads(report.read_text())["profile"]
+            self.assertEqual(profile, "Lemurs native, region per case, FCEUX boot, put-first DMA, inputs per case")
+
+    def test_original_ntsc_report_keeps_its_neutral_profile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "report.json"
+            with patch.object(
+                suite, "run", side_effect=lambda _, r: r.update(status="pass")
+            ):
+                code, _ = self.main(folder, "--engine", "native", "--report", report)
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                json.loads(report.read_text())["profile"], suite.PROFILES["native"]
+            )
+
     def test_report_keeps_refusals_apart_from_failures(self):
         rows = [
             {"rom": "demo/a.nes", "status": "pass"},

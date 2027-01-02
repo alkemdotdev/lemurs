@@ -101,11 +101,11 @@ private def dotsUntil (s : PPU.State) (stop : PPU.State → Bool) : Nat := Id.ru
   let wired := fun (c : Cartridge.State) ↦ { c with board.startup := some .famicom }
   each (fun r ↦ ctrl (cart r)) == [0, 0, 0x80] &&
     each (fun r ↦ Startup.all.map fun s ↦ ctrl (Cartridge.withStartup (cart r) s)) ==
-      List.replicate 3 [0, 0x80] &&
+      List.replicate 3 [0, 0x80, 0x80] &&
     each (fun r ↦ ctrl (Cartridge.withRegion (wired (cart r)) r)) == [0x80, 0x80, 0x80]
 
 -- A reset takes seven cycles on either console. It restarts the beam of an NES-001 and
--- clears $2000. A Famicom draws on, so NMI can strike before the program looks again.
+-- clears $2000. A Famicom and a clone draw on, so NMI can strike before the program looks again.
 #guard Startup.all.map (fun startup ↦
     let s := power (Cartridge.withStartup (cart .ntsc) startup)
     let s := { s with cpu.pc := 0x1234, bus.apu.pulse1 := 9, bus.ppu.warming := false
@@ -115,7 +115,14 @@ private def dotsUntil (s : PPU.State) (stop : PPU.State → Bool) : Nat := Id.ru
     let p := n.bus.ppu
     ((p.scanline, p.dot, p.ctrl, p.mask), (p.warming, p.cycles - s.bus.ppu.cycles),
       (n.cpu.pc, n.bus.apu.pulse1))) ==
-  [((0, 21, 0, 0), (true, 21), (0x8000, 0)), ((240, 30, 0x80, 0x1e), (false, 21), (0x8000, 0))]
+  let draws := ((240, 30, 0x80, 0x1e), (false, 21), (0x8000, 0))
+  [((0, 21, 0, 0), (true, 21), (0x8000, 0)), draws, draws]
+
+-- Only a clone masks the frame interrupt at power-on. A write to $4017 unmasks it.
+#guard Startup.all.map (fun startup ↦
+    let s := (power (Cartridge.withStartup (cart .ntsc) startup)).bus
+    (s.apu.inhibit, (cpuWrite s 0x4017 0).apu.inhibit)) ==
+  [(false, false), (false, false), (true, false)]
 
 /-! ## The two clocks -/
 

@@ -145,12 +145,12 @@ impl Witness {
 }
 
 fn run(image: &[u8], pads: &[u8], mode: Mode) -> Result<(), String> {
-    let batched = || Machine::load_with_ports(image, true, true);
-    let mut fast = batched()?;
+    let event_driven = || Machine::load_with_ports(image, true, true);
+    let mut fast = event_driven()?;
     let mut witness = if mode == Mode::Verify {
         Some(Witness {
             scalar: Machine::load(image)?,
-            intermittent: batched()?,
+            intermittent: event_driven()?,
             resumes: 0,
             last_video: false,
         })
@@ -224,7 +224,10 @@ fn run(image: &[u8], pads: &[u8], mode: Mode) -> Result<(), String> {
         );
     }
     if let Some(w) = witness {
-        println!("Scalar and batched match, {} returns to video", w.resumes);
+        println!(
+            "Scalar and event-driven match, {} returns to video",
+            w.resumes
+        );
     }
     let verdict = if video { "Visible" } else { "Provisional RAM" };
     println!(

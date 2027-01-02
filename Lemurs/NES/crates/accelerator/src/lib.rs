@@ -481,6 +481,28 @@ impl Machine {
         Ok(frame)
     }
 
+    /// The next picture of a console whose CPU has jammed. Every other chip goes on,
+    /// while the CPU reads $FFFF until a reset. The first call completes the picture
+    /// that the jam interrupted. Its sound starts at the jam.
+    pub fn run_jammed(&mut self) -> Result<Frame<'_>, String> {
+        if !(self.stuck.as_ref()).is_some_and(|error| error.starts_with(cpu::JAM)) {
+            return Err("the CPU has not jammed".into());
+        }
+        let bus = &mut self.bus;
+        // Keep the lines that the program drew before it jammed.
+        if bus.ppu.scanline >= 240 || bus.ppu.planes().is_none() {
+            bus.ppu.prepare_video();
+        }
+        bus.apu.begin_frame();
+        let done = bus.completed() + 1;
+        while bus.completed() != done {
+            bus.begin(false);
+            Cycles::<true>(bus).read(0xffff);
+        }
+        bus.sense();
+        self.frame::<true>()
+    }
+
     fn execute<const VIDEO: bool>(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
         if let Some(error) = &self.stuck {
             return Err(error.clone());
@@ -503,6 +525,12 @@ impl Machine {
             *stuck = Some(error.clone());
             return Err(error);
         }
+        self.frame::<VIDEO>()
+    }
+
+    /// What the chips hold at the end of a picture.
+    fn frame<const VIDEO: bool>(&mut self) -> Result<Frame<'_>, String> {
+        let Self { cpu, bus, .. } = self;
         let (scanline, dot) = bus.ppu.beam();
         let (colors, emphasis) = if VIDEO {
             bus.ppu.draw_border();

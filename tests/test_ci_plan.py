@@ -27,6 +27,13 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(plan.scope, "full")
             self.assertTrue(plan.media and plan.core)
 
+    def test_a_queued_pr_gets_the_checks_of_its_diff(self):
+        plan = self.classify("README.md", event="merge_group")
+        self.assertEqual(plan.scope, "docs")
+        self.assertEqual(
+            self.classify("infra/ci_plan.py", event="merge_group").scope, "full"
+        )
+
     def test_full_checks_for_uncertain_inputs(self):
         self.assertEqual(self.classify("README.md", base="").scope, "full")
         with patch.object(ci_plan.game_checks, "changes", side_effect=OSError()):
@@ -129,8 +136,10 @@ class PlanTests(unittest.TestCase):
     def test_the_required_check_accepts_only_planned_skips(self):
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
         check = workflow.split("\n  check:\n")[1].split("\n  history:\n")[0]
-        script = textwrap.dedent(check.split("        run: |\n")[1])
-        jobs = ["plan", "media", "lean", "rust", "nes", "boards", "bench"]
+        script = check.split("        run: |\n")[1].split("\n      - name:")[0]
+        script = textwrap.dedent(script)
+        jobs = ["plan", "media", "lean", "rust", "tests", "nes"]
+        jobs += ["boards", "judge", "bench"]
         self.assertIn(f"needs: [{', '.join(jobs)}]", check)
         # Without always() a failure would skip this job, and GitHub accepts a skip.
         self.assertIn("if: ${{ always() }}", check)
@@ -154,8 +163,8 @@ class PlanTests(unittest.TestCase):
                 capture_output=True,
             ).returncode
 
-        heavy = dict.fromkeys(["nes", "boards", "bench"], "skipped")
-        light = {"lean": "skipped", "rust": "skipped", **heavy}
+        heavy = dict.fromkeys(["nes", "boards", "judge", "bench"], "skipped")
+        light = {**dict.fromkeys(["lean", "rust", "tests"], "skipped"), **heavy}
         self.assertTrue(passes("full"))
         self.assertTrue(passes("game", **heavy))
         self.assertTrue(passes("site", with_media=True, **light))
@@ -184,6 +193,15 @@ class PlanTests(unittest.TestCase):
             self.assertIn("types: [opened, synchronize, reopened, edited]", workflow)
             self.assertIn(f"  {name}:\n", workflow)
             self.assertIn("python3 -m infra.ci_plan", workflow)
+            self.assertIn("  merge_group:\n", workflow)
+            # A cancelled twin for the same commit blocks the merge for good.
+            self.assertIn(
+                "github.event.action != 'edited' && github.event.pull_request.number",
+                workflow,
+            )
+            self.assertIn(
+                f'python3 -m infra.ci_reuse {name} --base "$CHECK_BASE"', workflow
+            )
             self.assertNotIn("contents: write", workflow.split("\n  history:")[0])
         self.assertIn('run: node scripts/check-records.ts "$CHECK_BASE"', workflow)
         self.assertIn(

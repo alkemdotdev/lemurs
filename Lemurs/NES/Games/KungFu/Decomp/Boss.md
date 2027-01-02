@@ -153,7 +153,7 @@ check the mathematical transitions. Instruction-level equivalence remains
 open.
 
 For the button and instruction controls, we used fresh processes with
-`lemurs-nes-accelerator --frames-v1 --batched`, two neutral startup pictures,
+`lemurs-nes-accelerator --frames-v1 --event-driven`, two neutral startup pictures,
 an idle second port and the Skim input through each test. In the unchanged
 run all 2,048 RAM bytes matched the archived QuickNES rows from frame 2
 through frame 7,341. The power-on row differed.

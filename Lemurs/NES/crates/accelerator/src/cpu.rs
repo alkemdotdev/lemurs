@@ -4,6 +4,9 @@
 
 pub(crate) mod calm;
 
+/// How the report of a jam starts. Only a jam leaves the other chips running.
+pub(crate) const JAM: &str = "CPU jam";
+
 pub(crate) trait Bus {
     fn read(&mut self, addr: u16) -> u8;
     fn write(&mut self, addr: u16, value: u8);
@@ -195,7 +198,7 @@ impl Cpu {
             bus.read(0xffff);
         }
         Err(format!(
-            "CPU jam: opcode ${opcode:02x} at ${:04x}",
+            "{JAM}: opcode ${opcode:02x} at ${:04x}",
             self.pc.wrapping_sub(1)
         ))
     }

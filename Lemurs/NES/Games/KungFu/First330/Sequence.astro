@@ -1,0 +1,59 @@
+---
+import schedule from '../Book/Inputs/reverse.csv?raw';
+import {expandInputs} from '../Book/inputs';
+import {fmt,recording} from './movie';
+import splits from '../splits.json';
+
+interface Props {floor: number; first:number; last:number}
+const {floor,first,last}=Astro.props;
+const film=recording('reverse');
+const {rows}=expandInputs({text:schedule,hash:splits.ReverseJump.padsSha256,end:film.last},'reverse');
+const interval=rows.filter(r=>r.last>=first && r.first<=last);
+if (first<splits.ReverseJump.ready[floor-1] || last>(splits.ReverseJump.loads[floor-1]??splits.ReverseJump.rescue) || !interval.length)
+  throw new Error('Input interval outside floor '+floor);
+---
+<details class="sequence" data-sequence={floor}>
+  <summary>All inputs from frame {fmt(first)} to frame {fmt(last)}</summary>
+  <p>Hold the buttons together through the last frame of each row. Select a frame to see the move above.</p>
+  <table>
+    <thead><tr><th>First frame</th><th>Last frame</th><th>Hold for</th><th>Buttons</th></tr></thead>
+    <tbody>{interval.map(r=>{
+      const start=Math.max(r.first,first), end=Math.min(r.last,last), n=end-start+1;
+      return <tr>
+        <td><a data-cue={start} href={'?frame='+start+'#reverse-jump'}>{fmt(start)}</a></td>
+        <td>{fmt(end)}</td><td>{n} {n===1?'frame':'frames'}</td>
+        <td>{r.buttons==='None'?'Release all':r.buttons}</td>
+      </tr>;
+    })}</tbody>
+  </table>
+</details>
+<script>
+  for (const list of document.querySelectorAll<HTMLElement>('[data-sequence]')) {
+    const player=document.querySelector<HTMLElement>('#scene-'+list.dataset.sequence);
+    const slider=player?.querySelector<HTMLInputElement>('input[type=range]');
+    if (player && slider) {
+      for (const jump of list.querySelectorAll<HTMLAnchorElement>('[data-cue]')) {
+        jump.addEventListener('click',event=>{
+          if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.button!==0)return;
+          event.preventDefault();
+          slider.value=jump.dataset.cue!;
+          slider.dispatchEvent(new Event('input',{bubbles:true}));
+          slider.focus({preventScroll:true});
+          player.scrollIntoView({block:'center'});
+        });
+      }
+    }
+  }
+</script>
+<style>
+  .sequence{border-block:var(--line);padding:12px 0}
+  summary{font-weight:650;cursor:pointer}
+  .sequence p{margin:12px 0;font-size:17px}
+  .sequence table{font-variant-numeric:tabular-nums}
+  td,th{font-size:16px}
+  td a{display:block;color:var(--red);font-weight:700}
+  @media(max-width:520px){
+    .sequence table{display:table;table-layout:fixed;width:100%}
+    td,th{font-size:14px;padding:8px 3px;overflow-wrap:anywhere}
+  }
+</style>

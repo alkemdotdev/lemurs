@@ -197,6 +197,10 @@ impl Devices {
         ppu.board.align_clock(phase.dot.into());
         ppu.dot = phase.dot.into();
         ppu.cycles = phase.dot.into();
+        let mut apu = Apu::for_region(region, phase.get_first);
+        if ppu.board.startup() == Startup::Clone {
+            apu.mask_frame_interrupt();
+        }
         Ok(Self {
             ratio: Ratio::new(region),
             memory: calm::memory(&RAM),
@@ -209,7 +213,7 @@ impl Devices {
             fourth_dots: 0,
             left: 0,
             status: Status::default(),
-            apu: Apu::for_region(region, phase.get_first),
+            apu,
             cycles: 0,
             pads: [0; 2],
             pad2_connected: true,
@@ -288,6 +292,11 @@ impl Devices {
     #[inline]
     pub(crate) fn interrupt(&self) -> bool {
         self.poll.nmi || self.poll.previous_irq
+    }
+
+    /// The next step enters the handler for the frame interrupt of the sound chip.
+    pub(crate) fn enters_frame_interrupt(&self) -> bool {
+        self.poll.previous_irq && !self.poll.nmi && self.apu.frame_irq()
     }
 
     #[inline]

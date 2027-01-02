@@ -17,7 +17,8 @@ let picture = machine.run_frame([0, 0])?;
 
 - `Options::suggested` takes the region from the header. It starts the image like a
   Famicom if the program [sets up the video chip too early](src/startup.rs) for an
-  NES-001. Work RAM starts with zeros.
+  NES-001, and like a clone if it never acknowledges the frame interrupt. Work RAM
+  starts with zeros.
 - `Device::suggested` reads the controller from an NES 2.0 header, such as a light
   gun or a keyboard. Without one you have two standard pads.
 - `Machine::load` and `Options::default()` keep the startup of FCEUX instead. Use

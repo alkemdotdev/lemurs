@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one group of pinned NTSC diagnostics and run its cases in fresh processes."""
+"""Build one group of pinned NES diagnostics and run its cases in fresh processes."""
 
 import argparse
 import hashlib
@@ -538,7 +538,9 @@ def main():
         "group": args.group,
         "engine": args.engine,
         # The rules name the region, the frames and the presses of each case.
-        "profile": PROFILES[args.engine].split(", neutral pads")[0]
+        "profile": PROFILES[args.engine]
+        .replace("NTSC", "region per case")
+        .replace("neutral pads", "inputs per case")
         if board_group
         else PROFILES[args.engine],
         **(
