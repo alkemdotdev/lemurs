@@ -284,7 +284,7 @@ impl Devices {
     /// DMA reads on these cycles and writes on the others.
     #[inline(always)]
     fn is_get<const LAZY: bool>(&self) -> bool {
-        self.apu.even != (LAZY && self.owed_cycles % 2 != 0)
+        self.apu.even != (LAZY && !self.owed_cycles.is_multiple_of(2))
     }
 
     // During a DMC sample the CPU is still driving its own device select.
