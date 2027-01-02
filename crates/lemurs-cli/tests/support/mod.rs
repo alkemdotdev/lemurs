@@ -69,10 +69,10 @@ aliases = ["rust"]
 compare = "compare"
 provides = ["frame-timing", "work-ram", "palette-indices"]
 
-[engines.lemurs-nes-rust-batched]
-display_name = "Batched"
-adapter = "batched"
-compare = "compare-batched"
+[engines.lemurs-nes-rust-event-driven]
+display_name = "Event-driven"
+adapter = "event-driven"
+compare = "compare-event-driven"
 provides = ["frame-timing", "work-ram", "palette-indices"]
 
 [engines.ram-only]

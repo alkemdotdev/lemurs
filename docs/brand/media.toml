@@ -1,0 +1,11 @@
+[[source]]
+credit = "Lemurs contributors"
+origin = "README cover with the Ember wordmark, five stripes and Leaner holding the recursive cartridge. Artwork and Fraunces credits in site/media.toml."
+rights = "Project artwork approved for the Lemurs site and documentation."
+artwork = ["readme-cover.webp"]
+
+[[source]]
+credit = "Lemurs contributors"
+origin = "Diagram of the range between a proven lower bound and the fastest known run under the same rules."
+rights = "Original Lemurs diagram, MIT."
+files = ["speedrun-bounds.svg"]

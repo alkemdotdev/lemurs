@@ -85,7 +85,10 @@ impl<'a> Header<'a> {
                 (16384, 32768, 8192)
             }
             (3, 0..=2) => (16384, 32768, 2097152),
-            (4, 0 | 2 | 4) => (32768, 524288, 262144),
+            (4, 1) if wram != 1024 || h[6] & 8 != 0 => {
+                return Err("MMC6 requires 1 KiB of work RAM and two-screen mirroring".into());
+            }
+            (4, 0..=2 | 4) => (32768, 524288, 262144),
             _ => return Err(format!("unsupported mapper {mapper}.{submapper}")),
         };
         if !prg_size.is_power_of_two() || !(prg_min..=prg_max).contains(&prg_size) {

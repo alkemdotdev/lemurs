@@ -153,7 +153,7 @@ impl Writer<'_> {
                 wild
             }
         };
-        let page = if self.env.board.work_ram > 0 && self.rng.one_in(6) {
+        let page = if self.env.board.has_open_ram() && self.rng.one_in(6) {
             0x6000 + u16::from(byte & 15) * 0x100
         } else if self.rng.one_in(12) {
             self.env.half + NOISE
@@ -297,7 +297,7 @@ impl Writer<'_> {
 
     /// The address bytes of the call stay on the bus and run as code.
     pub fn run_open_bus(&mut self) {
-        if self.env.board.work_ram == 0 || !self.rng.one_in(3) {
+        if !self.env.board.has_open_ram() || !self.rng.one_in(3) {
             return self.open_bus();
         }
         // Land in cartridge RAM again with a return in place.

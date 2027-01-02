@@ -2,41 +2,48 @@ use crate::{board::Board, ppu::Ppu};
 
 fn compare<const VIDEO: bool>(initial: &Ppu, dots: u32, case: u32) {
     let mut scalar = initial.clone();
-    let mut batched = initial.clone();
+    let mut event_driven = initial.clone();
     for _ in 0..dots {
         scalar.tick::<VIDEO>();
     }
-    batched.catch_up::<VIDEO>(dots);
+    event_driven.catch_up::<VIDEO>(dots);
     let line = initial.scanline;
     for (plane, expected, actual) in [
-        ("color", &scalar.video.pixels, &batched.video.pixels),
-        ("emphasis", &scalar.video.emphasis, &batched.video.emphasis),
+        ("color", &scalar.video.pixels, &event_driven.video.pixels),
+        (
+            "emphasis",
+            &scalar.video.emphasis,
+            &event_driven.video.emphasis,
+        ),
     ] {
         assert_eq!(expected.len(), actual.len());
         if let Some(x) = expected.iter().zip(actual.iter()).position(|(a, b)| a != b) {
             panic!(
-                "{plane} ({x}, {line}), case {case}: scalar {}, batched {}",
+                "{plane} ({x}, {line}), case {case}: scalar {}, event-driven {}",
                 expected[x], actual[x]
             );
         }
     }
     assert_eq!(
-        scalar.status, batched.status,
+        scalar.status, event_driven.status,
         "status at line {line}, case {case}"
     );
-    assert_eq!(scalar.v, batched.v, "scroll at line {line}, case {case}");
     assert_eq!(
-        scalar.sprites, batched.sprites,
+        scalar.v, event_driven.v,
+        "scroll at line {line}, case {case}"
+    );
+    assert_eq!(
+        scalar.sprites, event_driven.sprites,
         "sprite state at line {line}, case {case}"
     );
     assert!(
-        scalar == batched,
+        scalar == event_driven,
         "PPU state at line {line}, case {case}, video {VIDEO}"
     );
 }
 
 #[test]
-fn batched_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
+fn event_driven_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
     let mut seed = 0x936a_f835_u32;
     let mut next = || {
         seed ^= seed << 13;
@@ -320,4 +327,21 @@ fn a_flag_on_the_current_line_never_comes_sooner_than_predicted() {
     let units = &mut early.sprites;
     (units.x, units.lo, units.flags, units.counting) = (0xff, 0x80, 0x50, true);
     check_status_forecast(&early);
+}
+
+#[test]
+fn sprite_memory_rests_until_the_last_dot_of_vertical_blank() {
+    let mut p = Ppu::new(&[0; 8192], true);
+    p.warming = false;
+    (p.scanline, p.dot, p.mask) = (250, 100, 0x1e);
+    let rest = p.dots_sprites_rest();
+    let first_byte_after = |dots: u32| {
+        let mut p = p.clone();
+        p.catch_up::<false>(dots);
+        p.cpu_write(0x2004, 0x5a);
+        p.oam[0]
+    };
+    // One dot later the pre-render line begins. A write then only moves the address.
+    assert_eq!(first_byte_after(rest), 0x5a);
+    assert_eq!(first_byte_after(rest + 1), 0);
 }

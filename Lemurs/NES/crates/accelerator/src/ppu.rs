@@ -3,7 +3,7 @@
 //! a discarded read can clock MMC3, including when output is disabled.
 use crate::board::Board;
 
-mod batch;
+mod catch_up;
 mod cpu;
 mod horizon;
 mod sprites;

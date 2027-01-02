@@ -357,7 +357,7 @@ impl Apu {
 #[cfg(test)]
 mod advance_tests;
 #[cfg(test)]
-mod batch_tests;
+mod catch_up_tests;
 
 #[cfg(test)]
 mod tests {

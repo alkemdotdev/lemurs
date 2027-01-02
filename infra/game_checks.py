@@ -69,7 +69,7 @@ def cargo_graph(root):
     return json.loads(output)
 
 
-def changed_game(root, base, owners):
+def changes(root, base):
     # Resolve the event base, not just HEAD's previous commit. A PR or push
     # can include a shared change followed by a game-only change.
     commit = (
@@ -86,13 +86,24 @@ def changed_game(root, base, owners):
     )
     records = changed.removesuffix(b"\0").split(b"\0")
     if not changed.endswith(b"\0") or len(records) % 2:
-        return None
-    selected = set()
+        raise ValueError("empty or incomplete diff")
+    paths = {}
     for status, raw in zip(records[::2], records[1::2], strict=True):
         path = Path(raw.decode("utf-8"))
+        if status not in {b"M", b"A", b"D"} or not str(path).isprintable():
+            raise ValueError("unrecognized change")
+        if status != b"D" and (
+            (root / path).is_symlink() or not (root / path).is_file()
+        ):
+            raise ValueError("expected a regular file")
+        paths[path] = status
+    return paths
+
+
+def changed_game(root, base, owners):
+    selected = set()
+    for path, status in changes(root, base).items():
         if status != b"M" or path.name in {"game.toml", "Cargo.toml"}:
-            return None
-        if (root / path).is_symlink() or not (root / path).is_file():
             return None
         # CI has already checked the compiler export byte for byte. This file
         # follows its Lean sources. By itself it selects no single game.
@@ -193,10 +204,10 @@ def lean_isolated(root, owners, tracked):
     return True
 
 
-def select(root, base, owners, registered):
-    """Return the selected IDs and enough context to explain a wider run."""
+def isolated_game(root, base, owners):
+    """Return the sole game ID, or a reason to check the whole project."""
     if not base:
-        return registered, "no event base"
+        return None, "no event base"
     root = root.resolve()
     try:
         tracked = {
@@ -208,19 +219,17 @@ def select(root, base, owners, registered):
         }
         markers = {path for path in tracked if path.match("Lemurs/*/Games/*/game.toml")}
         if markers != {folder / "game.toml" for folder in owners}:
-            return registered, "game discovery differs from tracked manifests"
+            return None, "game discovery differs from tracked manifests"
         if any((root / path).is_symlink() for path in markers):
-            return registered, "linked manifest"
+            return None, "linked manifest"
         selected = changed_game(root, base, owners)
         if selected is None:
-            return registered, "diff is not limited to edits within one registered game"
+            return None, "diff is not limited to edits within one registered game"
         if not lean_isolated(root, owners, tracked):
-            return registered, "shared or uncertain Lean imports"
+            return None, "shared or uncertain Lean imports"
         if not rust_isolated(root, owners, tracked):
-            return registered, "shared or uncertain Cargo dependencies"
-        if selected not in registered:
-            return [], f"{selected} has no model check"
-        return [selected], "isolated game"
+            return None, "shared or uncertain Cargo dependencies"
+        return selected, "isolated game"
     except (
         OSError,
         subprocess.CalledProcessError,
@@ -229,9 +238,18 @@ def select(root, base, owners, registered):
         TypeError,
     ) as error:
         return (
-            registered,
+            None,
             f"cannot verify base or dependencies ({type(error).__name__})",
         )
+
+
+def select(root, base, owners, registered):
+    selected, reason = isolated_game(root, base, owners)
+    if selected is None:
+        return registered, reason
+    if selected not in registered:
+        return [], f"{selected} has no model check"
+    return [selected], reason
 
 
 def main():
