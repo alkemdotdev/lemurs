@@ -1,10 +1,23 @@
-# Kung Fu · The US walking routine checks the gap to six enemies
+# Kung Fu · Read the US program in assembly and C
 
-**TL;DR** With current positions and a saved direction, Lean proves that the cartridge’s walking decision agrees with a distance test on six slots.
+**TL;DR** The [assembly](Source/kungfu.s) and [C translation](Source/kungfu.c) cover the same 8,355 mapped instructions and share 451 address-specific comments.
 
-An enemy blocks Thomas when it is **strictly ahead** and the gap is
-**at most its stopping distance**. At a gap of 18 px the Giant lets
-Thomas walk and Mr. X stops him. A tie blocks neither direction.
+Start with the [routine index](Source/Index.md) to compare an instruction
+in both languages, or use the [RAM index](Source/Memory.md) to find which
+instructions read and write each field. The [source guide](Source/README.md)
+explains how to edit the notes, check a standalone split and regenerate
+the listings from your US cartridge.
+
+This directory is a Git subtree. It includes the US source, address map,
+measurement summaries, proof templates and research notes. The original
+graphics, audio data, recordings, RAM dumps and rebuilt image stay local.
+The C retains registers and stack operations. We have not recovered the
+original development sources or proved every game state equivalent.
+
+Run `python3 check_source.py --compile` from this directory to check the
+listings with blank assets. Use `python3 check_source.py --rom "$ROM"`
+to compare all 40,976 bytes with your US image. The remaining commands
+in this guide use the full Lemurs checkout.
 
 ## Follow a frame through the program
 
@@ -27,6 +40,12 @@ particular result back to its source.
 | [Camera](Pixel.md) | The per-pixel calls, position at the edge and the stair decision. |
 
 ### Compare the two stopping distances
+
+With current measurements and a saved direction, the Lean proof reduces
+the six-slot scan to a distance test. An enemy blocks Thomas when it is
+**strictly ahead** and the gap is **at most its stopping distance**. At a
+gap of 18 px the Giant lets Thomas walk and Mr. X stops him. A tie blocks
+neither direction.
 
 | Enemy | Kind | Last gap that blocks |
 | --- | --- | ---: |

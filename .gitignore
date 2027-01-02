@@ -1,0 +1,16 @@
+# A standalone subtree still needs its own private build boundary.
+.local/
+__pycache__/
+*.bin
+*.nes
+*.rom
+*.o
+*.obj
+*.sav
+*.state
+*.ram
+*.pads
+*.bk2
+*.fm2
+*.dmp
+*.rgba

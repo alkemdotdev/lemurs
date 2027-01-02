@@ -6,7 +6,9 @@
 
 Set `ROM` to the [US cartridge](../cartridge.json). Run from the
 repository root with Rust, Lean and a C11 compiler named `cc`.
-Choose a new job name for each run. Keep the entire output directory private.
+Choose a new job name for each run. Keep the output directory private.
+The [annotated C](Source/kungfu.c) is tracked separately. Use
+[the source check](Source/README.md) to compare it with the generator.
 
 ```sh
 lake build mos6502-oracle

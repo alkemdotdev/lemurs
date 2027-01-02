@@ -17,7 +17,8 @@ cargo run --quiet --locked -p lemurs-nes-kungfu-search --bin disassemble -- \
 cmp "$ROM" "$out/kungfu.nes"
 ```
 
-Keep the whole directory private. Open `kungfu.s` to inspect the labels
+Keep the build directory private. The [annotated assembly](Source/kungfu.s)
+is checked in separately. Open `kungfu.s` to inspect the labels
 and instructions. For example, search for `$A696` to find the
 [walking decision](README.md#check-the-actual-cartridge-instructions).
 The assembler reads the unchanged spans from `assets.bin`. The linker uses
@@ -58,4 +59,5 @@ rebuild alone cannot establish how execution reaches that point.
 See the [map evidence and label credits](Map.md) for the classification,
 and the [C translation checks](Lift.md) for instruction behavior.
 The [license for the adapted labels](GhostDog.LICENSE) covers the map
-names only. Keep cartridge data and generated source local.
+names only. See [the source guide](Source/README.md) to update the listings
+without committing the cartridge data.
