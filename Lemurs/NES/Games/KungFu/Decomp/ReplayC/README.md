@@ -60,8 +60,10 @@ access 4 of that same instruction. The driver expected `$B70C` and saw
 ## Repeat the comparison
 
 From the repository root, set `ROM` to the [US cartridge](../../cartridge.json).
-Use a fresh job name and keep the generated C private. The checker
-compiles the supplied C, so use only your own trusted output.
+To test the [checked-in C](../Source/kungfu.c) directly, skip generation
+and set `src=Lemurs/NES/Games/KungFu/Decomp/Source/kungfu.c`. For a fresh
+translation use a new job name. The checker compiles and executes the
+supplied C, so use only a source file you trust.
 
 ```sh
 job=replay-c
@@ -88,8 +90,15 @@ Each reference is optional. Use `--controls` in place of both pads and
 references for the five [demo and menu tests](../Coverage.md).
 The [driver](check.py) requires Python 3.10 or newer, the checkout's Rust
 toolchain and a C11 compiler named `cc`. We used Rust 1.99.1 and Clang
-23.1.7. The tested C had SHA-256
+23.1.7. The original ten-case run used C with SHA-256
 `380eec63c662ea8617f029c83784ae57aed01e4b0d7e9ad8c458887fbce1af6f`.
+
+We repeated both full runs with the [annotated C](../Source/kungfu.c),
+SHA-256 `3d9f938434f38b0b90a4617239fd7ea56e230f0867aca4100699bd6c741864e7`.
+The preprocessor produced identical text for both versions. The annotated
+version matched the scalar machine for all 295,590,690 instructions and
+28,516 RAM snapshots. The five deliberate errors still failed. QuickNES
+again differed only on the first row of each recording.
 
 ## What the comparison covers
 

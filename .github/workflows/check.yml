@@ -31,6 +31,8 @@ jobs:
       - run: ./check
       - name: Install WebP tools, the NES assembler and JSON Schema validator
         run: sudo apt-get update && sudo apt-get install -y webp cc65 python3-jsonschema
+      - name: Check the annotated Kung Fu sources with blank cartridge data
+        run: python3 -B Lemurs/NES/Games/KungFu/Decomp/check_source.py --compile
       - name: Verify media and report changes
         shell: bash
         run: |

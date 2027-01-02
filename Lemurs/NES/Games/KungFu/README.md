@@ -47,6 +47,11 @@ comparisons with the arrow keys.
 
 ## Rebuild and inspect the US cartridge
 
+The [Decomp subtree](Decomp/README.md) contains the complete mapped
+[assembly](Decomp/Source/kungfu.s), [C](Decomp/Source/kungfu.c),
+[routine notes](Decomp/Source/Index.md) and [RAM references](Decomp/Source/Memory.md).
+You can read the listings and build with blank assets without a cartridge.
+
 We decoded [8,355 instructions](Decomp/Map.md) and translated them into
 [2,544 C blocks](Decomp/Lift.md). The [assembler](Decomp/Disassemble.md)
 reproduces every byte using the original data. The [C replay](Decomp/ReplayC/README.md)
