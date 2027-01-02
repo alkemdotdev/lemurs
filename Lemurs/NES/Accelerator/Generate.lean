@@ -14,7 +14,8 @@ private def boot : String :=
     "const RAM: [u8; 2048] = [" ++ String.intercalate ", " bytes ++ "];\n"
 
 def generate (dir : System.FilePath) : IO Unit := do
-  for (name, src) in [("cpu", cpuRust), ("apu", apuRust), ("ppu", ppuRust), ("boot", boot)] do
+  for (name, src) in [("cpu", cpuRust), ("calm", calmRust), ("apu", apuRust),
+                      ("ppu", ppuRust), ("boot", boot)] do
     IO.FS.writeFile (dir / (name ++ "_generated.rs")) src
 
 end Lemurs.NES.Accelerator

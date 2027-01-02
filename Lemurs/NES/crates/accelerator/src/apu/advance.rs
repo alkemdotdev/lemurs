@@ -78,17 +78,6 @@ impl Apu {
             (abort, fetch) => abort.or(fetch),
         }
     }
-
-    /// Advance through a wait in which the CPU only repeats a read-only loop.
-    /// Refuse, and change nothing, if an interrupt or a halt would show in it.
-    pub(crate) fn quiet(&mut self, cycles: u32) -> bool {
-        let next = [self.cycles_to_irq(), self.cycles_to_halt()];
-        if self.irq() || next.into_iter().flatten().any(|event| event < cycles) {
-            return false;
-        }
-        self.advance(cycles);
-        true
-    }
 }
 
 impl Dmc {

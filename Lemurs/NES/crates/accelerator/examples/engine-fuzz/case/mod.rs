@@ -1,6 +1,6 @@
 //! A random but purposeful cartridge and the script of pictures to play.
-//! The release fuzzer and the Lean check both build their programs here, so a
-//! seed names the same case everywhere.
+//! The release fuzzer, the shadow test inside the crate and the Lean check
+//! all build their programs here, so a seed names the same case everywhere.
 pub mod asm;
 pub mod board;
 mod boot;

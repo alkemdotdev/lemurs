@@ -2,8 +2,12 @@
 //! Follows NES/Console.lean and NES/Bus.lean. No per-game timing decisions.
 use crate::{apu::Apu, board::Board, cpu::Bus, ppu::Ppu};
 
+mod calm;
+pub(crate) use calm::Deferred;
+
 include!(concat!(env!("OUT_DIR"), "/boot_generated.rs"));
 
+#[cfg_attr(test, derive(Debug))]
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Poll {
     line: bool,
@@ -20,17 +24,36 @@ enum Read {
     Sample,
 }
 
-#[derive(Clone, PartialEq, Eq)]
+/// What the bus knows about the flags in $2002 until another video access.
+#[cfg_attr(test, derive(Debug, PartialEq))]
+#[derive(Clone, Copy, Default)]
+struct Status {
+    /// The program read $2002 last, so it may be waiting for a flag.
+    polled: bool,
+    /// No flag changes before this dot, counted by the video chip.
+    holds_until: u64,
+}
+
+#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
 pub(crate) struct Devices {
     pub(crate) ppu: Ppu,
     pub(crate) event_driven: bool,
-    pub(crate) loop_changed: bool,
-    // Both quantities are in video dots. Until blank counts from the CPU's
-    // current time, even when the video chip still owes delayed dots.
-    until_blank: u32,
-    delayed: u32,
     pub(crate) cycles: u64,
-    pub(crate) ram: [u8; 2048],
+    /// Only a lazy bus runs into debt. Before these cycles the video chip can
+    /// change no pin and end no picture by itself, and the sound chip can change
+    /// no pin and halt no read.
+    video_until: u64,
+    sound_until: u64,
+    /// Time that the CPU has spent and each chip has not.
+    owed_dots: u32,
+    owed_cycles: u32,
+    /// Where the calm executor stood when it last reported to the devices.
+    left: i32,
+    status: Status,
+    /// Work RAM and the ROM banks that `banks` names by offset.
+    memory: Box<[u8]>,
+    banks: [Option<usize>; 4],
     pub(crate) pads: [u8; 2],
     pub(crate) pad2_connected: bool,
     pub(crate) fault: bool,
@@ -50,19 +73,77 @@ pub(crate) struct Devices {
     oam: Option<u8>,
 }
 
+/// Two machines are equal if the same buttons lead them to the same pictures,
+/// sound and memory from here on. A deadline or what the bus remembers about
+/// $2002 only saves work, and two ways to one state can leave different ones.
+impl PartialEq for Devices {
+    fn eq(&self, other: &Self) -> bool {
+        // Name every field, so that nobody can add one without a decision.
+        let Self {
+            ppu,
+            event_driven,
+            cycles,
+            video_until: _,
+            sound_until: _,
+            owed_dots,
+            owed_cycles,
+            left: _,
+            status: _,
+            memory,
+            banks,
+            pads,
+            pad2_connected,
+            fault,
+            apu,
+            poll,
+            entry,
+            op,
+            cycle,
+            irq,
+            nmi,
+            open,
+            internal,
+            latched,
+            reading,
+            strobe,
+            out,
+            oam,
+        } = other;
+        self.cycles == *cycles
+            && self.event_driven == *event_driven
+            && (self.owed_dots, self.owed_cycles) == (*owed_dots, *owed_cycles)
+            && (self.entry, self.op, self.cycle) == (*entry, *op, *cycle)
+            && (self.irq, self.nmi, self.poll) == (*irq, *nmi, *poll)
+            && (self.open, self.internal, self.fault) == (*open, *internal, *fault)
+            && (self.pads, self.pad2_connected) == (*pads, *pad2_connected)
+            && (self.latched, self.reading) == (*latched, *reading)
+            && (self.strobe, self.out, self.oam) == (*strobe, *out, *oam)
+            && self.banks == *banks
+            && self.memory == *memory
+            && self.apu == *apu
+            && self.ppu == *ppu
+    }
+}
+
+impl Eq for Devices {}
+
 impl Devices {
     pub(crate) fn new(image: &[u8]) -> Result<Self, String> {
         let mut ppu = Ppu::from_board(Board::parse(image)?);
         ppu.board.align_clock(BOOT_DOT);
         ppu.dot = BOOT_DOT;
         ppu.cycles = u64::from(BOOT_DOT);
-        Ok(Self {
-            ram: RAM,
+        let mut bus = Self {
+            memory: calm::memory(&RAM),
+            banks: [None; 4],
             ppu,
             event_driven: false,
-            loop_changed: false,
-            until_blank: 0,
-            delayed: 0,
+            video_until: 0,
+            sound_until: 0,
+            owed_dots: 0,
+            owed_cycles: 0,
+            left: 0,
+            status: Status::default(),
             apu: Apu::new(GET_FIRST),
             cycles: 0,
             pads: [0; 2],
@@ -81,13 +162,16 @@ impl Devices {
             internal: 0,
             oam: None,
             fault: false,
-        })
+        };
+        bus.map_rom();
+        Ok(bus)
     }
 
     pub(crate) fn soft_reset(&mut self) {
-        // Public instruction boundaries have no outstanding video work.
-        debug_assert_eq!(self.delayed, 0);
-        self.until_blank = 0;
+        // A picture never ends in debt.
+        debug_assert_eq!((self.owed_dots, self.owed_cycles), (0, 0));
+        (self.video_until, self.sound_until) = (0, 0);
+        self.status = Status::default();
         self.ppu.soft_reset();
         self.apu.soft_reset();
         self.oam = None;
@@ -117,13 +201,19 @@ impl Devices {
     }
 
     #[inline]
-    pub(crate) fn end(&mut self, old: u8, current: u8) {
+    pub(crate) fn end(&mut self, old: u8, current: u8) -> Result<(), String> {
         // RTI restores I before polling. PLP, CLI and SEI act later.
         let p = if self.op == 0x40 { current } else { old };
         if self.op == 0 || p & 4 != 0 {
             self.poll.irq = false;
             self.poll.previous_irq = false;
         }
+        // Nothing about a finished instruction outlives it.
+        (self.op, self.cycle, self.entry) = (0, 0, false);
+        if self.fault {
+            return Err("DMA failed to finish".into());
+        }
+        Ok(())
     }
 
     #[inline]
@@ -167,7 +257,7 @@ impl Devices {
         }
     }
 
-    #[inline]
+    #[inline(always)]
     fn release(&mut self, addr: u16) {
         if self.reading != 0 && self.reading != addr {
             if !self.strobe {
@@ -182,111 +272,84 @@ impl Devices {
         self.ppu.board.cpu_read(addr, self.open)
     }
 
-    #[inline]
-    fn external(&mut self, a: u16) -> u8 {
+    #[inline(always)]
+    fn external<const VIDEO: bool, const LAZY: bool>(&mut self, a: u16) -> u8 {
         match a {
-            0..=0x1fff => self.ram[(a & 2047) as usize],
-            0x2000..=0x3fff => self.ppu.cpu_read(a),
+            0..=0x1fff => self.memory[usize::from(a & 2047)],
+            0x2000..=0x3fff => {
+                self.reach_video::<VIDEO, LAZY>(a, None);
+                self.ppu.cpu_read(a)
+            }
             0x6000.. => self.peek_cartridge(a),
             _ => self.open,
         }
     }
 
     #[inline]
-    fn before<const VIDEO: bool>(&mut self) {
-        self.step_video::<VIDEO>(2);
+    fn dots<const VIDEO: bool>(&mut self, n: u32) {
+        for _ in 0..n {
+            self.ppu.tick::<VIDEO>();
+            #[cfg(test)]
+            shadow::dot(self);
+        }
     }
 
-    #[inline]
-    fn after<const VIDEO: bool>(&mut self) {
+    #[inline(always)]
+    fn before<const VIDEO: bool, const LAZY: bool>(&mut self) {
+        if LAZY && self.cycles < self.video_until {
+            self.owed_dots += 2;
+        } else {
+            self.settle_video::<VIDEO, LAZY>();
+            self.dots::<VIDEO>(2);
+        }
+    }
+
+    /// The access may have brought the next event into this very cycle. It has
+    /// settled the chip in that case, and the rest of the cycle is precise. In
+    /// any other lazy cycle only the access itself can move a pin.
+    #[inline(always)]
+    fn after<const VIDEO: bool, const LAZY: bool>(&mut self) {
+        let sound_rests = LAZY && self.cycles < self.sound_until;
+        if !sound_rests {
+            self.settle_sound::<LAZY>();
+        }
         let old = self.strobe;
-        if self.apu.even {
+        if self.is_get::<LAZY>() {
             self.strobe = self.out;
         }
         if old || self.strobe {
             self.latched = self.pads;
         }
-        self.step_video::<VIDEO>(1);
+        if LAZY && self.cycles < self.video_until {
+            self.owed_dots += 1;
+        } else {
+            self.dots::<VIDEO>(1);
+        }
         self.nmi = self.ppu.nmi();
         self.irq = self.apu.irq() || self.ppu.board.irq();
-        self.apu.tick();
+        if sound_rests {
+            self.owed_cycles += 1;
+        } else {
+            self.apu.tick();
+        }
         self.cycles += 1;
     }
 
-    // Delay only visible lines. Vblank and the pre-render line keep clocking.
-    // The CPU cannot read delayed status: flush before any video register access.
-    #[inline]
-    fn step_video<const VIDEO: bool>(&mut self, n: u32) {
-        // An enabled MMC3 can interrupt the CPU on any qualified A12 rise.
-        // Keep those dots synchronous. While masked, catch_up still clocks
-        // every mapper edge before the next register access.
-        if !self.event_driven || self.ppu.board.irq_enabled() {
-            for _ in 0..n {
-                self.ppu.tick::<VIDEO>();
-            }
-        } else if self.until_blank > n {
-            self.delayed += n;
-            self.until_blank -= n;
-        } else {
-            self.flush::<VIDEO>();
-            for _ in 0..n {
-                self.ppu.tick::<VIDEO>();
-            }
-            self.until_blank = if self.ppu.scanline < 240 {
-                (240 - u32::from(self.ppu.scanline)) * 341 - u32::from(self.ppu.dot)
-            } else {
-                0
-            };
-        }
-    }
-    #[inline]
-    pub(crate) fn flush<const VIDEO: bool>(&mut self) {
-        if self.delayed != 0 {
-            self.ppu.catch_up::<VIDEO>(self.delayed);
-            self.delayed = 0;
-        }
-    }
-    // Only read-only RAM/ROM loops. All pins must stay quiet until the next
-    // visible-frame boundary. The original slow path handles the final lap.
-    // Neither limit changes emulation. Ignore long loops and small savings.
-    #[inline(never)]
-    pub(crate) fn repeat_wait(&mut self, lap: u64) {
-        if self.until_blank <= 3
-            || self.oam.is_some()
-            || self.reading != 0
-            || self.strobe
-            || self.out
-            || self.nmi
-            || self.irq
-            || self.poll.line
-            || self.poll.nmi
-            || self.poll.pending
-            || self.poll.previous_irq
-            || self.poll.irq
-            || lap == 0
-            || lap >= 512
-        {
-            return;
-        }
-        // Keep one dot in reserve. No interrupt edge occurs inside this
-        // window. The CPU must run the instruction that crosses the boundary.
-        let lap = lap as u32;
-        let n = (self.until_blank - 1) / 3 / lap * lap;
-        if n <= 32 || !self.apu.quiet(n) {
-            return;
-        }
-        self.cycles += u64::from(n);
-        self.delayed += 3 * n;
-        self.until_blank -= 3 * n;
+    /// DMA reads on these cycles and writes on the others.
+    #[inline(always)]
+    fn is_get<const LAZY: bool>(&self) -> bool {
+        self.apu.even != (LAZY && !self.owed_cycles.is_multiple_of(2))
     }
 
     // During a DMC sample the CPU is still driving its own device select.
-    fn read_cycle<const VIDEO: bool>(&mut self, addr: u16, cpu: u16, kind: Read) -> u8 {
-        self.before::<VIDEO>();
-        if addr & 0xe000 == 0x2000 {
-            self.flush::<VIDEO>();
-        }
-        self.loop_changed |= (0x2000..0x8000).contains(&addr) || kind != Read::Cpu;
+    #[inline(always)]
+    fn read_cycle<const VIDEO: bool, const LAZY: bool>(
+        &mut self,
+        addr: u16,
+        cpu: u16,
+        kind: Read,
+    ) -> u8 {
+        self.before::<VIDEO, LAZY>();
         let port = (cpu & !31) | (addr & 31);
         self.release(port);
         let mut value = if port == 0x4016 || port == 0x4017 {
@@ -300,13 +363,15 @@ impl Devices {
                 self.latched[i]
             };
             self.open = (self.open & 0xe0) | (pad & 1);
-            let data = self.external(addr);
+            let data = self.external::<VIDEO, LAZY>(addr);
             self.open = (data & 0xe0) | (pad & 1);
             self.reading = port;
             data & self.open
         } else {
-            self.open = self.external(addr);
+            self.open = self.external::<VIDEO, LAZY>(addr);
             if port == 0x4015 {
+                // This acknowledges the frame interrupt, which can rise again.
+                self.reach_sound::<LAZY>(self.apu.irq());
                 self.apu.read_status(self.internal)
             } else {
                 self.open
@@ -316,9 +381,9 @@ impl Devices {
         if kind == Read::Sample {
             self.apu.supply(value);
         }
-        self.after::<VIDEO>();
+        self.after::<VIDEO, LAZY>();
         if kind == Read::Cpu && addr & 0xe007 == 0x2002 {
-            self.flush::<VIDEO>();
+            self.settle_video::<VIDEO, LAZY>();
             value = (value & 0x9f) | (self.ppu.status & value & 0x60);
             self.open = value;
             self.internal = value;
@@ -327,46 +392,52 @@ impl Devices {
         value
     }
 
-    fn write_cycle<const VIDEO: bool>(&mut self, a: u16, v: u8) {
-        self.loop_changed = true;
+    #[inline(always)]
+    fn write_cycle<const VIDEO: bool, const LAZY: bool>(&mut self, a: u16, v: u8) {
         self.release(0);
         self.open = v;
         self.internal = v;
-        self.before::<VIDEO>();
+        self.before::<VIDEO, LAZY>();
         match a {
-            0..=0x1fff => self.ram[(a & 2047) as usize] = v,
+            0..=0x1fff => self.memory[usize::from(a & 2047)] = v,
             0x2000..=0x3fff => {
-                self.flush::<VIDEO>();
+                self.reach_video::<VIDEO, LAZY>(a, Some(v));
                 self.ppu.cpu_write(a, v)
             }
             0x4014 => self.oam = Some(v),
             0x4016 => self.out = v & 1 != 0,
-            0x4000..=0x4017 => self.apu.write(a, v),
+            0x4000..=0x4017 => {
+                // The sample clock, its reader and the sequencer time events.
+                self.reach_sound::<LAZY>(matches!(a, 0x4010 | 0x4015 | 0x4017));
+                self.apu.write(a, v)
+            }
             0x6000..=0x7fff => self.ppu.board.cpu_write(a, v),
             0x8000.. => {
-                // Elapsed dots see the *previous* banks and IRQ registers.
-                // Reset the wait horizon too: enabling an interrupt makes
-                // a previously quiet stretch of the scanline observable.
-                self.flush::<VIDEO>();
-                self.until_blank = 0;
+                // Elapsed dots see the previous banks and IRQ registers.
+                if self.ppu.board.write_reaches_video(a, v) {
+                    self.reach_video::<VIDEO, LAZY>(a, Some(v));
+                }
                 self.ppu.board.cpu_write(a, v);
             }
             _ => {}
         }
-        self.after::<VIDEO>();
+        self.after::<VIDEO, LAZY>();
     }
 
     // RDY stalls a read, never a write. A sample fetch can displace a
     // sprite read, but each sprite write consumes exactly one buffered byte.
-    fn transfer<const VIDEO: bool>(&mut self, halt: u16, resume: u16) {
+    fn transfer<const VIDEO: bool, const LAZY: bool>(&mut self, halt: u16, resume: u16) {
         let page = self.oam.take();
         let mut index = if page.is_some() { 0 } else { 256 };
         let base = u16::from(page.unwrap_or(0)) << 8;
         let mut buffered = None;
         let mut dmc = self.apu.fetch();
         let mut delay = 1u8;
-        self.read_cycle::<VIDEO>(halt, halt, Read::Cpu);
+        self.read_cycle::<VIDEO, LAZY>(halt, halt, Read::Cpu);
         for _ in 0..1024 {
+            if LAZY {
+                self.look_ahead::<VIDEO>();
+            }
             self.poll.pending |= self.nmi && !self.poll.line;
             self.poll.line = self.nmi;
             self.poll.irq |= self.irq;
@@ -377,35 +448,59 @@ impl Devices {
             if index == 256 && dmc.is_none() {
                 return;
             }
-            if self.apu.even {
+            if self.is_get::<LAZY>() {
                 if let Some(addr) = dmc.filter(|_| delay == 0) {
-                    self.read_cycle::<VIDEO>(addr, resume, Read::Sample);
+                    self.read_cycle::<VIDEO, LAZY>(addr, resume, Read::Sample);
                     dmc = None;
                 } else if index < 256 {
-                    buffered = Some(self.read_cycle::<VIDEO>(base + index, resume, Read::Sprite));
+                    if LAZY && dmc.is_none() {
+                        let copied = self.copy_sprites::<VIDEO>(base + index, resume);
+                        if copied != 0 {
+                            index += copied;
+                            continue;
+                        }
+                    }
+                    buffered =
+                        Some(self.read_cycle::<VIDEO, LAZY>(base + index, resume, Read::Sprite));
                 } else {
-                    self.read_cycle::<VIDEO>(resume, resume, Read::Cpu);
+                    self.read_cycle::<VIDEO, LAZY>(resume, resume, Read::Cpu);
                 }
             } else if let Some(data) = buffered.take() {
-                self.write_cycle::<VIDEO>(0x2004, data);
+                self.write_cycle::<VIDEO, LAZY>(0x2004, data);
                 index += 1;
             } else {
-                self.read_cycle::<VIDEO>(resume, resume, Read::Cpu);
+                self.read_cycle::<VIDEO, LAZY>(resume, resume, Read::Cpu);
             }
             delay = delay.saturating_sub(1);
         }
         self.fault = true;
     }
 
+    /// Whether DMA takes this read away from the CPU.
     #[inline]
-    fn read_held_cycle<const VIDEO: bool>(&mut self, halt: u16, resume: u16) -> (bool, u8) {
-        let stall = self.oam.is_some() || self.apu.fetch().is_some() || self.apu.abort_halt();
+    fn is_halted<const LAZY: bool>(&mut self) -> bool {
+        if self.oam.is_some() {
+            return true;
+        }
+        if LAZY && self.cycles < self.sound_until {
+            return false;
+        }
+        self.settle_sound::<LAZY>();
+        self.apu.fetch().is_some() || self.apu.abort_halt()
+    }
+
+    #[inline]
+    fn read_held_cycle<const VIDEO: bool, const LAZY: bool>(
+        &mut self,
+        halt: u16,
+        resume: u16,
+    ) -> (bool, u8) {
+        let stall = self.is_halted::<LAZY>();
         if stall {
-            self.loop_changed = true;
-            self.transfer::<VIDEO>(halt, resume);
+            self.transfer::<VIDEO, LAZY>(halt, resume);
         }
         let addr = if stall { resume } else { halt };
-        let value = self.read_cycle::<VIDEO>(addr, addr, Read::Cpu);
+        let value = self.read_cycle::<VIDEO, LAZY>(addr, addr, Read::Cpu);
         self.sample(value);
         (stall, value)
     }
@@ -417,13 +512,16 @@ pub(crate) struct Cycles<'a, const VIDEO: bool>(pub(crate) &'a mut Devices);
 
 impl<const VIDEO: bool> Bus for Cycles<'_, VIDEO> {
     fn read(&mut self, a: u16) -> u8 {
-        self.0.read_held_cycle::<VIDEO>(a, a).1
+        self.0.read_held_cycle::<VIDEO, false>(a, a).1
     }
     fn read_held(&mut self, first: u16, corrected: u16) -> bool {
-        self.0.read_held_cycle::<VIDEO>(first, corrected).0
+        self.0.read_held_cycle::<VIDEO, false>(first, corrected).0
     }
     fn write(&mut self, a: u16, v: u8) {
-        self.0.write_cycle::<VIDEO>(a, v);
+        self.0.write_cycle::<VIDEO, false>(a, v);
+        if a >= 0x8000 {
+            self.0.map_rom();
+        }
         self.0.sample(v);
     }
     fn pending_nmi(&self) -> bool {
@@ -478,9 +576,9 @@ mod tests {
             image[6] = vertical;
             let mut bus = Devices::new(&image).unwrap();
             for base in [0x8000, 0xc000] {
-                assert_eq!(bus.external(base), 0x45);
-                assert_eq!(bus.external(base + 0x3ffc), 0x34);
-                assert_eq!(bus.external(base + 0x3fff), 0x91);
+                assert_eq!(bus.external::<false, false>(base), 0x45);
+                assert_eq!(bus.external::<false, false>(base + 0x3ffc), 0x34);
+                assert_eq!(bus.external::<false, false>(base + 0x3fff), 0x91);
             }
             for load in [crate::Machine::load, crate::Machine::load_event_driven] {
                 assert_eq!(load(&image).unwrap().cpu.pc, 0x8134);
@@ -546,16 +644,17 @@ mod tests {
             let bus = &mut machine.bus;
             // Wait out the power-on write inhibit before setting PPUADDR.
             for _ in 0..30_000 {
-                bus.read_cycle::<false>(0x8000, 0x8000, Read::Cpu);
+                bus.read_cycle::<false, false>(0x8000, 0x8000, Read::Cpu);
             }
             let seek = |bus: &mut Devices, address: u16| {
-                bus.write_cycle::<false>(0x2006, (address >> 8) as u8);
-                bus.write_cycle::<false>(0x2006, address as u8);
+                bus.write_cycle::<false, false>(0x2006, (address >> 8) as u8);
+                bus.write_cycle::<false, false>(0x2006, address as u8);
             };
-            let read = |bus: &mut Devices| bus.read_cycle::<false>(0x2007, 0x2007, Read::Cpu);
+            let read =
+                |bus: &mut Devices| bus.read_cycle::<false, false>(0x2007, 0x2007, Read::Cpu);
             for (address, byte) in [(0, 0xa1), (0x1fff, 0xb2), (0x2000, 0xc3)] {
                 seek(bus, address);
-                bus.write_cycle::<false>(0x2007, byte);
+                bus.write_cycle::<false, false>(0x2007, byte);
             }
             seek(bus, 0x1fff);
             read(bus); // prime the data buffer
@@ -570,8 +669,8 @@ mod tests {
     #[test]
     fn cartridge_ram_exposes_only_the_mapped_window() {
         let mut machine = crate::Machine::load(&nrom128()).unwrap();
-        machine.bus.write_cycle::<false>(0x6000, 0x43);
-        machine.bus.write_cycle::<false>(0x7fff, 0x22);
+        machine.bus.write_cycle::<false, false>(0x6000, 0x43);
+        machine.bus.write_cycle::<false, false>(0x7fff, 0x22);
         assert_eq!(machine.cartridge_ram().len(), 8192);
         assert_eq!(machine.cartridge_ram()[0], 0x43);
         assert_eq!(machine.cartridge_ram()[8191], 0x22);
@@ -618,9 +717,16 @@ mod tests {
         for (resume, expected) in [(0x4016, [255, 255]), (0x8000, [0, 0])] {
             let mut bus = fixture();
             bus.oam = Some(2);
-            bus.transfer::<false>(0x8000, resume);
+            bus.transfer::<false, false>(0x8000, resume);
             assert!(!bus.fault);
             assert_eq!(bus.latched, expected);
+
+            // The event-driven bus copies the page at once, but not in this case.
+            let mut lazy = fixture();
+            lazy.oam = Some(2);
+            lazy.transfer::<false, true>(0x8000, resume);
+            lazy.flush::<false>();
+            assert_eq!((lazy.latched, lazy.cycles), (expected, bus.cycles));
         }
     }
 
@@ -634,7 +740,7 @@ mod tests {
         assert!(bus.apu.fetch().is_some());
         // The alignment read on $4016 clocks the first bit when the
         // sample get releases the address. The final read sees bit two.
-        let (stalled, _) = bus.read_held_cycle::<false>(0x8000, 0x4016);
+        let (stalled, _) = bus.read_held_cycle::<false, false>(0x8000, 0x4016);
         assert!(stalled);
         assert_eq!(bus.reading, 0x4016);
         assert_eq!(bus.latched[0], 0x80);
@@ -643,3 +749,5 @@ mod tests {
 
 #[cfg(test)]
 mod catch_up_tests;
+#[cfg(test)]
+pub(crate) mod shadow;

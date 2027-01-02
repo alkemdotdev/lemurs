@@ -4,7 +4,7 @@
 use crate::board::Board;
 
 mod catch_up;
-#[allow(dead_code)] // The bus asks once it keeps deadlines.
+mod cpu;
 mod horizon;
 mod sprites;
 #[cfg(test)]

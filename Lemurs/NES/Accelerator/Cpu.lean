@@ -149,6 +149,80 @@ private def bytes := (List.range 256).map Nat.toUInt8
     let known := (official .nes b op m).1
     (documented op).isSome == known && (undocumented op).isSome != known
 
+/-- The two executors share the instruction table, the addressing modes and the
+    arithmetic. They differ only in how they spell these primitives.
+
+    `precise` visits the devices on every cycle and keeps P as one byte.
+    `calm` runs while no device can act. It reads operands from the word that it
+    fetched with the opcode and keeps each flag as the value that decides it. A
+    device can see only the last access of a calm instruction. An instruction
+    that would show it an earlier one stops first. -/
+private structure Backend where
+  /-- Follows an access that can stop the instruction. -/
+  stop : String
+  /-- Read or write `addr` on the last cycle of an instruction. -/
+  load : String
+  store : String → String
+  /-- The next instruction byte, if reading it needs no address. -/
+  operand : Option String
+  /-- Read the byte after a one-byte instruction and discard it. -/
+  idle : String
+  /-- C as a number. -/
+  carry : String
+  /-- Whether a flag in P is set or clear. -/
+  holds : UInt8 → Bool → String
+  set : UInt8 → String → String
+  bit : String
+  status : String
+  jump : String → String
+  /-- Precedes an instruction that can clear I. -/
+  unmask : String
+  /-- RTS reads the address it pulled, then steps past it. -/
+  land : String
+  brk : String
+  jam : String
+
+private def precise : Backend where
+  stop := ""
+  load := "bus.read(addr)"
+  store value := s!"bus.write(addr, {value})"
+  operand := none
+  idle := "bus.read(self.pc);"
+  carry := "(self.p & 1)"
+  holds mask on := s!"self.p & {mask} {if on then "!=" else "=="} 0"
+  set mask value := s!"self.flag({mask}, {value});"
+  bit := "self.p = (self.p & 0x3f) | (d & 0xc0); self.flag(2, self.a & d == 0);"
+  status := "self.p"
+  jump target := s!"self.pc = {target};"
+  unmask := ""
+  land := "self.fetch(bus);"
+  brk := "self.fetch(bus); self.enter(bus, true);"
+  jam := "return self.jam(bus, op);"
+
+/-- BRK and JAM belong to the precise executor. -/
+private def calm : Backend where
+  stop := "?"
+  load := "bus.load(addr)"
+  store value := s!"bus.store(addr, {value})"
+  operand := some "self.fetch(bus)"
+  idle := "bus.idle();"
+  carry := "self.c"
+  holds mask on :=
+    let flag := match mask with
+      | 0x80 => "negative" | 0x40 => "overflow" | 2 => "zero" | _ => "carry"
+    s!"{if on then "" else "!"}self.{flag}()"
+  set mask value := match mask with
+    | 1 => s!"self.set_carry({value});"
+    | 0x40 => s!"self.set_overflow({value});"
+    | _ => s!"self.flag({mask}, {value});"
+  bit := "self.bit(d);"
+  status := "self.status()"
+  jump target := s!"let target = {target}; self.jump(bus, target);"
+  unmask := "bus.unmask()?; "
+  land := "self.land(bus)?;"
+  brk := "return None;"
+  jam := "return None;"
+
 private def reg : Register → String
   | .a => "self.a" | .x => "self.x" | .y => "self.y" | .sp => "self.sp"
 
@@ -163,9 +237,9 @@ private def assign (r : Register) (expr : String) : String :=
 
 -- Every mode binds the effective address to addr. Indexing always performs
 -- the uncorrected read for stores and read-modify-write instructions.
-private def locate (mode : Mode) (store : Bool) : String :=
+private def locate (b : Backend) (mode : Mode) (store : Bool) : String :=
   let indexed := fun (base : String) (idx : Register) ↦
-    s!"let base = {base}; let addr = Self::indexed(bus, base, {reg idx}, {store});"
+    s!"let base = {base}; let addr = Self::indexed(bus, base, {reg idx}, {store}){b.stop};"
   match mode with
   | .imm => "let addr = self.pc; self.pc = self.pc.wrapping_add(1);"
   | .zp => "let addr = u16::from(self.fetch(bus));"
@@ -177,7 +251,13 @@ private def locate (mode : Mode) (store : Bool) : String :=
   | .indX => "let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr);"
   | .indY => "let ptr = self.fetch(bus); " ++ indexed "Self::indirect(bus, ptr)" .y
 
-private def applyRead : Read → String
+/-- Read the operand of an instruction. An immediate one follows the opcode. -/
+private def load (b : Backend) (mode : Mode) (bind : String) : String :=
+  match mode, b.operand with
+  | .imm, some next => s!"{bind}{next};"
+  | _, _ => locate b mode false ++ s!" {bind}{b.load};"
+
+private def applyRead (b : Backend) : Read → String
   | .load r => assign r "d"
   | .compare r => s!"self.compare({reg r}, d);"
   | .ora => assign .a "self.a | d"
@@ -185,75 +265,76 @@ private def applyRead : Read → String
   | .eor => assign .a "self.a ^ d"
   | .adc => "self.adc(d);"
   | .sbc => "self.adc(!d);"
-  | .bit => "self.p = (self.p & 0x3f) | (d & 0xc0); self.flag(2, self.a & d == 0);"
+  | .bit => b.bit
   | .nop => ""
   | .lax => assign .a "d" ++ " self.x = d;"
   | .lxa => assign .a "(self.a | LXA_MASK) & d" ++ " self.x = self.a;"
   | .las => assign .a "self.sp & d" ++ " self.x = self.a; self.sp = self.a;"
-  | .anc => assign .a "self.a & d" ++ " self.flag(1, self.a >= 128);"
-  | .alr => "self.flag(1, self.a & d & 1 != 0); " ++ assign .a "(self.a & d) >> 1"
+  | .anc => assign .a "self.a & d" ++ " " ++ b.set 1 "self.a >= 128"
+  | .alr => b.set 1 "self.a & d & 1 != 0" ++ " " ++ assign .a "(self.a & d) >> 1"
   | .arr =>
-    "let mask = self.a & d; self.a = self.nz((mask >> 1) | ((self.p & 1) << 7)); " ++
-    "self.flag(0x40, (mask ^ self.a) & 0x40 != 0); self.flag(1, self.a & 0x40 != 0);"
+    s!"let mask = self.a & d; self.a = self.nz((mask >> 1) | ({b.carry} << 7)); " ++
+    b.set 0x40 "(mask ^ self.a) & 0x40 != 0" ++ " " ++ b.set 1 "self.a & 0x40 != 0"
   | .axs =>
     "let lhs = self.a & self.x; self.compare(lhs, d); self.x = lhs.wrapping_sub(d);"
   | .ane => assign .a "(self.a | 0xee) & self.x & d"
 
-private def transform (kind : Rmw) : String :=
+private def transform (b : Backend) (kind : Rmw) : String :=
   let (expr, carry) := match kind with
     | .asl => ("old << 1", "old >= 128")
-    | .rol => ("(old << 1) | (self.p & 1)", "old >= 128")
+    | .rol => (s!"(old << 1) | {b.carry}", "old >= 128")
     | .lsr => ("old >> 1", "old & 1 != 0")
-    | .ror => ("(old >> 1) | ((self.p & 1) << 7)", "old & 1 != 0")
+    | .ror => (s!"(old >> 1) | ({b.carry} << 7)", "old & 1 != 0")
     | .inc => ("old.wrapping_add(1)", "")
     | .dec => ("old.wrapping_sub(1)", "")
-  s!"let d = self.nz({expr}); " ++ if carry.isEmpty then "" else s!"self.flag(1, {carry}); "
+  s!"let d = self.nz({expr}); " ++ if carry.isEmpty then "" else b.set 1 carry ++ " "
 
 private def combined : Rmw → Read
   | .asl => .ora | .rol => .and | .lsr => .eor
   | .ror => .adc | .dec => .compare .a | .inc => .sbc
 
-private def emit : Op → String
-  | .read mode .nop => locate mode false ++ " bus.read(addr);"
-  | .read mode kind => locate mode false ++ " let d = bus.read(addr); " ++ applyRead kind
-  | .write mode src => locate mode true ++ s!" bus.write(addr, {source src});"
-  | .shift kind => "bus.read(self.pc); let old = self.a; " ++ transform kind ++ "self.a = d;"
+private def emit (b : Backend) : Op → String
+  | .read mode .nop => load b mode ""
+  | .read mode kind => load b mode "let d = " ++ " " ++ applyRead b kind
+  | .write mode src => locate b mode true ++ s!" {b.store (source src)};"
+  | .shift kind => b.idle ++ " let old = self.a; " ++ transform b kind ++ "self.a = d;"
   | .change mode kind compound =>
-    locate mode true ++ " let old = bus.read(addr); bus.write(addr, old); " ++
-    transform kind ++ "bus.write(addr, d); " ++ if compound then applyRead (combined kind) else ""
+    locate b mode true ++
+    s!" let old = bus.read(addr){b.stop}; bus.write(addr, old){b.stop}; " ++
+    transform b kind ++ s!"bus.write(addr, d){b.stop}; " ++
+    if compound then applyRead b (combined kind) else ""
   | .high ind index src setSp =>
     (if ind then "let ptr = self.fetch(bus); let base = Self::indirect(bus, ptr); "
      else "let base = self.absolute(bus); ") ++
     s!"let data = {source src}; " ++ (if setSp then "self.sp = data; " else "") ++
-    s!"Self::store_high(bus, base, {reg index}, data);"
+    s!"Self::store_high(bus, base, {reg index}, data){b.stop};"
   | .changeReg r inc =>
     let method := if inc then "wrapping_add" else "wrapping_sub"
-    "bus.read(self.pc); " ++ assign r s!"{reg r}.{method}(1)"
-  | .move src dst => "bus.read(self.pc); " ++ assign dst (reg src)
-  | .flag mask on => s!"bus.read(self.pc); self.flag({mask}, {on});"
-  | .branch mask on =>
-    let cmp := if on then "!=" else "=="
-    s!"self.branch(bus, self.p & {mask} {cmp} 0);"
-  | .brk => "self.fetch(bus); self.enter(bus, true);"
+    b.idle ++ " " ++ assign r s!"{reg r}.{method}(1)"
+  | .move src dst => b.idle ++ " " ++ assign dst (reg src)
+  | .flag mask on =>
+    (if mask == 4 && !on then b.unmask else "") ++ b.idle ++ " " ++ b.set mask (toString on)
+  | .branch mask on => s!"self.branch(bus, {b.holds mask on}){b.stop};"
+  | .brk => b.brk
   | .jsr =>
-    "let lo = self.fetch(bus); bus.read(self.stack()); self.push_pc(bus); " ++
-    "self.pc = u16::from_le_bytes([lo, bus.read(self.pc)]);"
-  | .rti => "self.begin_pull(bus); self.pull_status(bus); self.pull_pc(bus);"
-  | .rts => "self.begin_pull(bus); self.pull_pc(bus); self.fetch(bus);"
-  | .jmp => "self.pc = self.absolute(bus);"
+    s!"let lo = self.fetch(bus); bus.read(self.stack()){b.stop}; self.push_pc(bus); " ++
+    s!"self.pc = u16::from_le_bytes([lo, bus.read(self.pc){b.stop}]);"
+  | .rti => b.unmask ++ "self.begin_pull(bus); self.pull_status(bus); self.pull_pc(bus);"
+  | .rts => "self.begin_pull(bus); self.pull_pc(bus); " ++ b.land
+  | .jmp => b.jump "self.absolute(bus)"
   | .indirect =>
     "let ptr = self.absolute(bus); let hi = Self::wrong_page(ptr, ptr.wrapping_add(1)); " ++
-    "self.pc = u16::from_le_bytes([bus.read(ptr), bus.read(hi)]);"
-  | .php => "bus.read(self.pc); self.push(bus, self.p | 0x30);"
-  | .plp => "self.begin_pull(bus); self.pull_status(bus);"
-  | .pha => "bus.read(self.pc); self.push(bus, self.a);"
+    s!"self.pc = u16::from_le_bytes([bus.read(ptr){b.stop}, bus.read(hi){b.stop}]);"
+  | .php => b.idle ++ s!" self.push(bus, {b.status} | 0x30);"
+  | .plp => b.unmask ++ "self.begin_pull(bus); self.pull_status(bus);"
+  | .pha => b.idle ++ " self.push(bus, self.a);"
   | .pla => "self.begin_pull(bus); let d = self.pull(bus); " ++ assign .a "d"
-  | .nop => "bus.read(self.pc);"
-  | .jam => "return self.jam(bus, op);"
+  | .nop => b.idle
+  | .jam => b.jam
 
-private def arm (op : UInt8) : String :=
+private def arm (b : Backend) (op : UInt8) : String :=
   match documented op <|> undocumented op with
-  | some instruction => "            0x" ++ op.toBitVec.toHex ++ " => { " ++ emit instruction ++ " }"
+  | some instruction => "            0x" ++ op.toBitVec.toHex ++ " => { " ++ emit b instruction ++ " }"
   | none => panic! s!"missing opcode {op}"
 
 /-- Generate both register and ordered bus expectations with MOS6502.stepWithNmi.
@@ -282,24 +363,62 @@ private def testCase (op seed : UInt8) (r : Registers) (nmi : Bool) : String :=
   "    tests::Case { " ++ s!"op:{op}, seed:{seed}, nmi:{nmi}, initial:{literal r}, " ++
     s!"expected:{literal m.cpu}, jammed:{m.jammed}, trace:&[{trace}]" ++ " },"
 
+/-- One step of a 32-bit xorshift generator. -/
+private def shuffle (n : UInt32) : UInt32 :=
+  let n := n ^^^ (n <<< 13)
+  let n := n ^^^ (n >>> 17)
+  n ^^^ (n <<< 5)
+
+/-- A reproducible state with code in work RAM, cartridge RAM or ROM. Even cases
+    keep the operands small, so that addresses and pointers land in work RAM. -/
+private def randomCase (op : UInt8) (n : Nat) : String :=
+  let first := shuffle ((op.toUInt32 * 8 + n.toUInt32 + 1) * 0x9e3779b9)
+  let second := shuffle first
+  let near := n % 2 == 0
+  let byte := fun (bits shift : UInt32) ↦ (bits >>> shift).toUInt8
+  let (base, size) : UInt16 × UInt16 := match n / 2 with
+    | 0 => (0, 0x2000) | 1 => (0x6000, 0x2000) | _ => (0x8000, 0x7ff0)
+  let offset := (second >>> 16).toUInt16 % size
+  let pc := base + if near then offset &&& 0xff07 else offset
+  let seed := byte first 0 &&& if near then 7 else 0xff
+  let x := byte first 8 &&& if near then 3 else 0xff
+  testCase op seed ⟨pc, byte first 16, x, byte first 24, byte second 0, byte second 8⟩ false
+
+private def casesPerOpcode := 12
+
 private def cases : List String :=
   bytes.flatMap fun op ↦
     [testCase op 0xff ⟨0xffff,0x80,1,2,0x2d,0xff⟩ false,
      testCase op 0x7e ⟨0x01fd,0x55,0xff,0x80,0xd2,0xff⟩ true,
      testCase op 0x80 ⟨0x1000,0,0,0x7e,0,0⟩ false,
-     testCase op 0 ⟨0x80fe,0xff,4,1,0xff,1⟩ true]
+     testCase op 0 ⟨0x80fe,0xff,4,1,0xff,1⟩ true] ++
+    (List.range (casesPerOpcode - 4)).map (randomCase op)
+
+#guard cases.length == 256 * casesPerOpcode
+
+private def body (b : Backend) : String :=
+  "        match op {\n" ++ String.intercalate "\n" (bytes.map (arm b)) ++ "\n        }\n"
 
 def generate : String :=
   "impl Cpu {\n    pub(crate) fn step_with_lxa<const LXA_MASK: u8>" ++
   "(&mut self, bus: &mut impl Bus) -> Result<(), String> {\n" ++
-  "        let op = self.fetch(bus);\n        match op {\n" ++
-  String.intercalate "\n" (bytes.map arm) ++ "\n        }\n        Ok(())\n    }\n}\n" ++
+  "        let op = self.fetch(bus);\n" ++ body precise ++ "        Ok(())\n    }\n}\n" ++
   "#[cfg(test)]\nstatic CPU_CASES: &[tests::Case] = &[\n" ++
   String.intercalate "\n" cases ++ "\n];\n"
+
+/-- `None` leaves the instruction to the precise executor. The caller keeps the
+    registers from before it, and nothing has reached memory or a device. -/
+def generateCalm : String :=
+  "impl Now {\n    #[inline(always)]\n    fn execute<const LXA_MASK: u8>" ++
+  "(&mut self, op: u8, bus: &mut Window<impl Registers>) -> Option<()> {\n" ++
+  body calm ++ "        Some(())\n    }\n}\n"
 
 end Cpu
 
 /-- Rust source for the specialized 2A03 executor and its synthetic oracle tests. -/
 def cpuRust : String := Cpu.generate
+
+/-- The same instruction table for stretches in which no device can act. -/
+def calmRust : String := Cpu.generateCalm
 
 end Lemurs.NES.Accelerator

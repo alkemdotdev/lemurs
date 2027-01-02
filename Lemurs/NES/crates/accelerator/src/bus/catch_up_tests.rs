@@ -1,4 +1,5 @@
-use super::{Devices, Read};
+use super::{Cycles, Deferred, Devices};
+use crate::cpu::{Bus, Cpu};
 
 fn board() -> Vec<u8> {
     let mut image = vec![0; 40976];
@@ -6,16 +7,27 @@ fn board() -> Vec<u8> {
     image
 }
 
+/// One access as the first cycle of an instruction.
 fn access(bus: &mut Devices, addr: u16, write: Option<u8>) -> u8 {
+    fn on(bus: &mut impl Bus, addr: u16, write: Option<u8>) -> u8 {
+        match write {
+            Some(value) => {
+                bus.write(addr, value);
+                value
+            }
+            None => bus.read(addr),
+        }
+    }
+    let event_driven = bus.event_driven;
+    if event_driven {
+        bus.look_ahead::<true>();
+    }
     bus.begin(false);
-    let value = if let Some(value) = write {
-        bus.write_cycle::<true>(addr, value);
-        value
+    if event_driven {
+        on(&mut Deferred::<true>(bus), addr, write)
     } else {
-        bus.read_cycle::<true>(addr, addr, Read::Cpu)
-    };
-    bus.sample(value);
-    value
+        on(&mut Cycles::<true>(bus), addr, write)
+    }
 }
 
 #[test]
@@ -114,28 +126,36 @@ fn deferred_video_matches_register_reads_and_interrupts_on_all_cpu_phases() {
 }
 
 #[test]
-fn wait_skips_only_whole_laps_before_the_last_visible_boundary() {
-    // A nine-cycle loop takes 27 video dots. Leave at least one dot for
-    // the CPU instruction that crosses from scanline 239 to 240.
-    for (dots_left, laps) in [(324, 11), (325, 12)] {
-        let mut bus = Devices::new(&board()).unwrap();
-        bus.event_driven = true;
-        bus.apu.write(0x4017, 0x40);
-        for _ in 0..5 {
-            bus.apu.tick();
+fn waits_end_on_the_same_lap_as_single_steps() {
+    // LDA $00, CMP $06, BEQ. A lap takes nine cycles. Try every length of
+    // the window, so that it ends at each point of a lap.
+    let mut image = board();
+    image[16..22].copy_from_slice(&[0xa5, 0, 0xc5, 6, 0xf0, 0xfa]);
+    for quiet in 0..200 {
+        let mut bus = Devices::new(&image).unwrap();
+        (bus.ram_mut()[0], bus.ram_mut()[6]) = (7, 7);
+        let start = Cpu {
+            pc: 0x8000,
+            a: 7,
+            x: 0,
+            y: 0,
+            sp: 0xfd,
+            p: 0x27,
+        };
+        let mut cpu = start;
+        (bus.video_until, bus.sound_until) = (quiet, quiet);
+        assert!(!bus.run_calm::<false>(&mut cpu).unwrap());
+        // Single steps to the same cycle reach the same registers.
+        let (mut expected, mut cycles) = (start, 0);
+        while cycles < bus.cycles {
+            let mut single = Devices::new(&image).unwrap();
+            (single.ram_mut()[0], single.ram_mut()[6]) = (7, 7);
+            expected.step(&mut Cycles::<false>(&mut single)).unwrap();
+            cycles += single.cycles;
         }
-        bus.ppu.scanline = 239;
-        bus.ppu.dot = 341 - dots_left;
-        bus.until_blank = u32::from(dots_left);
-        bus.poll.pending = true;
-        bus.repeat_wait(9);
-        assert_eq!(bus.cycles, 0, "skipped a pending interrupt");
-        bus.poll.pending = false;
-        bus.repeat_wait(9);
-        assert_eq!(bus.cycles, 9 * laps);
-        bus.flush::<false>();
-        assert_eq!(bus.ppu.scanline, 239);
-        assert_eq!(u32::from(341 - bus.ppu.dot), bus.until_blank);
+        assert_eq!((cpu, bus.cycles), (expected, cycles), "{quiet} cycles");
+        assert_eq!(u64::from(bus.owed_cycles), cycles);
+        assert!(cycles <= quiet && quiet < cycles + 8);
     }
 }
 
@@ -194,11 +214,7 @@ fn mmc3_switches_and_acknowledgments_match_at_cpu_cycle_boundaries() {
         let irq = a.irq;
         assert_eq!(access(&mut a, addr, v), access(&mut b, addr, v));
         assert_eq!((a.irq, a.nmi), (b.irq, b.nmi), "CPU cycle {i}");
-        if b.ppu.board.irq_enabled() {
-            assert_eq!(b.delayed, 0);
-            assert_eq!(b.until_blank, 0);
-        }
-        saw_delay |= b.delayed != 0;
+        saw_delay |= b.owed_dots != 0;
         saw_irq |= a.irq;
         saw_ack |= addr == 0xe000 && irq && !b.irq;
     }

@@ -10,6 +10,7 @@
 //! ```
 mod asm;
 mod cart;
+mod counter;
 mod dma;
 mod edges;
 mod interrupts;

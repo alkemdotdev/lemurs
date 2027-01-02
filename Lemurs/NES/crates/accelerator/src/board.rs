@@ -1,7 +1,6 @@
 //! CPU and PPU views of one cartridge. Mirrors Cartridge.lean's compatibility
 //! profile for CNROM, TxROM and HKROM. A12 clocks on address presentation, even if
 //! no byte is transferred. Ordinary reads and debugger peeks have no side effects.
-#[allow(dead_code)] // The bus asks once it keeps deadlines.
 mod edges;
 mod header;
 #[cfg(test)]
@@ -239,6 +238,50 @@ impl Board {
     /// Physical cartridge work RAM for diagnostic observation.
     pub(crate) fn ram(&self) -> &[u8] {
         &self.wram
+    }
+
+    /// Whether the CPU can read cartridge RAM, and whether it can also write it.
+    /// MMC6 RAM has its own rules, so each access to it takes the bus instead.
+    pub(crate) fn ram_access(&self) -> (bool, bool) {
+        (
+            !self.mmc6 && self.ram_control & 0x80 != 0,
+            !self.mmc6 && self.ram_control & 0xc0 == 0x80,
+        )
+    }
+
+    /// Cartridge RAM, unless the chip is missing, disabled or not at this address.
+    pub(crate) fn read_ram(&self, addr: u16) -> Option<u8> {
+        let mapped = addr >> 13 == 3 && self.ram_access().0;
+        let mirror = self.wram.len().wrapping_sub(1);
+        self.wram
+            .get(usize::from(addr) & mirror)
+            .copied()
+            .filter(|_| mapped)
+    }
+
+    /// Whether this mapper write changes what the video chip reads or clocks.
+    /// Program banks and work RAM do not concern it.
+    pub(crate) fn write_reaches_video(&self, addr: u16, value: u8) -> bool {
+        match &self.mapper {
+            Mapper::Nrom => false,
+            Mapper::Cnrom { .. } => true,
+            Mapper::Mmc3(m) => match addr & 0xe001 {
+                // Bit 7 swaps the two halves of pattern memory.
+                0x8000 => (m.select ^ value) & 0x80 != 0,
+                0x8001 => m.select & 7 < 6 && m.banks[usize::from(m.select & 7)] != value,
+                0xa001 => false,
+                _ => true,
+            },
+        }
+    }
+
+    /// The offsets of the four 8 KiB banks at $8000.
+    pub(crate) fn rom_banks(&self) -> [usize; 4] {
+        self.prg_base
+    }
+
+    pub(crate) fn rom_bank(&self, offset: usize) -> &[u8] {
+        &self.prg[offset..offset + 0x2000]
     }
 
     // A9 selects one of two 512-byte halves. Bits 1 and 0 of the

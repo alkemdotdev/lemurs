@@ -11,7 +11,6 @@ mod lines;
 mod paint;
 #[cfg(test)]
 mod programs;
-#[allow(dead_code)] // The bus asks once it keeps deadlines.
 mod sprites;
 #[cfg(test)]
 mod tests;
@@ -26,8 +25,14 @@ const PRE_RENDER: u16 = 261;
 
 impl Ppu {
     /// Advance by `dots`. Equal to that many calls of `tick`.
+    pub(crate) fn catch_up<const VIDEO: bool>(&mut self, dots: u32) {
+        self.advance::<VIDEO>(dots);
+        #[cfg(test)]
+        crate::bus::shadow::video(self);
+    }
+
     #[inline(never)]
-    pub(crate) fn catch_up<const VIDEO: bool>(&mut self, mut dots: u32) {
+    pub(super) fn advance<const VIDEO: bool>(&mut self, mut dots: u32) {
         while dots != 0 {
             let quiet = self.dots_before_effect().min(dots);
             if quiet == 0 {

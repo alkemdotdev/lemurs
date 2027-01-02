@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `--engine lean` (default) | Lean CPU, bus, video and audio logic | Reference execution and game judge |
 | `--engine native` | Lean-generated CPU dispatch, lookup tables and a Rust execution loop | Same Lean game judge and published counters |
-| `--engine event-driven` | Group stable video lines and repeated CPU waits in Rust | Experimental, same Lean game judge |
+| `--engine event-driven` | Run the CPU ahead in Rust and let each chip catch up for an event or a register access | Experimental, same Lean game judge |
 | `--engine compare` | Lean and native playback with identical inputs | Fail at the first different observation |
 | `--engine compare-event-driven` | Lean and the event-driven engine with identical inputs | Fail at the first different observation |
 | `--headless` | Each engine can leave pixel storage empty until a judge requests specific rows | Same clock, stage sequence, finish and confirmation |
@@ -106,19 +106,27 @@ Use `Machine::load_event_driven` for the same option in Rust. The regular
 `Machine::load` and `--engine native` paths still step the video chip one
 dot at a time. Lean remains the default. Treat a failed replay as terminal.
 
-- The [bus](src/bus.rs) delays video work during visible lines. It catches
-  up before register access, before leaving the visible area and before
-  returning a frame. The video clock keeps running during CPU waits.
+- The [bus](src/bus/calm.rs) gives each chip a deadline. That is the first
+  cycle on which the chip can move an interrupt line, halt a read or end a
+  picture by itself. Before its deadline a chip falls behind the CPU. It
+  catches up in one step when the program uses one of its registers. From the
+  deadline on it takes single dots or cycles, like the native engine.
+- The [calm executor](src/cpu/calm.rs) runs whole instructions before both
+  deadlines. It loads an opcode with its operands and keeps each flag as the
+  result that decides it. A load or a store can end on a register. Any other
+  instruction that would reach a register stops first. It then repeats on the
+  [precise executor](src/cpu.rs), which also runs every deadline.
+- A wait costs a few laps. Once a loop comes back to the same registers
+  without a write, it repeats until the next deadline, and the executor skips
+  the laps that fit. It also skips polls of $2002, up to the dot on which a
+  flag can change.
+- Sprite DMA moves a page in one step while the video chip leaves sprite
+  memory alone. A sample fetch or another deadline splits the transfer.
 - The [video chip](src/ppu/catch_up.rs) draws the lines between two register
   changes straight from memory, eight pixels at a time. It can start and
   stop on any dot. A write that takes effect a few dots late still lands on
   its own dot. The [whole-line renderer](src/ppu/catch_up/lines.rs) finds the
   sprites of a picture once. It keeps the chip's sprite overflow fault.
-- The [CPU](src/lib.rs) can skip complete laps of a read-only loop after
-  the program counter, registers and flags repeat. A write, device read,
-  DMA stall or active interrupt prevents the skip. So does a sample fetch or
-  a frame interrupt that would fall inside it. The CPU executes the lap that
-  crosses the boundary.
 - The [sound chip](src/apu/advance.rs) crosses the same cycles in one step,
   with any channels playing. Between two sequencer steps every timer only
   counts.
@@ -128,18 +136,16 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   The [random register programs](src/apu/advance_tests.rs) compare every
   sample and the complete state with single ticks.
 
-The video chip catches up before a write to pattern RAM or a bank register.
+The video chip catches up before a write to pattern RAM or a pattern bank register.
 On MMC3 every picture-processor address matters, because a rise of A12
 clocks the interrupt counter. While the registers hold still, the order of
 pattern tables on a line decides which rises pass the filter. The
 [edge model](src/board/edges.rs) counts them a line at a time. Lean checks
-both facts that it relies on. While the cartridge interrupt is enabled, the
-bus still clocks every dot, because any rise could interrupt the CPU.
+both facts that it relies on.
 
 The video chip can also [predict](src/ppu/horizon.rs) how long it stays
 quiet. It bounds the wait for a change of the NMI line, for the cartridge
-interrupt and for a status flag. No prediction may come too late. The bus
-does not ask for them yet.
+interrupt and for a status flag. No prediction may come too late.
 
 [Random register programs](src/ppu/catch_up/programs.rs) compare every field of
 the chip with individual dots after each span, on all three boards and with
@@ -152,21 +158,39 @@ PPU_PROGRAMS=20000 PPU_SEED=1 PPU_THREADS=8 \
 
 Further tests compare [single lines](src/ppu/catch_up/tests.rs),
 [audio counters](src/apu/catch_up_tests.rs) and [register access timing](src/bus/catch_up_tests.rs)
-against individual ticks. They cover the tested cases. General equivalence
-remains open.
+against individual ticks. Single cycles check the [deadlines](src/bus/calm/tests.rs)
+from random states. Lean runs 12 states of every opcode, and [both executors](src/cpu/calm/tests.rs)
+have to match its registers, memory and cycle counts.
+
+The [shadow test](src/bus/shadow.rs) steps a scalar twin beside the event-driven
+engine. The CPU has to agree after every window. Samples compare every field
+of both chips there and of the video chip where it catches up. Add programs
+like this.
+
+```sh
+SHADOW_SEED=1000 SHADOW_CASES=400 \
+  cargo test --release --locked -p lemurs-nes-accelerator shadow -- --nocapture
+```
+
+The [fuzzer](examples/engine-fuzz/) plays random cartridges on both engines
+and, on request, on the Lean console. It reduces a failure to a short program.
+The [litmus cartridges](tests/litmus/) hold one timing rule each at every
+alignment.
+
+These tests cover the tested cases. General equivalence remains open.
 
 ## Follow the generated code
 
 [Generate.lean](../../Accelerator/Generate.lean) writes into Cargo’s private
 build directory for native builds. Cloudflare builds the browser worker
 without Lean, using the same Rust source in [wasm/](wasm/). CI regenerates
-all four files and compares them byte for byte. After changing a kernel,
+every file and compares it byte for byte. After changing a kernel,
 run `lake exe nes-codegen Lemurs/NES/crates/accelerator/wasm` from the root.
 No game input participates in generation.
 
 | Source | Generated result |
 | --- | --- |
-| [Cpu.lean](../../Accelerator/Cpu.lean) | Specialized Rust dispatch for 256 opcodes and 1,024 expected instruction traces from the Lean CPU |
+| [Cpu.lean](../../Accelerator/Cpu.lean) | Two Rust executors for 256 opcodes and 3,072 expected instruction traces from the Lean CPU |
 | [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas, bit planes as eight pixels and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
 | [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables, sample periods, waveforms and mixer levels computed through the reference audio unit |
 | [FCEUX.lean](../../FCEUX.lean) | Initial memory pattern and clock phase |
