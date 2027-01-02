@@ -53,6 +53,20 @@ impl Colors {
     }
 }
 
+/// The palettes of one row of tiles. An attribute byte holds four of them for
+/// pairs of tiles, the upper two in its low half.
+#[inline(always)]
+fn palettes(attributes: &[u8; 8], half: u16) -> [u8; 32] {
+    let mut palettes = [[0; 4]; 8];
+    for (palettes, byte) in palettes.iter_mut().zip(attributes) {
+        let pair = u32::from(byte >> half);
+        let left = (pair & 3) * 0x0101;
+        let right = (pair >> 2 & 3) * 0x0101_0000;
+        *palettes = (left | right).to_le_bytes();
+    }
+    *palettes.as_flattened().as_array().expect("32 tiles")
+}
+
 /// What the background shows while no register and no memory changes.
 pub(super) struct Background<'a> {
     patterns: [&'a Tiles; 4],
@@ -74,15 +88,16 @@ impl<'a> Background<'a> {
     /// first. Name the column, the tile and its palette.
     #[inline(always)]
     fn each_tile(&self, mut v: u16, columns: Range<usize>, mut visit: impl FnMut(usize, u8, u8)) {
-        let lower = usize::from(v >> 4) & 4;
         let mut column = columns.start;
         while column < columns.end {
             let page = self.nametables[usize::from(v >> 10) & 3];
             let names = &page.as_chunks::<32>().0[usize::from(v >> 5) & 31];
             let attributes = &page[0x3c0..].as_chunks::<8>().0[usize::from(v >> 7) & 7];
-            let tiles = names.iter().enumerate().skip(usize::from(v & 31));
-            for (x, &name) in tiles.take(columns.end - column) {
-                visit(column, name, attributes[x / 4] >> (lower | (x & 2)) & 3);
+            let palettes = palettes(attributes, v >> 4 & 4);
+            let first = usize::from(v & 31);
+            let tiles = names[first..].iter().zip(&palettes[first..]);
+            for (&name, &palette) in tiles.take(columns.end - column) {
+                visit(column, name, palette);
                 column += 1;
             }
             // Go on at the left edge of the horizontal neighbor.
