@@ -74,15 +74,13 @@ impl<'a> Header<'a> {
         }
         let (prg_min, prg_max, chr_max) = match (mapper, submapper) {
             (0, 0) => {
-                // Retain the original two NROM profiles and their strict headers.
+                // Keep NROM headers strict. Only the 16 KiB test board has CHR RAM.
                 if h[6] > 1
-                    || (nes2 && (h[8..12] != [0; 4] || h[15] > 1))
+                    || (nes2 && h[8..12] != [0; 4])
                     || (!nes2 && h[9..] != [0; 7])
-                    || !matches!((h[4], h[5], nes2), (2, 1, _) | (1, 0, false))
+                    || !matches!((h[4], h[5], nes2), (1 | 2, 1, _) | (1, 0, false))
                 {
-                    return Err(
-                        "expected NROM-256 with CHR ROM or iNES NROM-128 with CHR RAM".into(),
-                    );
+                    return Err("expected NROM with CHR ROM or iNES NROM-128 with CHR RAM".into());
                 }
                 (16384, 32768, 8192)
             }
