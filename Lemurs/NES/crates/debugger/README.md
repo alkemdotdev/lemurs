@@ -26,6 +26,54 @@ movies use legacy video, default power-on RAM and no saved state.
 - Call `free()` on both WebAssembly objects when switching movies or leaving
   the player.
 
+## Compare two recordings
+
+Open [the comparison](https://lemurs.alkem.dev/nes/games/smb1/replay/compare/).
+The input chart works without a cartridge. Opening the matching ROM adds
+video and RAM from two independent machines. Use the first RAM difference
+control to inspect every frame in the overlap, including frames where a
+byte changes only briefly. A match covers the sampled frame boundaries.
+It cannot rule out a change between two samples.
+
+- The cursor uses recording A’s frame numbers. Recording B reads the same
+  row number plus the signed offset. Align by frame, Start, victory or a
+  manual offset. Alignment never changes either score.
+- A link identifies two reviewed recordings by their public IDs. A JSON
+  session pins their SHA-256 digests and records the frame, alignment and
+  watched addresses. Local movies are **embedded in full**, including FM2
+  headers. Keep that file private. A session contains no ROM or RAM.
+- The CSV has one row per aligned pair. Each pad is a decimal bit mask
+  with A in bit 0 and Right in bit 7. The XOR columns mark changed
+  buttons. Check the connected and recorded flags to distinguish an
+  absent controller, idle input and a released pad after the last row.
+
+For a Rust tool, first validate both files against the same cartridge
+revision and startup profile. Seek each player to its starting row.
+Use `None` to inspect all 2,048 work RAM bytes or `Some(address)` to
+inspect one byte. This example starts B three frames ahead of A.
+
+```rust
+use lemurs_nes_debugger::MoviePlayer;
+
+fn compare(rom: &[u8], first: &[u8], second: &[u8]) -> Result<(), String> {
+    let mut a = MoviePlayer::new(rom, first)?;
+    let mut b = MoviePlayer::new(rom, second)?;
+    if b.length() < 4 {
+        return Err("No overlap at this offset".into());
+    }
+    b.seek_to(4)?;
+    let last = a.length().min(b.length() - 3);
+    if let Some(row) = a.first_ram_diff(&mut b, last, None)? {
+        println!("First RAM difference at A row {row}, B row {}", b.row());
+    }
+    Ok(())
+}
+```
+
+The browser calls the same Rust method in short batches. A new scrub
+cancels pending work. The two tracks keep at most 16 recent pictures each
+in addition to the emulator checkpoints for reverse playback.
+
 ## Try a breakpoint
 
 1. From the repository root, run `cd site && npm ci && npm run dev`.

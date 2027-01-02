@@ -89,11 +89,27 @@ theorem counter_iff (lethal : Bool) (ticks : Nat) :
   simp [counter, countdown_eq]
   omega
 
-/-- Four accepted punches, no stalls, only the last lethal. The last gap is an assumption. -/
+/-- Four accepted punches, no stalls, only the last lethal. The counter
+constrains the first two gaps. Keep the final gap as an explicit input. -/
+theorem span_with_last_gap (first second last : Nat)
+    (h₁ : counter false first = false) (h₂ : counter false second = false) :
+    32 + last ≤ first + second + last := by
+  simp [counter, countdown_eq] at h₁ h₂
+  omega
+
+/-- A replay with hits on frames 9,844, 9,860, 9,880 and 9,888 makes the
+last gap 8 frames. The timer would prevent a nonlethal repeat at that gap.
+The measurements are inputs to this calculation. See Route/Wizard.md. -/
+theorem delayed_third_hit :
+    counter false (9860 - 9844) = false ∧ counter false (9880 - 9860) = false ∧
+    counter false (9888 - 9880) = true ∧ counter true (9888 - 9880) = false ∧
+    9888 - 9880 < 10 ∧ 9888 - 9844 = 44 := by decide
+
+/-- Applies only when the final gap is known to be at least ten updates. -/
 theorem finish_lower_bound (first second last : Nat)
     (h₁ : counter false first = false) (h₂ : counter false second = false)
     (h₃ : 10 ≤ last) : 42 ≤ first + second + last := by
-  simp [counter, countdown_eq] at h₁ h₂
+  have bound := span_with_last_gap first second last h₁ h₂
   omega
 
 theorem controls :

@@ -22,8 +22,8 @@ pub enum Mmc3Chip {
     NecA,
 }
 
-#[derive(Clone)]
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
+#[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(test, derive(Debug))]
 enum Mapper {
     Nrom,
     Cnrom { conflicts: bool },
@@ -31,8 +31,8 @@ enum Mapper {
 }
 
 /// The bank registers and the scanline counter of an MMC3.
-#[derive(Clone)]
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
+#[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(test, derive(Debug))]
 pub(crate) struct Mmc3 {
     fixed_mirroring: bool,
     chip: Mmc3Chip,
@@ -99,8 +99,8 @@ impl Mmc3 {
     }
 }
 
-#[derive(Clone)]
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
+#[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(test, derive(Debug))]
 pub(crate) struct Board {
     mapper: Mapper,
     prg: Box<[u8]>,

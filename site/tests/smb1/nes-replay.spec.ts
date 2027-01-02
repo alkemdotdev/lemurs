@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const home = '/nes/smb1/';
+const home = '/nes/games/smb1/';
 const header = `version 3
 emuVersion 20700
 romFilename synthetic

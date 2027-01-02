@@ -62,6 +62,8 @@ registry=site/src/generated/registry.json
 mkdir -p "$(dirname "$registry")"
 rustup run "$toolchain" cargo run --quiet --locked -p lemurs-workspace --bin lemurs-registry > "$registry.$$.tmp"
 mv "$registry.$$.tmp" "$registry"
+# Extract the public Rust API while Cargo still targets the native host.
+RUSTUP_TOOLCHAIN="$toolchain" node site/scripts/rust-api.ts
 # Rust's standard library paths include the host and toolchain alias. The last
 # matching remap wins, so the specific sysroot must follow the parent directories.
 sysroot=$(rustup run "$toolchain" rustc --print sysroot)
@@ -94,3 +96,16 @@ else
     mv "$cli.$$.tmp" "$cli"
 fi
 "$cli" --target web --out-dir "$out" --out-name debugger "$module"
+
+# Public archives are produced after a successful push check, often later
+# than the Pages deployment. Keep local and CI builds reproducible offline.
+history=site/src/generated/benchmark-history.json
+cp site/src/lib/benchmark-history.json "$history"
+if [[ "${CF_PAGES:-}" == 1 && "${CF_PAGES_BRANCH:-}" == main && "${npm_lifecycle_event:-}" == prebuild ]]; then
+    if timeout 12s python3 infra/benchmark_history.py --refresh --seconds 9 > "$history.$$.tmp"; then
+        mv "$history.$$.tmp" "$history"
+    else
+        rm -f "$history.$$.tmp"
+        echo "Benchmark refresh unavailable. Using the bundled history." >&2
+    fi
+fi
