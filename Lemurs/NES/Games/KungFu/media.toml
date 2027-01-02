@@ -16,8 +16,8 @@ origin = "Chromium at 1× on the NES Kung Fu overview, the phone overview with R
 rights = "Lemurs interface and captures. Cartridge label and gameplay art remain with their respective owners."
 
 [source.images]
-"preview-desktop.webp" = { width = 1280, height = 1106, rgba_sha256 = "1c457543f639b06b1aac1b5569adf5fbef79967f1799423eb9e3be98fc8c47e3" }
-"preview-phone.webp" = { width = 390, height = 1088, rgba_sha256 = "2bd90d22d209931af6ce5d717aad5617d34d9968236fc1d730e0e37e66a8e3c5" }
+"preview-desktop.webp" = { width = 1280, height = 1106, rgba_sha256 = "7bedde8c32854b83c8b652ac39e62366269fb846f02e6e5f28d048baeffe9781" }
+"preview-phone.webp" = { width = 390, height = 1088, rgba_sha256 = "9e4d2219cb60ad50ba38e48a10a7ea6d63e490bb3c1a08337f11af6bc2d18f17" }
 "preview-technique.webp" = { width = 1280, height = 940, rgba_sha256 = "867559e4bb4071194836e6a3030a7a234495980980ec23623f7d2f0e7de0327f" }
 
 [[source]]
@@ -31,3 +31,9 @@ credit = "Lemurs"
 origin = "Forks.md chart recipe using forks.csv and infra/figures.py"
 rights = "Original measured frame counts in the Lemurs Ember style"
 files = ["fork-steps.svg"]
+
+[[source]]
+credit = "Lemurs contributors"
+origin = "NTSC Kung Fu · DoubleStairs and ReverseJump in splits.json, drawn with infra/figures.py."
+rights = "Original Lemurs diagram, MIT. Embedded Fraunces and Chivo glyphs under the SIL Open Font License."
+files = ["reverse-jump.svg"]

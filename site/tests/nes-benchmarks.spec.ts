@@ -85,6 +85,29 @@ test('read ten individual trials and open the same mode on a different cartridge
   await expect(page.locator('.plot:visible')).toHaveAttribute('data-plot','sprites-raw');
 });
 
+test('many games at once show the recorded totals and the share per core',async({page,isMobile})=>{
+  await page.goto(url+'#streams');
+  for(const mode of ['av','state']){
+    const report=JSON.parse(await readFile('../benchmarks/nesemu/streams/'+mode+'/streams.json','utf8'));
+    const table=page.locator('[data-streams="'+mode+'"] table');
+    const rows=await table.locator('tbody tr').evaluateAll(lines=>lines.map(tr=>[...tr.children].map(cell=>cell.textContent!.trim())));
+    const engines=report.engines.filter((e:{mode:string;status:string})=>e.mode===mode&&e.status==='measured');
+    expect(rows).toHaveLength(engines.length);
+    const fast=engines.find((e:{name:string})=>e.name==='Lemurs event-driven');
+    const totals=fast.loads.map((load:{frames:number;trials_ns:number[][]})=>{
+      const sums=load.trials_ns.map(trial=>trial.reduce((sum,ns)=>sum+load.frames*1e9/ns,0)).sort((a,b)=>a-b);
+      return (sums[(sums.length-1)>>1]+sums[sums.length>>1])/2;
+    });
+    const share=totals.at(-1)/Math.min(fast.loads.at(-1).streams,report.cores);
+    const whole=(n:number)=>Math.round(n).toLocaleString('en-US');
+    expect(rows.find(row=>row[0]==='Lemurs event-driven')).toEqual(['Lemurs event-driven',...totals.map(whole),whole(share),
+      (share*29780.5/1e6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'M']);
+    await expect(table.locator('thead th:visible')).toHaveCount(isMobile?3:fast.loads.length+3);
+    await expect(page.locator('[data-streams="'+mode+'"] a')).toHaveAttribute('download','nes-streams-'+mode+'.svg');
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test('readers can find the speed and correctness reports', async ({page}) => {
   await page.goto('/docs/');
   await page.locator('main a[href="'+url+'"]').click();

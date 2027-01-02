@@ -4,16 +4,30 @@
 //! line depend only on its number. Draw them straight from memory, then fetch
 //! the last line as the chip does. Nothing older survives in its latches.
 use super::{
+    Shortcut,
     flags::down,
-    paint::{Background, COLOR, Colors, KnownTiles, Row, Strip, spread},
+    paint::{Background, COLOR, Colors, Look, Row, Sheets, SpriteSheet, sprite_planes},
 };
-use crate::ppu::{Ppu, inc_y};
+use crate::ppu::Ppu;
 use std::ops::Range;
 
 /// The sprites on each line, one bit each. Line 240 shows none of them, but
 /// the chip still fetches its sprites at the end of line 239. The last sprite
 /// position reaches line 272.
 pub(in crate::ppu) type SpritesByLine = [u64; 273];
+
+/// The sprites of a line that come after the first eight.
+fn after_eight(found: u64) -> u64 {
+    (0..8).fold(found, |rest, _| rest & rest.wrapping_sub(1))
+}
+
+/// The 256 pixels in view, and eight more for a sprite that hangs over the edge.
+#[inline(always)]
+fn visible(row: &mut Row, scroll: usize) -> &mut [u8; 264] {
+    row.as_flattened_mut()[scroll..scroll + 264]
+        .as_mut_array()
+        .expect("one line and eight pixels")
+}
 
 impl Ppu {
     /// Render the next `count` lines and stop on dot 340 of the last one. The
@@ -59,7 +73,6 @@ impl Ppu {
     /// Draw lines that the video planes keep.
     fn draw_lines(&mut self, lines: Range<u16>) {
         let sprites = self.sprites_by_line(lines.clone());
-        let sprite_colors = [4, 5, 6, 7].map(|group| self.sprite_colors(group));
         let backdrop = self.backdrop();
         let shows_background = self.mask & 8 != 0;
         let scroll = if shows_background {
@@ -67,13 +80,16 @@ impl Ppu {
         } else {
             0
         };
+        let high_table = self.ctrl & 16 != 0;
         let colors = self.background_colors();
-        let background = Background::new(&self.board, self.ctrl & 16 != 0, &colors);
-        let mut known = KnownTiles::new();
+        let background = Background::new(&self.board, high_table, &colors);
+        let patterns = self.board.patterns();
+        let mut sheets = self.painted.0.take().unwrap_or_else(Sheets::new);
+        let tiles = &mut sheets.tiles[usize::from(high_table)];
+        tiles.renew(Look { patterns, colors });
+        let colors = [4, 5, 6, 7].map(|group| self.sprite_colors(group));
+        sheets.sprites.renew(Look { patterns, colors });
 
-        let planes = usize::from(lines.start - self.video.first) * 256;
-        let planes = planes..planes + 256 * lines.len();
-        self.video.emphasis[planes.clone()].fill(self.mask >> 5);
         // Lines that cross the same row of tiles form a band.
         let mut band: [Row; 8] = [[backdrop; 34]; 8];
         let mut v = self.scroll_at(lines.start);
@@ -82,84 +98,96 @@ impl Ppu {
             let fine = usize::from(v >> 12);
             let rows = (8 - fine).min(usize::from(lines.end - line));
             if shows_background {
-                background.paint_lines(v, fine..fine + rows, &mut band, &mut known);
+                background.paint_lines(v, fine..fine + rows, &mut band, tiles);
             } else {
                 band = [[backdrop; 34]; 8];
             }
-            for row in &mut band[fine..fine + rows] {
-                let pixels: &mut [u8; 264] = row.as_flattened_mut()[scroll..scroll + 264]
-                    .as_mut_array()
-                    .expect("one line and eight pixels");
-                if self.mask & 2 == 0 {
-                    pixels[..8].copy_from_slice(&backdrop);
+            let band = &mut band[fine..fine + rows];
+            if self.mask & 2 == 0 {
+                for row in &mut *band {
+                    visible(row, scroll)[..8].copy_from_slice(&backdrop);
                 }
-                if self.mask & 16 != 0 {
-                    let found = sprites[usize::from(line)];
-                    self.cover_with_sprites(line, found, pixels, &sprite_colors);
-                }
-                let start = usize::from(line - self.video.first) * 256;
-                let out: &mut [u8; 256] = self.video.pixels[start..start + 256]
-                    .as_mut_array()
-                    .expect("one line");
-                for (out, pixel) in out.iter_mut().zip(&*pixels) {
-                    *out = pixel & COLOR;
-                }
-                v = inc_y(v);
-                line += 1;
             }
+            if self.mask & 16 != 0 {
+                let found = &sprites[usize::from(line)..usize::from(line) + rows];
+                self.cover_band(line, found, band, scroll, &colors, &mut sheets.sprites);
+            }
+            let start = usize::from(line - self.video.first) * 256;
+            let out = self.video.pixels[start..start + 256 * rows].as_chunks_mut::<256>();
+            for (out, row) in out.0.iter_mut().zip(band) {
+                for (out, pixel) in out.iter_mut().zip(visible(row, scroll)) {
+                    *out = *pixel & COLOR;
+                }
+            }
+            v = down(v, rows as u16);
+            line += rows as u16;
         }
+        self.painted = Shortcut(Some(sheets));
+        let start = usize::from(lines.start - self.video.first) * 256;
+        self.emphasize(start..start + 256 * lines.len());
     }
 
-    /// Lay the first eight sprites of a line over its background.
-    #[inline(always)]
-    fn cover_with_sprites(
+    /// Lay sprites over the background of neighboring lines. `found` holds those
+    /// in reach of each line. The chip shows the first eight.
+    fn cover_band(
         &self,
         line: u16,
-        mut sprites: u64,
-        pixels: &mut [u8; 264],
+        found: &[u64],
+        band: &mut [Row],
+        scroll: usize,
         colors: &[Colors; 4],
+        sheet: &mut SpriteSheet,
     ) {
-        for _ in 0..8 {
-            if sprites == 0 {
-                break;
+        let mut sprites = found.iter().fold(0, |any, line| any | line);
+        let mut hidden = [0; 8];
+        if after_eight(sprites) != 0 {
+            for (hidden, &found) in hidden.iter_mut().zip(found) {
+                *hidden = after_eight(found);
             }
-            let index = sprites.trailing_zeros() as usize;
+        }
+        let height = self.sprite_height();
+        let end = line + band.len() as u16;
+        while sprites != 0 {
+            let index = sprites.trailing_zeros();
             sprites &= sprites - 1;
-            let sprite = self.oam.as_chunks::<4>().0[index & 63];
-            let [lo, hi] = self.sprite_planes(sprite, line);
-            let strip = Strip {
-                lo,
-                hi,
-                behind: sprite[2] & 0x20 != 0,
-                colors: colors[usize::from(sprite[2] & 3)],
-            };
-            let x = usize::from(sprite[3]);
-            strip.cover(pixels, x, self.sprite_window(x));
+            let [y, name, attr, x] = self.oam.as_chunks::<4>().0[index as usize & 63];
+            let halves = self
+                .sprite_tiles(name, attr)
+                .map(|(high, name)| sheet.paint(&self.board, high, name, attr, colors))
+                .map(|place| sheet.tile(place));
+            let (x, behind) = (usize::from(x), attr & 0x20 != 0);
+            let window = self.sprite_window(x);
+            // The rows of the sprite that fall into this band.
+            let top = u16::from(y) + 1;
+            let (from, to) = (top.max(line), (top + height).min(end));
+            let rows = usize::from(from - line)..usize::from(to - line);
+            let band = band[rows.clone()].iter_mut().zip(&hidden[rows]);
+            for (at, (row, hidden)) in (usize::from(from - top)..).zip(band) {
+                if hidden >> index & 1 == 0 {
+                    let strip = &halves[at >> 3 & 1][at & 7];
+                    strip.cover(visible(row, scroll), x, behind, window);
+                }
+            }
         }
     }
 
-    /// Both planes of a sprite on one line, leftmost pixel first.
+    /// The pattern table and the name of the tiles in the upper and the lower
+    /// half of a sprite. A small one shows only the upper half.
     #[inline(always)]
-    pub(super) fn sprite_planes(&self, [y, tile, attr, _]: [u8; 4], line: u16) -> [u64; 2] {
-        let mut row = (line - 1).wrapping_sub(u16::from(y)) & 15;
-        if attr & 0x80 != 0 {
-            row ^= 15;
+    fn sprite_tiles(&self, name: u8, attr: u8) -> [(bool, u8); 2] {
+        if self.ctrl & 0x20 == 0 {
+            return [(self.ctrl & 8 != 0, name); 2];
         }
-        let tile = u16::from(tile);
-        let address = if self.ctrl & 0x20 == 0 {
-            (u16::from(self.ctrl & 8) << 9) | (tile << 4) | (row & 7)
-        } else {
-            ((tile & 1) << 12) | ((tile & 0xfe) << 4) | ((row & 8) << 1) | (row & 7)
-        };
-        let plane = |address| {
-            let pixels = spread(self.board.ppu_read(address));
-            if attr & 0x40 == 0 {
-                pixels
-            } else {
-                pixels.swap_bytes()
-            }
-        };
-        [plane(address), plane(address | 8)]
+        let upper = if attr & 0x80 == 0 { 0 } else { 1 };
+        [upper, upper ^ 1].map(|half| (name & 1 != 0, name & 0xfe | half))
+    }
+
+    /// Both planes of a sprite on one of its lines, leftmost pixel first.
+    pub(super) fn sprite_on(&self, [y, name, attr, _]: [u8; 4], line: u16) -> [u64; 2] {
+        let row = usize::from(line - 1 - u16::from(y));
+        let (high, name) = self.sprite_tiles(name, attr)[row >> 3 & 1];
+        let turn = if attr & 0x80 == 0 { 0 } else { 7 };
+        sprite_planes(self.board.tile(high, name), row ^ turn, attr)
     }
 
     /// Move to the end of the last of `lines`. Its evaluation and fetches

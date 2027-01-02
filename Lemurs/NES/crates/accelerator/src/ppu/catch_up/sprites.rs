@@ -275,10 +275,14 @@ impl Ppu {
     /// Store up to a page like as many writes to $2004. The last one happens
     /// now, and sprite memory has rested since the first.
     pub(crate) fn load_sprites(&mut self, page: &[u8]) {
-        for (i, &byte) in page.iter().enumerate() {
-            // The third byte of a sprite has no cells for three of its bits.
-            let at = self.oam_addr.wrapping_add(i as u8);
-            self.oam[usize::from(at)] = if at & 3 == 2 { byte & 0xe3 } else { byte };
+        // Writes wrap from the last sprite to the first one.
+        let first = usize::from(self.oam_addr);
+        let (end, start) = page.split_at(page.len().min(256 - first));
+        self.oam[first..first + end.len()].copy_from_slice(end);
+        self.oam[..start.len()].copy_from_slice(start);
+        for sprite in self.oam.as_chunks_mut::<4>().0 {
+            // The third byte has no cells for three of its bits.
+            sprite[2] &= 0xe3;
         }
         // Writes advance the address. A whole page brings it back.
         self.oam_addr = self.oam_addr.wrapping_add(page.len() as u8);

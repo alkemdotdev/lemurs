@@ -1,0 +1,45 @@
+---
+import {cores, cpu, games, modes, rounds, threads} from '../lib/nes-streams';
+
+const whole = (value:number)=>Math.round(value).toLocaleString('en-US');
+const mega = (value:number)=>(value/1e6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'M';
+const count = (n:number)=>n===1 ? '1 game' : n.toLocaleString('en-US')+' games';
+const best = modes[0].rows[0];
+const most = games.at(-1)!;
+---
+<section class="chapter" id="streams">
+  <h2>Many NES games at once</h2>
+  <p>The charts above time one game on one core. A route search plays thousands, so this test fills the machine. Every stream is one game in its own process, and their speeds add up. {best.name} plays {count(most)} at once at {whole(best.totals.at(-1)!)} frames/s in total.</p>
+  {modes.map(({mode,chart,title,rows})=><figure data-streams={mode}>
+    <h3>{title}</h3>
+    <table aria-label={'NES throughput · '+title}>
+      <thead><tr>
+        <th scope="col">Emulator</th>
+        {games.map(n=><th scope="col" class:list={{wide:n!==most}}>{count(n)}</th>)}
+        <th scope="col">Per core</th>
+        <th scope="col" class="wide">NES CPU cycles/s per core</th>
+      </tr></thead>
+      <tbody>
+        {rows.map(({name,totals,share,cycles},i)=><tr class:list={{best:i===0}}>
+          <th scope="row">{name}</th>
+          {totals.map((value,n)=><td class:list={{wide:games[n]!==most}}>{whole(value)}</td>)}
+          <td>{whole(share)}</td>
+          <td class="wide">{mega(cycles)}</td>
+        </tr>)}
+      </tbody>
+    </table>
+    <figcaption>Frames/s · Four active sound channels · {cpu} · {cores} cores · {threads} threads · {rounds} trials. <a href={chart} download={'nes-streams-'+mode+'.svg'}>Download chart</a></figcaption>
+  </figure>)}
+  <p>A run counts only while all other streams keep playing. An NTSC frame has 29,780.5 CPU cycles.</p>
+</section>
+<style>
+  section>p{max-width:80ch}
+  figure{margin:24px 0}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--shadow);text-align:right;font-size:17px}
+  th:first-child{text-align:left}
+  tbody th{font-weight:600}
+  .best td,.best th{font-weight:700}
+  figcaption{margin-top:12px;font-size:15px}
+  @media(max-width:740px){.wide{display:none}th,td{padding:9px 4px;font-size:16px}}
+</style>
