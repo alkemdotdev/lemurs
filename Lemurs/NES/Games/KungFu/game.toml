@@ -56,6 +56,10 @@ display_name = "Mr. X stops Thomas from 18 pixels away"
 slug = "camera"
 display_name = "One more pixel starts the stairs"
 
+[[articles]]
+slug = "limits"
+display_name = "How the Wizard and Mr. X cost 50 frames on one route"
+
 [[credits]]
 name = "bootgod"
 role = "Cartridge scan"
