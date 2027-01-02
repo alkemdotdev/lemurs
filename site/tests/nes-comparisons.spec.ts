@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
-const url='/docs/nes-benchmarks/';
+const url='/nes/perf/emulators/';
 const engines=['lean','native','event-driven','tetanes','bloodnes','quicknes','fceumm','mesen','nestopia','x-nes','monsoon','yane','nes-sim'];
 
 test('the static NES table separates failures from missing verdicts for every engine',async ({browser,baseURL})=>{
@@ -76,7 +76,7 @@ test('compare NES results by engine, cartridge and verdict',async({page})=>{
 });
 
 test('readers can retry a failed results download',async({page})=>{
-  await page.route('**/nes-benchmarks/diagnostics.json',route=>route.abort(),{times:1});
+  await page.route('**/perf/emulators/diagnostics.json',route=>route.abort(),{times:1});
   await page.goto(url+'#checks');
   const details=page.locator('#nes-comparison');
   const summary=details.locator('summary');

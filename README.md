@@ -32,7 +32,7 @@ You can inspect the inputs without a ROM. For synchronized video, open your own 
 | Area | Start here |
 | --- | --- |
 | Speedruns | [See how the first four floors of Kung Fu save 165 frames](https://lemurs.alkem.dev/nes/games/kungfu/articles/first-clear/). |
-| Emulation | [Step through an NES program](https://lemurs.alkem.dev/docs/nes/) or [compare emulator speed and accuracy](https://lemurs.alkem.dev/docs/nes-benchmarks/). |
+| Emulation | [Step through an NES program](https://lemurs.alkem.dev/docs/nes/) or [compare emulator speed and accuracy](https://lemurs.alkem.dev/nes/perf/emulators/). |
 | Mathematics | [Read the Lean proof that Dash can skip drawing with interrupts off](https://lemurs.alkem.dev/docs/lean/dash/#withoutIRQ). |
 
 ## Check a game locally

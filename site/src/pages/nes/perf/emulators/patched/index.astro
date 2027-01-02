@@ -1,9 +1,9 @@
 ---
-import Site from '../../../../layouts/Site.astro';
-import NesSpeed from '../../../../components/NesSpeed.astro';
-import { repo } from '../../../../lib/library';
-import { patched } from '../../../../lib/nes-patches';
-import { outputs } from '../../../../lib/nes-benchmarks';
+import Site from '../../../../../layouts/Site.astro';
+import NesSpeed from '../../../../../components/NesSpeed.astro';
+import { repo } from '../../../../../lib/library';
+import { patched } from '../../../../../lib/nes-patches';
+import { outputs } from '../../../../../lib/nes-benchmarks';
 
 const title='Patched NES emulator benchmarks';
 const {measured,total,charts,rounds,frames}=patched;
@@ -14,7 +14,7 @@ const source=repo+'/tree/main/benchmarks/nesemu/patched';
 <Site {title} description={summary}>
   <article class="wrap page">
     <header class="intro">
-      <a href="/docs/nes-benchmarks/" class="back">← Stock NES benchmarks</a>
+      <a href="/nes/perf/emulators/" class="back">← Stock NES benchmarks</a>
       <h1>{title}</h1>
       <p><strong>TL;DR</strong> {summary}</p>
       <p>Each chart uses a fresh run of unmodified TetaNES for the same scene and output.</p>
@@ -44,7 +44,7 @@ const source=repo+'/tree/main/benchmarks/nesemu/patched';
         <li><strong>RGB and audio.</strong> Monsoon 0.2.5 lacks audio output. This build uses Monsoon’s newer audio code for two pulse channels, triangle and noise. The build rejects sample playback (DMC).</li>
       </ul>
       <p>Each measurement covers {rounds} fresh trials of {frames} frames after the 24th video interrupt. We check six RAM bytes every frame. The dot shows the median and the line spans all trials. A speed of 2.00× means twice TetaNES’s throughput on the same test.</p>
-      <p>These timings cover synthetic scenes. They do not change the <a href="/docs/nes-benchmarks/#checks">stock correctness scores</a>. <a href={source}>Read the patches and build instructions</a>.</p>
+      <p>These timings cover synthetic scenes. They do not change the <a href="/nes/perf/emulators/#checks">stock correctness scores</a>. <a href={source}>Read the patches and build instructions</a>.</p>
     </section>
   </article>
 </Site>
