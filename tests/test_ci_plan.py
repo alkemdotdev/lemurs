@@ -1,8 +1,10 @@
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -64,7 +66,7 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(sample.media)
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
         self.assertIn(
-            "if: steps.plan.outputs.full == 'false' && steps.plan.outputs.media == 'true'\n"
+            "if: needs.plan.outputs.full == 'false' && needs.plan.outputs.media == 'true'\n"
             "        run: python3 -m unittest discover -s tests -p test_figures.py",
             workflow,
         )
@@ -123,6 +125,51 @@ class PlanTests(unittest.TestCase):
                 (root / "out").read_text(),
                 "scope=full\nfull=true\ncore=true\nmedia=true\n",
             )
+
+    def test_the_required_check_accepts_only_planned_skips(self):
+        workflow = (ROOT / ".github/workflows/check.yml").read_text()
+        check = workflow.split("\n  check:\n")[1].split("\n  history:\n")[0]
+        script = textwrap.dedent(check.split("        run: |\n")[1])
+        jobs = ["plan", "media", "lean", "rust", "nes", "bench"]
+        self.assertIn(f"needs: [{', '.join(jobs)}]", check)
+        # Without always() a failure would skip this job, and GitHub accepts a skip.
+        self.assertIn("if: ${{ always() }}", check)
+
+        def passes(scope, **results):
+            full, core = scope == "full", scope in ("full", "game")
+            media = full or results.pop("with_media", False)
+            answers = {"full": full, "core": core, "media": media}
+            needs = {job: {"result": "success", "outputs": {}} for job in jobs}
+            if scope:
+                needs["plan"]["outputs"] = {
+                    key: str(value).lower() for key, value in answers.items()
+                }
+            for job, result in results.items():
+                needs[job]["result"] = result
+            return not subprocess.run(
+                ["bash", "-e", "-c", script],
+                check=False,
+                env={"PATH": os.environ["PATH"], "NEEDS": json.dumps(needs)},
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+            ).returncode
+
+        heavy = {"nes": "skipped", "bench": "skipped"}
+        light = {"lean": "skipped", "rust": "skipped", **heavy}
+        self.assertTrue(passes("full"))
+        self.assertTrue(passes("game", **heavy))
+        self.assertTrue(passes("site", with_media=True, **light))
+        self.assertTrue(passes("docs", media="skipped", **light))
+        for job in jobs:
+            for result in ["failure", "cancelled", "skipped"]:
+                with self.subTest(job=job, result=result):
+                    self.assertFalse(passes("full", **{job: result}))
+        self.assertFalse(passes("game", **{**heavy, "lean": "skipped"}))
+        self.assertFalse(passes("site", with_media=True, media="skipped", **light))
+        self.assertFalse(passes("docs", media="failure", **light))
+        # If the plan says nothing, every job has to run.
+        self.assertTrue(passes(None))
+        self.assertFalse(passes(None, media="skipped", **light))
 
     def test_both_required_jobs_run_on_stacks_with_read_only_access(self):
         for name in ["check", "site"]:

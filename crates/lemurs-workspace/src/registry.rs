@@ -129,6 +129,9 @@ pub struct Category {
     pub unit: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score_unit: Option<String>,
+    /// Maximum released-controller rows allowed after the recorded input.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_neutral_frames: Option<std::num::NonZeroU32>,
     pub direction: Direction,
     pub rule: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -156,6 +159,9 @@ pub struct Grader {
 #[serde(deny_unknown_fields)]
 pub struct Movie {
     pub engines: bool,
+    /// The replay command selects records by movie digest alone.
+    #[serde(default)]
+    pub unique_inputs: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -445,6 +451,11 @@ impl Game {
             {
                 return Err(format!(
                     "categories.{key}: invalid slug or empty rule field"
+                ));
+            }
+            if cat.max_neutral_frames.is_some() && cat.clock != "edges" {
+                return Err(format!(
+                    "categories.{key}: only an edges clock may score after input ends"
                 ));
             }
             if !self.revisions.contains_key(&cat.revision) {

@@ -94,3 +94,16 @@ else
     mv "$cli.$$.tmp" "$cli"
 fi
 "$cli" --target web --out-dir "$out" --out-name debugger "$module"
+
+# Public archives are produced after a successful push check, often later
+# than the Pages deployment. Keep local and CI builds reproducible offline.
+history=site/src/generated/benchmark-history.json
+cp site/src/lib/benchmark-history.json "$history"
+if [[ "${CF_PAGES:-}" == 1 && "${CF_PAGES_BRANCH:-}" == main && "${npm_lifecycle_event:-}" == prebuild ]]; then
+    if timeout 12s python3 infra/benchmark_history.py --refresh --seconds 9 > "$history.$$.tmp"; then
+        mv "$history.$$.tmp" "$history"
+    else
+        rm -f "$history.$$.tmp"
+        echo "Benchmark refresh unavailable. Using the bundled history." >&2
+    fi
+fi
