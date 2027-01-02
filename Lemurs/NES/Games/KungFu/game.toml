@@ -46,6 +46,7 @@ role = "Cartridge scan"
 source = "https://nescartdb.com/profile/view/1142/kung-fu"
 
 [links]
+"Lean timing model" = "/docs/lean/Lemurs/NES/Games/KungFu/Timing/"
 "Speedrun.com rules" = "https://www.speedrun.com/api/v1/categories/5dw54ndg"
 "Replay a run" = "https://github.com/alkemdotdev/lemurs/tree/main/Lemurs/NES/Games/KungFu"
 "Search tools" = "https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Tools.md"

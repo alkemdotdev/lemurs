@@ -30,6 +30,7 @@ struct Binding {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PlatformFile {
+    site: Option<PlatformSite>,
     display_name: String,
     games: Map<Binding>,
     #[serde(default)]
@@ -42,8 +43,18 @@ pub struct Registry {
     pub platforms: Map<Platform>,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlatformSite {
+    pub summary: String,
+    #[serde(default)]
+    pub articles: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct Platform {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub site: Option<PlatformSite>,
     pub directory: String,
     pub display_name: String,
     #[serde(flatten, serialize_with = "serialize_engines")]
@@ -251,7 +262,28 @@ impl Workspace {
                     "invalid platform slug or repeated manifest for '{slug_id}'"
                 )));
             }
+            if matches!(
+                slug_id.as_str(),
+                "games" | "docs" | "blog" | "guide" | "style" | "brand"
+            ) {
+                return Err(Error::Message(format!(
+                    "reserved platform URL '/{slug_id}/'"
+                )));
+            }
             let platform: PlatformFile = read(&root, &path)?;
+            if let Some(site) = &platform.site {
+                let mut articles = BTreeSet::new();
+                if site.summary.trim().is_empty()
+                    || site
+                        .articles
+                        .iter()
+                        .any(|id| !slug(id) || !articles.insert(id))
+                {
+                    return Err(Error::Message(format!(
+                        "{slug_id}: invalid platform summary or article index"
+                    )));
+                }
+            }
             let playback = Arc::new(Engines {
                 replay: platform.replay,
                 engines: platform.engines,
@@ -276,7 +308,7 @@ impl Workspace {
                     binding,
                     "game.toml",
                 )?;
-                if !slug(&key) || !paths.insert(file.clone()) {
+                if !slug(&key) || key == "articles" || !paths.insert(file.clone()) {
                     return Err(Error::Message(format!(
                         "invalid game slug or repeated manifest for '{id}'"
                     )));
@@ -294,6 +326,7 @@ impl Workspace {
                 Platform {
                     directory: path.parent().unwrap().to_string_lossy().replace('\\', "/"),
                     display_name: platform.display_name,
+                    site: platform.site,
                     playback,
                     games,
                 },

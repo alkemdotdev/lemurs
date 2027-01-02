@@ -1,0 +1,70 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import Site from '../../layouts/Site.astro';
+import Icon from '../../components/Icon.astro';
+import { platformPages } from '../../lib/platforms';
+import { gameDirectory } from '../../lib/game-pages';
+
+export function getStaticPaths() {
+  return platformPages.map(p => ({ params: { platform: p.slug }, props: { platform: p } }));
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { platform: { slug, title, summary, Hardware, articles, engines } } = Astro.props;
+const games = gameDirectory.filter(g => g.params.platform === slug);
+---
+<Site title={title} description={summary}>
+  <article class="wrap page">
+    <header>
+      <a class="back" href="/games/">← Games</a>
+      <h1>{title}</h1>
+      <p><strong>TL;DR</strong> {summary}</p>
+    </header>
+    {Hardware && <Hardware/>}
+    {games.length > 0 && <section class="chapter">
+      <h2>Games</h2>
+      <div class="games">{games.map(({href,title,Cover,summary}) => <a href={href}>
+        {Cover && <div class="sleeve"><Cover/></div>}
+        <h3>{title} <Icon name="arrow" size={20}/></h3>
+        <p>{summary}</p>
+      </a>)}</div>
+    </section>}
+    {articles.length > 0 && <section class="chapter">
+      <h2>Hardware articles</h2>
+      <div class="directory">{articles.map(article =>
+        <a href={article.href}><h3>{article.title}</h3><span>{article.summary}</span><Icon name="arrow" size={24}/></a>)}
+      </div>
+    </section>}
+    {Object.keys(engines).length > 0 && <section class="chapter">
+      <h2>Replay engines</h2>
+      <table>
+        <thead><tr><th>Engine</th><th>CLI name</th><th>Aliases</th></tr></thead>
+        <tbody>{Object.entries(engines).map(([id,e]) => <tr>
+          <th>{e.display_name}</th><td><code>{id}</code></td><td>{[...e.aliases,e.adapter].join(', ')}</td>
+        </tr>)}</tbody>
+      </table>
+    </section>}
+  </article>
+</Site>
+<style>
+  .page{padding-top:24px}
+  header .back{margin-bottom:10px}
+  header p{margin:16px 0 28px;max-width:76ch;text-wrap:pretty}
+  h1{font-size:clamp(36px,5vw,62px)}
+  .games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%}
+  .games a{color:var(--ink);text-decoration:none;border-top:2px solid;padding-top:24px}
+  .games h3{margin:18px 0 10px;color:var(--red)}
+  .games a:hover h3{text-decoration:underline}
+  .games h3 :global(svg){display:inline;vertical-align:middle}
+  .games p{font-size:17px}
+  .sleeve{height:140px;display:grid;align-items:center;justify-items:start;filter:drop-shadow(3px 4px var(--ink))}
+  .sleeve :global(img),.sleeve :global(svg){max-height:140px;width:auto}
+  table{font-size:clamp(14px,1.8vw,18px);width:100%}
+  td,th{overflow-wrap:anywhere}
+  @media(max-width:680px){
+    .games{grid-template-columns:1fr;gap:20px}
+    .games h3{margin-top:0}
+    .sleeve{float:right;height:auto;width:24%;margin-left:16px}
+    .sleeve :global(img),.sleeve :global(svg){max-height:100px;max-width:100%}
+    table{table-layout:fixed}th,td{padding-inline:4px}
+  }
+</style>

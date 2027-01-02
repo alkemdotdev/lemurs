@@ -32,6 +32,7 @@ class SelectionTests(unittest.TestCase):
         self.write("Lemurs/Toy/Shared.lean", "import Lean\n")
         self.write("Lemurs.lean", "import Lemurs.Toy.Games.One.Model\n")
         self.write("Lemurs/NES/Games/SMB1/LeanReplay.lean", "import Std\n")
+        self.write("site/src/lib/lean-index.json", "{}")
         self.base = self.commit()
         self.graph = {"packages": [], "resolve": {"nodes": []}}
         self.metadata = self.enterContext(
@@ -57,6 +58,13 @@ class SelectionTests(unittest.TestCase):
     def change_one(self):
         self.write(f"{ONE}/Model.lean", "def x := 2\n")
         self.commit()
+
+    def test_compiler_index_follows_the_model_change(self):
+        self.write("site/src/lib/lean-index.json", '{"modules":[]}')
+        self.commit()
+        self.assertEqual(self.selection(), GAMES)
+        self.change_one()
+        self.assertEqual(self.selection(), ["toy/one"])
 
     def test_one_game(self):
         self.change_one()

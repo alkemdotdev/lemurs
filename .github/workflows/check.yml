@@ -59,6 +59,7 @@ jobs:
       - name: Check Dash documentation, CPU programs and Rust
         run: |
           set -o pipefail
+          lake env lean --run infra/LeanIndex.lean | diff -u site/src/lib/lean-index.json -
           lake env lean Lemurs/Toy/Games/Dash/Docs.lean | diff -u site/src/lib/dash-docs.json -
           lake exe mos6502-functional --fetch
           lake exe cpu-examples | cargo run --quiet --locked -p lemurs-nes-cpucheck

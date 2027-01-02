@@ -1,9 +1,9 @@
 ---
 import type { InferGetStaticPropsType } from 'astro';
-import Site from '../../../../layouts/Site.astro';
-import Icon from '../../../../components/Icon.astro';
-import { gamePages } from '../../../../lib/game-pages';
-import { shortDate } from '../../../../lib/records';
+import Site from '../../../layouts/Site.astro';
+import Icon from '../../../components/Icon.astro';
+import { gamePages } from '../../../lib/game-pages';
+import { shortDate } from '../../../lib/records';
 
 export function getStaticPaths() {
   return gamePages.map(game => ({ params: game.params, props: { game } }));
@@ -32,7 +32,9 @@ const total = ledger?.results.length ?? 0;
     <header>
       {Cover && <div class="sleeve"><Cover/></div>}
       <div class="meta">
-        <a href="/games/">Games</a> <span>›</span> {game.params.platform.toUpperCase()} · {game.publisher} · {game.year}
+        <a href="/games/">Games</a> <span>›</span>
+        {game.platformHref ? <a href={game.platformHref}>{game.params.platform.toUpperCase()}</a>
+          : game.params.platform.toUpperCase()} · {game.publisher} · {game.year}
       </div>
       <h1>{title}</h1>
       <p><strong>TL;DR</strong> {summary}</p>

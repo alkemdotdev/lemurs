@@ -2,7 +2,7 @@
 import Site from '../../layouts/Site.astro';
 import Intro from '../../components/Intro.astro';
 import Icon from '../../components/Icon.astro';
-import { gameDirectory } from '../../lib/game-pages';
+import { gameDirectory, platformLinks } from '../../lib/game-pages';
 const platforms = new Set(gameDirectory.map(g => g.params.platform));
 const summary='Choose a game to compare inputs, check a replay or read a proof.';
 ---
@@ -12,6 +12,9 @@ const summary='Choose a game to compare inputs, check a replay or read a proof.'
     <div class="filters">
       <label>Find a game<input type="search" placeholder="Game or platform"/></label>
       <label>Platform<select><option value="">All platforms</option>{Array.from(platforms).map(id=><option value={id}>{id === 'toy' ? 'Toy' : id.toUpperCase()}</option>)}</select></label>
+      {Array.from(platformLinks, ([slug, href]) => (
+        <a class="text-link" href={href}>Explore {slug.toUpperCase()} <Icon name="arrow" size={17}/></a>
+      ))}
     </div>
     <p role="status" hidden>No match. Try “Switchback” or clear the search.</p>
     {gameDirectory.map(g=><a class="game" href={g.href} data-system={g.params.platform}>
@@ -20,7 +23,7 @@ const summary='Choose a game to compare inputs, check a replay or read a proof.'
         <h2>{g.title}</h2>
         <p>{g.system}{g.system.toLowerCase().startsWith(g.params.platform) ? "" : " (" + g.params.platform.toUpperCase() + ")"}</p>
         <p>{g.summary}</p>
-        <span class="text-link">{g.page === '/docs/lean/' ? 'Read the proof' : 'Open game'} <Icon name="arrow" /></span>
+        <span class="text-link">{g.page.startsWith('/docs/lean/') ? 'Read the proof' : 'Open game'} <Icon name="arrow" /></span>
       </div>
     </a>)}
   </div>
@@ -46,6 +49,7 @@ const summary='Choose a game to compare inputs, check a replay or read a proof.'
 </script>
 <style>
 .filters{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:32px}
+.filters .text-link{padding:10px 0;font-size:16px}
 label{display:grid;gap:6px;font-size:16px;font-weight:620;min-width:0}
 input,select{background:transparent;padding:10px 14px;min-width:0;border:2px solid var(--ink);border-radius:5px;font-weight:410}
 input::placeholder{color:var(--muted)}

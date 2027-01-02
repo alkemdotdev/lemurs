@@ -23,16 +23,19 @@ const articles = import.meta.glob<Article>('../../../Lemurs/*/Games/*/articles/*
 
 // Registry keys own URLs. The directory only locates the game's components and evidence.
 type Listing = { directory: string; display_name: string; summary?: string; site?: { page: string } };
-const platforms: Record<string, { display_name: string; games: Record<string, Listing> }> = registry.platforms;
+const platforms: Record<string, { display_name: string; site?: object; games: Record<string, Listing> }> = registry.platforms;
+export const platformLinks = new Map(Object.entries(platforms)
+  .filter(([, platform]) => platform.site).map(([slug]) => [slug, '/' + slug + '/']));
 export const gameDirectory = Object.entries(platforms).flatMap(([platform, system]) =>
   Object.entries(system.games).flatMap(([game, raw]) => {
     if (!raw.site) return [];
     const { page } = raw.site;
     const folder = '../../../' + raw.directory + '/';
     const href = page === 'overview' || page === 'custom'
-      ? '/games/' + platform + '/' + game + '/' : localPage.parse(page);
+      ? '/' + platform + '/' + game + '/' : localPage.parse(page);
+    const platformHref = platformLinks.get(platform);
     return [{ params: { platform, game }, title: raw.display_name, system: system.display_name,
-      summary: text.parse(raw.summary), href, Cover: covers[folder + 'cover.astro'], folder, page, raw }];
+      summary: text.parse(raw.summary), href, platformHref, Cover: covers[folder + 'cover.astro'], folder, page, raw }];
   }),
 );
 
