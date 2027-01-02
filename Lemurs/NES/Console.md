@@ -152,7 +152,7 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 | CPU | [Shared 2A03 executor](../Hardware/MOS6502/README.md), binary arithmetic, 256 opcode bytes | Unstable opcodes vary between chips |
 | Video | 2C02, 2C07 or UA6538, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
 | Audio | [Early RP2A03G](APU.lean), get first, deterministic DMC phase | Late G/H double fetches and analog output |
-| Input | NES-001, two standard controllers | Famicom wiring, light guns and expansion devices |
+| Input | NES-001, two standard controllers or [other devices](Ports.md) | The first Famicom's extra clocks |
 | Cartridge | [Every documented board](Boards/README.md) | Battery persistence |
 
 The initial clock phase and frame parity can change the instruction that

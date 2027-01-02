@@ -8,15 +8,19 @@ mod apu;
 mod board;
 mod bus;
 mod cpu;
+mod ports;
 mod ppu;
 mod region;
 mod startup;
 mod video_chip;
+pub mod watch;
 
 use board::Board;
 pub use board::{BoardInfo, Mmc3Chip, boards};
 use bus::{Cycles, Deferred, Devices};
 use cpu::{Bus, Cpu};
+use ports::Ports;
+pub use ports::{Device, Input};
 pub use region::Region;
 pub use startup::{Phase, Startup};
 use std::hash::{Hash, Hasher};
@@ -62,6 +66,17 @@ pub enum Output {
         /// One past the last, at most 240.
         end: u16,
     },
+}
+
+impl Output {
+    fn rows(self) -> Result<std::ops::Range<usize>, String> {
+        match self {
+            Self::Full => Ok(0..240),
+            Self::State => Ok(0..0),
+            Self::Rows { first, end } if first < end && end <= 240 => Ok(first.into()..end.into()),
+            Self::Rows { .. } => Err("expected 0 <= first < end <= 240".into()),
+        }
+    }
 }
 
 /// What a header does not say, or says wrongly.
@@ -286,6 +301,41 @@ impl Machine {
         Self::load_with(rom, &options)
     }
 
+    /// Plug in one device for each socket, right after loading. `run_frame` and
+    /// `advance` then reach the standard pads and `play` reaches every device.
+    pub fn connect(&mut self, devices: [Device; 4]) -> Result<(), String> {
+        let ports = Ports::connect(devices, self.bus.ppu.cycles)?;
+        self.bus.ports = Some(Box::new(ports));
+        Ok(())
+    }
+
+    /// Advance by one picture with one input for each socket. An input that does
+    /// not fit its device is an error and changes nothing.
+    pub fn play(&mut self, inputs: &[Input; 4], output: Output) -> Result<Frame<'_>, String> {
+        output.rows()?;
+        let now = self.bus.cycles;
+        let ports = self.bus.ports.as_mut().ok_or("connect the devices first")?;
+        ports.press(inputs, now)?;
+        self.draw([0; 2], output)
+    }
+
+    /// The memory of the Turbo File or the Battle Box in a socket.
+    pub fn storage(&self, socket: usize) -> Option<&[u8]> {
+        self.bus.ports.as_ref()?.storage(socket)
+    }
+
+    /// The same memory, to load a saved copy before the program starts.
+    pub fn storage_mut(&mut self, socket: usize) -> Option<&mut [u8]> {
+        self.bus.ports.as_mut()?.storage_mut(socket)
+    }
+
+    fn watches_beam(&self) -> bool {
+        self.bus
+            .ports
+            .as_ref()
+            .is_some_and(|ports| ports.watch_beam())
+    }
+
     /// Press reset between frames. A Famicom's video chip keeps running. Preserve
     /// memory, CPU registers and the clocks, then perform the seven real reset
     /// reads using the current PC
@@ -294,10 +344,19 @@ impl Machine {
         self.stuck = None;
         self.bus.soft_reset();
         self.bus.begin(true);
-        // The reset draws its first dots before anyone has chosen the rows.
-        self.bus.ppu.begin_head();
+        // The reset draws its first dots before anyone has chosen the rows. A light
+        // gun keeps all of them and sees these dots too.
+        let watched = self.watches_beam();
+        if watched {
+            self.bus.ppu.prepare_video();
+        } else {
+            self.bus.ppu.begin_head();
+        }
         self.cpu.reset(&mut Cycles::<true>(&mut self.bus));
-        self.bus.ppu.end_head();
+        self.bus.sense();
+        if !watched {
+            self.bus.ppu.end_head();
+        }
         // A reset never starts a transfer, so it cannot report a DMA fault.
         let _ = self.bus.end(self.cpu.p, self.cpu.p);
     }
@@ -320,6 +379,7 @@ impl Machine {
     /// Color and emphasis bytes of the most recent rendered span, if any.
     /// State-only steps leave these buffers unchanged. Read them immediately
     /// after a video step or from a checkpoint taken at that boundary.
+    /// With a light gun every step draws all rows, and this returns them.
     pub fn last_video(&self) -> Option<(&[u8], &[u8])> {
         self.bus.ppu.planes()
     }
@@ -372,6 +432,20 @@ impl Machine {
         if !self.bus.pad2_connected && pads[1] != 0 {
             return Err("controller 2 is disconnected".into());
         }
+        if self.bus.ports.is_some() {
+            let [one, two] = pads.map(|held| match held {
+                0 => Input::Idle,
+                _ => Input::Buttons(held.into()),
+            });
+            return self.play(&[one, two, Input::Idle, Input::Idle], output);
+        }
+        self.draw(pads, output)
+    }
+
+    fn draw(&mut self, pads: [u8; 2], output: Output) -> Result<Frame<'_>, String> {
+        if self.watches_beam() {
+            return self.draw_all(output);
+        }
         match output {
             Output::Full => self.bus.ppu.prepare_video(),
             Output::State => return self.execute::<false>(pads),
@@ -381,6 +455,17 @@ impl Machine {
             Output::Rows { .. } => return Err("expected 0 <= first < end <= 240".into()),
         }
         self.execute::<true>(pads)
+    }
+
+    /// A light gun needs every pixel. The caller still gets the rows it asked for.
+    fn draw_all(&mut self, output: Output) -> Result<Frame<'_>, String> {
+        let rows = output.rows()?;
+        self.bus.ppu.prepare_video();
+        let mut frame = self.execute::<true>([0; 2])?;
+        let bytes = 256 * rows.start..256 * rows.end;
+        frame.colors = &frame.colors[bytes.clone()];
+        frame.emphasis = &frame.emphasis[bytes];
+        Ok(frame)
     }
 
     fn execute<const VIDEO: bool>(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
@@ -398,6 +483,7 @@ impl Machine {
             Self::run_scalar::<VIDEO>(cpu, bus, done)
         };
         bus.flush::<VIDEO>();
+        bus.sense();
         if let Err(error) = result {
             *stuck = Some(error.clone());
             return Err(error);
@@ -447,6 +533,9 @@ impl Machine {
         while bus.completed() != done {
             bus.look_ahead::<VIDEO>();
             if !bus.run_calm::<VIDEO>(cpu)? {
+                if bus.ppu.board.notes.is_some() {
+                    Self::note_step(cpu.pc, &mut bus.ppu.board);
+                }
                 let (old, interrupt) = (cpu.p, bus.interrupt());
                 bus.begin(interrupt);
                 Self::step(cpu, &mut Deferred::<VIDEO>(bus), interrupt)?;

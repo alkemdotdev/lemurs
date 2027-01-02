@@ -1,5 +1,6 @@
 import Lemurs.NES.Cartridge
 import Lemurs.NES.PPUPixelTypes
+import Lemurs.NES.Ports.Light
 
 /-! State shared by the CPU interface and rendering circuits of a 2C02, a 2C07 or
 a UA6538. The position names the last dot reached. `cycles` counts actual dots,
@@ -58,6 +59,8 @@ structure State where
   frozenOamRow : Nat := 0
   oam : ByteArray := ByteArray.mk (Array.replicate 256 0)
   palette : ByteArray := ByteArray.mk (Array.replicate 32 0)
+  -- One sensor for each socket of the console, or none without a light gun.
+  sensors : Array Ports.Sensor := #[]
 
 /-- Whether an odd picture with rendering on is one dot short. Neither the chips
 of the other regions nor the RGB chips skip a dot. -/

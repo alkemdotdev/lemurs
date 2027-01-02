@@ -1,0 +1,777 @@
+# How infra/nes_boards.py fetches, plays and judges each pinned test program.
+# The .sha256 manifests name the exact images. See ../Boards/Tests.md.
+#
+# evidence says where an expected result comes from:
+#   console    the author reports it from real hardware
+#   author     the author states it without naming a console run
+#   documents  the NESdev wiki describes the behavior
+#   cores      only other emulators agree on it
+
+# Images that a correct console does not pass, and why. Each one contradicts the
+# documentation or its own header. The runner reports them apart from failures.
+
+[doubt.mmc3-irq]
+"5.MMC3_rev_A.nes" = "wants the NEC chip where image 6 wants the Sharp chip, and the header names neither"
+
+[doubt.pal-apu]
+"02.len_table.nes" = "writes its palette before a front-loading console accepts it, so the text stays black"
+
+[doubt.mapper-verification]
+"m005.0_mmc5_chr.nes" = "expects $512B behind $2007, which an MMC5 ignores while sprites are 8 pixels tall"
+"m006.0_chr_banking.nes" = "writes the bits of submapper 1, and the header names submapper 0"
+"m006.0_prg_banking.nes" = "writes the bits of submapper 1, and the header names submapper 0"
+"m009.0_chr_latch.nes" = "reads a latch before anything sets it"
+"m010.0_chr_latch.nes" = "reads a latch before anything sets it"
+"m014.0_vrc2.nes" = "looks for tags in banks that hold none"
+"m018.0_prg_ram.nes" = "opens the RAM for reads only and then writes to it"
+"m019.0_irq.nes" = "stops the counter and then waits for it"
+"m019.2_irq.nes" = "stops the counter and then waits for it"
+"m029.0_chr_ram_banking.nes" = "selects banks with other bits than the board, and tests twice the RAM in its header"
+"m029.0_prg_banking.nes" = "selects banks with other bits than the board"
+"m030.0_chr_ram_banking.nes" = "tests twice the RAM in its header"
+"m030.1_chr_ram_banking.nes" = "tests twice the RAM in its header"
+"m030.2_chr_ram_banking.nes" = "tests twice the RAM in its header"
+"m038.0_prg_ram.nes" = "wants work RAM on a board without any"
+"m099.1_chr_banking.nes" = "names a submapper that mapper 99 does not have"
+"m099.1_four_screen.nes" = "names a submapper that mapper 99 does not have"
+"m099.1_prg_banking.nes" = "names a submapper that mapper 99 does not have"
+"m207.0_prg_banking.nes" = "never selects the bank with its font"
+
+# Fonts. The runner finds each test's letters inside its own image.
+
+[font.blargg]
+layout = "tile"
+find = "386cc6c6fec6c600"
+at = 528
+chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+
+[font.blargg-packed]
+layout = "packed"
+find = "386cc6c6fec6c600"
+at = 264
+chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+
+[font.rainwarrior]
+layout = "tile"
+find = "003864c2c2fec2c2"
+at = 528
+chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+
+[font.pearl]
+layout = "tile"
+find = "10386cc6fec6c600"
+at = 528
+chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+
+[font.natt]
+layout = "tile"
+find = "3078ccccfccccc00"
+at = 528
+chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+
+[font.awj]
+layout = "tile"
+find = "02070e1c3870e040"
+at = 64
+chars = '·:··/··················0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-····································'
+
+[font.mapperel]
+layout = "striped"
+find = "7c7c7c7e660660667c7c7e66667e601800663e380c1800003c7c1e3c3c000c30"
+at = 0
+chars = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?"
+
+# Where the images come from. Every one is pinned by commit or archive digest.
+
+[source.neser]
+github = "rmstdope/neser"
+commit = "329bfcd7d0659858d9a1b700cbe527aaa4389d9a"
+
+[source.perilsensitive]
+github = "perilsensitive/nes_test_roms"
+commit = "3eab7a917dda3638ee851021917f6395a0fb949c"
+
+[source.little-things]
+archive = "https://github.com/pinobatch/little-things-nes/releases/download/v20.10/little-things-nes-20.10.zip"
+sha256 = "5742a8f220ef0bafd2cd9ed436c4a5faa9f17bb25b08a6fc26001a3cd31679be"
+
+[source.christopherpow]
+github = "christopherpow/nes-test-roms"
+commit = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
+
+[source.heemin]
+github = "HeeminTV/Famicom-Tests"
+commit = "e4c11fdd102f765320daef2a7ec412d39b81bac3"
+
+[source.240p]
+release = "https://github.com/pinobatch/240p-test-mini/releases/download/v0.23"
+
+[source.nes-audio-tests]
+github = "bbbradsmith/nes-audio-tests"
+commit = "99ef107f3f3ffe19f72937507ca0820a4f5c34cd"
+
+[source.allpads]
+release = "https://github.com/pinobatch/allpads-nes/releases/download/v0.09"
+
+[source.zap-ruder]
+release = "https://github.com/pinobatch/zap-ruder/releases/download/v0.03a"
+
+[source.hori-tracker]
+archive = "https://github.com/TakuikaNinja/HoriTracker/releases/download/v1.0/HoriTracker.zip"
+sha256 = "0ee405b6e57edbdb4c10cf74b002acc589ac4beca18744ea7da456507f908767"
+
+[source.fds-4023]
+archive = "https://github.com/TakuikaNinja/FDS-4023-Test/releases/download/v1.0/FDS-4023-Test.zip"
+sha256 = "896ff07258ba53e0177923a95489b74c6d17aec565359ff17383fe102399dced"
+
+[source.fds-4030d1]
+archive = "https://github.com/TakuikaNinja/FDS-4030D1-Addr/releases/download/v1.0/FDS-4030D1-Addr.zip"
+sha256 = "41f1a4025a9a47a87631e5e22bc138cb2db27cc5b6284a3ed3669feb2f0e68d4"
+
+[source.fds-mirroring]
+archive = "https://github.com/TakuikaNinja/FDS-Mirroring-Test/releases/download/v1.1/FDS-Mirroring-Test.zip"
+sha256 = "5aa1242f928e2c356a3e9705ea29bc98cdfec5e4b5c3037e86a1bd93410dfb29"
+
+[source.fds-audio]
+release = "https://github.com/TakuikaNinja/FDS-Audio-Registers/releases/download/v1.2"
+
+# Cartridge boards
+
+[program."holy-mapperel-0.02"]
+title = "Holy Mapperel 0.02"
+author = "Damian Yerrick"
+license = "zlib"
+origin = "https://github.com/pinobatch/holy-mapperel/releases/tag/v0.02"
+checks = "Detects the board from its mirroring, then checks every PRG and CHR bank, the RAM sizes, RAM protection and the MMC3 or FME-7 interrupt."
+hardware = "The author built it to test real boards. A good board shows 0000. NROM has no CHR bank register, so the 32 KiB image shows 8K."
+evidence = "console"
+verdict = "text"
+font = "mapperel"
+region = "ntsc"
+frames = 600
+done = ["DETAILED TEST RESULT: "]
+# The author ships a 7-Zip file. This mirror holds the same bytes.
+from = "neser"
+path = "roms/nes/automated_tests/holy-mapperel-bin-0.02/testroms"
+[program."holy-mapperel-0.02".image]
+"M0_P32K_C8K_V.nes" = { pass = ["000 ", "32K PRG ROM", "PRG RAM MISSING", "8K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M0_P32K_CR32K_V.nes" = { pass = ["000 ", "32K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M0_P32K_CR8K_V.nes" = { pass = ["000 ", "32K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P128K_C128K.nes" = { pass = ["001 ", "128K PRG ROM", "PRG RAM MISSING", "128K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P128K_C128K_S8K.nes" = { pass = ["001 ", "128K PRG ROM", "8K PRG RAM OK", "128K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P128K_C128K_W8K.nes" = { pass = ["001 ", "128K PRG ROM", "8K PRG RAM OK", "128K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P128K_C32K.nes" = { pass = ["001 ", "128K PRG ROM", "PRG RAM MISSING", "32K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P128K_C32K_S8K.nes" = { pass = ["001 ", "128K PRG ROM", "8K PRG RAM OK", "32K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P128K_C32K_W8K.nes" = { pass = ["001 ", "128K PRG ROM", "8K PRG RAM OK", "32K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P128K_CR8K.nes" = { pass = ["001 ", "128K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P512K_CR8K_S32K.nes" = { pass = ["001 ", "512K PRG ROM", "32K PRG RAM OK", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M1_P512K_CR8K_S8K.nes" = { pass = ["001 ", "512K PRG ROM", "8K PRG RAM OK", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M2_P128K_CR8K_V.nes" = { pass = ["002 ", "128K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M3_P32K_C32K_H.nes" = { pass = ["003 ", "32K PRG ROM", "PRG RAM MISSING", "32K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M4_P128K_CR32K.nes" = { pass = ["004 ", "128K PRG ROM", "PRG RAM MISSING", "32K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M4_P128K_CR8K.nes" = { pass = ["004 ", "128K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M4_P256K_C256K.nes" = { pass = ["004 ", "256K PRG ROM", "PRG RAM MISSING", "256K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M7_P128K_CR8K.nes" = { pass = ["007 ", "128K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M9_P128K_C64K.nes" = { pass = ["009 ", "128K PRG ROM", "PRG RAM MISSING", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M10_P128K_C64K_S8K.nes" = { pass = ["010 ", "128K PRG ROM", "8K PRG RAM OK", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M10_P128K_C64K_W8K.nes" = { pass = ["010 ", "128K PRG ROM", "8K PRG RAM OK", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M11_P64K_C64K_V.nes" = { pass = ["011 ", "64K PRG ROM", "PRG RAM MISSING", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M11_P64K_CR32K_V.nes" = { pass = ["011 ", "64K PRG ROM", "PRG RAM MISSING", "32K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M28_P512K.nes" = { pass = ["028 ", "512K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M28_P512K_CR32K.nes" = { pass = ["028 ", "512K PRG ROM", "PRG RAM MISSING", "32K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M34_P128K_CR8K_H.nes" = { pass = ["034 ", "128K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+"M66_P64K_C16K_V.nes" = { pass = ["066 ", "64K PRG ROM", "PRG RAM MISSING", "16K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M69_P128K_C64K_S8K.nes" = { pass = ["069 ", "128K PRG ROM", "8K PRG RAM OK", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M69_P128K_C64K_W8K.nes" = { pass = ["069 ", "128K PRG ROM", "8K PRG RAM OK", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M78.3_P128K_C64K.nes" = { pass = ["078 ", "128K PRG ROM", "PRG RAM MISSING", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M118_P128K_C64K.nes" = { pass = ["118 ", "128K PRG ROM", "PRG RAM MISSING", "64K CHR ROM OK", "DETAILED TEST RESULT: 0000"] }
+"M180_P128K_CR8K_H.nes" = { pass = ["180 ", "128K PRG ROM", "PRG RAM MISSING", "8K CHR RAM OK", "DETAILED TEST RESULT: 0000"] }
+
+[program.submappers]
+title = "NES 2.0 submapper tests"
+author = "Brad Smith (rainwarrior)"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Counts banks and writes mismatched values to find bus conflicts on UxROM, CNROM and AxROM. Tells BNROM from NINA-001 on mapper 34."
+hardware = "The author lists the expected screen beside each image. The submapper 0 images have no expected result, so they are left out."
+evidence = "author"
+verdict = "text"
+font = "rainwarrior"
+region = "ntsc"
+frames = 200
+done = ["SUBMAPPER DETECTED:"]
+from = "perilsensitive"
+names = { "2_test_1.nes" = "2_test/2_test_1.nes", "2_test_2.nes" = "2_test/2_test_2.nes", "3_test_1.nes" = "3_test/3_test_1.nes", "3_test_2.nes" = "3_test/3_test_2.nes", "7_test_1.nes" = "7_test/7_test_1.nes", "7_test_2.nes" = "7_test/7_test_2.nes", "34_test_1.nes" = "34_test/34_test_1.nes", "34_test_2.nes" = "34_test/34_test_2.nes" }
+[program.submappers.image]
+"2_test_1.nes" = { pass = ["PRG BANKS: 10", "0F VS 00: 0F", "00 VS FF: 00", "0F VS 01: 0F", "0F VS 02: 0F", "BUS CONFLICTS: NONE", "SUBMAPPER DETECTED: 01"] }
+"2_test_2.nes" = { pass = ["PRG BANKS: 10", "0F VS 00: 00", "00 VS FF: 00", "0F VS 01: 01", "0F VS 02: 02", "BUS CONFLICTS: AND", "SUBMAPPER DETECTED: 02"] }
+"3_test_1.nes" = { pass = ["CHR BANKS: 04", "03 VS 00: 03", "00 VS FF: 00", "03 VS 01: 03", "03 VS 02: 03", "BUS CONFLICTS: NONE", "SUBMAPPER DETECTED: 01"] }
+"3_test_2.nes" = { pass = ["CHR BANKS: 04", "03 VS 00: 00", "00 VS FF: 00", "03 VS 01: 01", "03 VS 02: 02", "BUS CONFLICTS: AND", "SUBMAPPER DETECTED: 02"] }
+"7_test_1.nes" = { pass = ["PRG BANKS: 08", "07 VS 00: 07", "00 VS FF: 00", "07 VS 01: 07", "07 VS 02: 07", "BUS CONFLICTS: NONE", "SUBMAPPER DETECTED: 01"] }
+"7_test_2.nes" = { pass = ["PRG BANKS: 08", "07 VS 00: 00", "00 VS FF: 00", "07 VS 01: 01", "07 VS 02: 02", "BUS CONFLICTS: AND", "SUBMAPPER DETECTED: 02"] }
+"34_test_1.nes" = { pass = ["NINA-001   PRG BANKS: 02", "NINA-001   CHR BANKS: 10", "BNROM VALID: NO", "NINA-001 VALID: YES", "SUBMAPPER DETECTED: 01"] }
+"34_test_2.nes" = { pass = ["BNROM      PRG BANKS: 08", "BNROM VALID: YES", "NINA-001 VALID: NO", "SUBMAPPER DETECTED: 02"] }
+
+[program.mapper31]
+title = "Mapper 31 test"
+author = "Brad Smith (rainwarrior)"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Selects every 4 KiB bank through $5FF8-$5FFF and the register mirrors, for 16 KiB to 1 MiB of PRG ROM."
+hardware = "All eight registers and their mirrors show PASS."
+evidence = "author"
+verdict = "text"
+font = "rainwarrior"
+region = "ntsc"
+frames = 300
+done = ["BASE / MIRRORS"]
+pass = ["$5FF8: PASS / PASS", "$5FF9: PASS / PASS", "$5FFA: PASS / PASS", "$5FFB: PASS / PASS", "$5FFC: PASS / PASS", "$5FFD: PASS / PASS", "$5FFE: PASS / PASS", "$5FFF: PASS / PASS"]
+from = "perilsensitive"
+path = "31_test"
+
+[program.bntest]
+title = "BNROM and AOROM size test"
+author = "Damian Yerrick"
+license = "CC0"
+origin = "https://github.com/pinobatch/little-things-nes/releases/tag/v20.10"
+checks = "Reads 16 bank numbers and the nametable layout from a 512 KiB BNROM or AxROM image."
+hardware = "Nintendo's own boards stop at 128 KiB (BNROM) and 256 KiB (AxROM). The pictures show all 512 KiB, as later boards wire it."
+evidence = "author"
+verdict = "picture"
+region = "ntsc"
+frames = 120
+from = "little-things"
+path = "bntest"
+[program.bntest.image]
+"bntest-v.nes" = { picture = "67b837e0959975192c4a38647ccf7299501ba30eeff43b4c0a3d66ae3732bb9c" }
+"bntest-h.nes" = { picture = "a5baa519e0b0c9a227e7106379686a2c4123f4dcd31fac9ca1a23c02bf7ec79e" }
+"bntest-aorom.nes" = { picture = "ac34161b23ac9ff8048be3febd595e182dcc44f07d9ffeb2a8e00f670ac26ad3" }
+
+[program.test28]
+title = "Action 53 comprehensive test"
+author = "Damian Yerrick"
+license = "GNU All-Permissive"
+origin = "https://github.com/pinobatch/little-things-nes/releases/tag/v20.10"
+checks = "Tries every mode, outer bank and inner bank of mapper 28, its CHR bank and mirroring, then checks that reset keeps the bank."
+hardware = "The author's specification of the board. Start runs the test and the reset button finishes it."
+evidence = "author"
+verdict = "picture"
+region = "ntsc"
+pads = "120:08:4"
+from = "little-things"
+path = "test28"
+[program.test28.image]
+"test28.nes" = { picture = "4584fd4696b002465b6a1fff3b2bbd39e6b4e83140b645714420dc4c8bc7f49b", frames = 1500, reset = [1300] }
+"test28-8Mbit.nes" = { picture = "4584fd4696b002465b6a1fff3b2bbd39e6b4e83140b645714420dc4c8bc7f49b", frames = 2600, reset = [2400] }
+
+[program.a53bigchrram]
+title = "Action 53 CHR bank test"
+author = "Damian Yerrick"
+license = "zlib"
+origin = "https://github.com/pinobatch/little-things-nes/releases/tag/v20.10"
+checks = "Switches 32 KiB of CHR RAM on mapper 28 and catches a delayed bank write."
+hardware = "The author's screenshot shows RAM size 32K and FCEUX bug No."
+evidence = "author"
+verdict = "picture"
+region = "ntsc"
+frames = 120
+from = "little-things"
+path = "a53bigchrram"
+[program.a53bigchrram.image]
+"a53bigchrram.nes" = { picture = "43b7add91b35e3dacb739e78d84004918ad13d6724c8aff5b0adc06496ce6d73" }
+
+[program.test78]
+title = "Mapper 78 variants"
+author = "Damian Yerrick"
+license = "zlib"
+origin = "https://github.com/pinobatch/little-things-nes/releases/tag/v20.10"
+checks = "Tells single-screen mirroring (Uchuusen Cosmo Carrier) from H/V mirroring (Holy Diver). Two NROM images are controls."
+hardware = "The author lists 00001111 for submapper 1, 00110101 for submapper 3 and fixed patterns for the controls."
+evidence = "author"
+verdict = "picture"
+region = "ntsc"
+frames = 120
+from = "little-things"
+path = "test78"
+[program.test78.image]
+"test78-0h.nes" = { picture = "a2572663bd378f004fb1a0a41646f061b52a24bebe62740248bb5890d4013879" }
+"test78-0v.nes" = { picture = "01de1b6fc6fafbfd7fc5edf8856c914591e13eda1840587daca231555f684f01" }
+"test78-submapper1.nes" = { picture = "1a25ccb3067235c124bef7506fdc86e208d4059fbb671113a0e63b69b28d0ca5" }
+"test78-submapper3.nes" = { picture = "7f717519ac4a2100cbccb4334c237a60a844cf8c64459492bea3e8fcc1186a17" }
+
+[program.mmc3bigchrram]
+title = "MMC3 with 32 KiB of CHR RAM"
+author = "Damian Yerrick"
+license = "GNU All-Permissive"
+origin = "https://github.com/pinobatch/little-things-nes/releases/tag/v20.10"
+checks = "Fills and reads back 32 KiB of CHR RAM that only the NES 2.0 header declares."
+hardware = "Congratulations! means that all 32 KiB work."
+evidence = "author"
+verdict = "picture"
+region = "ntsc"
+frames = 300
+pads = "60:08:4"
+from = "little-things"
+path = "mmc3bigchrram"
+[program.mmc3bigchrram.image]
+"mmc3bigchrram.nes" = { picture = "db56ce93f6794148bda91fa9e51a0dd5062ad13199c4c7d05148c31d57c9f47e" }
+
+[program.fme7]
+title = "FME-7 interrupt and RAM tests"
+author = "Damian Yerrick"
+license = "GNU All-Permissive"
+origin = "https://github.com/pinobatch/little-things-nes/releases/tag/v20.10"
+checks = "Shows which register writes acknowledge the FME-7 interrupt, and how many 8 KiB RAM banks the mapper can reach."
+hardware = "l_oliveira ran the interrupt test on a Sunsoft board on 2015-02-28. All $0D writes acknowledge. $0E and $0F do not. The RAM screen shows four banks, as on a board rewired for 32 KiB."
+evidence = "console"
+verdict = "picture"
+region = "ntsc"
+frames = 120
+from = "little-things"
+names = { "fme7acktest.nes" = "fme7acktest/fme7acktest.nes", "fme7ramtest.nes" = "fme7ramtest/fme7ramtest.nes" }
+[program.fme7.image]
+"fme7acktest.nes" = { picture = "07588d2482f42f2ec786962d3a87517326988ca3113164c1d5df55f262170812" }
+"fme7ramtest.nes" = { picture = "98e283894ce731c05e36c59f1bcb97d1618299429d4a32c0925bcfb36f01a23c", evidence = "author" }
+
+[program.serom]
+title = "SEROM test"
+author = "lidnariq"
+license = "CC0. The font comes from the Linux kernel distribution."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Checks that MMC1 submapper 5 ignores PRG bank writes."
+hardware = "The author states that these boards do not support PRG banking at all."
+evidence = "author"
+verdict = "text"
+font = "pearl"
+region = "ntsc"
+frames = 120
+done = ["32K mode-"]
+fail = ["tests failed", "test failed"]
+pass = ["All tests passed"]
+from = "perilsensitive"
+path = "serom"
+
+[program.vrc24test]
+title = "VRC2 and VRC4 test"
+author = "AWJ"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Finds the address pins, VRC4 features and both interrupt modes, then names the board, mapper and submapper."
+hardware = "Each board's wiring comes from its printed circuit board number."
+evidence = "author"
+verdict = "text"
+font = "awj"
+region = "ntsc"
+frames = 200
+done = ["CYCLE COUNTER IRQ"]
+from = "perilsensitive"
+path = "vrctest"
+[program.vrc24test.image]
+"vrctest21s1.nes" = { pass = ["ASIC:         VRC4", "CYCLE COUNTER IRQ:     YES", "SCANLINE IRQ:   YES", "MAPPER:         21", "SUBMAPPER:       1"] }
+"vrctest21s2.nes" = { pass = ["ASIC:         VRC4", "CYCLE COUNTER IRQ:     YES", "SCANLINE IRQ:   YES", "MAPPER:         21", "SUBMAPPER:       2"] }
+"vrctest22.nes" = { pass = ["ASIC:         VRC2", "CYCLE COUNTER IRQ:      NO", "MAPPER:         22"] }
+"vrctest23s1.nes" = { pass = ["ASIC:         VRC4", "CYCLE COUNTER IRQ:     YES", "SCANLINE IRQ:   YES", "MAPPER:         23", "SUBMAPPER:       1"] }
+"vrctest23s2.nes" = { pass = ["ASIC:         VRC4", "CYCLE COUNTER IRQ:     YES", "SCANLINE IRQ:   YES", "MAPPER:         23", "SUBMAPPER:       2"] }
+"vrctest23s3.nes" = { pass = ["ASIC:         VRC2", "CYCLE COUNTER IRQ:      NO", "MAPPER:         23", "SUBMAPPER:       3"] }
+"vrctest25s1.nes" = { pass = ["ASIC:         VRC4", "CYCLE COUNTER IRQ:     YES", "SCANLINE IRQ:   YES", "MAPPER:         25", "SUBMAPPER:       1"] }
+"vrctest25s2.nes" = { pass = ["ASIC:         VRC4", "CYCLE COUNTER IRQ:     YES", "SCANLINE IRQ:   YES", "MAPPER:         25", "SUBMAPPER:       2"] }
+"vrctest25s3.nes" = { pass = ["ASIC:         VRC2", "CYCLE COUNTER IRQ:      NO", "MAPPER:         25", "SUBMAPPER:       3"] }
+
+[program.vrc2a-chr]
+title = "VRC2a CHR bank count"
+author = "lidnariq"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/m22chrbankingtest"
+checks = "Counts through all 128 CHR banks of mapper 22, whose lowest bank bit is not connected."
+hardware = "The author posts a picture of the count. Mesen and Nestopia show 054 from frame 872 to frame 887, so frame 880 falls in the middle."
+evidence = "author"
+verdict = "picture"
+region = "ntsc"
+frames = 880
+from = "christopherpow"
+path = "m22chrbankingtest"
+[program.vrc2a-chr.image]
+"0-127.nes" = { picture = "7e5bf90c0a63c8aecf132d4abf13d7ad02ae343fe12a8cd4cd2fd7371920cd39" }
+
+[program.vrc6test]
+title = "VRC6 mirroring tests"
+author = "natt"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Sets every value of $B003 and reads the bank behind each 1 KiB of the pattern and name tables."
+hardware = "The author's table of a VRC6 board."
+evidence = "author"
+verdict = "text"
+font = "natt"
+region = "ntsc"
+frames = 900
+done = ["Test Failed:"]
+fail = ["Test Failed:"]
+pass = ["All Tests Passed!"]
+from = "perilsensitive"
+path = "vrc6test"
+
+[program.mmc3-irq]
+title = "MMC3 interrupt tests, 2005"
+author = "Shay Green (blargg)"
+license = "Posted with source. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/mmc3_irq_tests"
+checks = "Clocks the scanline counter by hand and by rendering. Image 5 wants revision A, image 6 wants revision B."
+hardware = "The author reports passes on several MMC3 cartridges. One chip cannot pass both image 5 and image 6."
+evidence = "console"
+verdict = "text"
+font = "blargg-packed"
+region = "ntsc"
+frames = 300
+done = ["FAILED"]
+fail = ["FAILED"]
+pass = ["PASSED"]
+ram = { f8 = "01" }
+from = "christopherpow"
+path = "mmc3_irq_tests"
+
+[program.mmc3-revision-a]
+title = "MMC3 revision A images with a submapper"
+author = "Shay Green (blargg), headers by perilsensitive"
+license = "Posted with source. No license stated."
+origin = "https://github.com/perilsensitive/nes_test_roms"
+checks = "The same revision A and MMC6 programs, with NES 2.0 submapper 4 to name the chip."
+hardware = "Revision A raises an interrupt only when the counter falls to zero."
+evidence = "console"
+verdict = "text"
+region = "ntsc"
+frames = 300
+done = ["FAILED", "Failed"]
+fail = ["FAILED", "Failed"]
+from = "perilsensitive"
+names = { "5.MMC3_rev_A.nes" = "mmc3_irq_tests/5.MMC3_rev_A.nes", "6-MMC6.nes" = "mmc3_test/6-MMC6.nes" }
+[program.mmc3-revision-a.image]
+"5.MMC3_rev_A.nes" = { font = "blargg-packed", pass = ["PASSED"], ram = { f8 = "01" } }
+"6-MMC6.nes" = { font = "blargg", pass = ["Passed"] }
+
+[program.mmc5ramsize]
+title = "MMC5 RAM size test"
+author = "Brad Smith (rainwarrior)"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Shows which RAM bank answers behind each of the 8 MMC5 bank numbers."
+hardware = "Expected rows follow the RAM table on the NESdev MMC5 page. FF marks a bank with no chip."
+evidence = "documents"
+verdict = "text"
+font = "rainwarrior"
+region = "ntsc"
+frames = 120
+done = ["STARTUP:"]
+from = "perilsensitive"
+path = "mmc5ramsize"
+[program.mmc5ramsize.image]
+"mmc5ramsize_u_ines2_0.nes" = { pass = ["FF FF FF FF FF FF FF FF"] }
+"mmc5ramsize_u_ines2_1.nes" = { pass = ["00 00 00 00 FF FF FF FF"] }
+"mmc5ramsize_s_ines2_1.nes" = { pass = ["00 00 00 00 FF FF FF FF"] }
+"mmc5ramsize_s_ines2_2u1.nes" = { pass = ["00 00 00 00 04 04 04 04"] }
+"mmc5ramsize_u_ines2_4.nes" = { pass = ["00 01 02 03 FF FF FF FF"] }
+"mmc5ramsize_s_ines2_4.nes" = { pass = ["00 01 02 03 FF FF FF FF"] }
+"mmc5ramsize_u_ines2_8.nes" = { pass = ["00 01 02 03 04 05 06 07"] }
+"mmc5ramsize_s_ines2_8.nes" = { pass = ["00 01 02 03 04 05 06 07"] }
+
+[program.mmc5test-v2]
+title = "MMC5 CHR bank test"
+author = "AWJ"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/mmc5test_v2"
+checks = "Shows which CHR register set the background, sprites and $2007 use. The buttons change the settings."
+hardware = "The author's model of the chip. This rule covers the opening screen only."
+evidence = "cores"
+verdict = "picture"
+region = "ntsc"
+frames = 120
+from = "christopherpow"
+path = "mmc5test_v2"
+[program.mmc5test-v2.image]
+"mmc5test.nes" = { picture = "dbd8caedf4eda50d5b4681d6febf68dc25f69794f2545a2bf37d0c435b51edeb" }
+
+[program.mmc5-eye]
+title = "MMC5 scanline and ExRAM demos"
+author = "Drag (mmc5test), Quietust (mmc5exram)"
+license = "Posted on the NESdev forum. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b"
+checks = "Splits the screen with the MMC5 scanline interrupt, and runs code from ExRAM."
+hardware = "A working chip shows steady bars."
+verdict = "person"
+why = "moving picture without a result"
+region = "ntsc"
+from = "christopherpow"
+names = { "mmc5test.nes" = "mmc5test/mmc5test.nes", "mmc5exram.nes" = "exram/mmc5exram.nes" }
+
+[program.mmc1-a12]
+title = "MMC1 RAM disable through CHR A16"
+author = "Bregalad"
+license = "Posted with source on the NESdev forum. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/MMC1_A12"
+checks = "Uses the SNROM RAM disable line, which follows the video chip's A12, as a scanline counter."
+hardware = "The author's demo for SNROM. The rule keeps the opening picture, on which three emulators agree."
+evidence = "cores"
+verdict = "picture"
+region = "ntsc"
+frames = 120
+from = "christopherpow"
+path = "MMC1_A12"
+[program.mmc1-a12.image]
+"mmc1_a12.nes" = { picture = "6e543a054a4078e79e4f65ddd7a64166c6fdc9e1267dbeaefa9767905634cb5c" }
+
+[program.gtrom-cc]
+title = "GTROM CHR RAM test"
+author = "Unknown. The mirror names no author."
+license = "No license stated."
+origin = "https://github.com/rmstdope/neser/tree/329bfcd7d0659858d9a1b700cbe527aaa4389d9a/roms/nes/automated_tests/GTROM_CC_Test1"
+checks = "Switches CHR RAM banks on mapper 111."
+hardware = "Unknown. The rule keeps the opening picture, on which Mesen and FCEUmm agree."
+evidence = "cores"
+verdict = "picture"
+region = "ntsc"
+frames = 120
+from = "neser"
+path = "roms/nes/automated_tests/GTROM_CC_Test1"
+[program.gtrom-cc.image]
+"GTROM_CC_Test1.nes" = { picture = "e9d8ad7b3375198957eaf3a71a9be87f3404de02c4746cc00d3a056105610893" }
+
+[program.n163-hotswap]
+title = "Namco 163 sound RAM and work RAM tests"
+author = "Heemin"
+license = "DON'T BE A DICK PUBLIC LICENSE 1.1"
+origin = "https://github.com/HeeminTV/Famicom-Tests"
+checks = "Shows how the sound RAM address wraps after auto-increment, and whether work RAM repeats every 2 KiB."
+hardware = "The author ran the address test by swapping cartridges on a live console."
+verdict = "person"
+why = "shows raw values, and the author lists no expected result"
+region = "ntsc"
+from = "heemin"
+names = { "n163_addresswrappingtest.nes" = "n163_addresswrappingtest/n163_addresswrappingtest.nes", "n163_rammirroringtest.nes" = "n163_rammirroringtest/n163_rammirroringtest.nes" }
+
+# One aspect of one mapper at a time
+
+[program.mapper-verification]
+title = "NESER mapper verification"
+author = "rmstdope and the NESER contributors"
+license = "MIT"
+origin = "https://github.com/rmstdope/neser/tree/329bfcd7d0659858d9a1b700cbe527aaa4389d9a/roms/nes/automated_tests/mapper_verification"
+checks = "Each image checks one aspect of one mapper: PRG banks, CHR banks, mirroring, interrupts, RAM, write protection or bus conflicts."
+hardware = "None. The authors wrote the expected results from the NESdev wiki."
+evidence = "documents"
+verdict = "text"
+# Some images leave the font switched out, so also read $6000.
+status = true
+font = "blargg"
+region = "ntsc"
+frames = 600
+done = ["FAILED"]
+fail = ["FAILED"]
+pass = ["PASSED"]
+from = "neser"
+path = "roms/nes/automated_tests/mapper_verification/bin/rom_singles"
+[program.mapper-verification.image]
+# This one draws no text at all.
+"m019.0_nt_from_chr.nes" = { verdict = "status" }
+# These two draw the lowercase half of the font.
+"m041.0_nametable.nes" = { done = ["failed"], fail = ["failed"], pass = ["passed"] }
+"m041.0_prg_banking.nes" = { done = ["failed"], fail = ["failed"], pass = ["passed"] }
+
+# Consoles
+
+[program.pal-apu]
+title = "PAL sound unit tests"
+author = "Shay Green (blargg)"
+license = "Posted with source. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/pal_apu_tests"
+checks = "Length counters, the frame interrupt and their timing on the PAL processor."
+hardware = "The author reports that all pass on a PAL NES."
+evidence = "console"
+verdict = "text"
+font = "blargg-packed"
+region = "pal"
+frames = 300
+done = ["FAILED"]
+fail = ["FAILED"]
+pass = ["PASSED"]
+ram = { f8 = "01" }
+from = "christopherpow"
+path = "pal_apu_tests"
+
+[program.clock-rate]
+title = "240p Test Suite 0.23, CPU clock speed"
+author = "Damian Yerrick"
+license = "GPL-2.0-or-later"
+origin = "https://github.com/pinobatch/240p-test-mini/releases/tag/v0.23"
+checks = "Times sprite 0, the ninth sprite and the vertical blank interrupt. Reports CPU cycles in 10 lines, lines in a frame and the line of the interrupt."
+hardware = "NTSC has 113.67 cycles per line and 262 lines. PAL has 106.56 cycles and 312 lines. Dendy has 113.67 cycles, 312 lines and a late interrupt on line 291."
+evidence = "documents"
+verdict = "words"
+frames = 1000
+# Leave the credits, move down 15 lines and choose CPU clock speed.
+pads = "300:02:4,420:20:4,436:20:4,452:20:4,468:20:4,484:20:4,500:20:4,516:20:4,532:20:4,548:20:4,564:20:4,580:20:4,596:20:4,612:20:4,628:20:4,644:20:4,700:01:4"
+rows = [112, 144]
+from = "240p"
+names = { "ntsc.nes" = "240pee.nes", "pal.nes" = "240pee.nes", "dendy.nes" = "240pee.nes" }
+[program.clock-rate.image]
+"ntsc.nes" = { region = "ntsc", words = { "cycles in 10 lines" = [45, 1136, 1137], "lines" = [47, 262, 262], "interrupt line" = [49, 241, 241] }, picture = "2f9259d3d4befc9a1955efef7008fc2630bde1d3d038010a89f1f75cf25c422a" }
+"pal.nes" = { region = "pal", words = { "cycles in 10 lines" = [45, 1065, 1066], "lines" = [47, 312, 312], "interrupt line" = [49, 241, 241] }, picture = "616fc00204f4133029dfc6329afcd81c44ed2a24945392d1b6db085dbde4d6a6" }
+"dendy.nes" = { region = "dendy", words = { "cycles in 10 lines" = [45, 1136, 1137], "lines" = [47, 312, 312], "interrupt line" = [49, 291, 291] }, picture = "3466e248c3936d0c16b8f6b51a5c2263fe902cac7f644f63ba1497ec0b4aba60" }
+
+[program.nmi-sync]
+title = "NMI sync demos"
+author = "Shay Green (blargg)"
+license = "Posted with source. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/nmi_sync"
+checks = "Writes to the palette at a fixed dot of every frame after synchronizing to the interrupt."
+hardware = "The author's readme describes the lines that a console draws."
+verdict = "person"
+why = "the picture changes every frame, and the readme describes it in words"
+from = "christopherpow"
+path = "nmi_sync"
+[program.nmi-sync.image]
+"demo_ntsc.nes" = { region = "ntsc" }
+"demo_pal.nes" = { region = "pal" }
+
+[program.palphase]
+title = "PAL chroma phase"
+author = "Damian Yerrick"
+license = "GNU All-Permissive"
+origin = "https://github.com/pinobatch/little-things-nes/releases/tag/v20.10"
+checks = "Alternates color and gray lines to show how a PAL television mixes them."
+hardware = "Needs a composite video signal."
+verdict = "person"
+why = "judges an analog signal that no engine here produces"
+region = "pal"
+from = "little-things"
+path = "palphase"
+
+# Cartridge sound
+
+[program.audio-level]
+title = "Relative volume tests"
+author = "Brad Smith"
+license = "Free to redistribute and modify for any purpose"
+origin = "https://github.com/bbbradsmith/nes-audio-tests"
+checks = "Plays a full-volume 440 Hz square on the console, then the matching tone on the cartridge."
+hardware = "Expected levels come from the author's survey of real cartridges, as the NESdev wiki lists them for the NSFe mixe chunk. This rule allows 1.5 dB either way."
+evidence = "console"
+verdict = "level"
+region = "ntsc"
+frames = 1100
+from = "nes-audio-tests"
+path = "build"
+[program.audio-level.image]
+"db_apu.nes" = { decibels = [-1.7, 1.3] }
+"db_vrc6a.nes" = { decibels = [-1.5, 1.5] }
+"db_vrc6b.nes" = { decibels = [-1.5, 1.5] }
+"db_vrc7.nes" = { decibels = [9.5, 12.5] }
+"db_mmc5.nes" = { decibels = [-1.5, 1.5] }
+"db_n163.nes" = { decibels = [9.5, 20.5] }
+"db_5b.nes" = { decibels = [-2.8, 0.2] }
+
+[program.audio-ear]
+title = "Expansion sound details"
+author = "Brad Smith"
+license = "Free to redistribute and modify for any purpose"
+origin = "https://github.com/bbbradsmith/nes-audio-tests"
+checks = "VRC7 patches, clipping, noise and test register. 5B envelope, noise, sweep, phase and clipping. Namco 163 long waves. Triangle silence and DAC linearity."
+hardware = "The author links recordings of some tests."
+verdict = "person"
+why = "compare the sound with the author's recording"
+region = "ntsc"
+from = "nes-audio-tests"
+path = "build"
+
+# Controllers and ports
+
+[program.read-joy3]
+title = "Controller read tests"
+author = "Shay Green (blargg)"
+license = "Posted with source. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/read_joy3"
+checks = "Reads the pad while sample DMA steals cycles, and asks for each button in turn."
+hardware = "The source notes describe testing on a console but list no result for these images."
+evidence = "author"
+verdict = "text"
+font = "blargg"
+region = "ntsc"
+frames = 600
+done = ["Failed", "Error"]
+fail = ["Failed", "Error"]
+pass = ["Passed"]
+from = "christopherpow"
+path = "read_joy3"
+[program.read-joy3.image]
+# The test names a button and waits for it. Press them in its order.
+"test_buttons.nes" = { pads = "60:01:10,100:02:10,140:04:10,180:08:10,220:10:10,260:20:10,300:40:10,340:80:10" }
+
+[program.read-joy3-conflicts]
+title = "Controller reads lost to sample DMA"
+author = "Shay Green (blargg)"
+license = "Posted with source. No license stated."
+origin = "https://github.com/christopherpow/nes-test-roms/tree/95d8f621ae55cee0d09b91519a8989ae0e64753b/read_joy3"
+checks = "Counts the pad reads that sample DMA corrupts in 1,000 tries."
+hardware = "The source says that a conflict corrupts at most one of its four reads. It lists no expected count."
+verdict = "person"
+why = "prints a count with no fixed expected value. Zero means that the engine lacks the DMA conflict"
+region = "ntsc"
+from = "christopherpow"
+path = "read_joy3"
+
+[program.allpads]
+title = "Controller test 0.09"
+author = "Damian Yerrick"
+license = "zlib"
+origin = "https://github.com/pinobatch/allpads-nes/releases/tag/v0.09"
+checks = "Names the console and every device on both ports. allpads218 does the same from mapper 218, which puts console RAM behind the pattern tables."
+hardware = "The author lists the devices it finds on real consoles."
+evidence = "author"
+verdict = "picture"
+region = "ntsc"
+frames = 500
+from = "allpads"
+[program.allpads.image]
+"allpads.nes" = { picture = "24e55283d39758b9cc5b8a33a532cb152e8eba0ad63fc1ec523fb3f74905b775" }
+"allpads218.nes" = { picture = "3e3aab5956ba814ac0a2e947e5d675eb6ceb74913bd1cf5552d1e749114db585" }
+
+[program.ports-devices]
+title = "Tests for special controllers"
+author = "Damian Yerrick, 3gengames (PaddleTest), TakuikaNinja (horitracker)"
+license = "GNU All-Permissive or zlib for Damian Yerrick's. None stated for the others."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Four Score, Zapper, Arkanoid paddle and Hori Track."
+hardware = "Each screen shows the raw report of a connected device."
+verdict = "person"
+region = "ntsc"
+why = "needs the device and a person to move it"
+from = "little-things"
+[program.ports-devices.image]
+"eighty.nes" = { path = "eighty" }
+"porttest.nes" = { path = "porttest" }
+"tellinglys.nes" = { path = "tellinglys", why = "needs presses at different scanlines. One pad state per frame fails by design" }
+"vaus-test.nes" = { path = "vaus-test" }
+"zapperlag.nes" = { path = "bunny250" }
+"ruder.nes" = { from = "zap-ruder" }
+"PaddleTest.nes" = { from = "christopherpow", path = "PaddleTest3" }
+"spadtest-nes.nes" = { from = "neser", path = "roms/nes/automated_tests/spadtest-nes-0.01" }
+"horitracker.nes" = { from = "hori-tracker" }
+
+# Disk System
+
+[program.disks]
+title = "Famicom Disk System tests"
+author = "Sour (fdsirqtests), TakuikaNinja, Brad Smith (db_fds)"
+license = "db_fds is free to redistribute. None stated for the others."
+origin = "https://www.nesdev.org/wiki/Emulator_tests"
+checks = "Disk timer interrupts, $4023 and $4025 register behavior, the DRAM watchdog, sound registers and sound level."
+hardware = "TakuikaNinja ran each of theirs on a Sharp Twin Famicom and links a capture. FDS-Mirroring-Test shows three lines of Pass there."
+verdict = "blocked"
+why = "needs Nintendo's 8 KiB disksys.rom, which this repository cannot supply"
+region = "ntsc"
+[program.disks.image]
+"fdsirqtests.fds" = { from = "christopherpow", path = "fdsirqtests" }
+"4023-test.fds" = { from = "fds-4023" }
+"4030d1-addr.fds" = { from = "fds-4030d1" }
+"mirroring-test.fds" = { from = "fds-mirroring" }
+"audio-registers.fds" = { from = "fds-audio" }
+"db_fds.fds" = { from = "nes-audio-tests", path = "build" }

@@ -4,6 +4,7 @@ use crate::{
     apu::Apu,
     board::{Board, CpuVersion},
     cpu::Bus,
+    ports::Ports,
     ppu::Ppu,
     region::{Ratio, Region},
     startup::{Phase, Startup},
@@ -90,6 +91,9 @@ pub(crate) struct Devices {
     memory: AddressSpace,
     pub(crate) pads: [u8; 2],
     pub(crate) pad2_connected: bool,
+    /// Anything but two standard pads. It then answers for them as well, and the
+    /// pads above rest.
+    pub(crate) ports: Option<Box<Ports>>,
     /// The coin slots, bits 5 and 6, and the service button, bit 2, of a Vs. System.
     pub(crate) panel: u8,
     pub(crate) fault: bool,
@@ -128,6 +132,7 @@ impl PartialEq for Devices {
             memory,
             ratio: _, // the board's region decides
             fourth_dots,
+            ports,
             panel,
             pads,
             pad2_connected,
@@ -157,6 +162,7 @@ impl PartialEq for Devices {
             && (self.latched, self.reading) == (*latched, *reading)
             && (self.strobe, self.out, self.oam) == (*strobe, *out, *oam)
             && (self.fourth_dots, self.panel) == (*fourth_dots, *panel)
+            && self.ports == *ports
             && self.memory == *memory
             && self.apu == *apu
             && self.ppu == *ppu
@@ -207,6 +213,7 @@ impl Devices {
             cycles: 0,
             pads: [0; 2],
             pad2_connected: true,
+            ports: None,
             panel: 0,
             latched: [0; 2],
             reading: 0,
@@ -352,7 +359,9 @@ impl Devices {
     #[inline(always)]
     fn release(&mut self, addr: u16) {
         if self.reading != 0 && self.reading != addr {
-            if !self.strobe {
+            if let Some(ports) = &mut self.ports {
+                ports.clock(usize::from(self.reading & 1), self.cycles);
+            } else if !self.strobe {
                 let pad = &mut self.latched[(self.reading & 1) as usize];
                 *pad = (*pad >> 1) | 128;
             }
@@ -425,6 +434,9 @@ impl Devices {
         // Every second cycle is a get. Select instead of branching on that.
         let get = self.is_get::<LAZY>();
         self.strobe = get && self.out || !get && old;
+        if self.ports.is_some() {
+            self.settle_ports(get);
+        }
         if old || self.strobe {
             self.latched = self.pads;
         }
@@ -456,6 +468,13 @@ impl Devices {
         }
     }
 
+    #[inline(never)]
+    fn settle_ports(&mut self, get: bool) {
+        if let Some(ports) = self.ports.as_mut().filter(|_| get) {
+            ports.settle(self.cycles);
+        }
+    }
+
     /// Bring the mapper chip up to the sound chip, which has just passed these
     /// cycles. Its sound joins the samples of that time.
     #[inline]
@@ -475,6 +494,26 @@ impl Devices {
         self.apu.even != (LAZY && !self.owed_cycles.is_multiple_of(2))
     }
 
+    /// Show the light guns what the settled video chip has drawn.
+    pub(crate) fn sense(&mut self) {
+        if let Some(ports) = self.ports.as_mut().filter(|ports| ports.watch_beam()) {
+            ports.sense(&self.ppu);
+        }
+    }
+
+    /// D0 to D4 of a controller port that holds more than a standard pad.
+    #[cold]
+    fn port_lines<const VIDEO: bool, const LAZY: bool>(&mut self, port: usize) -> u8 {
+        if self.ports.as_ref().is_some_and(|ports| ports.watch_beam()) {
+            self.settle_video::<VIDEO, LAZY>();
+            self.sense();
+        }
+        let (now, dot) = (self.cycles, self.ppu.cycles);
+        self.ports
+            .as_ref()
+            .map_or(0, |ports| ports.lines(port, now, dot))
+    }
+
     // During a DMC sample the CPU is still driving its own device select.
     #[inline(always)]
     fn read_cycle<const VIDEO: bool, const LAZY: bool>(
@@ -489,17 +528,21 @@ impl Devices {
         let mut value = if port == 0x4016 || port == 0x4017 {
             let i = (port & 1) as usize;
             // Empty port 2 reads low, even after a neutral pad would shift in ones.
-            let pad = if i == 1 && !self.pad2_connected {
+            let lines = if self.ports.is_some() {
+                self.port_lines::<VIDEO, LAZY>(i)
+            } else if i == 1 && !self.pad2_connected {
                 0
             } else if self.strobe {
-                self.pads[i]
+                self.pads[i] & 1
             } else {
-                self.latched[i]
+                self.latched[i] & 1
             };
             let panel = self.panel_lines(port);
-            self.open = panel.unwrap_or(self.open & 0xe0) | (pad & 1);
+            // The panel of a Vs. System owns the other lines.
+            let lines = if panel.is_some() { lines & 1 } else { lines };
+            self.open = panel.unwrap_or(self.open & 0xe0) | lines;
             let data = self.external::<VIDEO, LAZY>(addr);
-            self.open = panel.unwrap_or(data & 0xe0) | (pad & 1);
+            self.open = panel.unwrap_or(data & 0xe0) | lines;
             self.reading = port;
             data & self.open
         } else {
@@ -549,7 +592,12 @@ impl Devices {
                 self.ppu.cpu_write(a, v)
             }
             0x4014 => self.oam = Some(v),
-            0x4016 => self.out = v & 1 != 0,
+            0x4016 => {
+                self.out = v & 1 != 0;
+                if let Some(ports) = &mut self.ports {
+                    ports.write(v);
+                }
+            }
             0x4000..=0x4017 => {
                 // The sample clock, its reader and the sequencer time events.
                 self.reach_sound::<LAZY>(matches!(a, 0x4010 | 0x4015 | 0x4017));
