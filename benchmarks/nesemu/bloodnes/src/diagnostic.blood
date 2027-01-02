@@ -11,7 +11,7 @@ pub fn main() fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
         if args.len() == 1 && args[0] == "--describe" {
-            std.sys.Stdio.write_out("{\"name\":\"BloodNES 3493200\"}\n")?
+            std.sys.Stdio.write_out("{\"name\":\"BloodNES 1fb0938\"}\n")?
             return
         }
         let coin = args.len() == 3 && args[2] == "--coin"

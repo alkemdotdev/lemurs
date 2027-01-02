@@ -20,6 +20,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
 NATIVE = ("native", "event-driven")
+BLOODNES = "BloodNES 1fb0938"
 LIBRETRO = ("quicknes", "mesen", "nestopia", "fceumm")
 WORKERS = {
     "nes-sim": "nes-sim 0.4.0",
@@ -38,7 +39,7 @@ PROFILES = {
         name: f"{identity}, NTSC, cold start, neutral pads"
         for name, identity in WORKERS.items()
     },
-    "bloodnes": "BloodNES 3493200, NTSC, cold start, neutral pads, audio mixing off",
+    "bloodnes": f"{BLOODNES}, NTSC, cold start, neutral pads, audio mixing off",
     "lean": "NTSC, LXA $FF, ANE $EE, iNES compatibility RAM, cold start, neutral pads",
     "tetanes": "TetaNES 1.0.0, NTSC, zero RAM, cartridge-specific WRAM, cold start, neutral pads",
 }
@@ -370,7 +371,7 @@ def run(args, report):
                     [args.worker, "--describe"], timeout=args.timeout
                 )
             )
-            expected = WORKERS.get(args.engine, "BloodNES 3493200")
+            expected = WORKERS.get(args.engine, BLOODNES)
             if not isinstance(info, dict) or info.get("name") != expected:
                 raise ValueError("incorrect worker identity")
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:

@@ -224,7 +224,7 @@ fn published_patches_match_only_the_missing_stock_outputs() {
                 .engines
                 .iter()
                 .filter(|e| e.mode == mode && e.status == Status::Unsupported)
-                .map(|e| e.name.as_str())
+                .map(|e| name_and_version(&e.name).0)
                 .collect();
             let (md, svg) = render(case, mode, &patch).unwrap();
             assert!(md.contains("Patched NES emulator speed"));
@@ -244,11 +244,9 @@ fn published_patches_match_only_the_missing_stock_outputs() {
                         assert!(e.samples.is_empty());
                         continue;
                     }
-                    let name = match (e.name.as_str(), mode) {
-                        ("Monsoon 0.2.5 audio patched", OutputMode::Av) => "Monsoon 0.2.5",
-                        (name, _) => name.strip_suffix(" patched").unwrap(),
-                    };
-                    assert!(gaps.remove(name), "unexpected {} {}", e.name, mode.id());
+                    // A patch can stay at an older revision than the stock build.
+                    let project = name_and_version(&e.name).0;
+                    assert!(gaps.remove(project), "unexpected {} {}", e.name, mode.id());
                     covered += 1;
                 }
                 assert_eq!(e.status, Status::Measured);

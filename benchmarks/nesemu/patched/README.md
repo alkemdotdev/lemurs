@@ -52,7 +52,7 @@ path and requires the `patched` suffix on the reported identity.
 
 | Build | Check before timing |
 | --- | --- |
-| [BloodNES](blood/) | Compare the serialized machine after excluding both video planes. |
+| [BloodNES 3493200](blood/) | Compare the serialized machine after excluding both video planes. |
 | [FCEUmm](fceumm/) | Protect the output planes from writes and compare registers, clocks, RAM and PPU state. |
 | [Nestopia](nestopia/) | Check that the display buffer stays untouched and that the full serialized state matches stock. |
 | [Mesen](mesen/) | Check the CPU, RAM, picture timing and requested pixels against stock. Compare raw colors with Lean. |
