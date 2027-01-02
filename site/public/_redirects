@@ -1,0 +1,2 @@
+/games/nes /nes/ 301
+/games/nes/* /nes/:splat 301

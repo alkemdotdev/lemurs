@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { checkOutput, latch } from '../scripts/public-output';
 import { digest, manifest, writeDebuggerBuild } from '../scripts/debugger-build';
@@ -14,6 +14,7 @@ test('the build accepts public files and rejects links, private artifacts and pa
   const root = info.outputPath('dist');
   write(join(root, 'index.html'), '<a href="/guide/nes-measurements/latch.nes">Latch</a>');
   write(join(root, '_astro/debugger.wasm'), '\0asm');
+  write(join(root, '_redirects'), readFileSync('public/_redirects', 'utf8'));
   checkOutput(root);
   symlinkSync(join(root, 'index.html'), join(root, 'alias.html'));
   expect(() => checkOutput(root)).toThrow('regular file');
@@ -22,6 +23,8 @@ test('the build accepts public files and rejects links, private artifacts and pa
     ['game.SAV', 'synthetic', 'file type'],
     ['nested/game.state', 'synthetic', 'file type'],
     ['nested/copy.nes', 'NES\x1a', 'file type'],
+    ['nested/_redirects', '/a /b 301', 'file type'],
+    ['_redirects', '/games/nes/* https://example.org/:splat 301', 'Unexpected game redirects'],
     [latch, 'NES\x1a', 'SHA-256'],
     ['renamed.webp', 'NES\x1a', 'iNES'],
     ['.local/data.json', '{}', 'Hidden output'],
