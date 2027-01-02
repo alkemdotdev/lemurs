@@ -74,6 +74,8 @@ pub(crate) struct Devices {
     pub(crate) ppu: Ppu,
     pub(crate) event_driven: bool,
     pub(crate) cycles: u64,
+    /// Interrupt handlers and resets that the CPU has entered. No program sees this.
+    pub(crate) entered: u64,
     /// Only a lazy bus runs into debt. Before these cycles the video chip can
     /// change no pin and end no picture by itself, and the sound chip can change
     /// no pin and halt no read.
@@ -123,6 +125,7 @@ impl PartialEq for Devices {
             ppu,
             event_driven,
             cycles,
+            entered: _,
             video_until: _,
             sound_until: _,
             owed_dots,
@@ -215,6 +218,7 @@ impl Devices {
             status: Status::default(),
             apu,
             cycles: 0,
+            entered: 0,
             pads: [0; 2],
             pad2_connected: true,
             ports: None,
@@ -324,6 +328,7 @@ impl Devices {
         self.entry = entry;
         if entry {
             self.poll.pending |= self.poll.nmi;
+            self.entered += 1;
         }
     }
 
@@ -807,6 +812,7 @@ impl crate::state::State for Devices {
             ppu,
             event_driven: _,
             cycles,
+            entered: _,
             video_until: _,
             sound_until: _,
             owed_dots,

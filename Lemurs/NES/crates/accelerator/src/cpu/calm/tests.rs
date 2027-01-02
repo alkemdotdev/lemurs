@@ -244,6 +244,7 @@ fn interrupt(case: &Case, before: &Console, after: &Console, (cpu, cycles): (Cpu
             line,
             edge,
             accepted: true,
+            entered: 0,
         };
         let (mut console, mut memory, mut seen) = (after.clone(), after.clone(), inputs);
         let next = Case {
@@ -256,7 +257,7 @@ fn interrupt(case: &Case, before: &Console, after: &Console, (cpu, cycles): (Cpu
             memory.nmi = edge;
             expected.interrupt(&mut memory).unwrap();
             cycles = 7;
-            (left.edge, left.accepted) = (false, false);
+            (left.edge, left.accepted, left.entered) = (false, false, 1);
         }
         assert_eq!((got, used, seen), (expected, cycles, left), "{label}");
         assert!(console.memory == memory.memory, "{label}: work RAM");

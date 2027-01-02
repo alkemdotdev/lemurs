@@ -15,7 +15,10 @@ pub enum Startup {
 
 /// Frame interrupts in a row that nobody acknowledged. A prototype of Block Out gets
 /// over 334 of them. Two pirate games take 72 in every picture and stay blank.
-const UNANSWERED: u32 = 500;
+const UNANSWERED: u64 = 500;
+
+/// Pictures in which that shows.
+const DROWNED: u32 = 14;
 
 /// Pictures before the reset that `Startup::suggested` presses, and after it until a
 /// program that shows nothing counts as stuck. The slowest one known leaves its mark in
@@ -76,7 +79,8 @@ impl Startup {
     /// raises in each picture. A genuine console then runs little but their handler.
     /// They were written for a clone that keeps this interrupt masked.
     pub fn suggested(image: &[u8], options: &Options) -> Result<Self, String> {
-        // Both engines find the same lost writes, and this one is faster.
+        // Both engines find the same lost writes and enter the same handlers, and this
+        // one is faster.
         let usual = Options {
             event_driven: true,
             startup: None,
@@ -93,9 +97,13 @@ impl Startup {
         }
         let given = Options {
             startup: Some(startup),
-            ..*options
+            ..usual
         };
-        let drowns = Machine::load_with(image, &given)?.drowns_in_interrupts();
+        let mut machine = Machine::load_with(image, &given)?;
+        let _ = machine.draws_within(DROWNED);
+        // Few programs enter so many handlers of any kind. Only then look at each one.
+        let drowns = machine.bus.entered > UNANSWERED
+            && Machine::load_with(image, &given)?.drowns_in_interrupts();
         Ok(if drowns { Self::Clone } else { startup })
     }
 }
@@ -123,7 +131,7 @@ impl Machine {
     /// Play some pictures on the scalar engine, which shows every interrupt.
     fn drowns_in_interrupts(&mut self) -> bool {
         let Self { cpu, bus, .. } = self;
-        let end = bus.completed() + 14;
+        let end = bus.completed() + u64::from(DROWNED);
         let mut unanswered = 0;
         while bus.completed() < end {
             if !bus.apu.frame_irq() {
@@ -220,9 +228,24 @@ mod tests {
         storm[handler] = 0x40;
         storm[16 + 0x7ffe..16 + 0x8000].copy_from_slice(&[0, 0x81]);
         assert_eq!(suggest(&storm, options), Startup::Clone);
+        let entered = |image: &[u8]| {
+            let [scalar, quick] = [false, true].map(|event_driven| {
+                let options = Options {
+                    event_driven,
+                    ..options
+                };
+                let mut machine = Machine::load_with(image, &options).unwrap();
+                machine.draws_within(DROWNED).unwrap();
+                machine.bus.entered
+            });
+            assert_eq!(scalar, quick);
+            quick
+        };
+        assert!(entered(&storm) > UNANSWERED);
         // LDA $4015, RTI
         storm[handler..handler + 4].copy_from_slice(&[0xad, 0x15, 0x40, 0x40]);
         assert_eq!(suggest(&storm, options), Startup::Nes001);
+        assert!(entered(&storm) < 20);
         // A Dendy starts like a Famicom whatever the program does.
         let dendy = Options {
             region: Some(Region::Dendy),
