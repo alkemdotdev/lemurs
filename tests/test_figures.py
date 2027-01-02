@@ -1,4 +1,4 @@
-"""The figure check accepts the Ember style and refuses everything else."""
+"""The figure check tells the Ember style from a custom look."""
 
 import sys
 import tempfile
@@ -26,10 +26,10 @@ class FigureTest(unittest.TestCase):
         self.assertGreaterEqual(len(charts), 30)
         for chart in charts:
             with self.subTest(chart=chart.name):
-                self.assertEqual(figures.problems(chart.read_text(encoding="utf-8")), [])
+                self.assertEqual(figures.differences(chart.read_text(encoding="utf-8")), [])
 
-    def test_a_plain_chart_is_refused_with_the_reasons(self):
-        found = "; ".join(figures.problems(PLAIN))
+    def test_a_plain_chart_is_reported_with_the_differences(self):
+        found = "; ".join(figures.differences(PLAIN))
         for reason in ("warm paper", "dark sleeve", "stripes", "Fraunces", "white fill"):
             self.assertIn(reason, found)
 
@@ -45,8 +45,9 @@ class FigureTest(unittest.TestCase):
                 self.assertEqual(figures.check([str(body)]), 0)
                 body.write_text("![Speed](good.svg)\n![Cost](plain.svg)\n", encoding="utf-8")
                 self.assertEqual(figures.check([str(body)]), 1)
-            self.assertIn("FAIL", out.getvalue())
-            self.assertIn("lemurs-pr/SKILL.md", out.getvalue())
+            self.assertIn("custom", out.getvalue())
+            self.assertIn("plain.svg", out.getvalue())
+            self.assertIn("Keep a custom look if someone asked for it", out.getvalue())
 
     @unittest.skipUnless(find_spec("fontTools") and find_spec("PIL"), "needs fonttools and pillow")
     def test_every_kind_of_figure_passes_its_own_check(self):
@@ -63,7 +64,9 @@ class FigureTest(unittest.TestCase):
                 figures.parts(at / "p.svg", "T", "S", [("x", tone)], setup="host"),
             ]
             for file in drawn:
-                self.assertEqual(figures.problems(file.read_text(encoding="utf-8")), [], file.name)
+                self.assertEqual(
+                    figures.differences(file.read_text(encoding="utf-8")), [], file.name
+                )
 
 
 if __name__ == "__main__":

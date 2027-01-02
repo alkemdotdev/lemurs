@@ -9,12 +9,15 @@ Read the diff and the results. Lead with what someone can do or conclude.
 Skip the file list and the commit diary. Discuss code organization when it
 changes ownership, dependencies or how someone uses a library.
 
-## Draw every figure in the Ember style
+## Draw figures in the Ember style by default
 
-Every chart and diagram in a pull request looks like the site and like
-bench-nesemu’s charts. Use [`infra/figures.py`](../../../infra/figures.py).
-Do this before you write the text. A white default chart, another project’s
-figure kit or a screenshot of a plotting tool has to be redrawn.
+Charts and diagrams in a pull request look like the site and like
+bench-nesemu’s charts. Use [`infra/figures.py`](../../../infra/figures.py)
+before you write the text. Redraw a plotting library’s default chart or a
+figure from another project’s kit.
+
+Choose a custom look when the user asks for one or the figure has a specific
+reason, such as matching a screen it explains. Say why in one line.
 
 ![NES replay speed on three scenes, in the Ember style.](../../../docs/contributing/ember-bars.svg)
 
@@ -54,7 +57,8 @@ Write the host, trials and frames in `setup`. For anything the kit cannot
 draw, start from its `Sheet`, which draws the sleeve, paper and footer.
 Keep a raw capture free of decoration. A short Mermaid graph can stay.
 
-Check the draft while its figures are still local files. Then open each one.
+Check the draft while its figures are still local files. The check lists
+custom looks and leaves the decision to you. Then open each figure.
 
 ```sh
 python3 infra/figures.py check BODY.md
@@ -252,8 +256,8 @@ mention a unique ID and its own return link, as in the tunnel example.
 - Read the PR title and the changed headings without the surrounding
   paragraphs. Apply [Start with the answer](../../../AGENTS.md#start-with-the-answer).
 - Run `python3 infra/figures.py check BODY.md`. Open every figure beside
-  the [example](../../../docs/contributing/ember-bars.svg). Redraw any chart
-  or diagram that does not look like it belongs to the same set.
+  the [example](../../../docs/contributing/ember-bars.svg). Redraw a chart or
+  diagram that looks different without a reason.
 - Close all notes and hide the diff. Can you match each major change in
   Results to a diagnosis, fix and decisive check in Approach? Can you see
   every claimed visual change? Fill those gaps before requesting review.

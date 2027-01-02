@@ -11,8 +11,8 @@ permissions and rulesets. It exits with an error if any managed setting differs.
 | Command | Effect |
 | --- | --- |
 | `./check` | Check the local tree with the same command as CI |
-| `uv run infra/figures.py example DIR` | Draw example figures in the [Ember style](../.agents/skills/lemurs-pr/SKILL.md#draw-every-figure-in-the-ember-style) |
-| `python3 infra/figures.py check FILE` | Refuse charts and diagrams in another style |
+| `uv run infra/figures.py example DIR` | Draw example figures in the [Ember style](../.agents/skills/lemurs-pr/SKILL.md#draw-figures-in-the-ember-style-by-default) |
+| `python3 infra/figures.py check FILE` | List charts and diagrams with a custom look |
 | `./infra/github.py` | Read the live settings |
 | `./infra/github.py --apply` | Apply the reviewed settings and read them back |
 

@@ -9,7 +9,8 @@ Follow [Start with the answer](../../../AGENTS.md#start-with-the-answer).
 Give the reader a way to try the move or inspect the proof on the page.
 Link the exact frame, rule or declaration.
 
-Draw every chart and diagram in the [Ember style](../lemurs-pr/SKILL.md#draw-every-figure-in-the-ember-style).
+Draw charts and diagrams in the [Ember style](../lemurs-pr/SKILL.md#draw-figures-in-the-ember-style-by-default)
+by default.
 Every plot needs its own visible title and subtitle, including mobile and
 downloaded versions. Name the game or system and the metric. Give the
 case, mode and baseline in plain language. Check the image without the

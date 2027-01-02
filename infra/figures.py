@@ -4,8 +4,8 @@
 # ///
 """Draw charts and diagrams in the Ember style of the Lemurs site.
 
-Use this for every figure in a pull request, report or article. Import it
-from a short script, pass measured data and open each file before sharing it.
+This is the default for figures in pull requests, reports and articles. Import
+it from a short script, pass measured data and open each file before sharing it.
 
     import sys; sys.path.insert(0, "infra")
     import figures
@@ -17,7 +17,7 @@ from a short script, pass measured data and open each file before sharing it.
 Run that script with `uv run --with "fonttools[woff]" --with pillow FILE`.
 
     uv run infra/figures.py example DIR   draw one figure of each kind
-    python3 infra/figures.py check FILE   reject figures in another style
+    python3 infra/figures.py check FILE   list figures with a custom look
 
 `check` takes SVG files or the Markdown of a pull request with local images.
 """
@@ -74,7 +74,7 @@ def _font_file(name: str) -> bytes:
         "book": ("chivo-latin-wght-normal.woff2", {"wght": 410}),
         "bold": ("chivo-latin-wght-normal.woff2", {"wght": 700}),
     }[name]
-    font = TTFont(FONTS / file)
+    font = TTFont(FONTS / file, recalcTimestamp=False)
     known = {axis.axisTag for axis in font["fvar"].axes}
     font = instancer.instantiateVariableFont(font, {k: v for k, v in axes.items() if k in known})
     font.flavor = None
@@ -123,7 +123,7 @@ def _embedded_fonts(used: dict[str, str]) -> str:
         options = subset.Options()
         options.layout_features = ["kern", "liga"]
         options.hinting = False
-        font = TTFont(io.BytesIO(_font_file(name)))
+        font = TTFont(io.BytesIO(_font_file(name)), recalcTimestamp=False)
         subsetter = subset.Subsetter(options)
         subsetter.populate(text=used[name])
         subsetter.subset(font)
@@ -590,8 +590,8 @@ def pictures(
     return path
 
 
-def problems(svg: str) -> list[str]:
-    """What separates a figure from the Ember style. An empty list passes."""
+def differences(svg: str) -> list[str]:
+    """What separates a figure from the Ember style. An empty list means none."""
     found = []
     colors = {color.lower() for color in re.findall(r"#[0-9a-fA-F]{6}\b", svg)}
     if PAPER not in colors:
@@ -610,6 +610,7 @@ def problems(svg: str) -> list[str]:
 
 
 def check(paths: Sequence[str]) -> int:
+    """Report each figure and return how many have a custom look."""
     figures: list[Path] = []
     for path in map(Path, paths):
         if path.suffix == ".md":
@@ -617,17 +618,22 @@ def check(paths: Sequence[str]) -> int:
             figures += [path.parent / link for link in links if "://" not in link]
         else:
             figures.append(path)
-    failed = 0
+    custom = 0
     for figure in figures:
         if figure.suffix != ".svg":
-            print(f"look  {figure}: open this picture and compare it with the style")
+            print(f"look    {figure}: open this picture and compare it with the style")
             continue
-        found = problems(figure.read_text(encoding="utf-8"))
-        failed += bool(found)
-        print(f"{'FAIL' if found else 'ok  '}  {figure}{': ' + '; '.join(found) if found else ''}")
-    if failed:
-        print("Draw figures with infra/figures.py. See .agents/skills/lemurs-pr/SKILL.md.")
-    return 1 if failed else 0
+        if found := differences(figure.read_text(encoding="utf-8")):
+            custom += 1
+            print(f"custom  {figure}: {'; '.join(found)}")
+        else:
+            print(f"ember   {figure}")
+    if custom:
+        print(
+            "Keep a custom look if someone asked for it or the figure has a reason. Say why.\n"
+            "Otherwise redraw it with infra/figures.py. See .agents/skills/lemurs-pr/SKILL.md."
+        )
+    return custom
 
 
 def example(folder: str) -> None:
@@ -669,7 +675,7 @@ def example(folder: str) -> None:
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["check", *paths] if paths:
-            sys.exit(check(paths))
+            check(paths)
         case ["example", folder]:
             example(folder)
         case _:
