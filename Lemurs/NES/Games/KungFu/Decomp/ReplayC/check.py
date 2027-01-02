@@ -1,4 +1,4 @@
-"""Stream the local scalar NES bus to an unmodified, privately generated C lift."""
+"""Compare the scalar NES bus with the checked-in or freshly generated C."""
 
 import argparse
 import json
@@ -15,8 +15,8 @@ import check_coverage as coverage
 
 
 def build(work, source):
-    # Keep read_held_cycle private. Compile a probe inside the original bus
-    # module, where it can observe the value of a stalled provisional read.
+    # Compile the probe inside the bus module to read the internal data
+    # latch after a provisional read, including when DMA delayed it.
     src = coverage.ENGINE / "src"
     library = (src / "lib.rs").read_bytes()
     if library.count(b"mod bus;") != 1:

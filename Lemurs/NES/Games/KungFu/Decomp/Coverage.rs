@@ -78,7 +78,8 @@ impl Observations {
                     }
                 }
             }
-            bus.end(before.p, cpu.p);
+            // Both bus versions set fault on DMA failure. Check that flag below.
+            let _ = bus.end(before.p, cpu.p);
             if bus.fault {
                 return Err("DMA failed to finish".into());
             }
@@ -99,7 +100,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut pads = Vec::new();
     std::io::stdin().read_to_end(&mut pads)?;
     let mut machine = Machine::load(&rom)?;
-    let mut control = Machine::load_batched(&rom)?;
+    let mut control = Machine::load_with_ports(&rom, true, true)?;
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
     let mut obs = Observations::default();
     for (i, pad) in [0, 0].into_iter().chain(pads).enumerate() {
