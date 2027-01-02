@@ -8,9 +8,14 @@
 | Stair entry | Frame 7,529 | Frame 7,534 | Frame 7,551 |
 | Floor 4 loads | Frame 8,444 | Frame 8,455 | Frame 8,422 |
 | Visible exit after Mr. X | Frame 13,125 | Frame 13,136 | Frame 13,103 |
-| Rescue confirmed | Frame 13,865 | Frame 13,876 | Frame 13,843 |
+| Rescue appears | Frame 13,865 | Frame 13,876 | Frame 13,843 |
 | Elapsed from frame 487 | 12,638 frames | 12,649 frames | 12,616 frames |
 | First clear | 3:30.287 | 3:30.470 | **3:29.921** |
+
+The [3:29.372 route](../Search.md#turn-right-in-the-floor-3-jump)
+uses a different fight. The Giant falls on frame 7,323. Thomas faces
+right during the last jump and takes the stairs on frame 7,515.
+Floor 4 loads on frame 8,389, 22 frames ahead of the 3:29.738 run below.
 
 ## Wait for the second knife
 

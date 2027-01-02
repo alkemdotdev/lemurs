@@ -73,7 +73,7 @@ display_name = "How the Wizard and Mr. X cost 50 frames on one route"
 
 [[articles]]
 slug = "air-stairs"
-display_name = "Jump into two knives to clear Game A in 3:29.738"
+display_name = "Turn right at the floor 3 stairs to clear Game A in 3:29.372"
 
 [[credits]]
 name = "bootgod"
@@ -114,7 +114,7 @@ response = { version = 1, requestedPixels = 0, fraction = 224 }
 
 [[cases]]
 request = { version = 1, check = "route" }
-response = { version = 1, runs = 25, floorMinima = [2546, 3013, 2524, 3057, 1465], matchingRuns = 1, shortestTail = 4681, matchingTails = 21, modelFrames = 12418 }
+response = { version = 1, runs = 26, floorMinima = [2546, 3013, 2502, 3057, 1465], matchingRuns = 1, shortestTail = 4681, matchingTails = 22, modelFrames = 12418 }
 
 [[cases]]
 request = { version = 1, check = "bonus" }
