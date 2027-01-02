@@ -6,6 +6,19 @@ import { join, posix } from 'node:path';
 // public bytes independently of the generator and its measurement schema.
 export const latch = 'guide/nes-measurements/latch.nes';
 const latchDigest = '581fde7b8a0e310b3b2b0e0b1c6d70f425541168bad6d9d5ca0a6d98753585ed';
+const redirects = [
+  '/games/nes /nes/ 301',
+  '/games/nes/ /nes/ 301',
+  '/nes/games /nes/ 301',
+  '/nes/games/ /nes/ 301',
+  '/nes/kungfu /nes/games/kungfu/ 301',
+  '/nes/smb1 /nes/games/smb1/ 301',
+  '/nes/switchback /nes/games/switchback/ 301',
+  '/games/nes/* /nes/games/:splat 301',
+  '/nes/kungfu/* /nes/games/kungfu/:splat 301',
+  '/nes/smb1/* /nes/games/smb1/:splat 301',
+  '/nes/switchback/* /nes/games/switchback/:splat 301',
+].join('\n');
 const publicFormat = /\.(?:css|html|js|json|svg|txt|wasm|webp|woff2)$/;
 const localPath = /file:\/\/\/|[/\\](?:Users|home)[/\\]+|\.local[/\\]+/i;
 
@@ -27,7 +40,7 @@ export function checkOutput(root: string, directory = '') {
     const data = bytes.toString('latin1');
     if (route === '_redirects') {
       // Keep legacy links on this origin. Never admit arbitrary redirect rules.
-      if (data.trim().replaceAll('\r\n', '\n') !== '/games/nes /nes/ 301\n/games/nes/* /nes/:splat 301') {
+      if (data.trim().replaceAll('\r\n', '\n') !== redirects) {
         throw new Error('Unexpected game redirects');
       }
     } else if (route === latch) {
