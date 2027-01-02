@@ -72,13 +72,14 @@ private def quietFrame (s : Console.State) (pad1 pad2 : UInt8) :
   let completed := fun (p : PPU.State) ↦ p.frame + (if p.scanline >= 240 then 1 else 0)
   let start := completed s.bus.ppu
   let mut current := { s with bus := { s.bus with pad1, pad2 } }
-  for _ in [:16000] do
+  -- An instruction takes at least two cycles and a picture at most 35,464.
+  for _ in [:18000] do
     current := Console.step current
     if current.jammed then
       return (current, .empty, some s!"CPU jam after {current.bus.cycles} cycles")
     if current.bus.fault then return (current, .empty, some "DMA failed to finish")
     if completed current.bus.ppu != start then return (current, .empty, none)
-  return (current, .empty, some "no frame boundary within 16000 instructions")
+  return (current, .empty, some "no frame boundary within 18000 instructions")
 
 /-- Requests start with a tag. 0 quits. 1 boots a cartridge, given its chip, the
     ports, whether to produce sound and the sized image. Bit 0 of the ports connects
