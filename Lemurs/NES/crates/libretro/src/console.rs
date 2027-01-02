@@ -87,7 +87,9 @@ pub enum Pixels<'a> {
 /// A `.fds` file is a whole number of disk sides, with or without a header.
 pub fn is_disk(image: &[u8]) -> bool {
     image.starts_with(b"FDS\x1a")
-        || (!image.is_empty() && image.len() % 65_500 == 0 && !image.starts_with(b"NES\x1a"))
+        || (!image.is_empty()
+            && image.len().is_multiple_of(65_500)
+            && !image.starts_with(b"NES\x1a"))
 }
 
 pub struct Console {

@@ -227,7 +227,9 @@ impl Controllers {
 /// The bits of an NES pad, A first, from a libretro button mask.
 fn nes_pad(settings: &Settings, frames: u32, mask: u16) -> u8 {
     let held = |id: u32| u8::from(mask >> id & 1 != 0);
-    let down = settings.turbo.is_some_and(|n| frames / n % 2 == 0);
+    let down = settings
+        .turbo
+        .is_some_and(|n| (frames / n).is_multiple_of(2));
     let turbo = |id| held(id) & u8::from(down);
     // Select to Right have the same order on both sides.
     let mut pad = (held(A) | turbo(TURBO_A)) | (held(B) | turbo(TURBO_B)) << 1 | mask as u8 & 0xfc;
