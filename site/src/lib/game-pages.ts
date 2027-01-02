@@ -16,7 +16,8 @@ const overview = z.object({
 type Article = { default: AstroComponentFactory; title?: string; summary: string; wide?: boolean };
 
 const tables = import.meta.glob('../../../Lemurs/*/Games/*/runs.json', { eager: true, import: 'default' });
-const replays = import.meta.glob<AstroComponentFactory | undefined>('../../../Lemurs/*/Games/*/replay.astro', { eager: true, import: 'default' });
+type ReplayModule = { default: AstroComponentFactory; canCompare?: boolean };
+const replays = import.meta.glob<ReplayModule | undefined>('../../../Lemurs/*/Games/*/replay.astro', { eager: true });
 const covers = import.meta.glob<AstroComponentFactory>('../../../Lemurs/*/Games/*/cover.astro', { eager: true, import: 'default' });
 const features = import.meta.glob<AstroComponentFactory | undefined>('../../../Lemurs/*/Games/*/Feature.astro', { eager: true, import: 'default' });
 const articles = import.meta.glob<Article>('../../../Lemurs/*/Games/*/articles/*.astro', { eager: true });
@@ -32,7 +33,7 @@ export const gameDirectory = Object.entries(platforms).flatMap(([platform, syste
     const { page } = raw.site;
     const folder = '../../../' + raw.directory + '/';
     const href = page === 'overview' || page === 'custom'
-      ? '/' + platform + '/' + game + '/' : localPage.parse(page);
+      ? '/' + platform + '/games/' + game + '/' : localPage.parse(page);
     const platformHref = platformLinks.get(platform);
     return [{ params: { platform, game }, title: raw.display_name, system: system.display_name,
       summary: text.parse(raw.summary), href, platformHref, Cover: covers[folder + 'cover.astro'], folder, page, raw }];
@@ -54,5 +55,6 @@ export const gamePages = gameDirectory.filter(g => g.page === 'overview').map(({
   const rawTable = tables[folder + 'runs.json'];
   const ledger = rawTable === undefined ? undefined : readRecords(withCategories(rawTable, raw));
   return { ...game, publisher, year, links, credits, articles: entries, legacy, ledger,
-    Replay: replays[folder + 'replay.astro'], Feature: features[folder + 'Feature.astro'] };
+    Replay: replays[folder + 'replay.astro']?.default, canCompare: replays[folder + 'replay.astro']?.canCompare,
+    Feature: features[folder + 'Feature.astro'] };
 });

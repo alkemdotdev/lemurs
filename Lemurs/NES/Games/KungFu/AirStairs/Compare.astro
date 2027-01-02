@@ -1,0 +1,203 @@
+---
+import Pad from '../../../../../site/src/components/Pad.astro';
+import sheets from '../frames/index.json';
+import {count, held, pad, phase, races, type Race} from './clock';
+
+interface Props { floor: Race }
+const { floor }: Props = Astro.props;
+const race = races[floor];
+const frames = import.meta.glob<string>('./sheets/*.webp', {
+  eager:true, query:'?url&no-inline', import:'default',
+});
+const { first, last, selected, stops } = race;
+const caption = stops.find(([row])=>row===selected)![2];
+const title = 'Floor '+(floor==='first'?'1':'3')+' knife comparison';
+---
+<figure data-air={floor} aria-label={title}>
+  <h3>{race.heading}</h3>
+  <div class="player">
+    <div class="tracks">
+      {(['original','jump'] as const).map((lane) => {
+        const offset = lane==='jump' ? 0 : (first-1)%64;
+        const urls = Array.from({length:Math.ceil((last-first+1+offset)/64)},(_,i)=>{
+          const url = lane==='jump' ? frames[`./sheets/${race.clip}-${first+i*64}.webp`] :
+            '/replays/kungfu/'+sheets.run[Math.floor((first-1)/64)+i];
+          if(!url) throw new Error(`Missing ${lane} sheet ${i}`);
+          return url;
+        });
+        const index = selected-first+offset;
+        const keys = held(pad(floor,lane,selected));
+        return <div class="track" data-lane={lane} data-offset={offset}>
+          <div class="label"><strong>{lane==='jump'?'Jump':'Keep walking'}</strong> <span>{race[lane].time}</span></div>
+          <div class="screen">
+            <div class="window" style={{'--x':(index%8)*256,'--y':Math.floor(index/8)%8*240}}>
+              <img src={urls[Math.floor(index/64)]} data-urls={JSON.stringify(urls)}
+                width="2048" height="1920" alt={lane==='jump'?'Thomas is in the air at the left edge. The knife reaches his feet.':'Thomas is on the floor at the left edge. The hall has emptied.'}/>
+            </div>
+          </div>
+          <div class="state">
+            <span data-stage>{phase(floor,lane,selected)}</span>
+            <b data-held>{keys||'No buttons'}</b>
+          </div>
+          <div class="keys"><Pad held={keys}/></div>
+        </div>;
+      })}
+    </div>
+    <div class="note"><strong data-frame>Frame {count(selected)}</strong><p data-note>{caption}</p></div>
+    <div data-controls hidden>
+      <input type="range" min={first} max={last} value={selected} aria-label="Movie frame" aria-valuetext={'Frame '+count(selected)}/>
+      <div class="buttons">
+        <button type="button" data-back aria-label="Previous frame">←</button>
+        <button type="button" data-play>Play</button>
+        <button type="button" data-next aria-label="Next frame">→</button>
+        <button type="button" data-reset>Restart</button>
+        <select aria-label="Playback speed">
+          <option value=".125">⅛×</option>
+          <option value=".25">¼×</option>
+          <option value=".5" selected>½×</option>
+          <option value="1">1×</option>
+        </select>
+      </div>
+      <div class="stops">
+        {stops.map(([frame,label])=><button type="button" data-stop={frame} aria-pressed={selected===frame}>
+          {label} <span>{count(frame)}</span>
+        </button>)}
+      </div>
+    </div>
+  </div>
+  <figcaption>Both attempts use the same frame count from power-on. The labels report game state at the end of each frame. The display can take a few frames to catch up.</figcaption>
+</figure>
+<script>
+  import { count, held, pad, phase, races, type Race, type Lane } from './clock';
+  import { clock } from '../film/experiments';
+  for (const root of document.querySelectorAll<HTMLElement>('figure[data-air]')) {
+    const floor=root.dataset.air as Race;
+    const {first,last,stops,selected}=races[floor];
+    const range=root.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const play=root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const speed=root.querySelector('select')!;
+    const back=root.querySelector<HTMLButtonElement>('[data-back]')!;
+    const next=root.querySelector<HTMLButtonElement>('[data-next]')!;
+    const tracks=[...root.querySelectorAll<HTMLElement>('[data-lane]')].map(panel=>{
+      const lane=panel.dataset.lane as Lane;
+      const img=panel.querySelector('img')!;
+      const urls:string[]=JSON.parse(img.dataset.urls!);
+      const offset=Number(panel.dataset.offset);
+      const stage=panel.querySelector<HTMLElement>('[data-stage]')!;
+      const keys=panel.querySelector<HTMLElement>('[data-held]')!;
+      const padIcon=panel.querySelector('svg')!;
+      return (frame:number)=>{
+        const index=frame-first+offset;
+        const url=urls[Math.floor(index/64)];
+        if(img.getAttribute('src')!==url) img.src=url;
+        img.parentElement!.style.setProperty('--x',String((index%8)*256));
+        img.parentElement!.style.setProperty('--y',String(Math.floor(index/8)%8*240));
+        const down=held(pad(floor,lane,frame));
+        stage.textContent=phase(floor,lane,frame);
+        keys.textContent=down||'No buttons';
+        padIcon.setAttribute('aria-label',down?'Held '+down:'No buttons held');
+        for(const key of padIcon.querySelectorAll<SVGElement>('[data-key]'))
+          key.classList.toggle('held',down.split(' + ').includes(key.dataset.key!));
+        img.alt=races[floor][lane].time+' run, frame '+count(frame)+'. '+stage.textContent+'.';
+      };
+    });
+    let frame=selected as number, request=0, then=0, credit=0;
+    function render(value:number) {
+      frame=Math.max(first,Math.min(last,value));
+      for(const update of tracks) update(frame);
+      const label='Frame '+count(frame);
+      root.querySelector<HTMLElement>('[data-frame]')!.textContent=label;
+      range.valueAsNumber=frame;
+      range.setAttribute('aria-valuetext',label);
+      const active=stops.findLast(([n])=>n<=frame);
+      root.querySelector<HTMLElement>('[data-note]')!.textContent=active?.[2]??'Both runs hold Left. Watch the thrower behind Thomas.';
+      for(const b of root.querySelectorAll<HTMLButtonElement>('[data-stop]'))
+        b.setAttribute('aria-pressed',String(Number(b.dataset.stop)===frame));
+      back.disabled=frame===first;
+      next.disabled=frame===last;
+    }
+    function pause() {
+      cancelAnimationFrame(request);
+      request=0;
+      play.textContent=frame===last?'Replay':'Play';
+    }
+    function move(n:number){render(n);pause()}
+    function animate(now:number){
+      credit+=Math.max(0,now-then)*Number(speed.value)*clock[0]/(clock[1]*1000);
+      then=now;
+      const due=Math.floor(credit);
+      credit-=due;
+      if(due) render(frame+due);
+      if(frame===last) pause();
+      else request=requestAnimationFrame(animate);
+    }
+    play.onclick=()=>{
+      if(request) return pause();
+      if(frame===last) render(first);
+      then=performance.now();
+      credit=0;
+      play.textContent='Pause';
+      request=requestAnimationFrame(animate);
+    };
+    range.oninput=()=>move(range.valueAsNumber);
+    range.onpointerdown=pause;
+    next.onclick=()=>move(frame+1);
+    back.onclick=()=>move(frame-1);
+    root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick=()=>move(first);
+    for(const b of root.querySelectorAll<HTMLButtonElement>('[data-stop]')) b.onclick=()=>move(Number(b.dataset.stop));
+    root.addEventListener('keydown',e=>{
+      if(e.target===range || e.target===speed || e.ctrlKey || e.altKey || e.metaKey) return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight') {
+        e.preventDefault();
+        move(frame+(e.key==='ArrowLeft'?-1:1));
+      }
+    });
+    document.addEventListener('visibilitychange',()=>{if(document.hidden) pause()});
+    root.querySelector<HTMLElement>('[data-controls]')!.hidden=false;
+    render(frame);
+  }
+</script>
+<style>
+  figure{container-type:inline-size;margin-inline:0;min-width:0}
+  figure h3{margin:0 0 .55rem;font:var(--lemurs-section);font-size:clamp(21px,2.4vw,28px)}
+  .player{font-size:16px;line-height:1.35;background:var(--night);color:var(--cream);font-variant-numeric:tabular-nums}
+  .tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:#fffc}
+  .track{background:var(--night);border-top:4px solid var(--cream)}
+  .track:last-child{border-color:var(--gold)}
+  .label,.state{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:9px 15px;align-items:baseline}
+  .label strong{font-size:19px}
+  .track:last-child .label strong,.state b,.note strong{color:var(--gold)}
+  .screen{background:#000;overflow:auto}
+  .window{width:256px;height:240px;margin:0 auto;position:relative;overflow:hidden}
+  .window img{position:absolute;max-width:none;width:2048px;height:1920px;margin:0;image-rendering:pixelated;left:calc(-1px * var(--x));top:calc(-1px * var(--y))}
+  .keys{max-width:196px;padding:0 8px 10px;margin:auto;line-height:0}
+  .note{border-top:1px solid #ffffff44;margin:0 14px;padding-top:10px;padding-bottom:8px;display:flex;align-items:baseline;gap:12px}
+  .note strong{white-space:nowrap;font-size:18px}
+  .note p{font-size:16px;line-height:1.4;margin:0;min-height:2.8em}
+  [data-controls]{padding:0 12px 12px}
+  input{display:block;box-sizing:border-box;width:100%;margin:0;height:36px;accent-color:var(--gold);cursor:pointer}
+  .buttons,.stops{display:grid;gap:4px}
+  .buttons{grid-template-columns:1fr 2fr 1fr 2fr 1.5fr}
+  .stops{margin-top:9px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  button,select{font:inherit;font-weight:650;color:var(--cream);background:#ffffff1a;cursor:pointer;border:0;padding:6px;min-height:44px;text-align:center;line-height:1.25;min-width:0}
+  button:disabled{cursor:default;opacity:.46}
+  .stops span{display:block;font-size:.87em;font-weight:400;margin-top:2px}
+  [aria-pressed=true],[data-play]{background:var(--gold);color:var(--night)}
+  :is(button,select):focus-visible{outline:2px solid var(--cream);outline-offset:1px}
+  option{background:var(--night);color:var(--cream)}
+  @container (max-width:524px){
+    .tracks{grid-template-columns:1fr}
+    .track{display:grid;grid-template-areas:'label' 'screen' 'state'}
+    .screen{grid-area:screen}
+    .keys{display:none}
+    .label,.state{padding:5px 10px}
+    .state{font-size:15px}
+    .label strong{font-size:17px}
+    .note{display:block}
+    .note p{min-height:4.2em}
+    .stops{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .buttons{grid-template-columns:1fr 1.4fr 1fr 1.8fr 1.4fr;gap:3px}
+    [data-controls]{padding:0 7px 8px}
+    button,select{font-size:14px;padding-inline:3px}
+  }
+</style>

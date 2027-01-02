@@ -1,8 +1,8 @@
 //! Secondary OAM, pattern fetches and the eight byte-wide sprite lanes of PPUSprites.lean.
 use super::Ppu;
 
-#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
-#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Units {
     pub(super) secondary: [u8; 32],
     pub(super) used: u8,

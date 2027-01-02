@@ -1,0 +1,70 @@
+---
+import Frame, { type Props as FrameProps, type Rect } from './Frame.astro';
+
+interface Props {
+  title: string;
+  items: readonly (Omit<FrameProps, 'crop' | 'link'> & { label: string; caption: string })[];
+  crop?: Rect;
+  selected?: number;
+}
+const { title, items, crop, selected = 0 }: Props = Astro.props;
+if (!items[selected]) throw new Error(`Missing selection ${selected} for “${title}”`);
+
+// Scope the radio buttons to this instance even when a title occurs twice.
+const page = Astro.locals as { kungFuScenes?: number };
+page.kungFuScenes = (page.kungFuScenes ?? 0) + 1;
+const group = 'scenes-' + page.kungFuScenes + '-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+---
+<fieldset id={group}>
+  <legend>{title}</legend>
+  <div class:list={['steps', { pairs: items.length === 4 }]}>
+    {items.map(({ label, caption, ...picture }, i) => <>
+      {items.length > 1 && <>
+        <input type="radio" id={group + '-' + i} name={group} checked={i === selected}
+          aria-describedby={group + '-caption-' + i} />
+        <label for={group + '-' + i}>{label}</label>
+      </>}
+      <figure>
+        <Frame {...picture} crop={crop} />
+        <figcaption id={group + '-caption-' + i}>
+          {items.length === 1 && <strong>{label}</strong>}
+          {caption}
+          {crop && <small>
+            Crop of <span>{crop[2]} px × {crop[3]} px</span> at{' '}
+            <span>x = {crop[0]} px</span>, <span>y = {crop[1]} px</span> from the top left.
+          </small>}
+        </figcaption>
+      </figure>
+    </>)}
+  </div>
+</fieldset>
+<style>
+  fieldset {padding:0;border:0;min-width:0;margin-inline:0;container-type:inline-size}
+  legend {padding:0;max-width:100%;margin-bottom:12px;font:var(--lemurs-section);
+    font-variation-settings:var(--lemurs-display-axes);letter-spacing:var(--lemurs-tracking);
+    text-wrap:balance;font-size:clamp(21px,2.4vw,27px)}
+  .steps {display:flex;gap:3px;flex-wrap:wrap}
+  input {position:absolute;width:1px;height:1px;margin:0;opacity:0}
+  label {display:grid;place-items:center;flex:1 1 auto;cursor:pointer;min-height:44px;
+    padding:7px 10px;text-align:center;font-weight:600;line-height:1.2;font-size:16px;
+    font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+  label:hover {text-decoration:underline;text-underline-offset:3px}
+  input:checked + label {background:var(--night);color:var(--cream);box-shadow:inset 0 3px var(--gold)}
+  input:focus-visible + label {outline:2px solid var(--cream);outline-offset:-5px}
+  figure {display:none;order:1;flex:1 0 100%;grid-template-columns:minmax(0,1fr);
+    background:var(--night);align-items:center}
+  figure:only-child, input:checked + label + figure {display:grid}
+  figcaption {margin:0;padding:14px 18px 18px;border-top:1px solid #ffffff38;
+    color:var(--cream);font-size:17px;line-height:1.45;text-wrap:pretty}
+  strong {display:block;color:var(--gold);margin-bottom:6px}
+  small {display:block;margin-top:14px;font-size:14px;color:var(--lemurs-lettering)}
+  small span {white-space:nowrap}
+  @container (min-width:740px) {
+    figure {grid-template-columns:512px minmax(0,1fr)}
+    figcaption {padding:22px 24px;border:0;font-size:18px}
+  }
+  @container (max-width:460px) {
+    label {font-size:15px;padding-inline:7px;flex-basis:30%}
+    .pairs label {flex-basis:45%}
+  }
+</style>

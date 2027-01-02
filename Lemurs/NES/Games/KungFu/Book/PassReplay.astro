@@ -1,0 +1,244 @@
+---
+import Pad from '../../../../../site/src/components/Pad.astro';
+import {clipFor,count,direction,explain,readout,type Track} from './pass-replay';
+
+interface Props { paired?: boolean }
+const {paired=false}: Props=Astro.props;
+const [first,last,selected] = paired ? [11780,12370,11832] : [9789,12750,11503];
+const tracks: Track[]=paired?['pass','stay']:['pass'];
+const stops=paired
+  ? [[11798,'Input'],[11803,'Stop'],[11831,'Step 28'],[11832,'Edge'],[11833,'Decision'],[11880,'Result'],[12000,'Blocked'],[12337,'Stairs']] as const
+  : [[9789,'Start'],[11397,'Approach'],[11495,'Swap'],[11798,'Turn left'],[11833,'Vanish'],[11880,'Pass'],[12337,'Exit'],[12603,'Climb']] as const;
+const title=paired?'Compare the two turns on frame 11,798':'Watch Thomas climb past the Wizard';
+const sources=import.meta.glob<string>('./PassReplay/sheets/*.webp',{eager:true,query:'?url&no-inline',import:'default'});
+const urls:Record<string,string>={};
+for(const track of tracks) for(let frame=first;frame<=last;frame++) {
+  const {file}=clipFor(track,frame);
+  const url=sources['./PassReplay/sheets/'+file];
+  if (!url) throw new Error('Missing picture sheet '+file);
+  urls[file]=url;
+}
+---
+<figure class:list={['pass-player',{paired}]} data-escape={paired?'compare':'route'} data-files={JSON.stringify(urls)} aria-label={title}>
+  {paired && <h3>{title}</h3>}
+  <div class="unit">
+    <div class="layout">
+      {tracks.map(track=>{
+        const {file,dx,dy}=clipFor(track,selected);
+        const [x,hp]=readout(track,selected);
+        const held=direction(track,selected);
+        const alt=paired ? 'Thomas walking left between two figures on the fourth floor.' :
+          'Thomas crouches between the two Wizards as a fireball passes overhead.';
+        return <div class="track" data-track={track}>
+          {paired && <strong class="attempt">{track==='pass'?'Left on frame 11,798':'Down on frame 11,798'}</strong>}
+          <div class="screen">
+            <div class="crop" style={{'--dx':dx,'--dy':dy}}>
+              <img src={urls[file]} width="2048" height="1920" alt={alt} decoding="sync"/>
+            </div>
+          </div>
+          <div class="metrics">
+            <b data-position>{x}</b>
+            <span data-health>{hp}</span>
+          </div>
+          <div class="controller">
+            <Pad held={held} />
+            <b data-pad>{held||'No buttons'}</b>
+          </div>
+        </div>;
+      })}
+      <div class="info">
+        <strong data-current>Frame {count(selected)}</strong>
+        <p data-caption>{explain(selected,paired)}</p>
+        <div class="stops" hidden>
+          {stops.map(([n,name])=><button type="button" data-seek={n} aria-pressed={n===selected}>
+            {name} <span>{count(n)}</span>
+          </button>)}
+        </div>
+      </div>
+    </div>
+    <div class="controls" hidden>
+      <input type="range" aria-label="Movie frame" min={first} max={last} value={selected}
+        aria-valuetext={'Frame '+count(selected)}/>
+      <div class="transport">
+        <button type="button" data-prev aria-label="Previous frame">←</button>
+        <button type="button" data-play>Play</button>
+        <button type="button" data-next aria-label="Next frame">→</button>
+        <button type="button" data-start>Play from start</button>
+        <select aria-label="Playback speed">
+          <option value=".125">⅛×</option>
+          <option value=".25" selected={paired}>¼×</option>
+          <option value=".5">½×</option>
+          <option value="1" selected={!paired}>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <figcaption>
+    {paired
+      ? 'Both screens use the same movie clock. From frame 11,799 onward the buttons match. Step to frame 11,833 to see the decision.'
+      : 'Select Approach to skip the wait. The controller shows the recorded input. Health points (HP) and positions come from memory after each update.'}
+  </figcaption>
+</figure>
+<script>
+  import {clock} from '../film/experiments';
+  import {clipFor,count,direction,explain,readout,type Track} from './pass-replay';
+
+  for(const root of document.querySelectorAll<HTMLElement>('[data-escape]')) {
+    const paired=root.dataset.escape==='compare';
+    const urls:Record<string,string>=JSON.parse(root.dataset.files!);
+    const range=root.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const speed=root.querySelector('select')!;
+    const play=root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const start=root.querySelector<HTMLButtonElement>('[data-start]')!;
+    const prev=root.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next=root.querySelector<HTMLButtonElement>('[data-next]')!;
+    const stops=root.querySelectorAll<HTMLButtonElement>('[data-seek]');
+    const label=root.querySelector<HTMLElement>('[data-current]')!;
+    const caption=root.querySelector<HTMLElement>('[data-caption]')!;
+    const first=Number(range.min), last=Number(range.max);
+    const tracks=Array.from(root.querySelectorAll<HTMLElement>('[data-track]'), t=>({
+      id:t.dataset.track as Track,
+      img:t.querySelector('img')!,
+      x:t.querySelector<HTMLElement>('[data-position]')!,
+      hp:t.querySelector<HTMLElement>('[data-health]')!,
+      pad:t.querySelector<HTMLElement>('[data-pad]')!,
+      keys:t.querySelectorAll<SVGElement>('[data-key]'),
+      svg:t.querySelector('svg')!,
+      preload:new Image(),
+    }));
+    let frame=range.valueAsNumber, call=0, lastTime=0, credit=0;
+    function paint(row:number){
+      frame=Math.min(last, Math.max(first,row));
+      for(const t of tracks) {
+        const {dx,dy,file}=clipFor(t.id,frame);
+        if(t.img.getAttribute('src')!==urls[file]) t.img.src=urls[file];
+        const style=t.img.parentElement!.style;
+        style.setProperty('--dx',String(dx));
+        style.setProperty('--dy',String(dy));
+        const [position,hp]=readout(t.id,frame);
+        t.x.textContent=position;
+        t.hp.textContent=hp;
+        const held=direction(t.id,frame);
+        t.pad.textContent=held||'No buttons';
+        for(const key of t.keys) key.classList.toggle('held',held===key.dataset.key);
+        t.svg.setAttribute('aria-label',held?'Held '+held:'No buttons held');
+        t.img.alt=`Frame ${count(frame)}. ${position}. ${hp}.`;
+        const ahead=clipFor(t.id,Math.min(frame+64,last)).file;
+        if(ahead!==file && t.preload.getAttribute('src')!==urls[ahead]) t.preload.src=urls[ahead];
+      }
+      label.textContent='Frame '+count(frame);
+      caption.textContent=explain(frame,paired);
+      range.valueAsNumber=frame;
+      range.setAttribute('aria-valuetext',label.textContent);
+      prev.disabled=frame===first;
+      next.disabled=frame===last;
+      for(const b of stops) b.setAttribute('aria-pressed',String(Number(b.dataset.seek)===frame));
+    }
+    function pause(){
+      cancelAnimationFrame(call);
+      call=0;
+      play.textContent=frame===last?'Replay':'Play';
+    }
+    function seek(n:number){paint(n);pause();}
+    function tick(time:number){
+      credit+=Math.max(0,time-lastTime)*Number(speed.value)*clock[0]/(1000*clock[1]);
+      lastTime=time;
+      const n=Math.floor(credit);
+      credit-=n;
+      if(n) paint(frame+n);
+      if(frame===last) pause();
+      else call=requestAnimationFrame(tick);
+    }
+    function run(){
+      if(frame===last) paint(first);
+      play.textContent='Pause';
+      lastTime=performance.now();
+      credit=0;
+      call=requestAnimationFrame(tick);
+    }
+    play.onclick=()=>call?pause():run();
+    start.onclick=()=>{seek(first);run();};
+    prev.onclick=()=>seek(frame-1);
+    next.onclick=()=>seek(frame+1);
+    range.oninput=()=>seek(range.valueAsNumber);
+    range.onpointerdown=pause;
+    for(const b of stops) b.onclick=()=>seek(Number(b.dataset.seek));
+    root.addEventListener('keydown', event=>{
+      if(event.target===range || event.target===speed || event.metaKey || event.ctrlKey || event.altKey) return;
+      if(event.key==='ArrowLeft' || event.key==='ArrowRight'){
+        event.preventDefault();
+        seek(frame+(event.key==='ArrowLeft'?-1:1));
+      }
+    });
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+    paint(frame);
+    root.querySelector<HTMLElement>('.controls')!.hidden=false;
+    root.querySelector<HTMLElement>('.stops')!.hidden=false;
+  }
+</script>
+<style>
+  .pass-player{container:replay / inline-size;margin-inline:0;min-width:0}
+  .pass-player h3{margin:0 0 12px;font:var(--lemurs-section);font-size:clamp(21px,2.4vw,27px)}
+  .unit{color:var(--cream);background:var(--night);font-variant-numeric:tabular-nums;font-size:16px;line-height:1.3}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+  .track{text-align:center;min-width:0}
+  .screen{overflow:auto;container-type:inline-size}
+  .crop{--px:1px;position:relative;margin:auto;overflow:hidden;width:calc(256 * var(--px));height:calc(240 * var(--px))}
+  @container(min-width:512px){.crop{--px:2px}}
+  .crop img{position:absolute;display:block;max-width:none;image-rendering:pixelated;
+    width:calc(2048 * var(--px));height:calc(1920 * var(--px));
+    left:calc(-1 * var(--dx) * var(--px));top:calc(-1 * var(--dy) * var(--px))}
+  .metrics,.controller{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 auto;padding:8px 14px}
+  .metrics{border-bottom:1px solid #ffffff35;flex-wrap:wrap}
+  .controller :global(svg.pad){width:min(64%,213px);margin:0}
+  [data-health],[data-pad],[data-current]{font-weight:700;color:var(--gold)}
+  [data-current]{font-size:21px}
+  .info{padding:13px}
+  .info p{font:inherit;margin:8px 0 14px;min-height:4em}
+  .attempt{display:block;padding:9px;background:#ffffff15}
+  .paired .track:first-child .attempt{box-shadow:inset 0 3px var(--gold)}
+  .stops:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  button,select{font:inherit;font-weight:650;color:var(--cream);background:#ffffff18;min-height:44px;
+    padding:6px 8px;cursor:pointer;border:0}
+  button span{display:block;font-size:14px;font-weight:450}
+  button:disabled{cursor:default;opacity:.44}
+  button[aria-pressed=true],[data-play]{background:var(--gold);color:var(--night)}
+  button:not(:disabled):hover{text-decoration:underline}
+  :focus-visible{outline:2px solid var(--cream);outline-offset:-3px}
+  .controls{padding:2px 13px 14px;border-top:1px solid #ffffff38}
+  .controls input{appearance:auto;width:100%;height:32px;accent-color:var(--gold);margin:0}
+  .transport{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+  [data-prev],[data-next]{min-width:44px}
+  [data-play]{min-width:80px}
+  select{background:var(--cream);color:var(--night)}
+  @container(min-width:540px) {
+    .paired .layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+    .paired .track:first-child{border-right:1px solid #ffffff38}
+    .paired .info{grid-column:1/-1}
+    .paired .info p{min-height:2.6em}
+    .paired .stops:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  @container(min-width:756px) {
+    .pass-player:not(.paired) .layout{grid-template-columns:512px minmax(0,1fr)}
+    .pass-player:not(.paired) .track{display:contents}
+    .pass-player:not(.paired) .screen{grid-row:1/4}
+    .pass-player:not(.paired) .metrics{grid-column:2;width:100%;grid-row:3;align-self:end}
+    .pass-player:not(.paired) .controller{grid-column:2;width:100%;grid-row:2;border-block:1px solid #ffffff38;align-self:end}
+    .pass-player:not(.paired) .info{grid-column:2;grid-row:1}
+    .pass-player:not(.paired) .info p{min-height:5.2em}
+    .paired .stops:not([hidden]){grid-template-columns:repeat(8,minmax(0,1fr))}
+  }
+  @container replay (max-width:539px) {
+    .paired .screen{height:114px;overflow:hidden}
+    .paired .crop{top:-102px}
+    .paired .controller{padding-block:4px}
+    .paired .controller :global(svg.pad){width:129px}
+    .paired .metrics{font-size:15px}
+    .info p{min-height:4em}
+    .stops:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+    .stops button{font-size:14px}
+    .controller :global(svg.pad){width:min(61%,185px)}
+  }
+</style>

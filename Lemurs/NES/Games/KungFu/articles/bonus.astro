@@ -54,7 +54,7 @@ const events = [['Enter stairs',1],['Walk to the edge',8],['Start bonus',10],['C
 </p>
 <p>
   The model matches <a href={src+'bonus.csv'}>598 recorded transitions</a> across {entries.length} distinct entries. Treating every fraction as 128 misses 37 floor loads.
-  The model covers ordinary stairs. The <a href={src+'Search.md'}>knife experiment</a> tests what happens when a hit wraps the health byte on the way out.
+  The model covers ordinary stairs. The <a href="/blog/kung-fu-knife/">knife experiment</a> shows what happens when a lethal hit sets health to 255 on the way out.
 </p>
 <style>
   fieldset {margin:0;min-width:0;background:var(--lemurs-sleeve);color:var(--cream);border:0;padding:clamp(16px,3vw,30px);border-bottom:5px solid var(--brick)}
