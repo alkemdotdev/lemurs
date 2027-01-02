@@ -14,6 +14,50 @@ GAME = "ba57badd19db565481c5d9d7f86bfa0a919725a9661144d69925f501c9a0f4a1"
 FIRST = "8d593545e2ec664c051170d60d6f8c5c34b4fe185b42b446136ef2be51312238"
 CARD = "e59477214c7090b3978a5262b4b7f28c03d3416589f9565edf664c52c488c954"
 ROUTES = {
+    "8c98a5d0eaa142aea7554b6916017aeec56d1ad5457dde88f96f80f52b8abaf1": {
+        "ready": [487, 3033, 6046, 8548, 13376],
+        "knockouts": [1769, 4298, 7323, 14677],
+        "stairs": [1996, 4470, 7515, 11868, 14839],
+        "health": [255, 0, 255, 1, 36],
+        "loads": [2874, 5887, 8389, 13217],
+        "finish": 14841,
+        "rescue": 15581,
+        "ram": "c5fc47bd52286023ae2ba6f0a4c2a95b4b26c879fb764e856f93dcd507d9ea92",
+        "wizard_minimum": 48,
+    },
+    "fd67273d6e4c30224527412b7a06487211676f46bf4e3bca7142bc157cdd1012": {
+        "ready": [487, 3033, 6046, 8548, 13376],
+        "knockouts": [1769, 4298, 7323, 14677],
+        "stairs": [1996, 4470, 7515, 11862, 14839],
+        "health": [255, 0, 255, 1, 36],
+        "loads": [2874, 5887, 8389, 13217],
+        "finish": 14841,
+        "rescue": 15581,
+        "ram": "b43d89e0a6036f1c27dc7a16b385d436cbd53cc5b786b67e2f8bfc7c2676b95b",
+        "wizard_minimum": 48,
+    },
+    "57a818c5cc6c26d2c88f80cc86469865da21692c48b6e6b4e5b536f57d949026": {
+        "ready": [487, 3033, 6046, 8570, 13398],
+        "knockouts": [1769, 4298, 7329, 14699],
+        "stairs": [1996, 4470, 7540, 11890, 14861],
+        "health": [255, 0, 255, 1, 36],
+        "loads": [2874, 5887, 8411, 13239],
+        "finish": 14863,
+        "rescue": 15603,
+        "ram": "b89e5b3f069598dc35a90fbc841bdd8ac0ad63d0f8d87eaa4770007ea24a90cb",
+        "wizard_minimum": 48,
+    },
+    "a46261b7774dda3fa91cb9772a5ab7609824c3368af3c4b2e6aa80123d7f9b88": {
+        "ready": [487, 3033, 6046, 8570, 13398],
+        "knockouts": [1769, 4298, 7329, 14699],
+        "stairs": [1996, 4470, 7540, 11884, 14861],
+        "health": [255, 0, 255, 1, 36],
+        "loads": [2874, 5887, 8411, 13239],
+        "finish": 14863,
+        "rescue": 15603,
+        "ram": "358a1192c4f32f3da8e2bdc8d278afe57d0e7d569d466280862078d169730e70",
+        "wizard_minimum": 48,
+    },
     "6318c3e21609f145b9b1e5b689cc4d2a552d573f11a6817f076ed4cac1b54d05": {
         "ready": [487, 3044, 6057, 8603, 13904],
         "knockouts": [1769, 4309, 7340, 15205],
@@ -21,6 +65,7 @@ ROUTES = {
         "health": [1, 0, 1, 37, 36],
         "loads": [2885, 5898, 8444, 13745],
         "finish": 15369,
+        "wizard_minimum": 48,
         "rescue": 16109,
         "ram": "4db4f6c2d6abbdac4956af8324615299587a6d6513e9f78fd420c4d09a0ab2ae",
     },
@@ -43,6 +88,16 @@ ROUTES = {
         "finish": 13092,
         "rescue": 13832,
         "ram": "96789c6118e3cd72fb4d828ea37c81d9020474d5fbf95efd2ebc230a6fb1f17a",
+    },
+    "e46655e7808ef08e9f990561997392db9ac8449c4d83b87b076144a32a2a0f49": {
+        "ready": [487, 3033, 6046, 8548, 11605],
+        "knockouts": [1769, 4298, 7323, 9833, 12906],
+        "stairs": [1996, 4470, 7515, 10030, 13068],
+        "health": [255, 0, 255, 1, 36],
+        "loads": [2874, 5887, 8389, 11446],
+        "finish": 13070,
+        "rescue": 13810,
+        "ram": "aaa509cffde9f689a8c6546d0fd7973dd766105ba177fe1df6f8684942b614a7",
     },
 }
 
@@ -213,6 +268,10 @@ def observe(stream):
                 check(f"row {row} floor load", r[0x5F], prior[0x5F] + 1)
                 result["loads"].append(row)
             mode = prior[0x51], r[0x51]
+            if r[0x5F] == 3 and (r[0x51] == 2 or mode == (2, 3)):
+                result["wizard_minimum"] = min(
+                    result.get("wizard_minimum", 255), r[0x4A5]
+                )
             if mode == (1, 2) or blank:
                 if blank:
                     check(f"row {row} play mode", r[0x51], 2)
@@ -229,7 +288,7 @@ def observe(stream):
             if mode == (2, 3):
                 result["stairs"].append(row)
                 result["health"].append(r[0x4A6])
-                if r[0x5F] == 3 and row == 12337:
+                if r[0x5F] == 3 and len(result["knockouts"]) == 3:
                     check("Wizard at the stairs", r[0x4A5], 48)
                 if r[0x5F] == 4:
                     last_stair = row

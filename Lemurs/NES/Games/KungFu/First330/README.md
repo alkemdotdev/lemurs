@@ -9,7 +9,31 @@ The run clock starts on frame 487 when READY disappears, stops at the
 empty exit on frame 13,103 and stays at 3:29.921 through the rescue on
 frame 13,843. Counts include lag and use 3,579,546 / 59,561 frames per second.
 
-## Rebuild the picture sheets
+## Replay the 3:29.372 turn on floor 3
+
+[Play the new run](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/?frame=7493#reverse-jump).
+The [second input](../Book/Inputs/reverse.csv) uses the same player with
+a separate clock, controller schedule and [sheet index](reverse/index.json).
+It opens on the hit at frame 7,515. The visible finish is frame 13,070.
+The rescue appears on frame 13,810. QuickNES and the capture agree on
+every RAM byte from frame 2 through frame 14,234.
+
+To verify this version, set `PADS` to `kung-fu-reverse.pads` from the
+article and run the following commands after building `capture` as below.
+Set `QUICK_RAM` only if you have the matching 14,234-row QuickNES trace.
+
+```sh
+job=reverse-jump
+game=Lemurs/NES/Games/KungFu
+target/release/capture "$ROM" "$PADS" "$job" run 1 14234
+node "$game/First330/export.ts" "$job" --reverse --check
+```
+
+The 223 sheets include 29 from the two-frame turn, 5 from the first
+sub-3:30 clear and 189 new ones. The exporter checks the decoded RGBA
+of every sheet against the capture, including the final padding.
+
+## Rebuild the picture sheets for 3:29.921
 
 Use [the US cartridge](../cartridge.json) and the article’s **one knife
 jump** input download. The [button list](../Book/Inputs/single.csv)

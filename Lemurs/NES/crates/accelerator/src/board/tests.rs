@@ -143,6 +143,8 @@ fn mmc3_work_ram_protection_and_open_bus() {
     b.cpu_write(0xa001, 0x80);
     assert_eq!(b.cpu_read(0x6000, 3), 9);
     b.cpu_write(0x6000, 5);
+    // Only MMC6 ties the RAM to a bit of the bank select register.
+    b.cpu_write(0x8000, 6);
     assert_eq!(b.cpu_read(0x6000, 3), 5);
 }
 
@@ -179,11 +181,15 @@ fn mmc6_permissions_and_mirrors() {
     let mut b = Board::parse(&rom).unwrap();
     assert_eq!(b.ram().len(), 1024);
     assert!(b.set_chip(super::Mmc3Chip::NecBC).is_err());
+    let mut mmc3 = Board::parse(&image(0x40, 2, 1)).unwrap();
+    assert!(mmc3.set_chip(super::Mmc3Chip::Mmc6).is_err());
     b.cpu_write(0xa001, 0xff);
     b.cpu_write(0x9ffe, 0x20);
     assert_eq!(b.cpu_read(0x7000, 0x55), 0x55);
     b.cpu_write(0xbfff, 0xf0);
     b.cpu_write(0x7000, 0x5a);
+    b.cpu_write(0x71ff, 0x5b);
+    b.cpu_write(0x7200, 0x62);
     b.cpu_write(0x7fff, 0x63);
     b.cpu_write(0x6000, 1);
     for addr in 0x6000..0x7000 {
@@ -197,7 +203,13 @@ fn mmc6_permissions_and_mirrors() {
     for mask in 0..16 {
         let mut c = b.clone();
         c.cpu_write(0xa001, mask << 4);
-        for (addr, read, write, old) in [(0x7000, 2, 1, 0x5a), (0x73ff, 8, 4, 0x63)] {
+        c.cpu_write(0x8000, 0x26); // An ordinary bank select that keeps bit 5
+        for (addr, read, write, old) in [
+            (0x7000, 2, 1, 0x5a),
+            (0x71ff, 2, 1, 0x5b),
+            (0x7200, 8, 4, 0x62),
+            (0x73ff, 8, 4, 0x63),
+        ] {
             let expected = if mask & read != 0 {
                 old
             } else if mask & 10 == 0 {
@@ -334,8 +346,10 @@ fn sharp_and_nec_disagree_on_automatic_zero_reload() {
 
 #[test]
 fn consecutive_reload_requests_clear_different_counter_bits() {
-    for (part, clocks) in [(0, 0xa8), (2, 0xa8), (4, 0xff)] {
-        let mut board = Board::parse(&nes2(image(0x40, 2, 1), part)).unwrap();
+    for (part, ram, clocks) in [(0, 0, 0xa8), (1, 4, 0xff), (2, 0, 0xa8), (4, 0, 0xff)] {
+        let mut rom = nes2(image(0x40, 2, 1), part);
+        rom[10] = ram;
+        let mut board = Board::parse(&rom).unwrap();
         board.cpu_write(0xe001, 0);
         board.cpu_write(0xc000, 0x28);
         board.cpu_write(0xc001, 0);
@@ -350,6 +364,16 @@ fn consecutive_reload_requests_clear_different_counter_bits() {
         board.cpu_write(0xc001, 0);
         edge(&mut board, 21 + 12 * clocks);
         assert!(!board.irq());
+        // With a latch of zero the counter rests there. NEC needs a transition.
+        edge(&mut board, 33 + 12 * clocks);
+        board.cpu_write(0xc000, 0);
+        board.cpu_write(0xc001, 0);
+        edge(&mut board, 45 + 12 * clocks);
+        assert!(board.irq());
+        board.cpu_write(0xe000, 0);
+        board.cpu_write(0xe001, 0);
+        edge(&mut board, 57 + 12 * clocks);
+        assert_eq!(board.irq(), part != 4, "part {part}");
     }
 }
 

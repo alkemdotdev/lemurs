@@ -179,6 +179,8 @@ private structure Backend where
   unmask : String
   /-- RTS reads the address it pulled, then steps past it. -/
   land : String
+  /-- The next opcode, if its instruction is at hand and fits too. -/
+  next : Option String
   brk : String
   jam : String
 
@@ -196,6 +198,7 @@ private def precise : Backend where
   jump target := s!"self.pc = {target};"
   unmask := ""
   land := "self.fetch(bus);"
+  next := none
   brk := "self.fetch(bus); self.enter(bus, true);"
   jam := "return self.jam(bus, op);"
 
@@ -220,6 +223,7 @@ private def calm : Backend where
   jump target := s!"let target = {target}; self.jump(bus, target);"
   unmask := "bus.unmask()?; "
   land := "self.land(bus)?;"
+  next := some "bus.next()"
   brk := "return None;"
   jam := "return None;"
 
@@ -332,9 +336,40 @@ private def emit (b : Backend) : Op → String
   | .nop => b.idle
   | .jam => b.jam
 
+/-- Instructions that usually follow this one. Run them before going back to the
+    dispatch. The first of a pair writes no memory, so the bytes after it stand. -/
+private def successors (op : UInt8) : List UInt8 :=
+  match documented op with
+  | some (.read _ (.compare _)) => [0xd0, 0xf0, 0x90, 0xb0]  -- BNE, BEQ, BCC, BCS
+  | some (.changeReg _ _) => [0xd0, 0x10]                    -- BNE, BPL
+  | some (.read _ .bit) => [0x10, 0x50, 0x70, 0xf0, 0xd0]    -- BPL, BVC, BVS, BEQ, BNE
+  | some (.read .imm .and) => [0xf0, 0xd0]                   -- BEQ, BNE
+  | some (.flag 1 false) => [0x69, 0x65]                     -- CLC, then ADC
+  | some (.flag 1 true) => [0xe9, 0xe5]                      -- SEC, then SBC
+  | _ => []
+
+private def hex (op : UInt8) : String := "0x" ++ op.toBitVec.toHex
+
+/-- A branch runs here only if it stays on its page, so a pair never stops halfway. -/
+private def follow (b : Backend) (op : UInt8) : String := Id.run do
+  let some next := b.next | return ""
+  if (successors op).isEmpty then return ""
+  let mut decisions := ""
+  let mut others := ""
+  for op in successors op do
+    match documented op with
+    | some (.branch mask on) => decisions := decisions ++ s!"{hex op} => {b.holds mask on}, "
+    | some other => others := others ++ s!"{hex op} => \{ self.fetch(bus); {emit b other} } "
+    | none => return panic! s!"unknown successor {op}"
+  if others.isEmpty then
+    return s!" let taken = match {next} \{ {decisions}_ => return Some(()) };" ++
+      " self.short_branch(bus, taken);"
+  return s!" match {next} \{ {others}_ => \{} }"
+
 private def arm (b : Backend) (op : UInt8) : String :=
   match documented op <|> undocumented op with
-  | some instruction => "            0x" ++ op.toBitVec.toHex ++ " => { " ++ emit b instruction ++ " }"
+  | some instruction =>
+    s!"            {hex op} => \{ " ++ emit b instruction ++ follow b op ++ " }"
   | none => panic! s!"missing opcode {op}"
 
 /-- Generate both register and ordered bus expectations with MOS6502.stepWithNmi.

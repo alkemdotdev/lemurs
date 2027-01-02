@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1060" viewBox="0 0 1120 1060" role="img" aria-labelledby="title desc" font-family="Chivo,Arial,sans-serif" font-size="19" fill="#30221f">
+<title id="title">NES emulator throughput · Four active sound channels</title>
+<desc id="desc">NTSC · RGB + 48kHz audio · 128 games at once. AMD Ryzen Threadripper PRO 9985WX 64-Cores · 64 cores · 128 threads · 3 trials. Bars show the frames per second of all streams together.</desc>
+<rect width="1120" height="1060" fill="#d7bf9e"/>
+<path d="M0 0H1025V37Q1025 113 949 113H0Z" fill="#211b19"/>
+<g fill="#f0d6ad">
+<text x="34" y="49" font-size="30" font-family="Fraunces,Georgia,serif" font-weight="700">NES emulator throughput · Four active sound channels</text>
+<text x="34" y="91" font-size="22">NTSC · RGB + 48kHz audio · 128 games at once</text></g>
+<g fill="none" stroke-width="5">
+<path d="M0 113H949Q1025 113 1025 37V0" stroke="#c18f45"/>
+<path d="M0 118H949Q1030 118 1030 37V0" stroke="#b46233"/>
+<path d="M0 123H949Q1035 123 1035 37V0" stroke="#a54636"/>
+<path d="M0 128H949Q1040 128 1040 37V0" stroke="#793f49"/>
+<path d="M0 133H949Q1045 133 1045 37V0" stroke="#425f65"/></g>
+<g font-weight="700">
+<text x="34" y="161">Emulator</text>
+<text x="716" y="161" text-anchor="end">Total frames/s</text>
+<text x="872" y="161" text-anchor="end">Per core</text>
+<text x="1086" y="161" text-anchor="end">NES cycles/s/core</text>
+</g>
+<path d="M18 182H1102" stroke="#b49a7b"/>
+<g transform="translate(0,182)">
+<text x="34" y="41" font-size="22" font-weight="700">Lemurs event-driven</text>
+<text x="34" y="54" font-size="16" fill="#594135"></text>
+<rect x="284" y="22" width="276.00" height="22" fill="#214f50"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">2,774,752</text>
+<text x="872" y="41">43,355</text>
+<text x="1086" y="41" fill="#214f50" font-weight="700">1,291.1M</text>
+</g></g>
+<path d="M18 248H1102" stroke="#b49a7b"/>
+<g transform="translate(0,248)">
+<text x="34" y="34" font-size="22" font-weight="700">QuickNES</text>
+<text x="34" y="54" font-size="16" fill="#594135">1.0-WIPa3bcb8f</text>
+<rect x="284" y="22" width="235.76" height="22" fill="#214f50"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">2,370,209</text>
+<text x="872" y="41">37,035</text>
+<text x="1086" y="41" fill="#214f50" font-weight="700">1,102.9M</text>
+</g></g>
+<path d="M18 314H1102" stroke="#b49a7b"/>
+<g transform="translate(0,314)">
+<text x="34" y="34" font-size="22" font-weight="700">FCEUmm</text>
+<text x="34" y="54" font-size="16" fill="#594135">(SVN)dac51b8</text>
+<rect x="284" y="22" width="100.21" height="22" fill="#214f50"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">1,007,427</text>
+<text x="872" y="41">15,741</text>
+<text x="1086" y="41" fill="#214f50" font-weight="700">468.8M</text>
+</g></g>
+<path d="M18 380H1102" stroke="#b49a7b"/>
+<g transform="translate(0,380)">
+<text x="34" y="34" font-size="22" font-weight="700">BloodNES</text>
+<text x="34" y="54" font-size="16" fill="#594135">3493200</text>
+<rect x="284" y="22" width="22.09" height="22" fill="#214f50"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">222,045</text>
+<text x="872" y="41">3,469</text>
+<text x="1086" y="41" fill="#214f50" font-weight="700">103.3M</text>
+</g></g>
+<path d="M18 446H1102" stroke="#b49a7b"/>
+<g transform="translate(0,446)">
+<text x="34" y="34" font-size="22" font-weight="700">Nestopia</text>
+<text x="34" y="54" font-size="16" fill="#594135">2.0.0f7f5868</text>
+<rect x="284" y="22" width="14.71" height="22" fill="#214f50"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">147,875</text>
+<text x="872" y="41">2,311</text>
+<text x="1086" y="41" fill="#214f50" font-weight="700">68.8M</text>
+</g></g>
+<rect x="18" y="512" width="1084" height="66" fill="#edd6b4"/>
+<path d="M18 512H1102" stroke="#b49a7b"/>
+<g transform="translate(0,512)">
+<text x="34" y="34" font-size="22" font-weight="700">TetaNES</text>
+<text x="34" y="54" font-size="16" fill="#594135">1.0.0</text>
+<rect x="284" y="22" width="5.33" height="22" fill="#30221f"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">53,569</text>
+<text x="872" y="41">837</text>
+<text x="1086" y="41" fill="#30221f" font-weight="700">24.9M</text>
+</g></g>
+<path d="M18 578H1102" stroke="#b49a7b"/>
+<g transform="translate(0,578)">
+<text x="34" y="34" font-size="22" font-weight="700">Mesen</text>
+<text x="34" y="54" font-size="16" fill="#594135">0.9.9</text>
+<rect x="284" y="22" width="5.27" height="22" fill="#8b3326"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">52,958</text>
+<text x="872" y="41">827</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">24.6M</text>
+</g></g>
+<path d="M18 644H1102" stroke="#b49a7b"/>
+<g transform="translate(0,644)">
+<text x="34" y="34" font-size="22" font-weight="700">x-nes</text>
+<text x="34" y="54" font-size="16" fill="#594135">0.1.2</text>
+<rect x="284" y="22" width="4.89" height="22" fill="#8b3326"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">49,117</text>
+<text x="872" y="41">767</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">22.9M</text>
+</g></g>
+<path d="M18 710H1102" stroke="#b49a7b"/>
+<g transform="translate(0,710)">
+<text x="34" y="41" font-size="22" font-weight="700">Lemurs native</text>
+<text x="34" y="54" font-size="16" fill="#594135"></text>
+<rect x="284" y="22" width="4.18" height="22" fill="#8b3326"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">41,986</text>
+<text x="872" y="41">656</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">19.5M</text>
+</g></g>
+<path d="M18 776H1102" stroke="#b49a7b"/>
+<g transform="translate(0,776)">
+<text x="34" y="34" font-size="22" font-weight="700">YANE</text>
+<text x="34" y="54" font-size="16" fill="#594135">1.1.11</text>
+<rect x="284" y="22" width="4.15" height="22" fill="#8b3326"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">41,733</text>
+<text x="872" y="41">652</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">19.4M</text>
+</g></g>
+<path d="M18 842H1102" stroke="#b49a7b"/>
+<g transform="translate(0,842)">
+<text x="34" y="34" font-size="22" font-weight="700">nes-sim</text>
+<text x="34" y="54" font-size="16" fill="#594135">0.4.0</text>
+<rect x="284" y="22" width="3.00" height="22" fill="#8b3326"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">29,482</text>
+<text x="872" y="41">461</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">13.7M</text>
+</g></g>
+<path d="M18 908H1102" stroke="#b49a7b"/>
+<g transform="translate(0,908)">
+<text x="34" y="41" font-size="22" font-weight="700">Lemurs Lean</text>
+<text x="34" y="54" font-size="16" fill="#594135"></text>
+<rect x="284" y="22" width="3.00" height="22" fill="#8b3326"/>
+<g text-anchor="end" font-size="22">
+<text x="716" y="41" font-weight="700">2,639</text>
+<text x="872" y="41">41</text>
+<text x="1086" y="41" fill="#8b3326" font-weight="700">1.2M</text>
+</g></g>
+<path d="M18 974H1102" stroke="#785946" stroke-width="2"/>
+
+<g transform="translate(0,984)">
+<rect width="1120" height="76" fill="#322826"/>
+<text x="34" y="32" fill="#f0d6ad" font-weight="700">AMD Ryzen Threadripper PRO 9985WX 64-Cores · 64 cores · 128 threads · 3 trials</text>
+<text x="34" y="58" fill="#f0d6ad" font-size="17">Every stream is one game in its own process. NES cycles are CPU cycles, 29,780.5 per frame.</text>
+</g>
+</svg>

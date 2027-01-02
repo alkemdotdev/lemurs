@@ -22,6 +22,12 @@ test('the build accepts public files and rejects links, private artifacts and pa
   const cases = [
     ['game.SAV', 'synthetic', 'file type'],
     ['nested/game.state', 'synthetic', 'file type'],
+    ['replays/kungfu/329/other.pads', 'synthetic', 'file type'],
+    ['replays/kungfu/329/other.csv', 'synthetic', 'file type'],
+    ['replays/kungfu/329/other.py', 'synthetic', 'file type'],
+    ['replays/kungfu/329/kung-fu-329.pads', 'synthetic', 'SHA-256'],
+    ['replays/kungfu/329/kung-fu-329.csv', 'synthetic', 'SHA-256'],
+    ['replays/kungfu/329/quicknes.py', 'synthetic', 'SHA-256'],
     ['nested/copy.nes', 'NES\x1a', 'file type'],
     ['nested/_redirects', '/a /b 301', 'file type'],
     ['_redirects', '/games/nes/* https://example.org/:splat 301', 'Unexpected game redirects'],

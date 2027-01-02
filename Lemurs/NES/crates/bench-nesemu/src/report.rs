@@ -1,12 +1,14 @@
 //! Both views use the throughput of the median elapsed time. Taking a
 //! median after converting to rates would disagree for an even sample count.
 mod plot;
+mod streams;
 #[cfg(test)]
 mod tests;
 use crate::{BASELINE, Case, Entry, OutputMode, Report, Status};
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
 use std::fmt::Write;
+pub use streams::render as render_streams;
 
 fn median_twice(mut times: Vec<u64>) -> u128 {
     times.sort_unstable();
