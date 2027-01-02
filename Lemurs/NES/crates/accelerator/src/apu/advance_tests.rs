@@ -157,3 +157,62 @@ fn any_split_of_a_wait_equals_single_ticks() {
     println!("{seen:#?}");
     assert!(seen.values().all(|&count| count >= 50), "{seen:#?}");
 }
+
+/// A prediction that drops by one on every tick until its event is exact at any
+/// distance. Check that in every state of the sequencer and the sample unit.
+#[test]
+fn every_tick_brings_a_predicted_event_one_cycle_closer() {
+    let idle = Apu::new(true);
+    for (five_step, steps) in [false, true].into_iter().zip(SEQUENCE_STEPS) {
+        for phase in 0..=*steps.last().unwrap() {
+            // Each mask, requested mode and restart in flight.
+            for rest in 0..20 {
+                let mut apu = Apu {
+                    five_step,
+                    phase,
+                    inhibit: rest >= 10,
+                    next_five_step: rest % 2 != 0,
+                    reset_delay: rest % 10 / 2,
+                    ..idle.clone()
+                };
+                let before = apu.cycles_to_irq();
+                apu.tick();
+                let after = apu.cycles_to_irq().or(apu.irq().then_some(0));
+                let case = format_args!("five step {five_step}, phase {phase}, rest {rest}");
+                assert_eq!(before, after.map(|cycles| cycles + 1), "{case}");
+            }
+        }
+    }
+    let mut apu = idle;
+    for number in 0..3 * 3 * 428 * 16 * 8 * 5 * 5 {
+        let mut rest = number;
+        let mut digit = |base: u32| {
+            let digit = rest % base;
+            rest /= base;
+            digit
+        };
+        let (buffer, request) = (digit(3), digit(3));
+        let dmc = Dmc {
+            // Empty, waiting to be played or supplied on this cycle.
+            full: buffer != 0,
+            just_filled: buffer == 2,
+            // No fetch is due, one is, or one came too late to cancel.
+            remaining: u16::from(request == 1),
+            finishing: request == 2,
+            timer: digit(428) as u16 + 1,
+            period: PERIODS[digit(16) as usize],
+            bits: digit(8) as u8 + 1,
+            load_delay: digit(5) as u8,
+            abort_delay: digit(5) as u8,
+            ..Dmc::new()
+        };
+        apu.dmc = dmc;
+        let before = apu.cycles_to_halt();
+        assert_eq!(before == Some(0), halts(&apu), "{dmc:?}");
+        if before != Some(0) {
+            apu.dmc.tick();
+            let after = apu.cycles_to_halt();
+            assert_eq!(before, after.map(|cycles| cycles + 1), "{dmc:?}");
+        }
+    }
+}

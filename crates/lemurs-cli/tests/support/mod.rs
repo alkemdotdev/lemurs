@@ -2,8 +2,9 @@ use std::fs;
 
 pub const GAME: &str = "Lemurs/Synthetic/Games/Example";
 
-// The stand-in game logs its arguments and emits the supplied receipt.
-pub fn fixture(marker: &str) -> tempfile::TempDir {
+// Slugs intentionally differ from folder names. Only the grader and search
+// targets can produce receipts, so routing either through replay must fail.
+pub fn fixture(commands: &str) -> tempfile::TempDir {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let game = root.join(GAME);
@@ -22,6 +23,10 @@ name = "fixture"
 [[lean_exe]]
 name = "reply"
 root = "Reply"
+
+[[lean_exe]]
+name = "example-replay"
+root = "Movie"
 "#,
     )
     .unwrap();
@@ -35,16 +40,102 @@ def main (args : List String) : IO Unit := do
     )
     .unwrap();
     fs::write(
-        game.join("game.toml"),
+        root.join("Movie.lean"),
+        r#"def main : IO Unit := IO.println "movie""#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("Lemurs/platforms.toml"),
+        "[platforms.test]\nmanifest = \"Synthetic/platform.toml\"",
+    )
+    .unwrap();
+    fs::write(
+        root.join("Lemurs/Synthetic/platform.toml"),
         r#"
-id = "test/game"
-target = "model"
-MARKER
-[[cases]]
-request = {version = 1}
-response = {version = 1}
+display_name = "Synthetic platform"
+
+[replay]
+reference = "lemurs-nes-lean"
+
+[engines.lemurs-nes-lean]
+display_name = "Reference"
+adapter = "lean"
+provides = ["frame-timing", "work-ram", "palette-indices"]
+
+[engines.lemurs-nes-rust]
+display_name = "Native"
+adapter = "native"
+aliases = ["rust"]
+compare = "compare"
+provides = ["frame-timing", "work-ram", "palette-indices"]
+
+[engines.lemurs-nes-rust-fast]
+display_name = "Fast"
+adapter = "fast"
+compare = "compare-fast"
+provides = ["frame-timing", "work-ram", "palette-indices"]
+
+[engines.ram-only]
+display_name = "State only"
+adapter = "state"
+provides = ["frame-timing", "work-ram"]
+
+[games.game]
+manifest = "Games/Example/game.toml"
+"#,
+    )
+    .unwrap();
+    fs::write(
+        game.join("game.toml"),
+        format!(
+            r#"
+display_name = "Example"
+
+[commands]
+replay = "example-replay"
+{commands}
+
+[replay]
+engines = true
+
+[graders.full-game]
+runner = "lake"
+target = "reply"
+requires = ["frame-timing", "work-ram", "palette-indices"]
+
+[revisions]
+world = "cartridge.json"
+
+[categories.synthetic]
+grader = "full-game"
+display_name = "Synthetic"
+rule_version = 1
+revision = "world"
+timing = "NTSC"
+clock = "elapsed"
+label = "Start to finish"
+unit = "ms"
+score_unit = "frames"
+direction = "min"
+rule = "Reach the finish."
+
+[categories.manual]
+display_name = "Manual"
+rule_version = 1
+revision = "world"
+timing = "NTSC"
+clock = "elapsed"
+label = "Start to finish"
+unit = "ms"
+direction = "min"
+rule = "Reach the finish with one hand."
 "#
-        .replace("MARKER", marker),
+        ),
+    )
+    .unwrap();
+    fs::write(
+        game.join("cartridge.json"),
+        r#"{"file_sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}"#,
     )
     .unwrap();
     fs::write(game.join("image"), "abc").unwrap();

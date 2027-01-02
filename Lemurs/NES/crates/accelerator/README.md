@@ -99,8 +99,9 @@ cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare
 cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine fast --headless
 ```
 
-The engine gives the same results as Lean. It was called `batched` before,
-and `--engine batched` still works. Like the other engines it plays one game.
+The engine gives the same results as Lean. Like the other engines it plays one
+game. It was called `batched` before, and `--engine batched` still works. Write
+`compare-fast` for `compare-batched`.
 
 Use `Machine::load_fast` for the same option in Rust. The regular
 `Machine::load` and `--engine native` paths still step the video chip one
