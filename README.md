@@ -6,6 +6,28 @@ An enemy blocks Thomas when it is **strictly ahead** and the gap is
 **at most its stopping distance**. At a gap of 18 px the Giant lets
 Thomas walk and Mr. X stops him. A tie blocks neither direction.
 
+## Follow a frame through the program
+
+The [US map](Map.md) accounts for all 32,768 program bytes.
+The [assembler](Disassemble.md), [C translation](Lift.md),
+[execution coverage](Coverage.md) and [C replay](ReplayC/README.md)
+check different claims. Use the articles and notes below to trace a
+particular result back to its source.
+
+| Mechanism | What we checked |
+| --- | --- |
+| [Game modes](Modes.md) | Menu choices, preparation, play, death, floor changes and the second loop. |
+| [Display](Display.md) | Thomas’s background tiles, sprites, queued jobs and the five-picture delay at Mr. X’s health bar. |
+| [Controller](Dispatch.md) | When the input handler runs and how releasing B clears a latch even on a skipped update. |
+| [Jump](Arc.md) | Uninterrupted arcs, the pause for a strike and early landings caused by hits. |
+| [Enemy groups](Spawns.md) | Random state, formation delay, slot reuse and arrival order. |
+| [Knife](Knife.md) | Collision before movement, hits on release and the lethal hit on the stairs. |
+| [Bosses](Boss.md) | Attack reach, repeated contacts and the nine points added to the Giant’s kick. |
+| [Score](Score.md) | Decimal carries, bonus payouts and the extra life. |
+| [Camera](Pixel.md) | The per-pixel calls, position at the edge and the stair decision. |
+
+### Compare the two stopping distances
+
 | Enemy | Kind | Last gap that blocks |
 | --- | --- | ---: |
 | Knife thrower, staff fighter, boomerang thrower | 2, 3, 4 | 8 px |
@@ -91,8 +113,9 @@ lake env lean --run Lemurs/NES/Games/KungFu/Decomp/Verify.lean "$ROM"
 
 [Verify.lean](Verify.lean) checks the file and payload digests, then reads
 the regions below from the 32 KiB program after the 16-byte header.
-It inserts those bytes into a temporary copy of the
-[proof template](Proof.lean.inc), compiles it, checks the theorem
+It combines the [movement](Proof.lean.inc), [input](Dispatch.lean.inc)
+and [camera](Pixel.lean.inc) templates, supplies the selected bytes
+to that temporary source, compiles it, checks the theorem
 dependencies and runs `leanchecker --fresh`. The temporary directory
 is private and removed after the check. The public tree contains no
 cartridge bytes. The ordinary repository audit checks the reusable
@@ -106,6 +129,8 @@ cartridge bytes. The ordinary repository audit checks the reusable
 | `$A6D1–$A6E2` | `walk_exact` checks the fraction and both pixel counters. `request_exact` connects a permitted step to the entry at `$A6D1` and the result at `$A6E3`. |
 | `$A7E9–$A7F4` and `$9B7A–$9B7C` | `probe_exact` checks that reaching the threshold writes the direction code to the probe. A miss leaves its previous value alone. |
 | `$A6F6–$A707` | `stairs_exact` checks the mode change, direction reset and first slot reset. `exit_join` links the two tests to [the progression model](../Physics/Progress.lean) given a cleared probe, its preserved result and an unchanged floor direction. |
+| `$A6E3–$A6F5`, `$A797–$A825` and `$9B6E–$9B7F` | [Pixel.walk_to_stairs](Pixel.md) follows a permitted step from the scan at `$A696` through the stack calls, pixel loop and final stair decision. |
+| `$87B5–$87DF`, `$9019–$9022` and `$A587–$A58F` | [Dispatch](Dispatch.md) checks the input comparisons, polling latch and fresh attack bits at the stated boundaries. |
 
 The proof executes [the shared NES CPU](../../../../Hardware/MOS6502/Step.lean)
 on straight-line blocks and checks both sides of the conditional branches.
@@ -115,7 +140,7 @@ It selects `$A734` for idle, `$A76B` for a block or `$A6D1` for a walk.
 Slot 5 comes first. The order changes which blocker the game encounters
 first, but the yes-or-no answer depends only on whether any slot blocks.
 
-On 1 January 2027 the private check audited 163 theorem declarations
+On 1 January 2027 the combined private check audited 348 theorem declarations
 with Lean 4.33.1. We changed one byte at a time in temporary proof inputs
 after checking the original cartridge. Each change broke its proof.
 
@@ -136,12 +161,15 @@ after checking the original cartridge. Each change broke its proof.
   directly, every X must be below 32,768 px and the cached measurements
   for nonzero kinds must still agree with the positions. The theorem
   using cached fields alone does not require that geometry assumption.
-- The camera proof covers the mathematical update. The cartridge proof
-  checks the walking request and the two stair decisions separately.
-  We still need to verify the intervening per-pixel calls from `$A6EF`
-  and show that the game reaches each comparison with the required state.
-  The local stair comparisons read no boss flag. This leaves open whether
+- A permitted walk from a valid camera state now has a connected proof.
+  At `$A6F6` it compares world X, scroll, offset, fraction and stair signal.
+  At `$A708` or `$A716` it compares the branch, mode, direction and first
+  slot. Entering the stairs means incrementing mode 2 to mode 3.
+  The stair comparisons read no boss flag. This leaves open whether
   Thomas can reach the edge before the boss falls.
+- We have not proved the caller establishes each precondition, the full
+  frame produces a particular image, or the whole game follows the
+  ordinary route. The C replay checks concrete executions.
 
 ## The two runs check where these assumptions hold
 
