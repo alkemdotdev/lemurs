@@ -167,7 +167,7 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 | --- | --- | --- |
 | CPU | [Shared 2A03 executor](../Hardware/MOS6502/README.md), binary arithmetic, 256 opcode bytes | Unstable opcodes vary between chips |
 | Video | 2C02, 2C07 or UA6538, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
-| Audio | [Early RP2A03G](APU.lean), get first, deterministic DMC phase | Late G/H double fetches and analog output |
+| Audio | [Early RP2A03G](APU.lean), get first, [sample timer as reset leaves it](#reset-decides-when-the-sample-timer-starts) | Late G/H double fetches and analog output |
 | Input | NES-001, two standard controllers or [other devices](Ports.md) | The first Famicom's extra clocks |
 | Cartridge | [Every documented board](Boards/README.md) | Battery persistence |
 
@@ -180,6 +180,37 @@ reset. `Console.power` keeps zero RAM, dot 0 and get first. The
 [FCEUX replay profile](Playback.md#match-an-fceux-cold-start) uses
 FCEUX’s RAM pattern, dot 0 and put first. These are reproducible startup
 choices. An individual console can start in a different phase.
+
+### Reset decides when the sample timer starts
+
+The timer of the sample channel (DMC) is no such choice. Reset clears the
+[shift register][timer] behind it, at power-on and on the reset button.
+
+| The first opcode falls on | First output clock |
+| --- | ---: |
+| A put (get first) | 1,012 CPU cycles later |
+| A get (put first) | 1,015 CPU cycles later |
+
+Both values come from a [gate-level simulation of the 2A03][breaks]. The
+[tests](ConsoleTests.lean) expect its first four sample fetches, cycle by cycle.
+
+With get first, a bit can slip into the register before its clock stops. The
+gates alone leave open how far it gets. A [recording that plays on a front-loading
+NES][r08] agrees with the simulation. We gave its buttons to the Rust engine one
+controller read at a time, with the video chip 5 dots ahead of the CPU. This start
+plays Super Mario Bros. 3 from World 1 to the last map of World 8. After any other
+slip the game gets no further than World 4.
+
+The PAL 2A07 starts the same way. A [comparison of the two chips][pal] lists
+another rate table and no other change to this register. We assume the same of the
+Dendy clone. The first 2A03, without a letter, needs its own profile. There reset
+[does not reach the reload of this register][letterless].
+
+[timer]: https://github.com/emu-russia/breaks/blob/ae0f1726ce972065adcbc236b2d22db31be752f6/HDL/APU/dpcm.v#L397-L423
+[breaks]: https://github.com/emu-russia/breaks
+[r08]: https://github.com/alyosha-tas/NES_replay_files/tree/841749f770847cbcb5d3af38c3bb72cec46f2b48
+[pal]: https://github.com/emu-russia/breaks/blob/ae0f1726ce972065adcbc236b2d22db31be752f6/BreakingNESWiki/APU/pal.md
+[letterless]: https://github.com/emu-russia/breaks/blob/ae0f1726ce972065adcbc236b2d22db31be752f6/BreakingNESWiki/APU/old_2a03.md#dpcm
 
 ### How long does a PPU latch bit stay high?
 

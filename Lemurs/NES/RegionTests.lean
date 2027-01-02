@@ -180,8 +180,9 @@ private def samplePeriod (r : Region) (rate : Nat) : Nat :=
 #guard each (fun r ↦ (List.range 16).map (samplePeriod r)) ==
   let ntsc := [428, 380, 340, 320, 286, 254, 226, 214, 190, 160, 142, 128, 106, 84, 72, 54]
   [ntsc, [398, 354, 316, 298, 276, 236, 210, 198, 176, 148, 132, 118, 98, 78, 66, 50], ntsc]
--- The first sample bit plays on a get, as on the 2A03.
-#guard each (fun r ↦ (APU.init r).dmc.timer + 1 == (APU.init r).dmc.period) == [true, true, true]
+-- The 2A07 has the same shift register with other reload values. We assume it of the clone.
+#guard each (fun r ↦ (APU.power r true).dmc.timer) == [1019, 1019, 1019]
+#guard each (fun r ↦ (APU.power r false).dmc.timer) == [1022, 1022, 1022]
 
 /-- The cycles from a $4017 write to each length clock and each rise of the interrupt. -/
 private def sequence (r : Region) (mode : UInt8) (cycles : Nat) : List Nat × List Nat := Id.run do

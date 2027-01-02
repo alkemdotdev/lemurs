@@ -260,10 +260,7 @@ def powerWith (cart : Cartridge.State) (profile : PowerOn) (video := true) : Sta
   let initial : PPU.State := if video then PPU.init cart else
     { PPU.init cart with pixels := { framebuffer := ByteArray.empty, emphasis := ByteArray.empty } }
   let ppu := { initial with dot := profile.dot.val, cycles := profile.dot.val }
-  -- Shift the entire audio clock. Flipping just the DMA bit would put
-  -- the DMC shifter and frame sequencer on the wrong half-cycle.
-  let apu := { APU.init cart.region with inhibit := cart.startup == .clone }
-  let apu := if profile.getFirst then apu else APU.tick apu
+  let apu := { APU.power cart.region profile.getFirst with inhibit := cart.startup == .clone }
   ((Bus.reset interface).run { cpu, bus := { ram, ppu, apu, pad2Connected := profile.pad2Connected } }).2
 
 def power (cart : Cartridge.State) : State := powerWith cart {}
@@ -319,6 +316,8 @@ def softReset (s : State) : State :=
     dma := none
     ppu := { ppu with cart := Cartridge.softReset ppu.cart } }
   let bus := if ppu.cart.startup == .nes001 then bus else holdReset bus
+  -- The sound chip stays in reset until the button comes up.
+  let bus := { bus with apu := APU.softReset bus.apu }
   ((Bus.reset interface).run { s with bus }).2
 
 def step (s : State) : State := ((Bus.step interface).run s).2

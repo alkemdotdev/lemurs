@@ -1,4 +1,4 @@
-use super::Apu;
+use super::{Apu, TIMER_AFTER_RESET};
 use crate::region::Region;
 
 #[test]
@@ -22,7 +22,7 @@ fn long_waits_match_individual_ticks() {
         let steps = scalar.sound.sequence_steps[usize::from(scalar.five_step)];
         let period = u32::from(steps.last().unwrap() + 1);
         scalar.phase = (next() % period) as u16;
-        scalar.dmc.timer = (next() % 428 + 1) as u16;
+        scalar.dmc.timer = (next() % u32::from(TIMER_AFTER_RESET[0]) + 1) as u16;
         scalar.dmc.bits = (next() % 8 + 1) as u8;
         scalar.dmc.period = scalar.sound.dmc_periods[case % 16];
 

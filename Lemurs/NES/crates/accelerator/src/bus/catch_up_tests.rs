@@ -1,5 +1,6 @@
 use super::{Cycles, Deferred, Devices};
 use crate::cpu::{Bus, Cpu};
+use crate::{Options, Phase, Startup};
 
 fn board() -> Vec<u8> {
     let mut image = vec![0; 40976];
@@ -302,5 +303,62 @@ fn a_mapper_chip_sees_every_write_of_a_sprite_transfer() {
         access(bus, 0x6000, None);
         bus.flush::<true>();
         assert_ne!(bus.ppu.board.patterns().0, first);
+    }
+}
+
+/// Read the reset vector, run LDX #$FF, STX $4010, STX $4012, STX $4013 and
+/// STX $4015, then only NOPs. Return the cycles of the first four sample fetches.
+fn sample_fetches(bus: &mut Devices) -> [u64; 4] {
+    let start = bus.cycles;
+    for _ in 0..7 + 2 {
+        access(bus, 0x8000, None);
+    }
+    for register in [0x4010, 0x4012, 0x4013, 0x4015] {
+        for _ in 0..3 {
+            access(bus, 0x8000, None);
+        }
+        access(bus, register, Some(0xff));
+    }
+    [(); 4].map(|()| {
+        loop {
+            let before = bus.cycles;
+            access(bus, 0x8000, None);
+            // The halted read completes in the cycle after the fetch.
+            if bus.cycles > before + 1 {
+                break bus.cycles - 2 - start;
+            }
+        }
+    })
+}
+
+/// The cycles come from a gate-level simulation of the 2A03 that ran this program,
+/// <https://github.com/emu-russia/breaks>. ConsoleTests.lean expects them too. On a
+/// Famicom they count from the moment the button comes up.
+#[test]
+fn reset_decides_the_cycles_of_the_sample_fetches() {
+    for startup in Startup::ALL {
+        for case in 0..4 {
+            let (event_driven, get_first) = (case & 1 != 0, case & 2 != 0);
+            let options = Options {
+                event_driven,
+                startup: Some(startup),
+                phase: Some(Phase { dot: 0, get_first }),
+                ..Options::default()
+            };
+            let mut bus = Devices::load(&board(), &options).unwrap();
+            bus.event_driven = event_driven;
+            // Power-on, then the reset button twice while the sample plays.
+            for press in 0..3 {
+                let chip = if bus.apu.even {
+                    [30, 1400, 1832, 2264]
+                } else {
+                    [29, 1403, 1835, 2267]
+                };
+                let case = (startup, event_driven, get_first, press);
+                assert_eq!(sample_fetches(&mut bus), chip, "{case:?}");
+                bus.flush::<false>();
+                bus.soft_reset();
+            }
+        }
     }
 }
