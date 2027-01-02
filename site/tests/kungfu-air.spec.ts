@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-const article = '/nes/kungfu/articles/air-stairs/';
+const article = '/nes/games/kungfu/articles/air-stairs/';
 
 // Native hashes are from individual capture frames before packing, independent
 // of the web viewer, its frame mapping, the WebPs and their manifest.
