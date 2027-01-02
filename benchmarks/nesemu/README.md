@@ -60,6 +60,29 @@ Omit both selectors for all seven scenes and four modes. Defaults are
 the data. The earlier `--case headless` option selects scroll with state
 output. See the [replay profiler](../replay/) for complete game timings.
 
+## Play many games at once
+
+The charts above time one game on one core. Use `--streams` to fill the
+machine and measure throughput.
+
+~~~sh
+cargo lemurs bench-nesemu --case audio --mode av --streams 1 64 128
+~~~
+
+Each stream is one game in its own process. Pass the number of cores and
+the number of hardware threads to see both limits. The report lists
+
+- the total frames/s of all streams,
+- the frames/s left for each physical core and
+- the NES CPU cycles that one core finishes per second. An NTSC frame has
+  29,780.5 CPU cycles.
+
+Every run lasts about half a second. A stream’s run counts only while all
+the others keep playing, so no stream gains from an idle neighbor.
+
+Lemurs batched also plays one game per stream. Its name refers to the work
+inside that game. It draws whole scanlines and passes CPU waits in one step.
+
 ## Reproduce the 13-engine comparison
 
 Use Python 3.11+, curl, tar, GNU Make and a native C/C++ compiler.

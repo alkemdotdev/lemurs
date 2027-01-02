@@ -22,6 +22,7 @@ const BLOODNES: &str = "BloodNES 3493200";
 
 mod contract;
 mod runner;
+mod throughput;
 use contract::{Case, Entry, OutputMode, Report, Sample, Status};
 use runner::Target;
 
@@ -53,6 +54,9 @@ struct Args {
     /// Repeat each engine this many times, rotating the order each round.
     #[arg(long, default_value_t = 3, value_parser=clap::value_parser!(u32).range(1..=31))]
     rounds: u32,
+    /// Play this many games at once instead of one. Give several counts to compare.
+    #[arg(long, value_name="GAMES", num_args=1.., value_parser=clap::value_parser!(u32).range(1..=4096), conflicts_with="frames")]
+    streams: Vec<u32>,
     /// Trusted libretro NES libraries to run as native code, in addition to the built-ins.
     #[arg(long="core", value_name="LIBRARY", num_args=1.., action=clap::ArgAction::Append)]
     cores: Vec<PathBuf>,
@@ -93,7 +97,7 @@ fn digest(file: &Path) -> Result<String> {
 fn label(text: &str) -> String {
     text.chars()
         .filter(|c| c.is_ascii_alphanumeric() || " .+-()".contains(*c))
-        .take(40)
+        .take(48) // The longest name that an x86 processor reports.
         .collect::<String>()
         .trim()
         .to_owned()
@@ -273,6 +277,9 @@ fn main() -> Result<()> {
             fs::create_dir_all(parent)?;
         }
         fs::create_dir(out)?;
+    }
+    if !args.streams.is_empty() {
+        return throughput::run(&args, &lean, &targets, &cases, &modes, &revision);
     }
     let mut results = Vec::new();
     for case in cases {
