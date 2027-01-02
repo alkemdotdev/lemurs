@@ -1,24 +1,33 @@
 ---
 import Pad from '../../../../../site/src/components/Pad.astro';
-import inputs from '../Book/Inputs/single.csv?raw';
-import sheets from './sheets/index.json';
-import {caption,fmt,initial,last,stops,time} from './movie';
+import single from '../Book/Inputs/single.csv?raw';
+import reverse from '../Book/Inputs/reverse.csv?raw';
+import originalSheets from './sheets/index.json';
+import reverseSheets from './reverse/index.json';
+import {recording,fmt,type Recording} from './movie';
 
-const local=import.meta.glob<string>('./sheets/*.webp',{eager:true,query:'?url&no-inline',import:'default'});
+interface Props { name?: Recording }
+const {name='single'}=Astro.props;
+const {initial,last,stops,time,caption,finish}=recording(name);
+const inputs = name==='reverse' ? reverse : single;
+const sheets = name==='reverse' ? reverseSheets : originalSheets;
+const local=import.meta.glob<string>(['./sheets/*.webp','./reverse/*.webp'],{eager:true,query:'?url&no-inline',import:'default'});
 const urls=sheets.map(file=>{
-  const url=file.startsWith('run-')?'/replays/kungfu/'+file:local['./sheets/'+file];
+  const dir = file.startsWith('reverse-') ? 'reverse' : 'sheets';
+  const url=file.startsWith('run-')?'/replays/kungfu/'+file:local['./'+dir+'/'+file];
   if(!url)throw new Error('Missing replay sheet '+file);
   return url;
 });
-if(urls.length!==Math.ceil(last/64))throw new Error('Incomplete 3:29.921 replay');
+if(urls.length!==Math.ceil(last/64))throw new Error('Incomplete replay for '+name);
 const buttons=inputs.trim().split('\n').slice(1).map(line=>{
   const [,end,,held]=line.split(',');
   return [Number(end),held==='None'?'No buttons':held] as const;
 });
+if(buttons.at(-1)?.[0]!==last)throw new Error('Controller rows and video differ for '+name);
 const held=buttons.find(([end])=>end>=initial)![1];
 const cell=(initial-1)%64;
 ---
-<figure class="first" id="first330" aria-label="Kung Fu in 3:29.921" data-first330 data-sheets={JSON.stringify(urls)} data-holds={JSON.stringify(buttons)}>
+<figure class="first" id={name==='single'?'first330':'reverse-jump'} aria-label={'Kung Fu in '+time(finish)} data-first330={name} data-sheets={JSON.stringify(urls)} data-holds={JSON.stringify(buttons)}>
   <div class="player">
     <div class="stage">
       <div class="screen">
@@ -62,12 +71,13 @@ const cell=(initial-1)%64;
       <span role="alert" hidden></span>
     </div>
   </div>
-  <figcaption>The full NTSC replay includes 14,256 input rows. The timer runs from the first picture without READY on frame 487 to the empty exit on frame 13,103.</figcaption>
+  <figcaption>The full NTSC replay includes {fmt(last)} input rows. The timer runs from the first picture without READY on frame 487 to the empty exit on frame {fmt(finish)}.</figcaption>
 </figure>
 <script>
-  import {caption,fmt,fps,initial,last,time} from './movie';
+  import {fmt,fps,recording} from './movie';
 
   for(const root of document.querySelectorAll<HTMLElement>('[data-first330]')){
+    const {caption,initial,last,time}=recording(root.dataset.first330==='reverse'?'reverse':'single');
     const get=<T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector)!;
     const files:string[]=JSON.parse(root.dataset.sheets!);
     const holds:[number,string][]=JSON.parse(root.dataset.holds!);
@@ -82,7 +92,7 @@ const cell=(initial-1)%64;
     const alert=get('[role=alert]');
     const cache=new Map<string,HTMLImageElement>();
     const at=(row:number)=>files[Math.floor((row-1)/64)];
-    let frame=initial, request=0, running=false, ticket=0, credit=0, since=0;
+    let frame:number=initial, request=0, running=false, ticket=0, credit=0, since=0;
     cache.set(at(initial),picture);
 
     // Keep the displayed sheet until its replacement is decoded. A late

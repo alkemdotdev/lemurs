@@ -1,11 +1,46 @@
-# Kung Fu · Jump into two knives to save 33 frames
+# Kung Fu · Save 55 frames with two knife jumps and a turn on floor 3
 
-**TL;DR** Thomas survives a knife hit at each of two stair entrances and clears Game A in 12,605 frames (3:29.738), 33 frames ahead of our earlier 3:30.287 replay.
+**TL;DR** Turning right during the floor 3 jump after a faster Giant fight cuts Game A from 3:29.738 to 3:29.372, 55 frames ahead of the 3:30.287 route.
 
 We timed [tool-assisted NTSC replays](Baseline.md) from the first picture
 without READY to the first picture without enemies at the final stairs
 after Mr. X. We checked the rescue separately. Count completed QuickNES
 frames from power-on, starting at 1. Every run below starts on frame 487.
+
+## Turn right in the floor 3 jump
+
+[Save the 3:29.372 recording](https://lemurs.alkem.dev/nes/games/kungfu/articles/air-stairs/#reverse-inputs)
+or follow the [complete button list](Book/Inputs/reverse.csv). Keep
+controller 2 neutral. Count rows from 1 and include both endpoints.
+
+| Step | Previous two jumps | Turn right | Lead |
+| --- | ---: | ---: | ---: |
+| Floor 3 READY disappears | 6,046f | 6,046f | 0f |
+| Giant falls | 7,329f | 7,323f | 6f |
+| Thomas takes the stairs | 7,540f | 7,515f | 25f |
+| Floor 4 loads | 8,411f | 8,389f | 22f |
+| Enemies disappear after Mr. X | 13,092f | 13,070f | 22f |
+
+Each f is one frame. The climb and bonus take 874 frames instead of
+871, leaving **22 frames (366ms)** of the lead at the finish.
+
+1. Keep the [3:29.738 inputs](Book/Inputs/double.csv) through frame 7,222.
+   Follow the [new Giant fight](Book/Inputs/reverse.csv#L150-L168) from
+   frame 7,223 through frame 7,350.
+2. Press Up + Left on frame 7,351. Hold Left for frames 7,352–7,492.
+   The first knife leaves Thomas with 9 HP.
+3. Hold **Up + Right** on frames 7,493 and 7,494, then Left through
+   frame 7,515. Thomas faces right while moving left. The second knife
+   hits as he enters the stairs and pushes him from x = 80px to x = 76px.
+4. Release all buttons through frame 8,389. On frame 8,390 resume the
+   old recording at frame 8,412. Copy through its last row, including
+   the neutral tail. The new recording ends on row 14,234.
+
+**Change one frame.** Use Up + Left on frame 7,493 only. In both
+[QuickNES](Independent/README.md) and the [headless game](Headless/README.md),
+the knife hits on frame 7,511, leaving Thomas at x = 88px before the
+climb. He loses a life on frame 7,728. The winning route keeps all his
+lives and beats all five bosses.
 
 ## Jump into the high knife on two floors
 
@@ -50,10 +85,10 @@ Neither replay loses a life. Check the [input and RAM digests](splits.json)
 against the [timing receipts](runs.json). The last 11 neutral frames
 of the two-jump input keep its length at 14,256 rows.
 
-## The first four floors save 198 frames against 6908M
+## The first four floors save 220 frames against 6908M
 
 Compared with [6908M by eien86 and Phil](https://tasvideos.org/6908M), the
-two-jump run saves 88 frames on floor 1, 22 frames on floor 2, 77 frames on
+3:29.372 run saves 88 frames on floor 1, 22 frames on floor 2, 99 frames on
 floor 3 and 11 frames on floor 4. Floor 5 ties at 1,465 frames. Each of
 the first four splits includes the bonus and ends when READY disappears
 on the next floor.
@@ -74,6 +109,7 @@ Each row compares a complete run with the row above. Some runs combine edits.
 | [Turn for 1 frame or start the turn 43 frames later](Tools.md). | 12,638 frames | Tied |
 | Jump into the knife at the floor 3 stairs. | 12,616 frames | Saved 22 frames |
 | Also jump into the knife at the floor 1 stairs. | 12,605 frames | Saved 11 frames |
+| Retime the Giant fight and face right during the floor 3 jump. | 12,583 frames | Saved 22 frames |
 
 ## Check the next floor before keeping a faster split
 
@@ -225,3 +261,4 @@ for each stream, so these are checkpoint ties.
 Breaking 3:30.000 takes at most 12,620 frames on this clock. The
 earlier 3:30.287 clear needed 18 fewer frames. The floor 3 jump alone
 beats that deadline by 4 frames. Both jumps beat it by 15 frames.
+The faster Giant fight and turn extend that margin to 37 frames.

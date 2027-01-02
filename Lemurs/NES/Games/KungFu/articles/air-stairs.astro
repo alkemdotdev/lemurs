@@ -1,13 +1,54 @@
 ---
 import contactSheet from '../AirStairs/sheets/jump-7496.webp?url&no-inline';
+import Replay from '../First330/Replay.astro';
 import Compare from '../AirStairs/Compare.astro';
 import RunInputs from '../Book/RunInputs.astro';
 
-export const summary = 'Take a knife hit in midair at the exits of floors 1 and 3 to save 33 frames over the 3:30.287 run.';
+export const summary = 'A faster Giant fight and a right turn during the floor 3 jump save 22 frames over the previous two-jump run.';
 const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/';
 ---
+<Replay name="reverse" />
 <p>
-  Start with floor 3. Thomas has one health point left. A knife catches
+  Select <strong>Turn right</strong> to see Thomas face the knife while he
+  keeps moving left. The hit pushes him toward the stairs. He clears
+  all five floors in <strong>12,583 frames</strong>.
+  <a href="#reverse-inputs">Download the recording or step through the inputs</a>.
+</p>
+
+<h2>Face the knife on floor 3</h2>
+<ol>
+  <li>Defeat the Giant on frame 7,323, 6 frames earlier than in the 3:29.738 run.
+    Press Up + Left on frame 7,351. Thomas takes the first knife in the air and keeps moving with 9 HP.</li>
+  <li>Hold Up + Right on frames <strong>7,493–7,494</strong>, then hold Left.
+    Thomas reaches the stairs on frame 7,515. The second knife pushes him
+    left to 76px instead of right to 84px.</li>
+  <li>Release Left on frame 7,516. Floor 4 loads on frame 8,389.
+    Play the same remaining inputs 22 frames earlier.</li>
+</ol>
+<p>
+  Change just frame 7,493 to Up + Left. The second knife hits on frame 7,511,
+  before Thomas starts the climb. He loses a life on frame 7,728.
+  <a href={source+'Search.md#turn-right-in-the-floor-3-jump'}>Check the two inputs</a>.
+</p>
+<table>
+  <thead><tr><th>Game A</th><th>3:29.738</th><th>3:29.372</th><th>Lead</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Giant falls</th><td>7,329f</td><td>7,323f</td><td>6f</td></tr>
+    <tr><th scope="row">Third stairs</th><td>7,540f</td><td>7,515f</td><td>25f</td></tr>
+    <tr><th scope="row">Floor 4 loads</th><td>8,411f</td><td>8,389f</td><td>22f</td></tr>
+    <tr><th scope="row">Exit clears</th><td>13,092f</td><td>13,070f</td><td>22f</td></tr>
+  </tbody>
+</table>
+<p>
+  Each f is one frame. Thomas reaches the third stairs 25 frames sooner.
+  The game updates the bonus clock every 11 frames, so two updates
+  carry through to the finish.
+</p>
+<RunInputs name="reverse" />
+
+<h2>Compare the original floor 3 jump with walking</h2>
+<p>
+  In the first 3:29.921 run, Thomas has one health point left. A knife catches
   his feet in the air and <strong>the game starts the climb before it
   deals the damage</strong>. He keeps his life and starts the climb
   19 px higher than usual. That cuts two rises out of the staircase.
@@ -158,30 +199,31 @@ const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games
   <tbody>
     <tr><th scope="row">Walk on both floors</th><td>Frame 13,125</td><td>12,638 frames</td><td>3:30.287</td></tr>
     <tr><th scope="row">Jump on floor 3</th><td>Frame 13,103</td><td>12,616 frames</td><td>3:29.921</td></tr>
-    <tr><th scope="row">Jump on floors 1 and 3</th><td>Frame 13,092</td><td>12,605 frames</td><td><strong>3:29.738</strong></td></tr>
+    <tr><th scope="row">Jump on floors 1 and 3</th><td>Frame 13,092</td><td>12,605 frames</td><td>3:29.738</td></tr>
+    <tr><th scope="row">Turn right on floor 3</th><td>Frame 13,070</td><td>12,583 frames</td><td><strong>3:29.372</strong></td></tr>
   </tbody>
 </table>
 <p>
-  All three replays start on frame 487, the first picture without READY.
+  All four replays start on frame 487, the first picture without READY.
   The clock stops when the enemies disappear at the final stairs after
-  Mr. X. The rescue card on frame 13,832 confirms the two-jump clear.
+  Mr. X. The rescue card on frame 13,810 confirms the fastest clear.
 </p>
 
 <h2>Check the finish on an independent emulator</h2>
 <p>
   The first picture without READY is frame 487. The last enemies disappear
-  at the final stairs on frame 13,092. The difference is 12,605 frames.
-  At the recorded NTSC rate, <strong>12,605 × 59,561 / 3,579,546 = 209.738s</strong>
+  at the final stairs on frame 13,070. The difference is 12,583 frames.
+  At the recorded NTSC rate, <strong>12,583 × 59,561 / 3,579,546 = 209.372s</strong>
   to the nearest millisecond. Both QuickNES starts and the rendered Lemurs
   replays agree on the finish and the rescue. The headless program also
   matched all 2,048 bytes of QuickNES working memory on every row from 2
-  through 14,256. The first startup row differs.
+  through 14,234. The first startup row differs.
 </p>
 <p>
   This is a tool-assisted time. The <a href="/blog/kung-fu-pass/">route
   that walks past the Wizard</a> uses a different trick and takes longer.
 </p>
-<h2>Replay the two jumps from power-on</h2>
+<h2>Replay the earlier routes</h2>
 <RunInputs name="double" />
 <details>
   <summary>Reproduce the floor 3 jump by itself</summary>
