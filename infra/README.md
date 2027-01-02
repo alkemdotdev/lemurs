@@ -4,7 +4,7 @@
 
 ## GitHub
 
-Use Python 3.10 or newer and the GitHub CLI. Sign in with `gh auth login`.
+Use Python 3.11 or newer and the GitHub CLI. Sign in with `gh auth login`.
 The command checks the public repository ID, branch, merge settings, workflow
 permissions and rulesets. It exits with an error if any managed setting differs.
 
@@ -19,10 +19,42 @@ permissions and rulesets. It exits with an error if any managed setting differs.
 Run the last command only from a reviewed checkout of `main`. It updates
 the named rulesets and leaves unrelated rulesets alone.
 
-The [check workflow](../.github/workflows/check.yml) runs on pull requests
-and pushes to `main`. Each change requires a passing check and a code owner
-review. The designated owner can bypass review through a pull request.
-The history and CI rules have no standing bypass.
+## Review a change
+
+The [check](../.github/workflows/check.yml) and [site](../.github/workflows/site.yml)
+jobs run on pull requests to any branch. Each PR compares the complete diff
+against its target, including in a stack. Changing the base triggers a new
+run. A new run cancels unfinished checks for that PR. Each push to `main`
+and each manual run gets the full suite.
+
+Preview the [selection](ci_plan.py) locally from a clean checkout. Pass the
+base commit that the checked-out change builds on.
+
+```sh
+python3 -m infra.ci_plan --base origin/main
+```
+
+Every PR runs the source checks and compares records against the previous
+ledger. A media edit also checks credits and decoded pixels.
+
+The source checks and the plan run first and take seconds. Then up to five
+jobs work side by side: media, Lean proofs and games, Rust, the NES engines
+against Lean, and the measurements. The `check` job passes only if the plan and
+every job that it asked for passed.
+
+| PR scope | Additional checks |
+| --- | --- |
+| README or files under `docs/` | No rebuild for prose. Illustrations still get media checks. |
+| Website sources or browser tests | Build Astro, verify output and run the desktop and mobile suite. |
+| Edits inside one isolated game | Also check proofs, Rust, Lean references, the game model and replay fixtures. |
+| Shared code, workflows, manifests or uncertain scope | Run everything, including NES diagnostics and benchmarks. |
+
+The job summary explains the decision. Review notices flag missing sections,
+visible changes without a screenshot, and edits that need a closer look at
+ownership, proofs or scoring. They use the diff and PR description without
+posting comments or approving changes. A code owner still reviews the PR.
+Only the designated owner can override review. History and required CI
+checks have no standing bypass.
 
 ## Publishing and deployment
 
@@ -31,12 +63,18 @@ Every merge to `main` triggers a production build at <https://lemurs.alkem.dev/>
 Pull requests run the [repository checks](../.github/workflows/check.yml) and
 [website tests](../.github/workflows/site.yml). They do not publish previews.
 
-1. Require the `check` and `site` jobs before merging. The site job builds
-   Astro, checks links and exercises the replay in desktop and mobile Chromium.
+1. Require both `check` and `site` before merging. Check the job summaries
+   to see which tests the diff selected.
 2. Cloudflare checks out the squash commit and runs a fresh build. It keeps
    serving the last successful deployment if that build fails.
-3. Check the live revision with `node infra/pages.mjs`. For a browser check,
-   follow the [site instructions](../site/README.md) at that revision.
+3. The main website job [waits for the public revision](verify_pages.mjs)
+   and runs the existing smoke test against that build. It compares the
+   replay assets, checks the debugger digest and validates the served
+   WebAssembly. A newer deployment supersedes this check only when GitHub
+   confirms that the live commit is the tip of main and descends from the
+   expected commit. A persistent mismatch fails the job.
+4. Inspect the project settings with `node infra/pages.mjs` or run the
+   [browser checks](../site/README.md#check-a-release) at that revision.
 
 ### Cloudflare Pages settings
 

@@ -147,8 +147,23 @@ private def checkMapper (engine : Engine) (mmc3 : Bool) : IO Unit := do
         unless headless || f.colors[64*256 + 64]! == color do
           throw <| IO.userError s!"{board} frame {i}: expected color {color} at (64,64), got {f.colors[64*256 + 64]!}"
 
+-- Run the same 6502 program through the reference and each Rust path.
+-- Copy the CPU-visible results into zero page for the frame comparison.
+private def checkMMC6 (engine : Engine) : IO Unit := do
+  let rom ← IO.ofExcept (Cartridge.legacyMMC6Image (mapperImage true))
+  let boot : ByteArray := ⟨#[
+    0xa9,0x20,0x8d,0,0x80, 0xa9,0xb0,0x8d,1,0xa0, -- enable both reads and lower writes
+    0xa9,0x5a,0x8d,0,0x70, 0xad,0,0x74,0x85,0,   -- read the mirror
+    0xa9,0x80,0x8d,1,0xa0, 0xad,0,0x70,0x85,1,   -- disabled lower half drives zero
+    0x4c,0x80,0xe0]⟩                              -- existing idle loop
+  withEngine engine (boot.copySlice 0 rom (16 + 0x6000) boot.size) fun advance ↦ do
+    let f ← advance 1 0 0 .ram
+    unless f.ram[0]! == 0x5a && f.ram[1]! == 0 do
+      throw <| IO.userError s!"MMC6 expected 90/0, got {f.ram[0]!}/{f.ram[1]!}"
+
 def run : IO Unit := do
   for engine in [Engine.compare, .compareBatched] do
+    checkMMC6 engine
     for mmc3 in [false, true] do checkMapper engine mmc3
     for vertical in [false, true] do
       for dmc in [false, true] do exercise engine vertical dmc
@@ -156,6 +171,7 @@ def run : IO Unit := do
   checkWaitLoop
   IO.println "Native and batched matched Lean on 96 full frames and 16 mixed requests each"
   IO.println "Native and batched matched Lean on 12 CNROM frames and 12 MMC3 frames each"
+  IO.println "Native and batched matched Lean on the MMC6 RAM probe"
   IO.println "Batched also matched Lean on 32 frames with a read-only wait loop"
 
 end Lemurs.NES.Accelerator.Check
