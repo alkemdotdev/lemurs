@@ -22,6 +22,7 @@ use bus::{Cycles, Deferred, Devices};
 use cpu::{Bus, Cpu};
 use ports::Ports;
 pub use ports::{Device, Input};
+pub use ppu::Changes;
 pub use region::Region;
 pub use startup::{Phase, Startup};
 use std::hash::{Hash, Hasher};
@@ -53,6 +54,8 @@ pub struct Frame<'a> {
     pub emphasis: &'a [u8],
     /// The emphasis of every pixel, if the engine knows that they share one.
     pub tint: Option<u8>,
+    /// What is new in both planes. Empty unless `Output::Changes` asked for it.
+    pub changes: Changes<'a>,
 }
 
 /// Choose which scanlines to keep. State-only frames never write a video plane.
@@ -60,6 +63,9 @@ pub struct Frame<'a> {
 pub enum Output {
     /// The whole picture.
     Full,
+    /// The same, and which pixels differ from the last picture. Comparing them
+    /// pays for a reader that converts the planes.
+    Changes,
     /// No pixels.
     State,
     /// Zero-based scanlines.
@@ -74,7 +80,7 @@ pub enum Output {
 impl Output {
     fn rows(self) -> Result<std::ops::Range<usize>, String> {
         match self {
-            Self::Full => Ok(0..240),
+            Self::Full | Self::Changes => Ok(0..240),
             Self::State => Ok(0..0),
             Self::Rows { first, end } if first < end && end <= 240 => Ok(first.into()..end.into()),
             Self::Rows { .. } => Err("expected 0 <= first < end <= 240".into()),
@@ -461,6 +467,7 @@ impl Machine {
         }
         match output {
             Output::Full => self.bus.ppu.prepare_video(),
+            Output::Changes => self.bus.ppu.prepare_changes(),
             Output::State => return self.execute::<false>(pads),
             Output::Rows { first, end } if first < end && end <= 240 => {
                 self.bus.ppu.prepare_rows(first, end)
@@ -473,7 +480,10 @@ impl Machine {
     /// A light gun needs every pixel. The caller still gets the rows it asked for.
     fn draw_all(&mut self, output: Output) -> Result<Frame<'_>, String> {
         let rows = output.rows()?;
-        self.bus.ppu.prepare_video();
+        match output {
+            Output::Changes => self.bus.ppu.prepare_changes(),
+            _ => self.bus.ppu.prepare_video(),
+        }
         let mut frame = self.execute::<true>([0; 2])?;
         let bytes = 256 * rows.start..256 * rows.end;
         frame.colors = &frame.colors[bytes.clone()];
@@ -539,6 +549,11 @@ impl Machine {
             (&[][..], &[][..])
         };
         let tint = bus.ppu.tint();
+        let changes = if VIDEO {
+            bus.ppu.changes()
+        } else {
+            Changes::default()
+        };
         Ok(Frame {
             cycles: bus.cycles,
             scanline,
@@ -550,6 +565,7 @@ impl Machine {
             colors,
             emphasis,
             tint,
+            changes,
         })
     }
 

@@ -178,6 +178,8 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   marks the columns that it leaves and enters. In any doubt the line is drawn.
   A reset, a different choice of rows or a copy of the machine forgets what the
   lines show.
+- `Output::Changes` also reports [which pixels are new](src/ppu/changes.rs). A
+  reader that still has the last picture can skip the rest.
 - The [sound chip](src/apu/advance.rs) crosses the same cycles in one step,
   with any channels playing. Between two sequencer steps every timer only
   counts.

@@ -19,6 +19,33 @@ pub(super) const COLOR: u8 = 0x3f;
 /// hang over the right edge.
 pub(super) type Row = [[u8; 8]; 34];
 
+/// Store the colors of finished pixels.
+#[inline(always)]
+pub(in crate::ppu) fn copy_colors(out: &mut [u8], pixels: &[u8]) {
+    for (out, pixel) in out.iter_mut().zip(pixels) {
+        *out = pixel & COLOR;
+    }
+}
+
+/// The same. Return whether any of them is new.
+#[inline(always)]
+pub(in crate::ppu) fn store_colors(out: &mut [u8], pixels: &[u8]) -> bool {
+    let (out, last) = out.as_chunks_mut::<8>();
+    let (pixels, rest) = pixels.as_chunks::<8>();
+    let mut new = 0;
+    for (out, pixels) in out.iter_mut().zip(pixels) {
+        let colors = u64::from_le_bytes(*pixels) & (u64::from(COLOR) * EACH);
+        new |= u64::from_le_bytes(*out) ^ colors;
+        *out = colors.to_le_bytes();
+    }
+    for (out, pixel) in last.iter_mut().zip(rest) {
+        let color = pixel & COLOR;
+        new |= u64::from(*out ^ color);
+        *out = color;
+    }
+    new != 0
+}
+
 /// $ff in each pixel where the plane has a one.
 #[inline(always)]
 pub(super) fn spread(plane: u8) -> u64 {
