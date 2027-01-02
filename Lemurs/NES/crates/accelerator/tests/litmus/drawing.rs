@@ -84,6 +84,30 @@ fn moves() -> Vec<Scenario> {
     all
 }
 
+/// Split the screen as Street Fighter 2010 does. The address can meet a step of the
+/// renderer and lose the bit of its nametable. Then $2000 gets the value that it holds
+/// already, and that brings the bit back.
+fn splits() -> Vec<Scenario> {
+    let split = |delay| {
+        let mut cart = Cart::new();
+        let mut a = Asm::boot(0x8000);
+        draw(&mut a);
+        a.poke(0x2000, 1);
+        for n in 0..8 {
+            // Show the first nametable, and then the second one.
+            a.until(line(3, 12 + 24 * n));
+            a.poke(0x2006, 0).poke(0x2006, 0);
+            a.until(line(3, 20 + 24 * n) + 20 + delay);
+            a.poke(0x2006, 4).poke(0x2006, 0).poke(0x2000, 1);
+            a.poke(0x2005, 0).poke(0x2005, 0);
+        }
+        park(&mut a);
+        cart.place(a);
+        Scenario::new(format!("split-{delay}"), &cart, 5)
+    };
+    (0..8).map(split).collect()
+}
+
 /// Stop in the middle of a line and go on a few lines later, in every picture. Sprite
 /// memory must be whole again in the next one.
 fn pauses() -> Vec<Scenario> {
@@ -149,6 +173,17 @@ fn a_scroll_address_meets_the_step_of_the_renderer() {
         (0..24).map(line).collect::<Vec<_>>()
     });
     assert!(edges.collect::<BTreeSet<_>>().len() >= 2, "no step was met");
+}
+
+#[test]
+fn a_repeated_control_write_counts_after_an_address() {
+    let runs = run("splits", splits());
+    // All lines below a split show the second nametable, whatever the dot was.
+    let below = pictures(&runs, "split", 3).into_iter().map(|colors| {
+        let lines = (0..8).flat_map(|n| colors[(24 + 24 * n) * 256..][..256 * 16].to_vec());
+        lines.collect::<Vec<_>>()
+    });
+    assert_eq!(below.collect::<BTreeSet<_>>().len(), 1);
 }
 
 #[test]

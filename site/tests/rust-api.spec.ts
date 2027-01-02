@@ -36,6 +36,14 @@ test('Rust pages follow the Cargo inventory and omit the build tree', async ({re
   }
 });
 
+test('types of another crate link to their public page', () => {
+  const routes = new Set(catalog.pages.map(p => root + p.route + '/'));
+  const links = catalog.pages.flatMap(p => [...p.body.matchAll(/href="(\/docs\/rust\/api\/[^"#]+)/g)].map(m => p.path + ' -> ' + m[1]));
+  expect(links.filter(l => !routes.has(l.split(' -> ')[1]))).toEqual([]);
+  // The accelerator defines Region in a private module and exports it again.
+  expect(links).toContain('lemurs_libretro::console::Console -> ' + root + 'lemurs_nes_accelerator/enum/Region/');
+});
+
 test('Rust API search matches full names, filters by kind and links to exact methods', async ({page}) => {
   await page.goto(root);
   const search=page.getByRole('searchbox',{name:'Search the Rust API'});
