@@ -5,11 +5,27 @@ edition = "2024"
 license = "MIT"
 publish = false
 
+# The grade/replay decoder reads controller rows without loading a search
+# emulator. Normal builds still include both local search and capture tools.
+[features]
+default = ["tools"]
+tools = ["dep:lemurs-nes-accelerator", "dep:lemurs-nes-tetanes", "dep:sha2", "dep:hex"]
+
+[[bin]]
+name = "search"
+path = "src/bin/search.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "capture"
+path = "src/bin/capture.rs"
+required-features = ["tools"]
+
 [dependencies]
-lemurs-nes-accelerator = { path = "../../../../crates/accelerator" }
+lemurs-nes-accelerator = { path = "../../../../crates/accelerator", optional = true }
 lemurs-nes-cartridge = { path = "../../../../crates/cartridge" }
 lemurs-nes-movie = { path = "../../../../crates/movie" }
-lemurs-nes-tetanes = { path = "../../../../crates/lemurs-tetanes" }
+lemurs-nes-tetanes = { path = "../../../../crates/lemurs-tetanes", optional = true }
 serde_json = "1"
-sha2 = "0.11"
-hex = "0.4"
+sha2 = { version = "0.11", optional = true }
+hex = { version = "0.4", optional = true }

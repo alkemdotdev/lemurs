@@ -106,6 +106,58 @@ covers emulator differences and gaps.
   two pictures, Start on row 9 missed the title screen and the game
   entered its demo.
 
+## Grade a Game A recording
+
+Use the same cartridge and the original FM2, BK2 or `.pads` file. Keep the
+recording in its own format. The first movie row depends on that format.
+
+```sh
+mkdir -p .local/kungfu
+cargo lemurs grade nes/kungfu --category game-a --rom "$ROM" --input "$MOVIE" \
+  --engine rust --headless > .local/kungfu/grade.json
+cargo lemurs verify .local/kungfu/grade.json --rom "$ROM" --input "$MOVIE"
+```
+
+Grade runs the [Lean judge](Replay.lean) from power-on. Headless mode
+keeps the pixel rows needed to see READY, the enemies and the rescue.
+Use `--engine rust --compare-with lean` for a frame-by-frame check.
+Verify repeats the grade and runs the Lean reference independently.
+
+![Kung Fu Game A timing. READY disappears on frame 487 in the two-frame run. The last input is on frame 13,091 and enemies vanish on frame 13,125. The rescue check ends on frame 13,905.](game-a-clock.svg)
+
+| Observation | Phil’s [1358M](https://tasvideos.org/1358M) | Two-frame turn |
+| --- | ---: | ---: |
+| First blank READY | Frame 489 | Frame 487 |
+| Last recorded input | Frame 13,290 | Frame 13,091 |
+| Enemies disappear | Frame 13,325 | Frame 13,125 |
+| Last rescue check | Frame 14,105 | Frame 13,905 |
+| Both pads released after input | 815 frames | 814 frames |
+| Ranked interval | 12,836 frames | 12,638 frames |
+| Time | 3:33.582 | 3:30.287 |
+
+The [Game A rules](game.toml) allow up to 1,200 released frames, including
+the rescue check. A grade requires all 41 consecutive rescue pictures.
+Only the interval from READY to the exit counts. For the two-frame turn,
+the exit comes 34 frames after the recording ends.
+
+### Propose a new run
+
+Review eligibility and write [the attribution and sources](../../../../docs/submitting-runs.md)
+in `.local/kungfu/review.toml`. Use a new recording. Both examples above
+already appear in the [run table](runs.json).
+
+```sh
+d=.local/kungfu
+cargo lemurs submit "$d/grade.json" --rom "$ROM" --input "$MOVIE" \
+  --metadata "$d/review.toml" --out "$d/runs.json" --json > "$d/proposal.json"
+node Lemurs/NES/Games/KungFu/figures.ts --propose-splits \
+  "$d/grade.json" "$d/proposal.json" "$d/splits.json"
+```
+
+Submit repeats both replays. The second command adds the five floor
+splits to a new copy of [splits.json](splits.json). Review both proposed
+files together. Keep the original movie and game image local.
+
 ## The enemies disappear 2 frames after Thomas enters the stairs
 
 ![At frame 13,123 Thomas enters the stairs. The last enemies disappear on frame 13,125.](exit.svg)
