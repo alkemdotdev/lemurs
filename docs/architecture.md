@@ -67,7 +67,7 @@ names an executable. A Cargo runner sets `runner = "cargo"`, `package` and
 movie, `--category` key and selected replay options as separate arguments.
 
 Use `lemurs-nes-lean` for the reference. The Rust engine accepts `rust` and
-`native`. Use `batched` for `lemurs-nes-rust-batched`. The NES adapter compares
+`native`. Use `event-driven` for `lemurs-nes-rust-event-driven`. The NES adapter compares
 either Rust path against Lean. A difference stops grading before the CLI
 prints a score. Headless SMB1 replay still reads rows 144–167 to confirm the
 ending. A RAM-only adapter cannot supply that evidence.

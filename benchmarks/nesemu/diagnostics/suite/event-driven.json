@@ -1,7 +1,7 @@
 {
   "group": "suite",
-  "engine": "batched",
-  "profile": "Lemurs batched, NTSC, FCEUX boot, put-first DMA, neutral pads",
+  "engine": "event-driven",
+  "profile": "Lemurs event-driven, NTSC, FCEUX boot, put-first DMA, neutral pads",
   "rom_revision": "95d8f621ae55cee0d09b91519a8989ae0e64753b",
   "manifest_sha256": "983583adb73b172292dd002541580e48868c5e5abfed81b6d0d4ff8bc5cd2b66",
   "max_frames": 3600,

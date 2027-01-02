@@ -23,7 +23,7 @@ enum Read {
 #[derive(Clone)]
 pub(crate) struct Devices {
     pub(crate) ppu: Ppu,
-    pub(crate) batched: bool,
+    pub(crate) event_driven: bool,
     pub(crate) loop_changed: bool,
     // Both quantities are in video dots. Until blank counts from the CPU's
     // current time, even when the video chip still owes delayed dots.
@@ -59,7 +59,7 @@ impl Devices {
         Ok(Self {
             ram: RAM,
             ppu,
-            batched: false,
+            event_driven: false,
             loop_changed: false,
             until_blank: 0,
             delayed: 0,
@@ -220,7 +220,7 @@ impl Devices {
         // An enabled MMC3 can interrupt the CPU on any qualified A12 rise.
         // Keep those dots synchronous. While masked, catch_up still clocks
         // every mapper edge before the next register access.
-        if !self.batched || self.ppu.board.irq_enabled() {
+        if !self.event_driven || self.ppu.board.irq_enabled() {
             for _ in 0..n {
                 self.ppu.tick::<VIDEO>();
             }
@@ -459,7 +459,7 @@ mod tests {
                 assert_eq!(bus.external(base + 0x3ffc), 0x34);
                 assert_eq!(bus.external(base + 0x3fff), 0x91);
             }
-            for load in [crate::Machine::load, crate::Machine::load_batched] {
+            for load in [crate::Machine::load, crate::Machine::load_event_driven] {
                 assert_eq!(load(&image).unwrap().cpu.pc, 0x8134);
             }
         }
@@ -467,7 +467,7 @@ mod tests {
 
     #[test]
     fn pattern_uploads_round_trip_through_buffered_ppudata() {
-        for load in [crate::Machine::load, crate::Machine::load_batched] {
+        for load in [crate::Machine::load, crate::Machine::load_event_driven] {
             let mut machine = load(&nrom128()).unwrap();
             let bus = &mut machine.bus;
             // Wait out the power-on write inhibit before setting PPUADDR.
@@ -568,4 +568,4 @@ mod tests {
 }
 
 #[cfg(test)]
-mod batch_tests;
+mod catch_up_tests;

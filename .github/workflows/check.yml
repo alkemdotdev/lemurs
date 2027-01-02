@@ -220,7 +220,7 @@ jobs:
           cargo build --locked -p lemurs-nes-tetanes --example sprite-edges
           lake env lean --run Lemurs/NES/SpriteEdges.lean "${CARGO_TARGET_DIR:-target}/debug/examples/sprite-edges" |
             diff -u Lemurs/NES/sprite-edges.svg -
-      - name: Require 231 NES passes on Lean, native and batched
+      - name: Require 231 NES passes on Lean, native and event-driven
         id: diagnostics
         run: |
           revision=725a87f04f9162a46c665d032056f3b1858281cb
@@ -232,7 +232,7 @@ jobs:
           {
             echo '| NES engine | RAM | Sprites | AccuracyCoin |'
             echo '| --- | ---: | ---: | ---: |'
-            for engine in lean native batched; do
+            for engine in lean native event-driven; do
               jq -sr '"| \(.[0].engine) | " + (map("\(.passed)/\(.total)") | join(" | ")) + " |"' \
                 "$out"/{suite,sprites,coin}/"$engine.json"
             done
