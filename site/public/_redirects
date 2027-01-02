@@ -1,2 +1,11 @@
 /games/nes /nes/ 301
-/games/nes/* /nes/:splat 301
+/games/nes/ /nes/ 301
+/nes/games /nes/ 301
+/nes/games/ /nes/ 301
+/nes/kungfu /nes/games/kungfu/ 301
+/nes/smb1 /nes/games/smb1/ 301
+/nes/switchback /nes/games/switchback/ 301
+/games/nes/* /nes/games/:splat 301
+/nes/kungfu/* /nes/games/kungfu/:splat 301
+/nes/smb1/* /nes/games/smb1/:splat 301
+/nes/switchback/* /nes/games/switchback/:splat 301

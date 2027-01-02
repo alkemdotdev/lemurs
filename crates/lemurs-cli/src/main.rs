@@ -3,6 +3,7 @@ mod media;
 mod movie;
 mod playback;
 mod search;
+mod submission;
 
 use clap::{Parser, Subcommand};
 use lemurs_replay::trace::{Level, Trace};
@@ -68,6 +69,10 @@ enum Command {
     },
     /// Grade a local recording from power-on with the selected game’s rules.
     Grade(grade::Grade),
+    /// Reproduce a grade from power-on with its engine and the platform reference.
+    Verify(submission::Verify),
+    /// Verify a grade and preview a local run proposal for human review.
+    Submit(submission::Submit),
     /// Try single-button edits or row deletions in a reviewed NES recording.
     Search(search::Search),
     /// List game IDs available in this checkout.
@@ -212,6 +217,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             workspace.replay(&game, &rom, mode)?;
         }
         Command::Grade(args) => args.run()?,
+        Command::Verify(args) => args.run()?,
+        Command::Submit(args) => args.run()?,
         Command::Search(args) => args.run()?,
         Command::List { json } => {
             let workspace = Workspace::find(&std::env::current_dir()?)?;
