@@ -36,6 +36,10 @@ direction = "min"
 rule = "Take control as the music starts. Beat Mr. X and continue left until the game takes over. We time the first picture without READY to the first picture without enemies at the last stairs. The rescue confirms the clear. Use one player, a standard D-pad, no resets and no deaths."
 
 [[articles]]
+slug = "kungfu-tas-gamea-3m29s372ms"
+display_name = "Game A TAS in 3:29.372"
+
+[[articles]]
 slug = "fights"
 display_name = "Beat all five bosses in Game A"
 

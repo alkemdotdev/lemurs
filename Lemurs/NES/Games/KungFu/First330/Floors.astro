@@ -1,0 +1,339 @@
+---
+import Equation from '../../../../../site/src/components/Equation.astro';
+import Replay from './Replay.astro';
+import Turn from './Turn.astro';
+import Vanish from './Vanish.astro';
+import Sequence from './Sequence.astro';
+import {recording,fmt} from './movie';
+import splits from '../splits.json';
+
+const {time}=recording('reverse');
+const {ReverseJump:run}=splits;
+const labels=['Staff fighter','Boomerang thrower','Giant','Wizard','Mr. X'];
+const source='https://github.com/alkemdotdev/lemurs/blob/0c61689a062524fe4e6d7194c8664efac386cc1e/Lemurs/NES/Games/KungFu/';
+const tex=String.raw;
+---
+<h2 id="splits">Follow all five floors</h2>
+<p>
+  Select a floor to play it at quarter speed. Use the arrows to move one
+  frame at a time. Each input table covers the indicated frames, including
+  releases. <strong>A</strong> punches, <strong>B</strong> kicks and
+  <strong>Up</strong> jumps. Hold buttons joined by a plus sign together.
+</p>
+<table class="splits">
+  <thead><tr><th>Floor</th><th>Take control</th><th>Boss falls</th><th>Stairs</th></tr></thead>
+  <tbody>{labels.map((boss,i)=><tr>
+    <th scope="row"><a href={'#floor-'+(i+1)}>{i+1}. {boss}</a></th>
+    <td>{time(run.ready[i])}</td><td>{time(run.boss[i])}</td><td>{time(run.stairs[i])}</td>
+  </tr>)}</tbody>
+</table>
+<p>
+  These are readings on the run clock. The opening takes 8.087s in the
+  full video. The first frame without READY is frame 487. The clock runs
+  through the climbs, score tallies and cutscenes between floors.
+</p>
+
+<h2 id="floor-1">Floor 1 · Take the fourth knife on the stairs</h2>
+<p>
+  On frame 541 Thomas is on the ground with a man hanging on to him.
+  Watch the controller flash Up + Left, Up, then Up + Left. The grab
+  breaks on frame 543. The first actual jump comes much later, on frame 811.
+</p>
+<Replay name="reverse" floor={1}/>
+<h3>Eight walking updates move Thomas nine pixels</h3>
+<p>
+  Select <strong>Start</strong> in the floor 1 replay. Press the right
+  arrow below the picture to advance one frame. Left first appears on
+  frame 488. The game uses the previous direction for this walk, so the
+  first step comes on frame 489.
+</p>
+<p>
+  The NES draws whole pixels. To move at 1⅛ px per step, Kung Fu saves
+  the fraction of a pixel in a byte. Each permitted step adds 32 to that
+  byte. At 256 it wraps to zero and carries one extra pixel into the step.
+  Watch the position on frame 494.
+</p>
+<Equation tex={tex`224+32=256\quad\Rightarrow\quad 2\ \text{px}`}/>
+<p>
+  The counter starts at 64 on frame 488 and returns to 64 on frame 496.
+  Thomas moves from x = 1,663 px to x = 1,654 px. This
+  <a href={source+'Physics/Walk.lean'}>subpixel carry</a> matters when
+  a knife and the stair trigger are only one step apart.
+</p>
+<ol>
+  <li>Hold Up + Left on frames 1,719–1,720. Keep Left held and add B on
+    frames 1,734–1,736. The kick lands on frame 1,741. The staff fighter
+    has 23 health points (HP) left, then recovers 1 HP.</li>
+  <li>Jump again on frame 1,758. Hold Left + B on frames 1,767–1,769.
+    The second hit beats him. Let the knife thrower live.</li>
+  <li>Release everything on frame 1,905. Hold Left again on frame 1,932.
+    Add Up for two frames starting on frame 1,978. Keep Left held through
+    frame 1,996.</li>
+</ol>
+<Sequence floor={1} first={1717} last={1997}/>
+<p>
+  Grabs have cost Thomas 11 HP. Three knives have taken another 12 HP each.
+  He has <strong>48 − 11 − 3 × 12 = 1 HP</strong>. The fourth knife hits
+  on the very frame Thomas reaches the stairs. The game starts the climb
+  before it checks the knife. Thomas keeps his life and starts higher up.
+</p>
+<h3>Two fewer steps up the staircase</h3>
+<p>
+  The game measures height down from the top of the picture. It checks
+  after 4 frames and stops when Thomas is above y = 64 px. Each rise moves
+  him up 8 px and costs 24 frames. For a starting height <em>y</em>, the
+  number of rises <em>n</em> is the smallest whole number that gets him
+  to y = 63 px or higher on the screen.
+</p>
+<Equation tex={tex`n=\left\lceil\frac{y-63}{8}\right\rceil,\qquad C=4+24n`}/>
+<p>
+  From y = 135 px, nine rises cost 220 frames. In the jump, the knife
+  pushes Thomas down from y = 108 px to y = 116 px. Now seven rises take
+  172 frames. The climb starts 54 frames later than in the published TAS. Most of that delay disappears before the bonus.
+</p>
+<table>
+  <thead><tr><th>Event</th><th>eien86 and Phil</th><th>Wait and jump</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Stair entry</th><td>Frame 1,945</td><td>Frame 1,996</td></tr>
+    <tr><th scope="row">Climb begins</th><td>Frame 2,124</td><td>Frame 2,178</td></tr>
+    <tr><th scope="row">Bonus starts</th><td>Frame 2,344</td><td>Frame 2,350</td></tr>
+    <tr><th scope="row">Floor 2 loads</th><td>Frame 2,962</td><td>Frame 2,874</td></tr>
+  </tbody>
+</table>
+<p>
+  The published run has 47 HP to count. We start the bonus six frames later and load floor 2 <strong>88 frames earlier</strong>.
+  Keep the wait but remove Up on frames 1,978 and 1,979 and the knife
+  hits Thomas on the ground. Floor 2 then loads on frame 2,951.
+</p>
+
+<h2 id="floor-2">Floor 2 · Beat the thrower at zero health</h2>
+<p>
+  Two hits cost 18 HP each. On frame 4,247 the boomerang takes the last
+  12 HP. Thomas can keep fighting at exactly zero. Three pictures later
+  the red bar still shows one pixel. The published run keeps 12 HP. Both
+  reach the stairs in 1,437 frames. Our shorter bonus saves <strong>22 frames</strong>.
+</p>
+<Replay name="reverse" floor={2}/>
+<ol>
+  <li>Hold Up + Left on frames 4,216–4,220. Thomas faces his pursuers
+    while the jump carries him right. Resume Right. Add B for frame 4,230.</li>
+  <li>Hold Up alone on frames 4,257–4,261, then Right. Add B on frame
+    4,267. The kick lands on frame 4,274 at a gap of 23 px, the farthest
+    it can reach. The thrower drops to 23 HP and heals to 24 HP.</li>
+  <li>Release all buttons for five frames starting at 4,282. Hold Up + Right
+    on frames 4,287–4,290, then Right. Add B on frames 4,298 and 4,299.
+    The kick deals 25 damage. Look for 3,000 points on frame 4,301.</li>
+</ol>
+<Sequence floor={2} first={4216} last={4470}/>
+<h3>The second jump stops at an 8 px gap</h3>
+<p>
+  Thomas walks 9 px in eight moving updates. He carries fractional motion
+  into the next step. The two hits land 24 frames apart, enough for 27 px
+  of free movement. Landing and jumping again cost three updates.
+  The <a href={source+'Route/Boomerang.md'}>thrower blocks eight more</a>.
+  Thomas starts with half a pixel saved and gets 13 moving updates.
+</p>
+<Equation tex={tex`\left\lfloor\tfrac12+13\cdot\tfrac98\right\rfloor=15\ \text{px}`}/>
+<p>
+  That takes him from x = 1,508 px to x = 1,523 px. The thrower is at
+  x = 1,531 px. Even in the air, Thomas cannot take the next step.
+  Remove B on frame 4,298 and the kick misses. Remove B on frame 4,299
+  instead and the knockout still happens.
+</p>
+
+<h2 id="floor-3">Floor 3 · Turn toward the knife</h2>
+<p>
+  On this floor the published TAS beats the Giant eight frames sooner
+  and enters the stairs ten frames sooner. It has 27 HP left. We take
+  the last knife in midair and start the climb with no health to count.
+  From stair entry to the next READY disappearing, that saves 109 frames.
+  The net gain is <strong>99 frames</strong>.
+</p>
+<Replay name="reverse" floor={3}/>
+<ol>
+  <li>Hold Left. Add Up on frame 7,247 and B on frame 7,270. The first
+    kick lands one frame later.</li>
+  <li>Hold Right on frames 7,289–7,293. On the next five frames press B,
+    Down, Left, Up and Left in that order. Release everything for three
+    frames. Hold Up on frames 7,302–7,304.</li>
+  <li>Hold Right for five frames, then Left. Add Up on frame 7,312 and
+    B on frame 7,322. The Giant falls on frame 7,323. Add Up on frame
+    7,351. The first knife catches Thomas in midair and leaves him at 9 HP.</li>
+  <li>Keep moving left through frame 7,492. Hold <strong>Up + Right
+    on frames 7,493–7,494</strong>. Switch back to Left and keep holding it
+    through frame 7,515. The jump starts at 2:04.661 in the video and
+    {time(7493)} on the run clock.</li>
+</ol>
+<Sequence floor={3} first={7223} last={7516}/>
+<Turn/>
+<h3>Turning changes which pixels count as a hit</h3>
+<p>
+  The jump keeps Thomas moving left even as he faces right. Let <em>p</em>
+  be his horizontal position on the screen. For a high knife the
+  <a href={source+'Physics/Knife.lean'}>collision check</a> accepts these
+  positions, including both ends.
+</p>
+<Equation tex={tex`\begin{aligned}\text{Face left: }&[p-5,\ p+1]\\\text{Face right: }&[p-5,\ p-3]\end{aligned}`}/>
+<table>
+  <thead><tr><th>Frame</th><th>Thomas</th><th>Knife</th><th>Facing right</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">7,511</th><td>20 px</td><td>21 px</td><td>15–17 px · Miss</td></tr>
+    <tr><th scope="row">7,515</th><td>16 px</td><td>13 px</td><td>11–13 px · Hit</td></tr>
+  </tbody>
+</table>
+<p>
+  Facing left on the first check would include 21 px. That hit costs a
+  life. Four frames later, the stairs have taken control by the time the
+  knife hits. The recording holds the turn for two frames. We also tested
+  returning to Left on frame 7,494. That works too. The first frame decides it.
+</p>
+
+<h3>Get the knife to the right pixel</h3>
+<p>
+  The timing starts before the Giant falls. The thrower releases the first
+  knife on frame 7,304. When his throwing pose ends on frame 7,318, the game
+  reads 128 from its random number generator. The two low bits select a delay
+  from the <a href={source+'Decomp/Knife.md'}>throw table</a>.
+  Here 128 divided by four leaves a remainder of zero, selecting nine ticks.
+</p>
+<ol>
+  <li>The first tick falls on frame 7,321. Eight more ticks, 11 frames
+    apart, put the next wind-up on frame 7,409.</li>
+  <li>The wind-up takes 14 frames. On frame 7,423 the thrower stands at
+    x = 280 px. His knife starts 8 px to his left.</li>
+  <li>The knife travels 17 px every eight updates. On frame 7,515 the
+    game checks for contact before moving it. It has made 92 moves.</li>
+</ol>
+<Equation tex={tex`280-8-\left\lfloor92\cdot\tfrac{17}{8}\right\rfloor=77\ \text{px}`}/>
+<p>
+  That 77 px is a position on the floor. Subtract the camera’s 64 px
+  scroll to get 13 px on screen. The knife lands at the last pixel that
+  counts as a hit. Its recoil pushes Thomas past the edge to x = 76 px.
+  Both this climb and the first one start at y = 116 px.
+</p>
+
+<h2 id="floor-4">Floor 4 · Take a grab before the Wizard</h2>
+<p>
+  This fight is a useful check on who found what. Phil’s
+  <a href="https://tasvideos.org/1358M">earlier TAS</a>, eien86 and Phil’s
+  published run and ours land all four punches on the same updates after
+  READY. A grab before the fight saved <strong>11 frames at the bonus</strong>.
+</p>
+<Replay name="reverse" floor={4}/>
+<p>
+  On frame 9,645 keep holding Right. The published run jumps away from a
+  grab at the equivalent moment. We let the fighter grab Thomas. Keep
+  Right held and press A, B, A on frames 9,677, 9,678 and 9,679.
+  The grab costs 1 HP. Thomas now has 37 HP.
+</p>
+<h3>Four low punches in 44 frames</h3>
+<p>
+  Release Right on frame 9,783. Each button press below lasts one frame.
+  Leave the controller neutral between presses. The Wizard starts at
+  48 HP and recovers 1 HP on frame 9,790.
+</p>
+<table>
+  <thead><tr><th>Press</th><th>Hit lands</th><th>Wizard</th></tr></thead>
+  <tbody>
+    <tr><td>Down + A on 9,784 and 9,786</td><td>Frame 9,789</td><td>35 HP</td></tr>
+    <tr><td>A on 9,803</td><td>Frame 9,805</td><td>23 HP</td></tr>
+    <tr><td>Up on 9,814. Down + A on 9,816. Down on 9,818. Down + A on 9,820.</td><td>Frame 9,823</td><td>10 HP</td></tr>
+    <tr><td>Down + A on 9,832</td><td>Frame 9,833</td><td>Knockout</td></tr>
+  </tbody>
+</table>
+<Equation tex={tex`48+1-4\cdot13=-3\ \text{HP}`}/>
+<p>
+  The game stores the negative result as 253 in an unsigned byte.
+  The final punch ends the fight before the Wizard can react.
+  For the earlier hits the game checks a 16-update counter one update
+  after contact. If it is still running, the Wizard can vanish.
+</p>
+<Vanish/>
+<p>
+  Tap A on frame 9,803 and the counter reads zero when he checks it.
+  Press it on frame 9,802 and he still has two updates left.
+  Another timing detail matters between punches two and three. Up on
+  frame 9,814 puts Thomas in the air for the fireball on frame 9,816.
+  Remove Up and he is stuck on the ground for 10 updates. The third
+  punch misses.
+</p>
+<Sequence floor={4} first={9645} last={10030}/>
+<h3>One less health point saves a whole timer update</h3>
+<p>
+  Hold Right from frame 9,834. Two fireballs have now taken 18 HP each,
+  leaving Thomas with 1 HP. We replayed this floor with just the published
+  approach restored. The Wizard still fell on frame 9,833. Thomas entered
+  the stairs three frames earlier with 2 HP, but floor 5 loaded
+  <strong>11 frames later</strong>.
+</p>
+<p>
+  Both entries catch the same timer update. Counting the extra health
+  takes two frames. From that common update the tally ends at 846 frames
+  in our run or 848 frames in the control. The next transition falls on a
+  multiple of 11. One run just catches 847 and the other waits until 858.
+</p>
+<Equation tex={tex`\begin{aligned}11\left\lceil846/11\right\rceil&=847\\11\left\lceil848/11\right\rceil&=858\end{aligned}`}/>
+
+<h2 id="floor-5">Floor 5 · Draw Mr. X into a jump</h2>
+<p>
+  Both routes take <strong>1,465 frames</strong> from the first picture
+  without READY to the empty exit. Thomas moves differently on the way
+  in, but the final fight lands on the same frames. The full 220-frame
+  lead is already in hand.
+</p>
+<Replay name="reverse" floor={5}/>
+<ol>
+  <li>Release Left for frame 12,749, then resume. Take that extra step
+    instead and Mr. X ducks under the first kick.</li>
+  <li>Keep Left held. Add Up on frames 12,822–12,831, then B on
+    frames 12,845–12,853. The kick lands on frame 12,852.
+    Mr. X drops to 23 HP and recovers to 24 HP.</li>
+  <li>Switch to Down + B on frames 12,868–12,870. Resume Left.
+    Mr. X jumps on frame 12,875 and hits Thomas two frames later.
+    When he lands he steps back 9 px.</li>
+  <li>Add Up on frames 12,890–12,895. Keep Left held and add B on
+    frames 12,903 and 12,904. The first press falls on an animation
+    change. The second starts the kick that beats Mr. X on frame 12,906.</li>
+  <li>Hold Left through frame 13,034. Tap Up alone on frame 13,035
+    and release everything. Thomas keeps moving left in midair. The
+    stairs take control on frame 13,068. The enemies disappear two
+    pictures later.</li>
+</ol>
+<Sequence floor={5} first={12749} last={13070}/>
+<h3>The same knockout can leave Thomas farther from the exit</h3>
+<p>
+  Replace the low kick with Left. Thomas keeps all 48 HP and still beats
+  Mr. X on frame 12,906. He finishes the fight at x = 261 px instead of
+  x = 258 px with an extra 96/256 px of leftward movement saved.
+  The difference is exactly three walking updates.
+</p>
+<Equation tex={tex`\frac{261-258+96/256}{9/8}=3\ \text{updates}`}/>
+<p>
+  In this test the original last jump stops at x = 83 px. Delay Up to
+  frame 13,038 and the stairs start on frame 13,071. This explains why
+  we keep the hit. It gives us no extra lead over eien86 and Phil.
+</p>
+<h3>Count 164 more frames after Mr. X falls</h3>
+<p>
+  The knockout reads {time(run.boss[4])} on the clock. We keep counting
+  until frame {fmt(run.finish)}, the first picture with no enemies at the
+  exit. That gives {fmt(run.finish)} − {fmt(run.ready[0])} = 12,583 frames.
+  Use the measured NTSC rate and round once at the end.
+</p>
+<Equation tex={tex`12{,}583\,\frac{59{,}561}{3{,}579{,}546}\approx209.372\ \text{s}`}/>
+<p>
+  The clock stays at <strong>3:29.372</strong> through the rescue on
+  frame {fmt(run.rescue)}. In the full video, which includes the opening,
+  the finish appears at 3:37.459.
+</p>
+<style>
+  .splits a{color:var(--red)}
+  h2[id]{scroll-margin-top:1em}
+  h3{font-size:clamp(22px,3vw,29px);line-height:1.15}
+  table{font-variant-numeric:tabular-nums}
+  @media(max-width:600px){
+    table{display:table;table-layout:fixed;width:100%}
+    td,th{white-space:normal;font-size:14px;padding:9px 3px;overflow-wrap:anywhere}
+    .splits td{font-size:clamp(11px,3.35vw,14px)}
+  }
+</style>

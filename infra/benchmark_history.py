@@ -56,8 +56,6 @@ def public_text(value):
 def project(data, *, asset=None, title=None):
     revision = data["runs"][0]["revision"]
     name = asset.split("/")[-1] if asset else f"{revision}.json.gz"
-    # The common validator resolves old engine names. Export the original
-    # names from data so a renamed engine stays in its measured series.
     checked = benchmarks.history_record(data, name)
     if data["clock"] != {"lean": "IO.monoNanosNow", "rust": "Instant"} or data[
         "build"
@@ -92,6 +90,8 @@ def project(data, *, asset=None, title=None):
         reports = {report["workload"][5:-3]: report}
     cpu = None
     for key, report in sorted(reports.items()):
+        # An engine with a new name keeps one series from its first measurement.
+        report = benchmarks.with_current_names(report)
         cpu = public_text(report["cpu"])
         for entry in report["engines"]:
             if entry.get("status", "measured") != "measured":
@@ -181,6 +181,36 @@ def github(url, deadline):
     return body
 
 
+def public_title(subject):
+    """Leave out a commit subject that could not appear on the public page."""
+    if (
+        not subject
+        or not subject.isprintable()
+        or len(subject) > 256
+        or re.search(r"(/Users/|/home/|\\|[.]local/)", subject)
+    ):
+        return None
+    return subject
+
+
+def add_titles(runs, deadline):
+    """Ask GitHub for the subjects that a shallow clone does not know."""
+    missing = [run for run in runs if not run["title"]]
+    if not missing:
+        return
+    url = f"https://api.github.com/repos/{REPO}/commits?sha=main&per_page=100"
+    try:
+        subjects = {
+            commit["sha"]: commit["commit"]["message"].partition("\n")[0]
+            for commit in json.loads(github(url, deadline))
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        print("Commit titles unavailable. Showing revisions.", file=sys.stderr)
+        return
+    for run in missing:
+        run["title"] = public_title(subjects.get(run["revision"]))
+
+
 def refresh(snapshot, seconds=15):
     """Add recent main results without re-downloading already verified assets."""
     deadline = time.monotonic() + seconds
@@ -237,15 +267,10 @@ def refresh(snapshot, seconds=15):
             or item["digest"] != "sha256:" + hashlib.sha256(content).hexdigest()
         ):
             raise ValueError("release digest mismatch")
-        title = subjects.get(sha)
-        if title and (
-            not title.isprintable()
-            or len(title) > 256
-            or re.search(r"(/Users/|/home/|\\|[.]local/)", title)
-        ):
-            title = None
+        title = public_title(subjects.get(sha))
         index[sha] = project(decode(content, True), asset=asset, title=title)
         changed = True
+    add_titles(index.values(), deadline)
     return sorted(
         index.values(), key=lambda r: datetime.fromisoformat(r["measured_at"])
     )[-MAX_RUNS:]

@@ -125,8 +125,8 @@ neutral even when the game switches players.
   in B.
 
 The tracer checked the CPU registers, cycle count, video position and
-all 2,048 bytes of RAM against ordinary batched execution after every
-picture. All 135,500 pictures matched. Separately, each recording agreed
+all 2,048 bytes of RAM against ordinary event-driven execution
+after every picture. All 135,500 pictures matched. Separately, each recording agreed
 with its independent QuickNES RAM file on rows 2 through 14,256.
 All five differed on row 1 during [startup](../README.md#replay-a-public-input).
 These checks leave pixels, audio and timing within a picture unchecked.

@@ -13,7 +13,7 @@ const overview = z.object({
   links: z.record(text, resource).default({}),
   credits: z.array(z.object({ name: text, role: text, source: resource.optional() })).default([]),
 });
-type Article = { default: AstroComponentFactory; title?: string; summary: string; wide?: boolean };
+type Article = { default: AstroComponentFactory; title?: string; summary: string; wide?: boolean; published?: string; image?: string };
 
 const tables = import.meta.glob('../../../Lemurs/*/Games/*/runs.json', { eager: true, import: 'default' });
 type ReplayModule = { default: AstroComponentFactory; canCompare?: boolean };
@@ -48,7 +48,7 @@ export const gamePages = gameDirectory.filter(g => g.page === 'overview').map(({
     if (!article?.summary?.trim()) throw new Error(raw.directory + ': missing article summary for ' + key);
     const title = text.parse(article.title ?? game.title + ' — ' + label);
     return { key, label, href: game.href + 'articles/' + key + '/', title,
-      summary: article.summary, wide: article.wide, Body: article.default };
+      summary: article.summary, wide: article.wide, published: article.published, image: article.image, Body: article.default };
   });
   const legacy = entries.find(a => a.key === site.legacy_frame_article);
   if (site.legacy_frame_article && !legacy) throw new Error(raw.directory + ': unknown frame article');
