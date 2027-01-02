@@ -2,8 +2,8 @@ import Lemurs.NES.PPUTypes
 
 /-! CPU access to the eight mirrored PPU registers of a PPU with readable palettes.
 Writes reach the mask and live address register two dots after the port transfer.
-While rendering, a PPUDATA read starts a delayed refill from the fetch bus.
-Outside rendering the port performs the transfer directly. This model omits
+While rendering, PPUDATA starts a delayed transfer on the fetch bus. Outside
+rendering the port performs the transfer directly. This model omits
 analog decay of OAM and sub-dot contention between consecutive CPU transfers.
 
 https://www.nesdev.org/wiki/PPU_registers
@@ -57,7 +57,7 @@ private def readData (s : State) : UInt8 × State :=
   if rendering s && renderLine s then
     let value := s.buffer
     -- One more dot to M2 falling, then four dots to the external read strobe.
-    (value, drive { s with refillAt := s.cycles + 5 } value)
+    (value, drive { s with refillAt := s.cycles + 5, storing := none } value)
   else if addr >= 0x3f00 then
     -- Palette RAM drives D5..0 directly while the external read refills the buffer.
     let mask := if s.mask &&& 1 == 0 then 0x3f else 0x30
@@ -69,12 +69,18 @@ private def readData (s : State) : UInt8 × State :=
     let (buffer, cart) := Cartridge.ppuFetch s.cart addr
     (value, increment (drive { s with buffer, cart } value))
 
-private def writeData (s : State) (value : UInt8) : State :=
+/-- Store a byte where `v` points. Only blanking puts `v` on the bus. -/
+def store (s : State) (value : UInt8) : State :=
   let addr := s.v &&& 0x3fff
   if addr >= 0x3f00 then
     increment { s with palette := s.palette.set! (paletteIndex addr) (value &&& 0x3f) }
   else
     increment { s with cart := Cartridge.ppuWrite s.cart addr value }
+
+/-- While rendering, a write takes as long as a read. -/
+private def writeData (s : State) (value : UInt8) : State :=
+  if rendering s && renderLine s then { s with refillAt := s.cycles + 5, storing := some value }
+  else store s value
 
 private def readStatus (s : State) : UInt8 × State :=
   let signature := s.cart.video.signature

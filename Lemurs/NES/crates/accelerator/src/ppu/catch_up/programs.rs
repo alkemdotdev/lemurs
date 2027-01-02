@@ -441,7 +441,7 @@ pub(super) fn difference(expected: &Ppu, actual: &Ppu) -> Option<String> {
     }
     compare!(expected, actual, scanline dot frame cycles status latch odd ctrl mask warming
         suppress low_at bit5_at high_at v t fine_x second_write pending_addr addr_at pending_mask
-        mask_at buffer refill_at oam_addr oam_data frozen_oam_row oam hit_pending fetch_addr tile
+        mask_at buffer refill_at storing oam_addr oam_data oam hit_pending fetch_addr tile
         tile_attr pattern bg_lo bg_hi attr_lo attr_hi palette);
     compare!(expected.sprites, actual.sprites, secondary used done overflow_reads zero_selected
         addr full increment y tile attr x counting lo hi flags);

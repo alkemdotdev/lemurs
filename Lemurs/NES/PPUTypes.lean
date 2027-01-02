@@ -47,6 +47,8 @@ structure State where
   maskAt : Nat := 0
   buffer : UInt8 := 0
   refillAt : Nat := 0
+  -- The transfer at `refillAt` stores this byte instead of filling `buffer`.
+  storing : Option UInt8 := none
   retention : LatchRetention := {}
   -- Three timestamps suffice because each CPU read drives either D7..5, D5..0 or all bits.
   latch : UInt8 := 0
@@ -55,8 +57,6 @@ structure State where
   highAt : Nat := 0
   oamAddr : Nat := 0
   oamData : UInt8 := 0
-  -- Row left selected when rendering stopped during secondary OAM clear.
-  frozenOamRow : Nat := 0
   oam : ByteArray := ByteArray.mk (Array.replicate 256 0)
   palette : ByteArray := ByteArray.mk (Array.replicate 32 0)
   -- One sensor for each socket of the console, or none without a light gun.
