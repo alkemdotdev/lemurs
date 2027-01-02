@@ -8,6 +8,11 @@ namespace Lemurs.NES.Games.KungFu.Route.Giant
 
 open Physics
 
+/-- On floor 3 the stairs are to the left. Both attack models charge
+the same distance, rounded up to whole movement updates. -/
+theorem left_frames (p : Walker) :
+    framesLeft .left p = ((256 * (p.x - 79) - p.fraction.toNat : Int).toNat + 287) / 288 := rfl
+
 /-- A successful turn in the jump and melee models. Use world coordinates
 for movement and subtract the same camera scroll from both collision boxes. -/
 structure Contact where
@@ -44,7 +49,7 @@ theorem contact_floor (c : Contact) :
   have retreat := c.retreat
   have gap := ((Boss.jump_kick_left _ _ c.inside).mp c.overlap).1
   have frac := c.player.fraction.toNat_lt
-  simp only [framesLeft, distance, toward]
+  rw [left_frames]
   rcases c.takeoff with late | early <;> omega
 
 /-- Even an ideal bonus cannot advance the fourth floor if Thomas misses

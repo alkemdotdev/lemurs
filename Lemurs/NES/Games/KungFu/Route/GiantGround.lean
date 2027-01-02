@@ -69,7 +69,7 @@ theorem no_earlier_load {start hit remaining : Nat} {opponent scroll : Int}
   have reach := gap allowed box
   have walk := admissible path
   have frac := player.fraction.toNat_lt
-  simp only [framesLeft, distance, toward] at walk
+  rw [left_frames] at walk
   -- At most seven pixels of retreat by 7,335 and one per frame thereafter.
   have earliest : 284 - ((hit : Int) - 7335) ≤ player.x := by omega
   apply Giant.load_floor
