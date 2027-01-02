@@ -3,6 +3,9 @@
 //! a discarded read can clock MMC3, including when output is disabled.
 use crate::board::Board;
 
+mod catch_up;
+#[allow(dead_code)] // The bus asks once it keeps deadlines.
+mod horizon;
 mod sprites;
 #[cfg(test)]
 mod tests;

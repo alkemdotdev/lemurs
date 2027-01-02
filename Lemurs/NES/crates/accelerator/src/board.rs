@@ -1,9 +1,16 @@
 //! CPU and PPU views of one cartridge. Mirrors Cartridge.lean's compatibility
 //! profile for CNROM, TxROM and HKROM. A12 clocks on address presentation, even if
 //! no byte is transferred. Ordinary reads and debugger peeks have no side effects.
+#[allow(dead_code)] // The bus asks once it keeps deadlines.
+mod edges;
 mod header;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use edges::PatternTables;
+
+/// Sixty-four tiles, the smallest piece of pattern memory that a board can move.
+pub(crate) type Tiles = [[u8; 16]; 64];
 
 /// A header selects the usual B/C model. For a known board, the caller
 /// can select the revision explicitly without relying on a game database.
@@ -23,9 +30,10 @@ enum Mapper {
     Mmc3(Mmc3),
 }
 
+/// The bank registers and the scanline counter of an MMC3.
 #[derive(Clone, PartialEq, Eq)]
 #[cfg_attr(test, derive(Debug))]
-struct Mmc3 {
+pub(crate) struct Mmc3 {
     fixed_mirroring: bool,
     chip: Mmc3Chip,
     reload: bool,
@@ -69,9 +77,13 @@ impl Mmc3 {
             return;
         }
         let edges = |t: u64| t.saturating_sub(u64::from(self.m2_phase)) / 3;
-        if edges(dot) < edges(self.low_since) + 3 {
-            return;
+        if edges(dot) >= edges(self.low_since) + 3 {
+            self.clock();
         }
+    }
+
+    /// One qualified rise of A12.
+    fn clock(&mut self) {
         let old = self.counter;
         self.counter = if old == 0 || self.reload {
             self.latch
@@ -170,6 +182,12 @@ impl Board {
         let mut board = Self::parse(&image).unwrap();
         board.chr_ram = chr_ram;
         board
+    }
+
+    /// Registers without the memory chips, for reports of a disagreement.
+    #[cfg(test)]
+    pub(crate) fn describe(&self) -> String {
+        format!("{:x?} {:x?}", self.mapper, self.chr_base)
     }
 
     /// Translate register values once on a bank switch. Sizes were checked
@@ -338,6 +356,28 @@ impl Board {
             }
             _ => {}
         }
+    }
+
+    /// One pattern table as the board maps it now, in four windows of 1 KiB.
+    #[inline]
+    pub(crate) fn pattern_table(&self, high: bool) -> [&Tiles; 4] {
+        let first = if high { 4 } else { 0 };
+        std::array::from_fn(|i| {
+            let base = self.chr_base[first + i];
+            let (tiles, _) = self.chr[base..base + 1024].as_chunks();
+            tiles.as_array().expect("1 KiB of patterns")
+        })
+    }
+
+    /// The memory behind each of the four logical nametables.
+    #[inline]
+    pub(crate) fn nametables(&self) -> [&[u8; 1024]; 4] {
+        std::array::from_fn(|i| {
+            let base = self.nametable((i as u16) << 10);
+            self.ciram[base..base + 1024]
+                .as_array()
+                .expect("1 KiB of names and attributes")
+        })
     }
 
     #[inline]

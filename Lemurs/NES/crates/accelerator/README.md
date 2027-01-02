@@ -109,9 +109,11 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
 - The [bus](src/bus.rs) delays video work during visible lines. It catches
   up before register access, before leaving the visible area and before
   returning a frame. The video clock keeps running during CPU waits.
-- The [video chip](src/ppu/sprites/catch_up.rs) groups whole scanlines into
-  eight-pixel tiles. It steps through partial lines and pending changes
-  one dot at a time. It retains the original sprite overflow checks.
+- The [video chip](src/ppu/catch_up.rs) draws the lines between two register
+  changes straight from memory, eight pixels at a time. It can start and
+  stop on any dot. A write that takes effect a few dots late still lands on
+  its own dot. The [whole-line renderer](src/ppu/catch_up/lines.rs) finds the
+  sprites of a picture once. It keeps the chip's sprite overflow fault.
 - The [CPU](src/lib.rs) can skip complete laps of a read-only loop after
   the program counter, registers and flags repeat. A write, device read,
   DMA stall or active interrupt prevents the skip. So does a sample fetch or
@@ -126,11 +128,29 @@ dot at a time. Lean remains the default. Treat a failed replay as terminal.
   The [random register programs](src/apu/advance_tests.rs) compare every
   sample and the complete state with single ticks.
 
-For NROM and CNROM, the video chip catches up before a write to pattern
-RAM or a bank register. On MMC3 every picture-processor address matters.
-The event-driven engine keeps the per-dot fetch sequence. It can defer work
-while cartridge interrupts are masked, but it catches up before a register
-write and clocks synchronously while the interrupt is enabled. The tests compare the [video state](src/ppu/sprites/catch_up_tests.rs),
+The video chip catches up before a write to pattern RAM or a bank register.
+On MMC3 every picture-processor address matters, because a rise of A12
+clocks the interrupt counter. While the registers hold still, the order of
+pattern tables on a line decides which rises pass the filter. The
+[edge model](src/board/edges.rs) counts them a line at a time. Lean checks
+both facts that it relies on. While the cartridge interrupt is enabled, the
+bus still clocks every dot, because any rise could interrupt the CPU.
+
+The video chip can also [predict](src/ppu/horizon.rs) how long it stays
+quiet. It bounds the wait for a change of the NMI line, for the cartridge
+interrupt and for a status flag. No prediction may come too late. The bus
+does not ask for them yet.
+
+[Random register programs](src/ppu/catch_up/programs.rs) compare every field of
+the chip with individual dots after each span, on all three boards and with
+full, partial and no output. Run a longer campaign like this.
+
+```sh
+PPU_PROGRAMS=20000 PPU_SEED=1 PPU_THREADS=8 \
+  cargo test --release --locked -p lemurs-nes-accelerator random_programs -- --nocapture
+```
+
+Further tests compare [single lines](src/ppu/catch_up/tests.rs),
 [audio counters](src/apu/catch_up_tests.rs) and [register access timing](src/bus/catch_up_tests.rs)
 against individual ticks. They cover the tested cases. General equivalence
 remains open.
@@ -147,7 +167,7 @@ No game input participates in generation.
 | Source | Generated result |
 | --- | --- |
 | [Cpu.lean](../../Accelerator/Cpu.lean) | Specialized Rust dispatch for 256 opcodes and 1,024 expected instruction traces from the Lean CPU |
-| [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
+| [Ppu.lean](../../Accelerator/Ppu.lean) | Palette aliases, scroll deltas, bit planes as eight pixels and a 2,048-entry pixel and sprite-hit table computed through the reference renderer |
 | [Apu.lean](../../Accelerator/Apu.lean) | Frame-counter events, length tables, sample periods, waveforms and mixer levels computed through the reference audio unit |
 | [FCEUX.lean](../../FCEUX.lean) | Initial memory pattern and clock phase |
 
