@@ -25,3 +25,9 @@ credit = "Cartridge scan by bootgod, NES Cart Database. Label art by Irem and Ni
 origin = "https://nescartdb.com/profile/view/1142/kung-fu · NES-SX-USA front label · crop 320 px × 528 px at x = 284 px, y = 4 px"
 rights = "Editorial identification of this release. The scan and original label remain the property of their respective owners."
 artwork = ["label.webp"]
+
+[[source]]
+credit = "Lemurs"
+origin = "Forks.md chart recipe using forks.csv and infra/figures.py"
+rights = "Original measured frame counts in the Lemurs Ember style"
+files = ["fork-steps.svg"]
