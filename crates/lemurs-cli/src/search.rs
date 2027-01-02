@@ -10,6 +10,7 @@ const BUTTONS: &str = "A,B,Select,Start,Up,Down,Left,Right";
 
 #[derive(clap::Args)]
 pub struct Search {
+    /// Game ID from lemurs list. Omit inside a game folder.
     game: Option<String>,
     /// Local cartridge file.
     #[arg(long)]
