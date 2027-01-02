@@ -185,17 +185,16 @@ impl Workspace {
         movie: &Path,
         options: ReplayOptions<'_>,
     ) -> Result<(), Error> {
-        let selected = if options.engine.is_some() || options.compare_with.is_some() {
-            if !game.replay.engines {
-                return Err(Error::Message(format!(
-                    "{} does not support engine selection",
-                    game.id
-                )));
-            }
+        let selected = if game.replay.engines {
             Some(
                 game.playback
                     .select(options.engine, options.compare_with, &[])?,
             )
+        } else if options.engine.is_some() || options.compare_with.is_some() {
+            return Err(Error::Message(format!(
+                "{} does not support engine selection",
+                game.id
+            )));
         } else {
             None
         };
@@ -256,7 +255,7 @@ impl Workspace {
         let engine =
             game.playback
                 .select(candidate.engine, candidate.compare_with, &grader.requires)?;
-        let mut command = match grader.runner {
+        let command = match grader.runner {
             Runner::Lake => {
                 let mut command = Command::new("lake");
                 command.args(["exe", &grader.target]);
@@ -285,7 +284,6 @@ impl Workspace {
                 game.id, category.revision
             )));
         }
-        command.current_dir(&self.root);
         self.run_grader(
             game,
             command,
@@ -311,9 +309,7 @@ impl Workspace {
                 .arg("--candidate")
                 .arg(&input)
                 .args(["--category", c.category]);
-            if c.engine.is_some() {
-                child.args(["--engine", engine.adapter]);
-            }
+            child.args(["--engine", engine.adapter]);
             if c.headless {
                 child.arg("--headless");
             }

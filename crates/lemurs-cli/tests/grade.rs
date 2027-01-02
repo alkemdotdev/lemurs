@@ -158,9 +158,7 @@ fn grades_with_the_category_target_and_reports_the_selected_engines() {
             expected
         );
         let mut invocation = args.clone();
-        if flags.contains(&"--engine") {
-            invocation.push_str(&format!("\n--engine\n{adapter}"));
-        }
+        invocation.push_str(&format!("\n--engine\n{adapter}"));
         if headless {
             invocation.push_str("\n--headless");
         }

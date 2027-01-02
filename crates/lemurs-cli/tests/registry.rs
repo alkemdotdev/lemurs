@@ -129,3 +129,27 @@ fn reject(root: &Path, reason: &str) {
     let msg = String::from_utf8_lossy(&result.stderr);
     assert!(msg.contains(reason), "{msg}");
 }
+
+#[test]
+fn nes_comparison_receipts_identify_the_engine_that_frame_replay_runs() {
+    // The Lean adapter has two distinct comparison modes. A registry change
+    // must not silently label native observations as batched or vice versa.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = list(&root);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let catalog: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let nes = &catalog["platforms"]["nes"];
+    assert_eq!(nes["replay"]["reference"], "lemurs-nes-lean");
+    assert_eq!(nes["engines"]["lemurs-nes-lean"]["adapter"], "lean");
+    for (id, adapter, mode) in [
+        ("lemurs-nes-rust", "native", "compare"),
+        ("lemurs-nes-rust-batched", "batched", "compare-batched"),
+    ] {
+        assert_eq!(nes["engines"][id]["adapter"], adapter);
+        assert_eq!(nes["engines"][id]["compare"], mode);
+    }
+}
