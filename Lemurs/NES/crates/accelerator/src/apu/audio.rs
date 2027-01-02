@@ -623,6 +623,18 @@ mod tests {
     }
 
     #[test]
+    fn both_mixer_tables_add_up_to_the_formula_at_every_level() {
+        for (i, tnd) in TND_MIX.iter().enumerate() {
+            let [triangle, noise, dmc] = [i % 16, i / 16 % 16, i / 256].map(|level| level as u8);
+            for (pulse, pulses) in (0..).zip(PULSE_MIX) {
+                let sum = ((pulses + tnd) >> 1) as i16;
+                let mixed = super::mix(pulse, triangle, noise, dmc);
+                assert_eq!(sum, mixed, "pulses at {pulse}, the others at {i:#06x}");
+            }
+        }
+    }
+
+    #[test]
     fn a_wait_keeps_sampling_and_preserves_fraction_at_frame_boundary() {
         let mut apu = Apu::new(false);
         apu.enable_audio();

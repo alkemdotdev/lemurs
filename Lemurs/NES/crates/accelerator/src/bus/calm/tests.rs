@@ -1,6 +1,9 @@
-//! Check the time of the next event against single cycles, and waits that end
-//! on a flag.
-use super::super::{Devices, Read};
+//! Check the time of the next event against single cycles, sprite transfers that
+//! meet one, and waits that end on a flag.
+use super::{
+    super::{Devices, Read, shadow::same_devices},
+    Deferred, Registers,
+};
 use crate::{Machine, Mmc3Chip, Options, Output, Region};
 
 struct Random(u32);
@@ -123,6 +126,82 @@ fn predicted_events_are_exact_on_nrom_and_never_late_on_mmc3() {
     }
 }
 
+/// Single cycles until something changes.
+fn cycles_until_change<T: PartialEq>(bus: &Devices, of: fn(&Devices) -> T) -> u32 {
+    let (mut bus, before) = (bus.clone(), of(bus));
+    let changes = |_: &u32| {
+        read(&mut bus, 0x8000);
+        of(&bus) != before
+    };
+    (1..).find(changes).unwrap()
+}
+
+/// Read ROM for one cycle, or for longer if DMA takes the bus.
+fn wait<const LAZY: bool>(bus: &mut Devices) {
+    bus.begin(false);
+    bus.read_held_cycle::<false, LAZY>(0x8000, 0x8000);
+}
+
+/// Start a sprite transfer on each of the last cycles before an event. Moving the
+/// page in one step has to leave every device as single cycles do.
+fn transfer_before<T: PartialEq>(
+    name: &str,
+    set_up: impl Fn(&mut Devices),
+    event: fn(&Devices) -> T,
+) {
+    for region in Region::ALL {
+        let mut start = console(None, region);
+        write(&mut start, 0x4017, 0x40);
+        read(&mut start, 0x4015); // lower the interrupt line
+        set_up(&mut start);
+        // A transfer takes up to 514 cycles.
+        for _ in 516..cycles_until_change(&start, event) {
+            wait::<false>(&mut start);
+        }
+        let mut ahead = start.clone();
+        ahead.event_driven = true;
+        ahead.look_ahead::<false>();
+        let moved = ahead.copy_sprites::<false>(0x200, 0x8000);
+        assert!(
+            moved >= 200,
+            "{region:?}, {name}: only {moved} bytes at once"
+        );
+        for left in (0..=516).rev() {
+            let mut scalar = start.clone();
+            scalar.oam = Some(2);
+            let mut lazy = scalar.clone();
+            lazy.event_driven = true;
+            wait::<false>(&mut scalar);
+            wait::<true>(&mut lazy);
+            let label = format!("{region:?}, {name} in {left} cycles");
+            same_devices::<false>(&label, &scalar, &lazy);
+            wait::<false>(&mut start);
+        }
+    }
+}
+
+#[test]
+fn an_event_can_fall_on_any_cycle_of_a_sprite_transfer() {
+    let read_until_line = |bus: &mut Devices, line| {
+        while bus.ppu.scanline != line {
+            read(bus, 0x8000);
+        }
+    };
+    transfer_before("NMI", |bus| write(bus, 0x2000, 0x80), |bus| bus.nmi);
+    // The interrupt comes about one picture later. A PAL chip refreshes its sprites in
+    // vertical blank, so no transfer moves at once there.
+    let sequencer = |bus: &mut Devices| {
+        read_until_line(bus, 100);
+        write(bus, 0x4017, 0);
+    };
+    transfer_before("frame interrupt", sequencer, |bus| bus.irq);
+    let render = |bus: &mut Devices| {
+        write(bus, 0x2001, 0x1e);
+        read_until_line(bus, 241);
+    };
+    transfer_before("use of sprites", render, |bus| bus.ppu.uses_sprites());
+}
+
 /// Wait for sprite zero, count the hit in $10, then count the laps in $11 until
 /// the flag falls. The background is opaque. The sprite shows its left column.
 fn sprite_zero_cartridge(x: u8, wait: &[u8]) -> Vec<u8> {
@@ -179,6 +258,50 @@ fn a_wait_for_sprite_zero_ends_on_the_right_poll() {
             }
             assert_eq!(scalar.bus.ram()[0x10], 4, "one hit in each drawn picture");
         }
+    }
+}
+
+#[test]
+fn every_skipped_poll_would_have_given_the_last_answer() {
+    // Both sprite flags fall together. Move the beam against the CPU by every number
+    // of dots that the two clocks can be apart.
+    for case in 0..48 {
+        let (region, dots) = (Region::ALL[case / 16], case % 16);
+        let mut scalar = console(None, region);
+        scalar.ppu.status = 0x60;
+        for _ in 0..dots {
+            scalar.ppu.tick::<false>();
+        }
+        for _ in 30..cycles_until_change(&scalar, |bus| bus.ppu.status & 0x60) {
+            read(&mut scalar, 0x8000);
+        }
+        // The first poll still sees vertical blank and clears that flag.
+        read(&mut scalar, 0x2002);
+        read(&mut scalar, 0x2002);
+        let answer = scalar.open;
+        let mut lazy = scalar.clone();
+        lazy.event_driven = true;
+        lazy.look_ahead::<false>();
+        lazy.left = lazy.quiet_cycles() as i32;
+        // A lap of one cycle would poll on every one of them.
+        let before = lazy.left;
+        let left = Deferred::<false>(&mut lazy).skip_polls(before, answer, 1);
+        assert!(before - left > 20, "only {} polls skipped", before - left);
+        lazy.report(left, answer);
+        lazy.left = 0;
+        let label = format!("{region:?}, {dots} dots");
+        for poll in left..before {
+            read(&mut scalar, 0x2002);
+            assert_eq!(scalar.open, answer, "{label}, {poll} cycles left");
+        }
+        same_devices::<false>(&label, &scalar, &lazy);
+        // The engine skips whole patterns of the two clocks, and as many as fit.
+        let same = |_: &u32| {
+            read(&mut scalar, 0x2002);
+            scalar.open == answer
+        };
+        let more = (1..).take_while(same).count() as u32;
+        assert!(more < lazy.ratio.pattern(), "{label}: {more} polls too few");
     }
 }
 

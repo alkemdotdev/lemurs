@@ -235,7 +235,7 @@ impl Ppu {
 
     /// The chip itself moves through sprite memory and ignores the CPU's writes.
     #[inline]
-    pub(super) fn uses_sprites(&self) -> bool {
+    pub(crate) fn uses_sprites(&self) -> bool {
         if self.scanline < 240 || self.scanline == PRE_RENDER {
             return self.rendering();
         }

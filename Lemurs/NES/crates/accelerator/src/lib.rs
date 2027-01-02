@@ -566,7 +566,7 @@ impl Machine {
         bus: &mut Devices,
         done: u64,
     ) -> Result<(), String> {
-        while bus.completed() != done {
+        while bus.completed() < done {
             let (old, interrupt) = (cpu.p, bus.interrupt());
             bus.begin(interrupt);
             Self::step(cpu, &mut Cycles::<VIDEO>(bus), interrupt)?;
@@ -582,7 +582,8 @@ impl Machine {
         bus: &mut Devices,
         done: u64,
     ) -> Result<(), String> {
-        while bus.completed() != done {
+        // An engine that misses the end of a picture should stop and differ, not run on.
+        while bus.completed() < done {
             bus.look_ahead::<VIDEO>();
             if !bus.run_calm::<VIDEO>(cpu)? {
                 if bus.ppu.board.notes.is_some() {
