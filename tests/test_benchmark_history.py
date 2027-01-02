@@ -171,3 +171,42 @@ class HistoryExportTests(unittest.TestCase):
         with patch.object(archive, "github", side_effect=[api]) as request:
             self.assertEqual(archive.refresh({"runs": rows}), rows)
             self.assertEqual(request.call_count, 1)
+
+    def test_refresh_in_a_shallow_clone_takes_commit_titles_from_github(self):
+        content = gzip.compress(json.dumps(record()).encode())
+        sha = "2" * 40
+        asset = {
+            "name": sha + ".json.gz",
+            "id": 1,
+            "size": len(content),
+            "state": "uploaded",
+            "digest": "sha256:" + hashlib.sha256(content).hexdigest(),
+        }
+        api = json.dumps(
+            [{"tag_name": "benchmark-history-1", "assets": [asset]}]
+        ).encode()
+
+        def commits(message):
+            return json.dumps([{"sha": sha, "commit": {"message": message}}]).encode()
+
+        # Cloudflare clones only the commit it builds.
+        shallow = subprocess.CompletedProcess([], 0, stdout="3" * 40 + " Newest\n")
+        for answer, title in (
+            (commits("Example (#10)\n\nMore text"), "Example (#10)"),
+            (commits("See .local/notes"), None),
+            (b"[]", None),
+            (b"<html>", None),
+            (b'{"message": "rate limit"}', None),
+            (OSError("offline"), None),
+        ):
+            with (
+                self.subTest(answer=answer),
+                patch.object(
+                    archive, "github", side_effect=[api, content, answer]
+                ) as request,
+                patch.object(archive.subprocess, "run", return_value=shallow),
+            ):
+                rows = archive.refresh({"runs": []})
+                self.assertEqual([row["title"] for row in rows], [title])
+                self.assertEqual(rows[0]["revision"], sha)
+                self.assertEqual(request.call_count, 3)
