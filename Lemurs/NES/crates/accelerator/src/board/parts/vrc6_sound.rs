@@ -164,3 +164,25 @@ impl Vrc6Sound {
         -VRC6_STEP * i32::from(pulses + (self.saw.sum >> 3))
     }
 }
+
+crate::state::state!(Pulse {
+    control,
+    period,
+    timer,
+    on,
+    step
+});
+crate::state::state!(Saw {
+    rate,
+    period,
+    timer,
+    on,
+    step,
+    sum
+});
+crate::state::state!(Vrc6Sound {
+    pulses,
+    saw,
+    halted,
+    shift
+});

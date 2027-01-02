@@ -111,3 +111,5 @@ impl Mouse {
         u8::from(port == socket & 1 && value) << u8::from(socket >= 2)
     }
 }
+
+crate::state::state!(Mouse { left_button, right_button, motion, sensitivity, went, report; subor });

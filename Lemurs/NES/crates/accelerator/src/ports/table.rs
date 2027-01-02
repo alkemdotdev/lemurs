@@ -126,3 +126,5 @@ impl Buttons {
         }
     }
 }
+
+crate::state::state!(Buttons { held, latched, row, reads; table });
