@@ -120,7 +120,7 @@ impl Menu {
         rows.extend(match mapper {
             Mapper::Nrom => &[],
             Mapper::Cnrom => CNROM,
-            Mapper::Mmc3 => MMC3,
+            Mapper::Mmc3 | Mapper::Mmc6 => MMC3,
         });
         let ordinary = rows.iter().map(|row| (row.0, row.1));
         let handlers = rows.iter().map(|row| (row.0, row.2));

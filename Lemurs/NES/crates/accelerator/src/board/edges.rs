@@ -112,10 +112,13 @@ impl Mmc3 {
         if !self.pending {
             return None;
         }
-        (from..=to).find(|&dot| {
-            replay.present(tables, dot, dot, cycle);
+        // A12 rises on the first pattern address of a tile that lies in the span.
+        let tile = ((from - 1) / 8..=(to - 1) / 8).find(|&tile| {
+            replay.present_tile(tables, tile, from, to, cycle);
             replay.pending
-        })
+        })?;
+        let first = 8 * tile + 5;
+        Some(if from <= first { first } else { first + 2 })
     }
 
     /// Clocks until the interrupt rises, or `None` if the counter rests at

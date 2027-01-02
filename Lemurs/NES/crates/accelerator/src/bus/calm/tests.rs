@@ -148,10 +148,10 @@ fn a_wait_for_sprite_zero_ends_on_the_right_poll() {
         for x in 100..140 {
             let image = sprite_zero_cartridge(x, wait);
             let mut scalar = Machine::load(&image).unwrap();
-            let mut batched = Machine::load_batched(&image).unwrap();
+            let mut event_driven = Machine::load_event_driven(&image).unwrap();
             for picture in 0..6 {
                 let a = scalar.advance([0; 2], Output::State).unwrap();
-                let b = batched.advance([0; 2], Output::State).unwrap();
+                let b = event_driven.advance([0; 2], Output::State).unwrap();
                 assert_eq!(
                     (a.cycles, a.pc, a.registers, a.ram),
                     (b.cycles, b.pc, b.registers, b.ram),
@@ -188,7 +188,7 @@ fn the_executor_follows_work_ram_protection() {
     image[..7].copy_from_slice(b"NES\x1a\x02\x01\x40");
     image[16..16 + code.len()].copy_from_slice(&code);
     image[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&[0, 0x80]);
-    for load in [Machine::load, Machine::load_batched] {
+    for load in [Machine::load, Machine::load_event_driven] {
         let mut machine = load(&image).unwrap();
         machine.advance([0; 2], Output::State).unwrap();
         assert_eq!(machine.bus.ram()[0x10..0x13], [0x11, 0x60, 0x11]);
@@ -230,7 +230,7 @@ fn an_access_that_raises_a12_interrupts_on_time() {
         program.extend([0xe8; 8]);
         // STX $10, acknowledge, RTI
         let image = mmc3_cartridge(&program, &[0x86, 0x10, 0x8d, 0, 0xe0, 0x40]);
-        let served = [Machine::load, Machine::load_batched].map(|load| {
+        let served = [Machine::load, Machine::load_event_driven].map(|load| {
             let mut machine = load(&image).unwrap();
             for _ in 0..3 {
                 machine.advance([0; 2], Output::State).unwrap();
@@ -269,10 +269,10 @@ fn sprite_dma_moves_the_mapper_interrupt_of_tall_sprites() {
         }
     }
     let mut scalar = Machine::load(&image).unwrap();
-    let mut batched = Machine::load_batched(&image).unwrap();
+    let mut event_driven = Machine::load_event_driven(&image).unwrap();
     for picture in 0..12 {
         let a = scalar.advance([0; 2], Output::State).unwrap();
-        let b = batched.advance([0; 2], Output::State).unwrap();
+        let b = event_driven.advance([0; 2], Output::State).unwrap();
         let (a, b) = ((a.cycles, a.pc, a.ram), (b.cycles, b.pc, b.ram));
         assert!(a == b, "picture {picture}");
     }
@@ -282,9 +282,9 @@ fn sprite_dma_moves_the_mapper_interrupt_of_tall_sprites() {
 /// Play pictures on both engines and compare what a caller sees.
 fn compare_pictures(image: &[u8], pictures: usize, label: &str) {
     let mut scalar = Machine::load(image).unwrap();
-    let mut batched = Machine::load_batched(image).unwrap();
+    let mut event_driven = Machine::load_event_driven(image).unwrap();
     for picture in 0..pictures {
-        let [a, b] = [&mut scalar, &mut batched].map(|machine| {
+        let [a, b] = [&mut scalar, &mut event_driven].map(|machine| {
             let frame = machine.advance([0; 2], Output::State)?;
             Ok::<_, String>((frame.cycles, frame.pc, frame.registers, *frame.ram))
         });
@@ -308,6 +308,87 @@ fn a_lap_whose_polls_disagree_does_not_repeat() {
         image[16..16 + code.len()].copy_from_slice(&code);
         image[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&[0, 0x80]);
         compare_pictures(&image, 12, &format!("second poll {second:02x?}"));
+    }
+}
+
+/// Waits of random steps, one behind the other. Some end on a flag and some never
+/// do. The frame interrupt leaves the current one and starts another.
+fn random_waits(r: &mut Random) -> Vec<u8> {
+    const STEPS: [&[u8]; 16] = [
+        &[0x2c, 2, 0x20],             // BIT $2002
+        &[0x2c, 0x0a, 0x20],          // BIT $200A, its mirror
+        &[0xad, 2, 0x20],             // LDA $2002
+        &[0xad, 2, 0x20, 0x29, 0x80], // LDA $2002, AND #$80
+        &[0xad, 2, 0x20, 0x29, 0x40], // LDA $2002, AND #$40
+        &[0xae, 2, 0x20],             // LDX $2002
+        &[0x29, 0x80],                // AND #$80
+        &[0x29, 0x1f],                // AND #$1F
+        &[0x0a],                      // ASL
+        &[0xaa],                      // TAX
+        &[0x8a],                      // TXA
+        &[0xa9, 0],                   // LDA #0
+        &[0xa9, 0, 0x18, 0xb8],       // LDA #0, CLC, CLV
+        &[0xa5, 0x20],                // LDA $20
+        &[0xea],                      // NOP
+        &[0xe6, 0x20],                // INC $20
+    ];
+    // The eight branches lie 32 opcodes apart.
+    let branch = |r: &mut Random| 0x10 + 0x20 * r.below(8) as u8;
+    let mut code = vec![0x78];
+    code.extend([0x2c, 2, 0x20, 0x10, 0xfb].repeat(2)); // BIT $2002, BPL
+    for byte in [20 + r.below(200) as u8, 1, 0, r.next() as u8] {
+        code.extend([0xa9, byte, 0x8d, 4, 0x20]); // sprite zero
+    }
+    // LDA #$1E, STA $2001, LDA #0, STA $4017, CLI
+    code.extend([0xa9, 0x1e, 0x8d, 1, 0x20, 0xa9, 0, 0x8d, 0x17, 0x40, 0x58]);
+    let mut waits = vec![];
+    for _ in 0..64 {
+        let top = code.len();
+        waits.push(0x8000 + top as u16);
+        for _ in 0..1 + r.below(6) {
+            let step = STEPS[r.below(16) as usize];
+            if r.below(4) == 0 {
+                // Some laps step over it.
+                code.extend([branch(r), step.len() as u8]);
+            }
+            code.extend(step);
+        }
+        let back = top.wrapping_sub(code.len() + 2) as u8;
+        code.extend([branch(r), back]);
+    }
+    code.extend([0x4c, waits[0] as u8, (waits[0] >> 8) as u8]);
+    // LDA $4015, INC $00, LDX $00, push an address and flags from three tables, RTI
+    let mut handler = vec![0xad, 0x15, 0x40, 0xe6, 0, 0xa6, 0];
+    for page in [0xf2, 0xf1, 0xf3] {
+        handler.extend([0xbd, 0, page, 0x48]);
+    }
+    handler.push(0x40);
+    let mut image = vec![0; 40_976];
+    image[..6].copy_from_slice(b"NES\x1a\x02\x01");
+    let (program, patterns) = image[16..].split_at_mut(0x8000);
+    program[..code.len()].copy_from_slice(&code);
+    program[0x7000..][..handler.len()].copy_from_slice(&handler);
+    for i in 0..256 {
+        let [low, high] = waits[r.below(64) as usize].to_le_bytes();
+        let flags = r.next() as u8 & !4;
+        for (table, byte) in [(0x7100, low), (0x7200, high), (0x7300, flags)] {
+            program[table + i] = byte;
+        }
+    }
+    program[0x7ffa..].copy_from_slice(&[0, 0xf0, 0, 0x80, 0, 0xf0]);
+    // An opaque background, and one column of the sprite
+    patterns[..16].fill(0xff);
+    patterns[16..24].fill(0x80);
+    image
+}
+
+#[test]
+fn random_waits_keep_their_phase() {
+    // If the executor ignores that two polls of a lap disagree, about one of five
+    // cartridges differs.
+    for seed in 1..=24u32 {
+        let image = random_waits(&mut Random(seed.wrapping_mul(0x9e37_79b9) | 1));
+        compare_pictures(&image, 32, &format!("seed {seed}"));
     }
 }
 
@@ -348,7 +429,7 @@ fn a_data_read_in_vertical_blank_brings_the_mapper_interrupt_forward() {
     // STX $10, STY $11, INC $12, acknowledge, RTI
     let handler = [0x86, 0x10, 0x84, 0x11, 0xe6, 0x12, 0x8d, 0, 0xe0, 0x40];
     let image = mmc3_cartridge(&program, &handler);
-    let [expected, served] = [Machine::load, Machine::load_batched].map(|load| {
+    let [expected, served] = [Machine::load, Machine::load_event_driven].map(|load| {
         let mut machine = load(&image).unwrap();
         for _ in 0..5 {
             machine.advance([0; 2], Output::State).unwrap();
@@ -370,7 +451,7 @@ fn a_loop_that_only_pushes_runs_every_lap() {
     image[..6].copy_from_slice(b"NES\x1a\x02\x01");
     image[16..16 + code.len()].copy_from_slice(&code);
     image[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&[0, 0x80]);
-    let [expected, counted] = [Machine::load, Machine::load_batched].map(|load| {
+    let [expected, counted] = [Machine::load, Machine::load_event_driven].map(|load| {
         let mut machine = load(&image).unwrap();
         machine.advance([0; 2], Output::State).unwrap();
         machine.bus.ram()[0x1ff]
