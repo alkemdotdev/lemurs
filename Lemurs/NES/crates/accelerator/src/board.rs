@@ -19,6 +19,18 @@ pub enum Mmc3Chip {
     SharpA,
     NecBC,
     NecA,
+    /// The counter inside MMC6, which a header selects. It interrupts at zero
+    /// like Sharp B/C and clears like NEC B/C.
+    /// <https://forums.nesdev.org/viewtopic.php?p=311338#p311338>
+    Mmc6,
+}
+
+impl Mmc3Chip {
+    /// Whether a clock that leaves the counter at zero interrupts again.
+    /// The other chips need a transition to zero.
+    fn interrupts_at_zero(self) -> bool {
+        matches!(self, Self::SharpBC | Self::Mmc6)
+    }
 }
 
 #[derive(Clone)]
@@ -56,7 +68,7 @@ impl Mmc3 {
     fn request_reload(&mut self) {
         self.counter |= match self.chip {
             Mmc3Chip::SharpBC | Mmc3Chip::SharpA => 0x80,
-            Mmc3Chip::NecBC => 0xff,
+            Mmc3Chip::NecBC | Mmc3Chip::Mmc6 => 0xff,
             Mmc3Chip::NecA => 0xf0,
         };
         self.reload = !self.reload_blocked;
@@ -91,10 +103,9 @@ impl Mmc3 {
         };
         self.reload_blocked = self.reload;
         self.reload = false;
-        // Sharp B/C fires whenever the result is zero. Other chips need
-        // a transition to zero. Masking IRQ leaves the counter running.
+        // Masking IRQ leaves the counter running.
         self.pending |=
-            self.enabled && self.counter == 0 && (self.chip == Mmc3Chip::SharpBC || old != 0);
+            self.enabled && self.counter == 0 && (old != 0 || self.chip.interrupts_at_zero());
     }
 }
 
@@ -127,10 +138,10 @@ impl Board {
             },
             4 => Mapper::Mmc3(Mmc3 {
                 fixed_mirroring: h.submapper == 2 || h.four_screen,
-                chip: if h.submapper == 4 {
-                    Mmc3Chip::NecBC
-                } else {
-                    Mmc3Chip::SharpBC
+                chip: match h.submapper {
+                    1 => Mmc3Chip::Mmc6,
+                    4 => Mmc3Chip::NecBC,
+                    _ => Mmc3Chip::SharpBC,
                 },
                 reload: false,
                 reload_blocked: false,
@@ -225,8 +236,8 @@ impl Board {
         let Mapper::Mmc3(m) = &mut self.mapper else {
             return Err("an MMC3 revision requires mapper 4".into());
         };
-        if self.mmc6 {
-            return Err("cannot select an MMC3 revision on MMC6".into());
+        if self.mmc6 || chip == Mmc3Chip::Mmc6 {
+            return Err("only mapper 4, submapper 1 has the MMC6 counter".into());
         }
         m.chip = chip;
         Ok(())

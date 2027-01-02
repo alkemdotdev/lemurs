@@ -13,6 +13,7 @@ and battery persistence across power cycles are outside the machine state.
 * https://www.nesdev.org/wiki/MMC6
 * https://www.nesdev.org/wiki/MMC3#IRQ_Specifics
 * https://forums.nesdev.org/viewtopic.php?p=310935#p310935
+* https://forums.nesdev.org/viewtopic.php?p=311338#p311338 (the MMC6 counter)
 -/
 
 namespace Lemurs.NES.Cartridge
@@ -32,15 +33,21 @@ structure MMC2 where
   deriving Inhabited
 
 /-- Headers distinguish the common IRQ types but cannot identify every
-    die revision. Set this field explicitly for a known revision A. -/
+    die revision. Set this field explicitly for a known revision A. MMC6
+    interrupts at zero like Sharp B/C and clears its counter like NEC B/C. -/
 inductive MMC3Chip where
-  | sharpBC | sharpA | necBC | necA
+  | sharpBC | sharpA | necBC | necA | mmc6
   deriving Inhabited, BEq, Repr
 
 private def MMC3Chip.reloadBits : MMC3Chip → UInt8
   | .sharpBC | .sharpA => 0x80
   | .necA => 0xf0
-  | .necBC => 0xff
+  | .necBC | .mmc6 => 0xff
+
+/-- Whether a clock that leaves the counter at zero interrupts again.
+    The other chips need a transition to zero. -/
+private def MMC3Chip.interruptsAtZero (chip : MMC3Chip) : Bool :=
+  chip == .sharpBC || chip == .mmc6
 
 /-- The default is a blank NROM-256 development board with CHR RAM. -/
 structure State where
@@ -106,8 +113,9 @@ def cpuRead (c : State) (addr : Nat) (openBus : UInt8) : UInt8 :=
     c.wram[(addr - 0x6000) % c.wram.size]!
   else openBus
 
-/-- Every 1 KiB window gives the same read, including a disabled half
-and the open bus when neither half is enabled. -/
+/-- At one value on the bus, all four 1 KiB windows read alike in every
+permission state. Two reads in a program can find different values there,
+because the last address byte stays on the bus. -/
 theorem mmc6_read_mirror (c : State) (mapper : c.mapper = 4) (sub : c.submapper = 1)
     (bus : UInt8) (offset : Fin 1024) (window : Fin 4) :
     cpuRead c (0x7000 + window.val * 1024 + offset.val) bus =
@@ -218,8 +226,7 @@ def observe (c : State) (addr : Nat) (dot : Nat) : State :=
       { c with a12 := true }
     else
       let next := if c.counter == 0 || c.reload then c.latch else c.counter - 1
-      -- Sharp B/C fires at zero. Sharp A and NEC require a transition to zero.
-      let fire := next == 0 && (c.chip == .sharpBC || c.counter != 0)
+      let fire := next == 0 && (c.chip.interruptsAtZero || c.counter != 0)
       { c with a12 := true, counter := next, reload := false, reloadBlocked := c.reload
                pending := c.pending || (c.enabled && fire) }
 
@@ -311,7 +318,7 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
   return {
     ramControl := if mmc6 then 0 else 0x80
     mapper, submapper, fourScreen, vertical := b 6 &&& 1 != 0
-    chip := if mapper == 4 && submapper == 4 then .necBC else .sharpBC
+    chip := if mmc6 then .mmc6 else if mapper == 4 && submapper == 4 then .necBC else .sharpBC
     prg := rom.extract prgStart chrStart
     chr := if chrSize == 0 then zeros chrRamSize else rom.extract chrStart endPos
     chrRam := chrSize == 0
@@ -326,8 +333,10 @@ def parse (rom : ByteArray) : Except String State := parseWith .boardDefault rom
 image for either engine. Preserve the payload and omit any trailing iNES title. -/
 def legacyMMC6Image (rom : ByteArray) : Except String ByteArray := do
   let c ← parse rom
-  if c.mapper != 4 || rom[7]! != 0 || c.fourScreen then
-    throw "expected a legacy iNES mapper 4 image with two-screen mirroring"
+  if rom[7]! != 0 then
+    throw s!"expected a legacy iNES image, got NES 2.0 mapper {c.mapper}.{c.submapper}"
+  if c.mapper != 4 then throw s!"expected mapper 4, got mapper {c.mapper}"
+  if c.fourScreen then throw "expected two-screen mirroring, got four screens"
   let start := if rom[6]! &&& 4 != 0 then 528 else 16
   let image := rom.extract 0 (start + c.prg.size + (if c.chrRam then 0 else c.chr.size))
   let image := ((image.set! 7 8).set! 8 0x10).set! 9 0

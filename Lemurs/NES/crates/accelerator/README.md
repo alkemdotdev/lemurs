@@ -44,9 +44,12 @@ on the board. No save data persists across boots.
   mirroring. Submapper 4 uses NEC B/C. For a known revision, use
   `Machine::load_mmc3(&image, Mmc3Chip::NecA, true)` and the corresponding
   `Cartridge.State.chip` in Lean. No game hash selects hardware.
-- **MMC6**. Mapper 4, submapper 1 uses the Sharp B/C interrupt rule
-  and 1 KiB of internal RAM at `$7000–$7FFF`. Both halves start disabled.
-  See [selecting MMC6](../../Console.md#select-an-mmc6-board) for legacy images.
+- **MMC6**. Mapper 4, submapper 1 has 1 KiB of RAM at `$7000–$7FFF`. Both
+  512-byte halves start closed. Its interrupt counter has [rules of its
+  own](../../Console.md#select-an-mmc6-board). To tag a legacy image, set byte 7
+  to `$08`, byte 8 to `$10`, byte 9 to `$00`, byte 10 to `$40` with the battery
+  flag or `$04` without, and byte 11 to `$00`, or `$07` for pattern RAM. Cut any
+  title after the pattern data.
 - **Separate hardware**. MC-ACC, TQROM, mapper 185 and PAL timing
   need other profiles. The loader rejects unsupported board IDs.
 
