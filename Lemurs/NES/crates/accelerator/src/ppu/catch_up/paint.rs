@@ -302,37 +302,18 @@ impl SpriteSheet {
         self.keys.fill(Self::UNKNOWN);
     }
 
-    /// Paint a tile with the palette and the flips of an attribute byte, unless
-    /// it is still there. Return its place. Two tiles of one tall sprite never
-    /// share one, because their names differ only in the lowest bit.
+    /// The rows of a tile with the palette and the flips of an attribute byte.
+    /// Paint it unless it is still there.
     #[inline(always)]
-    pub(super) fn paint(
-        &mut self,
-        board: &Board,
-        high: bool,
-        name: u8,
-        attr: u8,
-        colors: &[Colors; 4],
-    ) -> usize {
+    pub(super) fn tile(&mut self, ppu: &Ppu, high: bool, name: u8, attr: u8) -> &[Strip; 8] {
         let style = attr >> 6 << 2 | attr & 3 | if high { 16 } else { 0 };
         let key = u16::from(style) << 8 | u16::from(name);
         let place = usize::from(name ^ style << 1);
         if self.keys[place] != key {
             self.keys[place] = key;
-            let tile = board.tile(high, name);
-            let colors = &colors[usize::from(attr & 3)];
-            self.tiles[place] = std::array::from_fn(|y| {
-                let y = if attr & 0x80 == 0 { y } else { 7 - y };
-                let [lo, hi] = sprite_planes(tile, y, attr);
-                Strip::new(lo, hi, colors)
-            });
+            self.tiles[place] = ppu.paint_sprite(high, name, attr);
         }
-        place
-    }
-
-    #[inline(always)]
-    pub(super) fn tile(&self, place: usize) -> &[Strip; 8] {
-        &self.tiles[place & 255]
+        &self.tiles[place]
     }
 }
 
@@ -381,6 +362,18 @@ impl Ppu {
             Colors::new([backdrop, one, two, three])
         };
         [group(0), group(4), group(8), group(12)]
+    }
+
+    /// A tile of a sprite in color and already flipped.
+    #[cold]
+    fn paint_sprite(&self, high: bool, name: u8, attr: u8) -> [Strip; 8] {
+        let colors = self.sprite_colors(4 | attr & 3);
+        let tile = self.board.tile(high, name);
+        let turn = if attr & 0x80 == 0 { 0 } else { 7 };
+        std::array::from_fn(|y| {
+            let [lo, hi] = sprite_planes(tile, y ^ turn, attr);
+            Strip::new(lo, hi, &colors)
+        })
     }
 
     /// Any group of four palette entries for a sprite. Groups 4 to 7 are its own.
