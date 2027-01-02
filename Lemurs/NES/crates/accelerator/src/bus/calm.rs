@@ -228,20 +228,26 @@ impl Devices {
         // An instruction that failed in the last picture never came to its end.
         self.cycle = 0;
         // The executor holds all memory while the devices serve its accesses.
+        // Cartridge RAM that it may not use stays with the board.
         let mut memory = std::mem::take(&mut self.memory);
-        let mut cartridge = std::mem::take(&mut self.ppu.board.wram);
         let (enabled, writable) = self.ppu.board.ram_access();
-        let size = if enabled { cartridge.len() } else { 0 };
+        let mut cartridge = if enabled {
+            std::mem::take(&mut self.ppu.board.wram)
+        } else {
+            Box::default()
+        };
         let view = memory.as_mut_array().expect("the whole address space");
         let work_ram = WorkRam {
-            bytes: &mut cartridge[..size],
+            bytes: &mut cartridge,
             writable,
         };
         let (left, irq) = (self.left, self.irq);
         let registers = &mut Deferred::<VIDEO>(self);
         let (left, open) = calm::run(cpu, view, work_ram, registers, left, irq);
         self.memory = memory;
-        self.ppu.board.wram = cartridge;
+        if enabled {
+            self.ppu.board.wram = cartridge;
+        }
         self.report(left, open);
         self.left = 0;
         let ended = self.cycle != 0;
