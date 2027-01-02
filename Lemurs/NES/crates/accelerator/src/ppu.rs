@@ -247,14 +247,6 @@ impl Ppu {
             self.video.emphasis = vec![0; size].into_boxed_slice();
             self.video.tint = Some(0);
         }
-        if self.scanline < 240 && self.board.startup() != Startup::Nes001 {
-            // A reset goes on in the middle of a picture, for example after a jam.
-            // Show only what the beam still draws.
-            self.video.pixels.fill(0);
-            self.video.emphasis.fill(0);
-            self.video.tint = Some(0);
-            self.video.shown.0 = None;
-        }
         if (first, height) != (self.video.first, self.video.height) {
             // Each row now stands for another line.
             self.video.shown.0 = None;
@@ -265,6 +257,9 @@ impl Ppu {
         let head = std::mem::take(&mut self.head);
         if self.scanline < 240 {
             self.video.take_rows(&head);
+            // The line is only drawn up to the beam.
+            self.video.tint = None;
+            self.video.shown.0 = None;
         }
         let tint = self.mask >> 5;
         if self.video.tint != Some(tint) {
@@ -273,19 +268,13 @@ impl Ppu {
         }
     }
 
-    /// Draw the next dots aside, before the caller chooses the rows of the picture. A
-    /// reset takes fewer dots than a line, so they touch two lines at most.
+    /// Draw the first line of the next picture aside, before the caller chooses its
+    /// rows. A reset takes fewer dots than a line.
     pub(crate) fn begin_head(&mut self) {
-        let first = if self.scanline < 240 {
-            self.scanline
-        } else {
-            0
-        };
-        let height = (240 - first).min(2);
-        let blank = || vec![0; usize::from(height) * 256].into_boxed_slice();
+        let blank = || vec![0; 256].into_boxed_slice();
         let head = Video {
-            first,
-            height,
+            first: 0,
+            height: 1,
             pixels: blank(),
             emphasis: blank(),
             tint: None,
@@ -346,7 +335,7 @@ impl Ppu {
     }
 
     #[inline]
-    fn rendering(&self) -> bool {
+    pub(crate) fn rendering(&self) -> bool {
         self.mask & 0x18 != 0
     }
 

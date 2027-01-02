@@ -118,6 +118,7 @@ def campusChallenge : Board :=
     (line 1).both ((line 2).not.either (bank.bit 4)) <<< 4 ||| line 2 <<< 5
   { mmc3 with
     name := "Nintendo Campus Challenge 1991", source := wiki 555
+    evidence := .program
     cpu := ⟨0x5000, 11, .bank .work 4⟩ :: MMC3.workWindow :: MMC3.prgWindows program
     -- The second game also uses pattern RAM, like a TQROM.
     ppu := (List.range 8).map fun i ↦
@@ -585,6 +586,7 @@ once with the low bits of $5430. Both agree. -/
 def ks7016b : Board where
   name := "Kaiser KS-7016B"
   source := wiki 549
+  evidence := .program
   cpu := [prg 0x6000 13 (r 0), prg 0x8000 15 2]
   names := wiredNames
   write := [when ((addr &&& 0xd903).is 0xd903) [set 0 (addr.bits 2 4)]]
@@ -626,6 +628,7 @@ stacks the name tables. -/
 def lg25 : Board where
   name := "NTDEC 2718"
   source := wiki 557
+  evidence := .program
   cpu := workRam :: MMC3.prgWindows
   names := pickNames ((r 5).bit 5) stacked sideBySide
   power := [set 7 1]
