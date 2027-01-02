@@ -1,5 +1,6 @@
 //! Serial EEPROMs. Mirrors `Boards/Parts/Eeprom.lean`, which explains the ports
 //! and names the data sheets.
+use crate::state::{State, Tape};
 
 const PAGE: usize = 4;
 
@@ -227,15 +228,29 @@ impl Eeprom {
 }
 
 crate::state::state_enum!(Phase: Standby, Device, Word, Write, Read);
-crate::state::state!(Chip {
-    memory,
-    scl,
-    sda,
-    pulls,
-    phase,
-    clocks,
-    shift,
-    address,
-    page
-});
+impl State for Chip {
+    fn pass(&mut self, tape: &mut impl Tape) {
+        let Self {
+            memory,
+            scl,
+            sda,
+            pulls,
+            phase,
+            clocks,
+            shift,
+            address,
+            page,
+        } = self;
+        // Every known board chooses its chips at power-on. One that does so later has
+        // another size in its state.
+        let mut size = memory.len();
+        size.pass(tape);
+        if size != memory.len() {
+            *memory = vec![0; size].into();
+        }
+        memory.pass(tape);
+        ((scl, sda), (pulls, phase)).pass(tape);
+        ((clocks, shift), (address, page)).pass(tape);
+    }
+}
 crate::state::state!(Eeprom { chips, sda });

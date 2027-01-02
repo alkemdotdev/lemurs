@@ -200,6 +200,12 @@ private def sourceSees : Source → Touch
   | .nothing => {}
   | .pick c a b => exprSees c ||| sourceSees a ||| sourceSees b
 
+/-- The chips that a write can reach through a window. -/
+private def sourceWrites : Source → Touch
+  | .bank _ _ (.const 0) | .nothing => {}
+  | .bank m _ _ => chipTouch m
+  | .pick _ a b => sourceWrites a ||| sourceWrites b
+
 private partial def actionSees : Action → Touch
   | .set _ e => exprSees e
   | .setAt _ i _ e | .poke _ i e | .send _ i e => exprSees i ||| exprSees e
@@ -221,10 +227,13 @@ private def repliesSee (replies : List Reply) : Touch :=
 
 private def videoWindows (b : Board) : Touch := union ((videoSources b).map sourceSees)
 
+/-- What the PPU's windows depend on, or a write through them that is still on its way. -/
+private def videoSees (b : Board) : Touch := videoWindows b ||| sees b.stored
+
 /-- Whether the PPU can notice at once that this chip or part changed, or a later action
 of the same write can. The walk below does not change either. -/
 private def notices (b : Board) (touch : Touch) : Bool :=
-  touch.meets (partTouch .a12Counter ||| videoWindows b ||| sees b.write)
+  touch.meets (partTouch .a12Counter ||| videoSees b ||| sees b.write)
 
 /-- The same walk on a copy of the registers. Collect `PPU` if what the PPU reads can
 change, and `COUNTER` if its interrupt can come sooner. Stop before anything that the
@@ -232,19 +241,21 @@ copy does not follow. -/
 private partial def reaches (b : Board) : List Action → List String
   | [] => []
   | .set i e :: rest =>
-    (if State.videoRegs b &&& (1 <<< i) != 0 then s!"reached |= c.set({i}, {value e}, MOVES) & PPU;"
-      else s!"c.r[{i}] = {value e};") :: reaches b rest
+    change (1 <<< i) s!"{i}" (value e) ++ reaches b rest
   | .setAt base i count e :: rest =>
     let index := element base (value i) count
-    (if State.videoRegs b &&& range base count != 0 then
-        s!"reached |= c.set({index}, {value e}, MOVES) & PPU;"
-      else s!"c.r[{index}] = {value e};") :: reaches b rest
+    change (range base count) index (value e) ++ reaches b rest
   | .poke m .. :: rest | .fill m .. :: rest =>
     if (m == .prg || m == .work) && !notices b (chipTouch m) then reaches b rest else [stop]
   | .send q .. :: rest => if notices b (partTouch q) then [stop] else reaches b rest
   | .when c yes no :: rest =>
     both c (reaches b yes) (reaches b no) ++ reaches b rest
 where
+  change (regs : Nat) (index value : String) : List String :=
+    if State.videoRegs b &&& regs != 0 then [s!"reached |= c.set({index}, {value}, MOVES) & PPU;"]
+    else if (sees b.stored).regs &&& regs != 0 then
+      [s!"if c.r[{index}] != {value} \{", "    reached |= PPU;", "}", s!"c.r[{index}] = {value};"]
+    else [s!"c.r[{index}] = {value};"]
   -- A later action of the same write may start the counter.
   stop := if (changes b.write).meets (partTouch .a12Counter) then "return PPU | COUNTER;" else "return PPU;"
 
@@ -402,7 +413,7 @@ private def watchesWork (b : Board) : Bool :=
 private def touchVideo (b : Board) (acts : List Action) : Bool :=
   let changed := changes acts
   let cpuOnly := chipTouch .prg ||| chipTouch .work
-  changed.meets (partTouch .a12Counter ||| videoWindows b) ||
+  changed.meets (partTouch .a12Counter ||| videoSees b) ||
     changed.chips &&& cpuOnly.chips != changed.chips
 
 /-- Whether some actions reach a chip, as the clock of a disk drive does. -/
@@ -423,8 +434,9 @@ writes the cartridge, but that is too late in these cases.
 1. The PPU's fetches and the clock depend on each other.
 2. A fetch moves the interrupt pin.
 3. A fetch or the clock changes what the CPU's windows show. The CPU runs on a copy.
-4. A write through the PPU, which settles only the PPU, depends on the clock or
-   changes when it interrupts.
+4. A write through the PPU depends on the clock, moves the interrupt pin or changes what
+   the CPU's windows show or what a write of the CPU looks at. The PPU delays such a write
+   while it draws, and then the CPU may already be further on.
 5. The chip follows the address bus of the CPU, which a debt does not record. -/
 private def lockstep (b : Board) : Bool :=
   let follows := b.presented ++ b.fetched
@@ -434,11 +446,13 @@ private def lockstep (b : Board) : Bool :=
   let clockSees := sees b.tick ||| clocked
   let fetchSees := videoWindows b ||| sees follows ||| repliesSee b.supply
   let stored := changes b.stored ||| { chips := (videoWindows b).chips }
+  let written := changes b.stored ||| union ((videoSources b).map sourceWrites)
   (changes follows).meets (clock ||| clockSees) || clock.meets fetchSees ||
   (changes follows).meets (pin ||| partTouch .a12Counter) ||
-  (changes follows ||| clock).meets (union (b.cpu.map fun w ↦ sourceSees w.source)) ||
+  (changes follows ||| clock ||| written).meets (union (b.cpu.map fun w ↦ sourceSees w.source)) ||
+  written.meets (sees b.write) ||
   stored.meets (clock ||| clockSees ||| partTouch .a12Counter) || clock.meets (sees b.stored) ||
-  !b.tick.isEmpty && stored.meets pin || !b.addressed.isEmpty
+  stored.meets pin || !b.addressed.isEmpty
 
 /-- Numbers in a description, which mark the addresses that it decodes. -/
 private partial def constants : Expr → List UInt32
