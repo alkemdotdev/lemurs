@@ -12,7 +12,7 @@ const record = z.object({
 });
 type Part = { chapter: z.infer<typeof record>; default: AstroComponentFactory };
 const content = import.meta.glob<Part>('../../../Lemurs/NES/Games/KungFu/Book/[a-z]*.astro', { eager: true });
-const order = ['program', 'boot', 'display', 'inputs', 'jump', 'spacing', 'spawns', 'knife', 'bosses', 'score', 'stairs', 'proof', 'barrier'];
+const order = ['program', 'boot', 'display', 'inputs', 'jump', 'spacing', 'spawns', 'knife', 'bosses', 'score', 'stairs', 'proof', 'barrier', 'pass'];
 export const chapters = order.map((slug, i) => {
   const entry = Object.entries(content).find(([path]) => path.endsWith('/' + slug + '.astro'))?.[1];
   if (!entry) throw new Error('Missing Kung Fu chapter ' + slug);

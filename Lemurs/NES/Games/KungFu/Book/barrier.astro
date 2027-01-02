@@ -23,6 +23,8 @@ if (run.stairs[3] !== 10085 || run.finish - run.ready[0] !== 12638 ||
   in the middle and the stairs are to the right. The figure in front of
   Thomas is a copy. It can stop him just as well as the original.
 </p>
+<p>In <a href="/blog/kung-fu-pass/">the next attempt</a>, turning left
+  one frame earlier leaves both the Wizard and his double out of the way.</p>
 <GateReplay scene="swap" />
 <p>
   Pause at frame 12,000. The Wizard has fallen 163 px behind Thomas.
@@ -264,7 +266,7 @@ if (run.stairs[3] !== 10085 || run.finish - run.ready[0] !== 12638 ||
   for both players, all five saved floors and every pair of timer bytes.
   Only two zero timers together let it advance the saved number.
 </p>
-<h2>What would break the proof</h2>
+<h2>The Wizard can disappear on the wrong side</h2>
 <p>
   We checked three complete runs, including the delayed hit. On all
   15 stair entries the boss slot had cleared. We also tested 216 input
@@ -275,10 +277,10 @@ if (run.stairs[3] !== 10085 || run.finish - run.ready[0] !== 12638 ||
   It also depends on ordinary floor transitions and timer writes.
 </p>
 <p>
-  A forced displacement before the walk check, a stale distance or an
-  unexpected write that advances the floor could break those assumptions.
-  The next test is to find such a state from power-on or show why every
-  legal input preserves each rule. The current proofs leave that open.
+  We found a different input that moves the right figure exactly 128 px ahead
+  when the double disappears. That puts it outside the 127 px limit in the
+  proof. <a href="/blog/kung-fu-pass/">Turn left on frame 11,798 to reach
+  the stairs with the Wizard at full health.</a>
 </p>
 <details>
   <summary>Check the program, replays and proofs</summary>

@@ -1,6 +1,6 @@
 # Taking apart Kung Fu on the NES
 
-**TL;DR** Thirteen chapters trace a 3:30.287 first clear from the US cartridge to the controller, fights, score and last step, with replay controls and the corresponding Lean results.
+**TL;DR** Fourteen chapters trace a 3:30.287 first clear from the US cartridge to the controller, fights, score and last step, with replay controls and the corresponding Lean results.
 
 Start the [development server](../../../../../site/README.md) and open
 `/blog/kung-fu/`. The chapters use the [public replay sheets](../film/README.md).
@@ -24,6 +24,7 @@ cartridge or a recording.
 | 11 | [When arriving later loads the next floor sooner](stairs.astro) | [Timer and bonus](../Route.lean) |
 | 12 | [Proving the final step against the US program](proof.astro) | [Per-pixel calls and stair decision](../Decomp/Pixel.md) |
 | 13 | [The Wizard trades places with his double](barrier.astro) | [Five boss bounds](../BossBarrier.md), [the double](../Wizard.md), [stair writes](../StairTrace/README.md), [floor changes](../FloorWrites.md) and [searches](../GateSearch.md) |
+| 14 | [Leave the undefeated Wizard behind](pass.astro) | [One-frame comparison and full climb](PassReplay/README.md), [final comparison in Lean](../Physics/DoubleExit.lean) |
 
 ## Check a change
 

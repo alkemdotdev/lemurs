@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const index = '/blog/kung-fu/';
-const parts = ['program','boot','display','inputs','jump','spacing','spawns','knife','bosses','score','stairs','proof','barrier'];
+const parts = ['program','boot','display','inputs','jump','spacing','spawns','knife','bosses','score','stairs','proof','barrier','pass'];
 const path = (part: string) => '/blog/kung-fu-' + part + '/';
 
 test('the home page, blog and game point to one ordered series', async ({ page }) => {
