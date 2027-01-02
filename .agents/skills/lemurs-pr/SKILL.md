@@ -33,7 +33,7 @@ import figures
 figures.bars("out/speed.svg", "Super Mario Bros. Any% replay time",
              "NTSC NES · Full video · Same movie",
              [("Any%", 8.725, 5.015)], unit="s", form="{:.3f}".format,
-             names=("Lemurs native", "Lemurs batched"),
+             names=("Lemurs native", "Lemurs event-driven"),
              setup="Apple M3 Max · Median of 4 runs · 6,056 frames")
 ```
 

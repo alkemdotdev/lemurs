@@ -74,6 +74,7 @@ const search = modules.flatMap(m => m.declarations.map(d => [d.name, d.kind, dec
   </article>
 </Site>
 <script>
+  import { declarationRank } from '../../lib/search';
   const records = JSON.parse(document.querySelector('#declarations')!.textContent!) as string[][];
   const query = document.querySelector<HTMLElement>('.query')!;
   const input = query.querySelector('input')!;
@@ -103,8 +104,7 @@ const search = modules.flatMap(m => m.declarations.map(d => [d.name, d.kind, dec
     list.replaceChildren();
     list.scrollTop = 0;
     if(!q) return;
-    const ranks = (name:string) => name.split('.').at(-1)!.toLowerCase()===q ? 0 : name.toLowerCase().includes(q) ? 1 : 2;
-    found.sort(([a],[b])=>ranks(a)-ranks(b));
+    found.sort(([a],[b]) => declarationRank(a,q) - declarationRank(b,q));
     const nodes = found.map(([name,kind,href,path])=>{
       const a = document.createElement('a');
       a.href = href;

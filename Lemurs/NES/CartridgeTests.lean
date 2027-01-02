@@ -173,6 +173,44 @@ private def protection : Bool := Id.run do
 
 #guard protection
 
+-- HKROM has two independent 512-byte halves. With both disabled the
+-- bus floats. With one enabled the other half drives zero.
+private def mmc6 : Bool := Id.run do
+  let rom := (((image 2 1 0x42).set! 7 8).set! 8 0x10).set! 10 0x40
+  let .ok c := parse rom | return false
+  let read := fun (b : State) a => cpuRead b a 0x55
+  let on := cpuWrite (cpuWrite c 0xa001 0xff) 0x9ffe 0x20
+  let both := cpuWrite on 0xbfff 0xf0
+  let saved := cpuWrite (cpuWrite both 0x7000 0x5a) 0x7fff 0x63
+  let lower := cpuWrite (cpuWrite saved 0xa001 0x60) 0x7400 0x11
+  let upper := cpuWrite (cpuWrite lower 0xa001 0x90) 0x73ff 0x22
+  let off := cpuWrite upper 0x8000 0
+  let again := cpuWrite (cpuWrite off 0xa001 0xf0) 0x8000 0x20
+  let restored := softReset (cpuWrite again 0xa001 0xb0)
+  return c.wram.size == 1024 && read c 0x7000 == 0x55 && read on 0x7000 == 0x55 &&
+    read (cpuWrite saved 0x6000 1) 0x6000 == 0x55 && read saved 0x6fff == 0x55 &&
+    read lower 0x7400 == 0x5a && read lower 0x73ff == 0 &&
+    read upper 0x7000 == 0 && read upper 0x77ff == 0x63 &&
+    read off 0x73ff == 0x55 && read again 0x7000 == 0x55 &&
+    read restored 0x7c00 == 0x5a && read restored 0x7bff == 0x63 &&
+    [rom.set! 10 0x50, rom.set! 6 0x4a, rom.set! 8 0x30].all rejects
+
+#guard mmc6
+
+#guard Id.run do
+  let old := image 2 1 0x46
+  let .ok legacy := parse old | return false
+  let .ok tagged := legacyMMC6Image old | return false
+  let .ok c := parse tagged | return false
+  let .ok plain := legacyMMC6Image (image 2 0 0x40) | return false
+  let .ok ram := parse plain | return false
+  let on := cpuWrite (cpuWrite c 0x8000 0x20) 0xa001 0x20
+  return legacy.submapper == 0 && legacy.wram.size == 8192 &&
+    c.submapper == 1 && c.wram.size == 1024 && tagged[10]! == 0x40 &&
+    c.prg == legacy.prg && c.chr == legacy.chr && cpuRead on 0x75ff 0 == 1 &&
+    ram.chrRam && plain[10]! == 4 && plain[11]! == 7 &&
+    !(legacyMMC6Image tagged).isOk && !(legacyMMC6Image (image 2 1 0)).isOk
+
 private def edge (c : State) (dot : Nat) : State :=
   observe (observe c 0x2000 (dot-9)) 0x1000 dot
 
