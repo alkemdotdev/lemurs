@@ -1,5 +1,5 @@
 //! Waiting for interrupts, racing them and changing when they may arrive.
-use super::super::{asm::Arg::*, board::Mapper, tables::NOISE};
+use super::super::{asm::Arg::*, tables::NOISE};
 use super::{IRQS, NMIS, SAVED, SCRATCH, SKIP, Writer};
 
 impl Writer<'_> {
@@ -78,7 +78,7 @@ impl Writer<'_> {
     /// Ask for an IRQ soon, if this cartridge uses a chip that raises one.
     fn arm_irq(&mut self) -> bool {
         let silent = self.env.silent;
-        let mmc3 = self.env.board.mapper == Mapper::Mmc3;
+        let mmc3 = self.env.board.mapper.is_mmc3();
         match self.rng.below(4) {
             0 if !silent => {
                 let rate = self.rng.byte() & 15;

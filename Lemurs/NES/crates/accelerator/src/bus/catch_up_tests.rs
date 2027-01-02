@@ -18,12 +18,12 @@ fn access(bus: &mut Devices, addr: u16, write: Option<u8>) -> u8 {
             None => bus.read(addr),
         }
     }
-    let batched = bus.batched;
-    if batched {
+    let event_driven = bus.event_driven;
+    if event_driven {
         bus.look_ahead::<true>();
     }
     bus.begin(false);
-    if batched {
+    if event_driven {
         on(&mut Deferred::<true>(bus), addr, write)
     } else {
         on(&mut Cycles::<true>(bus), addr, write)
@@ -39,9 +39,9 @@ fn deferred_video_matches_register_reads_and_interrupts_on_all_cpu_phases() {
     let mut reads = [0; 3];
     for phase in 0..3 {
         let mut scalar = Devices::new(&image).unwrap();
-        let mut batched = Devices::new(&image).unwrap();
-        batched.batched = true;
-        for bus in [&mut scalar, &mut batched] {
+        let mut event_driven = Devices::new(&image).unwrap();
+        event_driven.event_driven = true;
+        for bus in [&mut scalar, &mut event_driven] {
             bus.ppu.prepare_video();
             // Warm the PPU before enabling rendering and vblank interrupts.
             for _ in 0..(262 * 341 + phase) {
@@ -84,32 +84,35 @@ fn deferred_video_matches_register_reads_and_interrupts_on_all_cpu_phases() {
                 (0x8001, None)
             };
             let expected = access(&mut scalar, addr, write);
-            let got = access(&mut batched, addr, write);
+            let got = access(&mut event_driven, addr, write);
             assert_eq!(
                 expected, got,
                 "phase {phase}, CPU cycle {cycle}, address ${addr:04x}"
             );
-            assert_eq!(scalar.nmi, batched.nmi, "NMI line at CPU cycle {cycle}");
+            assert_eq!(
+                scalar.nmi, event_driven.nmi,
+                "NMI line at CPU cycle {cycle}"
+            );
             assert_eq!(
                 scalar.interrupt(),
-                batched.interrupt(),
+                event_driven.interrupt(),
                 "interrupt at CPU cycle {cycle}"
             );
             assert_eq!(
                 scalar.completed(),
-                batched.completed(),
+                event_driven.completed(),
                 "frame boundary at CPU cycle {cycle}"
             );
-            deferred |= scalar.ppu.cycles != batched.ppu.cycles;
+            deferred |= scalar.ppu.cycles != event_driven.ppu.cycles;
             if scalar.completed() != completed || cycle % 4919 == 0 {
                 completed = scalar.completed();
-                batched.flush::<true>();
+                event_driven.flush::<true>();
                 assert!(
-                    scalar.ppu == batched.ppu,
+                    scalar.ppu == event_driven.ppu,
                     "PPU state at phase {phase}, CPU cycle {cycle}"
                 );
                 assert_eq!(
-                    scalar.apu, batched.apu,
+                    scalar.apu, event_driven.apu,
                     "APU at phase {phase}, CPU cycle {cycle}"
                 );
             }
@@ -126,7 +129,7 @@ fn deferred_video_matches_register_reads_and_interrupts_on_all_cpu_phases() {
 fn a_repeated_control_value_leaves_the_beam_behind() {
     let mut scalar = Devices::new(&board()).unwrap();
     let mut lazy = scalar.clone();
-    lazy.batched = true;
+    lazy.event_driven = true;
     for bus in [&mut scalar, &mut lazy] {
         // Warm the PPU. Then it keeps what the CPU writes to $2000.
         (0..262 * 341).for_each(|_| bus.ppu.tick::<true>());
@@ -199,9 +202,9 @@ fn repeated_cpu_registers_do_not_hide_a_ram_write() {
     ]);
     image[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&[0, 0x80]);
     let mut scalar = Machine::load(&image).unwrap();
-    let mut batched = Machine::load_batched(&image).unwrap();
+    let mut event_driven = Machine::load_event_driven(&image).unwrap();
     let expected = scalar.advance([0; 2], Output::State).unwrap();
-    let actual = batched.advance([0; 2], Output::State).unwrap();
+    let actual = event_driven.advance([0; 2], Output::State).unwrap();
     assert_ne!(expected.ram[0], 0);
     assert_eq!(actual.ram[0], expected.ram[0]);
     assert_eq!(actual.cycles, expected.cycles);
@@ -217,7 +220,7 @@ fn mmc3_switches_and_acknowledgments_match_at_cpu_cycle_boundaries() {
     }
     let mut a = Devices::new(&image).unwrap();
     let mut b = Devices::new(&image).unwrap();
-    b.batched = true;
+    b.event_driven = true;
     for bus in [&mut a, &mut b] {
         bus.ppu.prepare_video();
         for _ in 0..262 * 341 {
@@ -258,7 +261,7 @@ fn mmc3_switches_and_acknowledgments_match_at_cpu_cycle_boundaries() {
 fn mapper_ram_protection_applies_to_debug_and_cpu_reads() {
     let mut image = board();
     image[6] = 0x40;
-    let mut machine = crate::Machine::load_batched(&image).unwrap();
+    let mut machine = crate::Machine::load_event_driven(&image).unwrap();
     assert_eq!(machine.peek_cartridge(0x5fff), None);
     access(&mut machine.bus, 0x6000, Some(0x56));
     access(&mut machine.bus, 0xa001, Some(0xc0));

@@ -57,17 +57,17 @@ impl Machine {
 
     /// Enable the same 48kHz unfiltered DAC output as Lean's BenchAudio.
     /// The audio clock follows every CPU cycle including DMA and skipped waits.
-    pub fn load_with_audio(rom: &[u8], batched: bool) -> Result<Self, String> {
+    pub fn load_with_audio(rom: &[u8], event_driven: bool) -> Result<Self, String> {
         let mut machine = Self::boot(rom, true, None)?;
-        machine.bus.batched = batched;
+        machine.bus.event_driven = event_driven;
         Ok(machine)
     }
 
     /// Choose an MMC3 die for a board whose physical revision is known.
     /// The header still determines bank sizes, RAM and mirroring.
-    pub fn load_mmc3(rom: &[u8], chip: Mmc3Chip, batched: bool) -> Result<Self, String> {
+    pub fn load_mmc3(rom: &[u8], chip: Mmc3Chip, event_driven: bool) -> Result<Self, String> {
         let mut machine = Self::boot(rom, false, Some(chip))?;
-        machine.bus.batched = batched;
+        machine.bus.event_driven = event_driven;
         Ok(machine)
     }
 
@@ -95,18 +95,18 @@ impl Machine {
 
     /// Opt in to the experimental frame-boundary engine. Boot uses the
     /// same scalar reset as load. Register accesses force video to catch up.
-    pub fn load_batched(rom: &[u8]) -> Result<Self, String> {
+    pub fn load_event_driven(rom: &[u8]) -> Result<Self, String> {
         Self::load_with_ports(rom, true, true)
     }
 
     /// Cold-start a movie with a standard pad on port 1 and an optional second pad.
     pub fn load_with_ports(
         rom: &[u8],
-        batched: bool,
+        event_driven: bool,
         pad2_connected: bool,
     ) -> Result<Self, String> {
         let mut machine = Self::load(rom)?;
-        machine.bus.batched = batched;
+        machine.bus.event_driven = event_driven;
         machine.bus.pad2_connected = pad2_connected;
         Ok(machine)
     }
@@ -170,8 +170,8 @@ impl Machine {
         bus.apu.begin_frame();
         bus.pads = pads;
         let done = bus.completed() + 1;
-        let result = if bus.batched {
-            Self::run_batched::<VIDEO>(cpu, bus, done)
+        let result = if bus.event_driven {
+            Self::run_event_driven::<VIDEO>(cpu, bus, done)
         } else {
             Self::run_scalar::<VIDEO>(cpu, bus, done)
         };
@@ -212,7 +212,7 @@ impl Machine {
 
     /// Leave the devices behind while nothing can happen. An instruction that
     /// meets a device or an event takes the same precise cycles as above.
-    fn run_batched<const VIDEO: bool>(
+    fn run_event_driven<const VIDEO: bool>(
         cpu: &mut Cpu,
         bus: &mut Devices,
         done: u64,
@@ -250,9 +250,9 @@ mod reset_tests {
         let mut rom = vec![0; 40976];
         rom[..6].copy_from_slice(b"NES\x1a\x02\x01");
         rom[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&0x8123u16.to_le_bytes());
-        for batched in [false, true] {
+        for event_driven in [false, true] {
             let mut m = Machine::load(&rom).unwrap();
-            m.bus.batched = batched;
+            m.bus.event_driven = event_driven;
             m.cpu.pc = 0xabcd;
             m.cpu.a = 7;
             m.cpu.sp = 1;
