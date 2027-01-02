@@ -78,7 +78,7 @@ private def keepPixel (s : State) (index : Nat) : State :=
     else { s with pixels := putPixel s.pixels i color (region.emphasis s.mask) }
 
 /-- The top line follows a picture that lost a dot, if anything had been rendered. -/
-@[inline] private def afterShort (s : State) : Bool :=
+@[inline] def afterShort (s : State) : Bool :=
   s.scanline == 0 && !s.odd && s.skipsDot
 
 /-- A light gun sees every pixel that the beam draws, kept or not. -/
@@ -86,7 +86,7 @@ private def keepPixel (s : State) (index : Nat) : State :=
   let color := s.palette[index]! &&& (if s.mask &&& 1 != 0 then 0x30 else 0x3f : UInt8)
   { s with sensors := s.sensors.map fun gun ↦ gun.see (s.dot - 1) s.scanline color s.cycles }
 
-private def outputPixel (s : State) (index : Nat) : State :=
+def outputPixel (s : State) (index : Nat) : State :=
   if s.sensors.isEmpty then keepPixel s index else keepPixel (sense s index) index
 
 private def visiblePixel (s : State) : State :=

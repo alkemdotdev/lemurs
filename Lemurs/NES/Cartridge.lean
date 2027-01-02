@@ -101,6 +101,7 @@ structure Header where
   region : Region
   pins : Pins
   video : VideoChip
+  console : ConsoleKind
   /-- The expansion device that byte 15 names, or zero. -/
   device : Nat
   deriving Repr
@@ -127,8 +128,22 @@ private def console (nes2 : Bool) (mapper kind detail : Nat) : Except String (Bo
   | 2 => return (false, .type2C03)
   | _ =>
     if !nes2 then throw "an old header names a Vs. System and a PlayChoice-10 at once"
-    let n := detail &&& 15
+    return (false, .composite)
+
+/-- The famiclone that an image asks for. -/
+private def famiclone (nes2 : Bool) (mapper kind detail : Nat) : Except String ConsoleKind := do
+  let n := detail &&& 15
+  let named := if kind == 3 then ConsoleKind.ofHeader n else none
+  if let some clone := ConsoleKind.ofMapper mapper then
+    if kind == 0 || named == some clone then return clone
+    throw s!"mapper {mapper} belongs to another console than byte 7 and byte 13 name"
+  if !nes2 || kind != 3 then return .standard
+  if named == some .um6578 then throw s!"no UM6578 console uses mapper {mapper}"
+  match named.filter (·.features.supported) with
+  | some clone => return clone
+  | none =>
     throw s!"unsupported console type {n}, {((extended[n - 3]?).filter fun _ ↦ n ≥ 3).getD "reserved"}"
+
 /-- Byte 12 of NES 2.0. A game for several regions starts on an NTSC console. -/
 private def timing : Nat → Region
   | 1 => .pal
@@ -159,9 +174,10 @@ def header (rom : ByteArray) (region : Option Region := none) : Except String He
   let hi := if nes2 then b 9 else 0
   let mapper := (b 6 >>> 4) ||| (b7 &&& 240) ||| (if nes2 then (b 8 &&& 15) <<< 8 else 0)
   let (arcade, video) ← console nes2 mapper (b7 &&& 3) (b 13)
+  let clone ← famiclone nes2 mapper (b7 &&& 3) (b 13)
   let device := if nes2 then b 15 &&& 127 else 0
   return {
-    nes2, mapper, video, device
+    nes2, mapper, video, console := clone, device
     -- Old images of Magic Card games mean submapper 1, and so do those of mapper 191
     -- with 256 KiB of patterns.
     -- https://www.nesdev.org/wiki/INES_Mapper_006
@@ -225,7 +241,7 @@ def parseWith (policy : LegacyRAM) (rom : ByteArray) (region : Option Region := 
   -- Each byte goes where a program would store it. Without RAM there it is lost.
   let inRam := h.pins.trainer && workSize != 0
   let cart := withRegion (region := h.region) <| Boards.State.powerOn {
-    board, pins := h.pins, video := h.video
+    board, pins := h.pins, video := h.video, console := h.console
     prg := rom.extract prgStart chrStart
     chrRom := rom.extract chrStart endPos
     chrRam := zeros chrRamSize

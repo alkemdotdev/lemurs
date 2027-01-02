@@ -10,6 +10,7 @@ mod parts;
 mod table;
 #[cfg(test)]
 mod tests;
+mod um6578;
 #[cfg(test)]
 mod vectors;
 #[cfg(test)]
@@ -17,6 +18,7 @@ pub(crate) use vectors::image_for_test;
 
 use crate::{
     Options,
+    console::ConsoleKind,
     region::{Ratio, Region},
     startup::Startup,
     video_chip::VideoChip,
@@ -130,9 +132,13 @@ pub(crate) struct Board {
     before: u32,
     /// The console's picture processor, which the image names.
     pub(crate) video: VideoChip,
+    /// The console that the image asks for.
+    pub(crate) console: ConsoleKind,
     /// The board carries an MMC3 counter.
     counts_a12: bool,
     hooks: Hooks,
+    /// No chip on the console may fall behind another one.
+    lockstep: bool,
     /// What `ram_window` found in the current map.
     ram_window: Option<(Range<usize>, bool)>,
     /// What `plain_rom` found.
@@ -197,10 +203,12 @@ impl PartialEq for Board {
             map: _, // follows from the registers
             before,
             video,
+            console,
             audible,
             // These only save work.
             counts_a12: _,
             hooks: _,
+            lockstep: _,
             ram_window: _,
             plain_rom: _,
             cpu_moves: _,
@@ -210,7 +218,8 @@ impl PartialEq for Board {
             notes: _,
         } = other;
         std::ptr::eq(self.wiring, *wiring)
-            && (self.region, self.startup, self.video) == (*region, *startup, *video)
+            && (self.region, self.startup) == (*region, *startup)
+            && (self.video, self.console) == (*video, *console)
             && (self.core, self.before, self.audible) == (*core, *before, *audible)
             && self.parts == *parts
             && self.chips == *chips
@@ -260,7 +269,10 @@ impl Board {
         chips.bytes[Memory::Inner as usize] = inner;
         chips.bytes[Memory::Disk as usize] = h.extra.into();
         let console = (h.region, options.startup);
-        Ok(Self::power_on(h.wiring, console, h.pins, chips, h.video))
+        let mut board = Self::power_on(h.wiring, console, h.pins, chips, h.video);
+        board.console = h.console;
+        board.lockstep |= h.console.own_bus();
+        Ok(board)
     }
 
     fn power_on(
@@ -282,12 +294,14 @@ impl Board {
             map: Map::default(),
             before: 0,
             video,
+            console: ConsoleKind::Standard,
             counts_a12: wiring.parts.contains(&Part::A12Counter),
             cpu_moves: 0,
             shows_ram: false,
             shares_video: false,
             plain_video: false,
             hooks: Hooks::new(wiring, false),
+            lockstep: wiring.lockstep,
             ram_window: None,
             plain_rom: false,
             notes: None,
@@ -1056,10 +1070,9 @@ impl Board {
             || self.hooks.drives_irq && self.wiring.irq.is_some_and(|irq| irq(&self.core))
     }
 
-    /// No chip on the console may fall behind another one.
     #[inline]
     pub(crate) fn lockstep(&self) -> bool {
-        self.wiring.lockstep
+        self.lockstep
     }
 
     #[inline]

@@ -7,17 +7,20 @@
 mod apu;
 mod board;
 mod bus;
+mod console;
 mod cpu;
 mod ports;
 mod ppu;
 mod region;
 mod startup;
+mod um6578;
 mod video_chip;
 pub mod watch;
 
 use board::Board;
 pub use board::{BoardInfo, Mmc3Chip, boards};
 use bus::{Cycles, Deferred, Devices};
+pub use console::ConsoleKind;
 use cpu::{Bus, Cpu};
 use ports::Ports;
 pub use ports::{Device, Input};
@@ -228,6 +231,11 @@ impl Machine {
     /// at the first bytes that the drive could not read as a block.
     pub fn disk_image(&self) -> Result<Vec<u8>, String> {
         self.bus.ppu.board.disk_image()
+    }
+
+    /// The console that the image asks for.
+    pub fn console(&self) -> ConsoleKind {
+        self.bus.ppu.board.console
     }
 
     /// The picture processor, which decides what a color code looks like.
@@ -498,7 +506,9 @@ impl Machine {
         bus.hold(pads);
         let done = bus.completed() + 1;
         // Nothing may fall behind on a board in lockstep, so debts only cost time.
-        let result = if bus.event_driven && !bus.ppu.board.lockstep() {
+        let result = if bus.ppu.board.console == ConsoleKind::Um6578 {
+            bus.run_um6578::<VIDEO>(cpu, done)
+        } else if bus.event_driven && !bus.ppu.board.lockstep() {
             Self::run_event_driven::<VIDEO>(cpu, bus, done)
         } else {
             Self::run_scalar::<VIDEO>(cpu, bus, done)

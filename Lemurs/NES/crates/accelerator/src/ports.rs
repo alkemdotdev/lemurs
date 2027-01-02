@@ -54,6 +54,7 @@ impl Plug {
             Device::Zapper => Self::Gun(Gun::new(gun::Kind::Zapper)),
             Device::BandaiHyperShot => Self::Gun(Gun::new(gun::Kind::HyperShot)),
             Device::VsZapper => Self::Gun(Gun::new(gun::Kind::Vs)),
+            Device::PatrolmanGun => Self::Gun(Gun::new(gun::Kind::Patrolman)),
             Device::Paddle => Self::Paddle(Paddle::default()),
             Device::Mouse => Self::Mouse(Mouse::new(false)),
             Device::SuborMouse => Self::Mouse(Mouse::new(true)),
@@ -88,7 +89,7 @@ impl Plug {
     fn drive(&mut self, old: u8, new: u8, now: u64) {
         match self {
             Self::Buttons(d) => d.drive(old, new),
-            Self::Gun(d) => d.serial.drive(old, new),
+            Self::Gun(d) => d.drive(old, new),
             Self::Paddle(d) => d.drive(old, new, now),
             Self::Mouse(d) => d.drive(old, new),
             Self::Keyboard(d) => d.drive(old, new),
@@ -104,7 +105,7 @@ impl Plug {
     fn clock(&mut self, socket: usize, port: usize, pins: u8, now: u64) {
         match self {
             Self::Buttons(d) => d.clock(port, pins),
-            Self::Gun(d) => d.serial.clock(port, pins),
+            Self::Gun(d) => d.clock(port, pins),
             Self::Paddle(d) if port == Paddle::knob_port(socket) => d.clock(pins, now),
             Self::Mouse(d) if port == socket & 1 => d.clock(pins),
             Self::Piano(d) => d.clock(port),
@@ -136,6 +137,9 @@ impl Plug {
 
     /// Take the input of the next picture, which `check` has passed.
     fn press(&mut self, input: Input, now: u64) {
+        if let Self::Gun(gun) = self {
+            gun.restart();
+        }
         match (self, input) {
             (Self::Buttons(d), Input::Buttons(held)) => d.held = held,
             (Self::Buttons(d), _) => d.held = 0,
@@ -276,6 +280,13 @@ impl Ports {
         for (socket, plug) in self.sockets.iter_mut().enumerate() {
             plug.clock(socket, port, self.pins, now);
         }
+    }
+
+    /// The lines of the port at $4026 of a UM6578 that a device pulls low.
+    pub(crate) fn pulls_low(&self) -> u8 {
+        let sends =
+            |plug: &Plug| matches!(plug, Plug::Gun(gun) if gun.kind == gun::Kind::Patrolman);
+        u8::from(self.sockets.iter().any(sends)) << 4
     }
 
     /// A light gun needs every row of every picture.

@@ -3,14 +3,17 @@
 use crate::{
     apu::Apu,
     board::{Board, CpuVersion},
+    console::ConsoleKind,
     cpu::Bus,
     ports::Ports,
     ppu::Ppu,
     region::{Ratio, Region},
     startup::{Phase, Startup},
+    um6578::Chip,
 };
 
 mod calm;
+mod um6578;
 pub(crate) use calm::Deferred;
 
 include!(concat!(env!("OUT_DIR"), "/boot_generated.rs"));
@@ -114,6 +117,8 @@ pub(crate) struct Devices {
     strobe: bool,
     out: bool,
     oam: Option<u8>,
+    /// The other registers of a UM6578.
+    um6578: Option<Box<Chip>>,
 }
 
 /// Two machines are equal if the same buttons lead them to the same pictures,
@@ -155,6 +160,7 @@ impl PartialEq for Devices {
             strobe,
             out,
             oam,
+            um6578,
         } = other;
         self.cycles == *cycles
             && self.event_driven == *event_driven
@@ -167,6 +173,7 @@ impl PartialEq for Devices {
             && (self.strobe, self.out, self.oam) == (*strobe, *out, *oam)
             && (self.fourth_dots, self.panel) == (*fourth_dots, *panel)
             && self.ports == *ports
+            && self.um6578 == *um6578
             && self.memory == *memory
             && self.apu == *apu
             && self.ppu == *ppu
@@ -201,6 +208,7 @@ impl Devices {
         ppu.board.align_clock(phase.dot.into());
         ppu.dot = phase.dot.into();
         ppu.cycles = phase.dot.into();
+        let has_um6578 = ppu.board.console == ConsoleKind::Um6578;
         let mut apu = Apu::for_region(region, phase.get_first);
         if ppu.board.startup() == Startup::Clone {
             apu.mask_frame_interrupt();
@@ -237,6 +245,7 @@ impl Devices {
             open: 0,
             internal: 0,
             oam: None,
+            um6578: has_um6578.then(|| Box::new(Chip::new())),
             fault: false,
         })
     }
@@ -279,26 +288,37 @@ impl Devices {
         self.ppu.board.set_switches(switches);
     }
 
+    /// Press the button between two pictures.
     pub(crate) fn soft_reset(&mut self) {
+        self.reset_chips();
+        if self.um6578.is_some() || self.ppu.board.startup() == Startup::Nes001 {
+            self.ppu.begin_head();
+        } else {
+            self.hold_reset();
+        }
+        self.forget_interrupts();
+    }
+
+    fn forget_interrupts(&mut self) {
+        self.poll = Poll {
+            line: self.poll.line,
+            ..Poll::default()
+        };
+    }
+
+    fn reset_chips(&mut self) {
         // A picture never ends in debt.
         debug_assert_eq!((self.owed_dots, self.owed_cycles), (0, 0));
         (self.video_until, self.sound_until) = (0, 0);
         self.status = Status::default();
-        if self.ppu.board.startup() == Startup::Nes001 {
+        if self.um6578.is_some() {
+            self.reset_um6578();
+        } else if self.ppu.board.startup() == Startup::Nes001 {
             self.ppu.soft_reset();
         }
         self.ppu.board.soft_reset();
         self.apu.soft_reset();
         self.oam = None;
-        if self.ppu.board.startup() == Startup::Nes001 {
-            self.ppu.begin_head();
-        } else {
-            self.hold_reset();
-        }
-        self.poll = Poll {
-            line: self.poll.line,
-            ..Poll::default()
-        };
     }
 
     /// The beam of a Famicom goes on while the player holds the button. Let go at the

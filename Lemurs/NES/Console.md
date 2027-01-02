@@ -85,6 +85,22 @@ def onFamicom (image : ByteArray) := Console.load image (startup := some .famico
 [Region.lean](Region.lean) holds the numbers and their sources. The
 [region tests](RegionTests.lean) check them.
 
+**What is a UM6578?** An image can also ask for this famiclone, with console type 11 or
+mappers 405, 600, 601 and 602. The chip starts as an ordinary console. A program unlocks
+more memory, 16 colors in a background tile, a timer and copies without the CPU.
+[Um6578.lean](Um6578.lean) has the registers and their sources, and its
+[tests](Um6578Tests.lean) check each one. We have one image, City Patrolman, so these
+choices stay open.
+
+| Question | This model |
+| --- | --- |
+| What does color 0 of a tile show? | Color 0 of the whole palette. MAME shows the tile’s own palette. |
+| Which bank holds a tall sprite with an odd number? | The bank in `$2008`. MAME adds `$1000`. |
+| When does a sample fetch run during a copy? | After the copy, on the next read of the CPU. |
+| How loud is the converter at `$4027`? | As loud as the one in an MMC5. |
+| Which lines drive the EEPROM of a Bandai gamepad? | None. No page names them. |
+| How does the SB-2000 find its floppy disks? | It doesn’t. The controller is missing. |
+
 **What does the reset button do?** An NES-001 resets its CPU and its PPU. The
 PPU then ignores `$2000`, `$2001`, `$2005` and `$2006` until the first pre-render
 line. A Famicom’s PPU is ready before the CPU, and a reset leaves it running.

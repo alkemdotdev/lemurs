@@ -171,7 +171,7 @@ fn other_consoles_load_or_say_what_is_missing() {
     assert!(error(&image(1, 0x50, 0)).contains("two consoles"));
     assert!(error(&image(1, 0x10, 0)).contains("protection 1"));
     assert!(error(&image(1, 6, 0)).contains("video chip"));
-    assert!(error(&image(3, 11, 0)).contains("type 11, a UM6578"));
+    assert!(error(&image(3, 11, 0)).contains("no UM6578 console uses mapper 99"));
     // A PlayChoice-10 image may end with the instructions and a PROM.
     let mut rom = image(2, 0, 0);
     rom[14] = 3;

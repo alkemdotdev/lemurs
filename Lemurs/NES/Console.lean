@@ -2,6 +2,7 @@ import Lemurs.NES.Bus
 import Lemurs.NES.PPU
 import Lemurs.NES.APU
 import Lemurs.NES.Ports
+import Lemurs.NES.Um6578
 
 /-! The console of one region. Every CPU access, including a DMA access, clocks the same
     devices. The cartridge owns both CPU and PPU address translation. -/
@@ -83,11 +84,27 @@ private def externalRead (s : Devices) (a : Nat) : UInt8 × Devices :=
   | some ports => ports.lines (port - 0x4016) s.cycles fun socket ↦
       s.ppu.cycles < (s.ppu.sensors.getD socket {}).litUntil
 
+/-- What a famiclone with a bus of its own replaces. The functions below take it as an
+    instance and the compiler copies them for each one, so an ordinary console does not
+    pay for the choice. -/
+class Chipset where
+  /-- One dot of the video chip. -/
+  dot : PPU.State → PPU.State
+  /-- One cycle of the sound chip. -/
+  sound : Devices → APU.State
+  /-- What answers the CPU, apart from the controller ports. -/
+  read : Devices → Nat → UInt8 × Devices
+  write : Devices → Nat → UInt8 → Devices
+  /-- This address reads the status of the video chip. -/
+  isStatus : Devices → Nat → Bool
+  /-- Whatever else happens at the end of a CPU cycle. -/
+  settle : Devices → Devices
+
 /-- During DMA the 2A03 still decodes the top 11 bits of the halted CPU address.
     The DMA address supplies the low five bits. During a pad conflict the pad
     drives D0..4 longer than the cartridge. The sampled and retained values differ.
     See https://www.nesdev.org/wiki/DMA#Register_conflicts -/
-private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
+@[specialize] private def read [Chipset] (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
   let port := (cpu &&& 0xffe0) ||| (addr &&& 31)
   let s := release s port
   if port == 0x4016 || port == 0x4017 then
@@ -101,12 +118,12 @@ private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
     let arcade := s.ppu.cart.pins.arcade
     let pins := if arcade then panelLines s port ||| (lines &&& 1)
       else (s.openBus &&& 0xe0) ||| lines
-    let (data, s) := externalRead { s with openBus := pins } addr
+    let (data, s) := Chipset.read { s with openBus := pins } addr
     let held := if arcade then pins else (data &&& 0xe0) ||| lines
     let sample := data &&& held
     (sample, { s with reading := port, openBus := held, internalBus := sample })
   else
-    let (data, s) := externalRead s addr
+    let (data, s) := Chipset.read s addr
     if port == 0x4015 then
       let (v, apu) := APU.readStatus s.apu s.internalBus
       (v, { s with apu, openBus := data, internalBus := v })
@@ -132,40 +149,50 @@ private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   else if a >= s.ppu.cart.board.writesFrom then writeCart (writeConsole s a v) a v
   else writeConsole s a v
 
-@[inline] private def before (s : Devices) : Devices :=
-  { s with ppu := PPU.tick (PPU.tick s.ppu) }
+/-- Every console but the clones below. -/
+@[reducible] instance ordinary : Chipset where
+  dot := PPU.tick
+  sound s := APU.tick s.apu
+  read := externalRead
+  write := write
+  isStatus _ a := a &&& 0xe007 == 0x2002
+  settle s := s
+
+@[inline] private def before [Chipset] (s : Devices) : Devices :=
+  { s with ppu := Chipset.dot (Chipset.dot s.ppu) }
 
 /-- The rest of a cycle that has address `a` on the bus. -/
-@[inline] private def after (s : Devices) (a : Nat) : Devices :=
+@[inline] private def after [Chipset] (s : Devices) (a : Nat) : Devices :=
   -- OUT0 reaches the pad on the get-to-put edge. While high both pads reload.
   let strobe := if s.apu.even then s.out0 else s.strobe
   let s := if strobe || s.strobe then { s with strobe, latch1 := s.pad1, latch2 := s.pad2 } else s
   let s := if s.apu.even then onPorts s (·.settle s.cycles) else s
-  let ppu := PPU.tick s.ppu
-  let ppu := if s.ppu.region.hasFourthDot s.cycles then PPU.tick ppu else ppu
+  let ppu := Chipset.dot s.ppu
+  let ppu := if s.ppu.region.hasFourthDot s.cycles then Chipset.dot ppu else ppu
   let irq := APU.irq s.apu || Cartridge.irq ppu.cart
   let ppu := { ppu with cart := Cartridge.tick ppu.cart a }
-  let s := { s with ppu, apu := APU.tick s.apu, cycles := s.cycles + 1, nmi := PPU.nmi ppu, irq }
+  let apu := Chipset.sound s
+  let s := Chipset.settle { s with ppu, apu, cycles := s.cycles + 1, nmi := PPU.nmi ppu, irq }
   match s.sampler with
   | none => s
   | some r => { s with sampler := some (r.tick s.apu fun _ ↦ Cartridge.level s.ppu.cart) }
 
-private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
+@[specialize] private def readOne [Chipset] (s : Devices) (a : Nat) : UInt8 × Devices :=
   let (v, next) := read (before s) a a
   let next := after next a
   -- D7 latches at the port transfer. Sample the sprite pins after the trailing
   -- dot's pre-render clear, before newly evaluated hits reach those pins.
   -- A sprite bit is high in this interval if set before and still set afterward.
   -- https://github.com/100thCoin/AccuracyCoin/blob/725a87f0/AccuracyCoin.asm#L1786-L1803
-  if a &&& 0xe007 == 0x2002 then
+  if Chipset.isStatus next a then
     let high := next.ppu.status ||| next.ppu.cart.video.signature
     let data := (v &&& 0x9f) ||| (high &&& v &&& 0x60)
     (data, { next with openBus := data, internalBus := data
                        ppu := { next.ppu with latch := data } })
   else (v, next)
 
-private def writeOne (s : Devices) (a : Nat) (v : UInt8) : Devices :=
-  after (write { before (release s 0) with openBus := v, internalBus := v } a v) a
+@[specialize] private def writeOne [Chipset] (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+  after (Chipset.write { before (release s 0) with openBus := v, internalBus := v } a v) a
 
 /-- The address that a halted CPU reads on idle cycles, and the one that selects its
     registers during a transfer. A 2A03 repeats the interrupted read. A register then
@@ -177,7 +204,7 @@ private def halted (region : Region) (a : Nat) : Nat × Nat :=
 
 /-- A write cannot halt the CPU. Both DMA engines wait for the next read.
     A DMC get can displace an OAM get. Each OAM put needs a completed get. -/
-private def transfer (s : Devices) (halt a : Nat) : Devices := Id.run do
+@[specialize] private def transfer [Chipset] (s : Devices) (halt a : Nat) : Devices := Id.run do
   let (halt, _) := halted s.ppu.region halt
   let (a, select) := halted s.ppu.region a
   let page := s.oamPage
@@ -220,18 +247,18 @@ private def transfer (s : Devices) (halt a : Nat) : Devices := Id.run do
   return { bus with fault := true }
 
 -- A stalled page-crossing read can change address after the first halt cycle.
-private def readHeld (s : Devices) (halt resume : Nat) : UInt8 × Devices :=
+@[specialize] private def readHeld [Chipset] (s : Devices) (halt resume : Nat) : UInt8 × Devices :=
   let s := if s.dma.isSome then { s with dma := none } else s
   if s.oamPage.isSome || (APU.fetch s.apu).isSome || APU.abortHalt s.apu then
     readOne (transfer s halt resume) resume
   else readOne s halt
 
-def cpuRead (s : Devices) (a : Nat) : UInt8 × Devices := readHeld s a a
+@[specialize] def cpuRead [Chipset] (s : Devices) (a : Nat) : UInt8 × Devices := readHeld s a a
 
-def cpuWrite (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+@[specialize] def cpuWrite [Chipset] (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   writeOne { s with dma := none } a v
 
-def interface : Bus.Interface Devices where
+@[specialize] def interface [Chipset] : Bus.Interface Devices where
   read s addr := let (v, next) := cpuRead s addr; (v.toNat, next)
   readHeld := some fun s halt resume =>
     let (v, next) := readHeld s halt resume
@@ -242,8 +269,63 @@ def interface : Bus.Interface Devices where
   -- Immediate LXA loads both A and X in this profile. SingleStepTests uses $EE.
   lxaMask := 0xff
 
+/-! ## The UM6578 -/
+
+/-- The enhanced mode of the chip. Before a program unlocks it, the chip is an ordinary
+    console. -/
+@[reducible] def enhanced : Chipset where
+  dot := Um6578.dot
+  sound s :=
+    let apu := APU.tick s.apu
+    if s.apu.channelWrite &&& 0xfffb != 0x4003 then apu else
+    Um6578.keepPhase (APU.tick { s.apu with channelWrite := 0 }) apu s.apu.channelWrite
+  read s a :=
+    if a < 0x800 then (s.ram[a]!, s)
+    else
+      let (v, ppu) := Um6578.cpuRead s.ppu a s.openBus s.cycles
+      let low := if a == 0x4026 then (s.ports.map (·.pullsLow)).getD 0 else 0
+      (v &&& ~~~low, { s with ppu })
+  write s a v :=
+    if 0x4000 ≤ a && a < 0x4018 then write s a v
+    else if a < 0x800 then { s with ram := s.ram.set! a v }
+    else { s with ppu := Um6578.cpuWrite s.ppu a v s.cycles }
+  isStatus _ a := a == 0x2002
+  settle s :=
+    { s with irq := s.irq || (Um6578.chip s.ppu).pending != 0, ppu := Um6578.tick s.ppu }
+
+/-- A running transfer takes CPU cycles before the next access, either all of them or
+    every second one. The program does not notice more than the lost time. Nobody has
+    documented what a sample fetch does in between. Here it waits for the CPU. -/
+private def steal (s : Devices) : Devices := Id.run do
+  let _ := enhanced
+  let mut s := s
+  for _ in [:32768] do
+    let some move := Um6578.nextMove s.ppu | return s
+    s := before (release s 0)
+    let (v, next) := match move.source with
+      | .bus a => Chipset.read s a
+      | .rom place => (Um6578.romRead s.ppu.cart place, s)
+    s := { next with openBus := v, internalBus := v }
+    s := if move.toBus then Chipset.write s move.target v
+      else { s with ppu.cart := Um6578.videoWrite s.ppu.cart move.target v }
+    s := after { s with ppu := Um6578.finishMove s.ppu } move.target
+    if !move.fast then return s
+  return s
+
+private def um6578 : Bus.Interface Devices :=
+  let bus := @interface enhanced
+  { bus with
+    read := fun s addr ↦ bus.read (steal s) addr
+    readHeld := bus.readHeld.map fun read s halt resume ↦ read (steal s) halt resume
+    write := fun s addr v ↦ bus.write (steal s) addr v }
+
+private def unlocked (s : Devices) : Bool :=
+  s.ppu.cart.console == .um6578 && Um6578.enhanced s.ppu.cart
+
 /-- Side-effect-free observation. The caller must use cpuRead to execute a bus cycle. -/
-def peek (s : State) (addr : Nat) : UInt8 := (read s.bus (addr &&& 65535) addr).1
+def peek (s : State) (addr : Nat) : UInt8 :=
+  let chips := if unlocked s.bus then enhanced else ordinary
+  (@read chips s.bus (addr &&& 65535) addr).1
 
 /-- A cold boot fixes the RAM pattern, the CPU/PPU phase and whether DMA
     starts on a get or a put. These choices precede all seven reset reads. -/
@@ -315,19 +397,34 @@ private def holdReset (s : Devices) : Devices := Id.run do
     bus := (readOne bus 0).2
   return bus
 
-/-- Press reset. An NES-001 restarts its PPU too, so the button decides the phase. -/
+/-- Press reset. An NES-001 and a UM6578 restart their picture too, so the button decides
+    the phase. -/
 def softReset (s : State) : State :=
   let ppu := s.bus.ppu
-  let ppu := if ppu.cart.startup == .nes001 then PPU.softReset ppu else ppu
+  let whole := ppu.cart.console == .um6578 || ppu.cart.startup == .nes001
+  let ppu := if ppu.cart.console == .um6578 then Um6578.reset ppu
+    else if whole then PPU.softReset ppu else ppu
   let bus := { s.bus with
     apu := APU.softReset s.bus.apu
     oamPage := none
     dma := none
     ppu := { ppu with cart := Cartridge.softReset ppu.cart } }
-  let bus := if ppu.cart.startup == .nes001 then bus else holdReset bus
+  let bus := if whole then bus else holdReset bus
   ((Bus.reset interface).run { s with bus }).2
 
-def step (s : State) : State := ((Bus.step interface).run s).2
+private def stepOrdinary (s : State) : State := ((Bus.step interface).run s).2
+
+/-- The chip changes its mode between two instructions. -/
+private def stepUm6578 (s : State) : State :=
+  let s := if unlocked s.bus then ((Bus.step um6578).run s).2 else stepOrdinary s
+  if Um6578.wantsReset s.bus.ppu then softReset s else s
+
+/-- The step of this console. A caller with many steps chooses once. -/
+private def stepOf : ConsoleKind → State → State
+  | .um6578 => stepUm6578
+  | _ => stepOrdinary
+
+def step (s : State) : State := stepOf s.bus.ppu.cart.console s
 
 /-- Stop at CPU jam or the first instruction boundary at or after the
     next scanline 240 dot 0. Hold input through any DMA stalls. -/
@@ -336,6 +433,7 @@ def runFrameOrJam (s : State) (pad1 pad2 : UInt8) : Except String State := do
   unless s.bus.ports.isNone || pad1 ||| pad2 == 0 do throw "hand the connected devices their input with press"
   let completed := fun (p : PPU.State) => p.frame + (if p.scanline >= 240 then 1 else 0)
   let startFrame := completed s.bus.ppu
+  let step := stepOf s.bus.ppu.cart.console
   let mut current := {s with bus := s.bus.hold pad1 pad2}
   -- An instruction takes at least two cycles and a picture at most 35,464.
   for _ in [:18000] do
@@ -377,15 +475,21 @@ private theorem write_cycles (s : Devices) (a : Nat) (v : UInt8) :
   unfold write writeConsole writeCart
   repeat' first | rfl | rw [onPorts_cycles] | split
 
+@[simp] private theorem ordinary_settle (s : Devices) : Chipset.settle s = s := rfl
+@[simp] private theorem ordinary_write (s : Devices) (a : Nat) (v : UInt8) :
+    Chipset.write s a v = write s a v := rfl
+@[simp] private theorem ordinary_read (s : Devices) (a : Nat) :
+    Chipset.read s a = externalRead s a := rfl
+
 private theorem after_cycles (s : Devices) (a : Nat) : (after s a).cycles = s.cycles + 1 := by
   unfold after
-  dsimp only
+  simp only [ordinary_settle]
   repeat' first | rfl | rw [onPorts_cycles] | split
 
 /-- Even a pending DMA must wait for a read. No CPU write takes a second cycle. -/
 theorem cpuWrite_cycles (s : Devices) (a : Nat) (v : UInt8) :
     (cpuWrite s a v).cycles = s.cycles + 1 := by
-  simp only [cpuWrite, writeOne, after_cycles, write_cycles, before, release_cycles]
+  simp only [cpuWrite, writeOne, after_cycles, ordinary_write, write_cycles, before, release_cycles]
 
 private theorem external_cycles (s : Devices) (a : Nat) :
     (externalRead s a).2.cycles = s.cycles := by
@@ -396,7 +500,7 @@ private theorem read_cycles (s : Devices) (a cpu : Nat) :
     (read s a cpu).2.cycles = s.cycles := by
   unfold read
   dsimp only
-  repeat' first | split | simp only [external_cycles, release_cycles]
+  repeat' first | split | simp only [ordinary_read, external_cycles, release_cycles]
 
 /-- A CPU read takes one cycle if neither DMA engine requests a halt. -/
 theorem cpuRead_cycles (s : Devices) (a : Nat) (page : s.oamPage = none)
