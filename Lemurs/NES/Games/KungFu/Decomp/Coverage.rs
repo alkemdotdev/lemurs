@@ -40,7 +40,7 @@ impl Observations {
     // Match the scalar, state-only path through Machine::execute. Never
     // skip a wait loop. Record interrupt entry separately from retirement.
     fn trace(&mut self, machine: &mut Machine, prg: &[u8], pad: u8) -> Result<(), String> {
-        let Machine { cpu, bus } = machine;
+        let Machine { cpu, bus, .. } = machine;
         bus.apu.begin_frame();
         bus.pads = [pad, 0];
         let target = bus.completed() + 1;
