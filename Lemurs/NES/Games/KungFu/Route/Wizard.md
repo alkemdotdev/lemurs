@@ -89,11 +89,11 @@ cargo lemurs replay nes/kungfu --rom "$ROM" --movie "$out/eight.pads" --engine n
 
 Two fresh QuickNES processes agreed on every row, with RAM SHA-256
 `a7d73a3f0fa302e91e698bcbf0dfea64dad5750b10e55ad6988405791fd7efe9`.
-A cold Lemurs batched replay matched all 2,048 bytes on rows 2 through
-14,256. Row 1 differed at startup. Lemurs requested full video on
+A cold event-driven Lemurs replay matched all 2,048 bytes on rows 2
+through 14,256. Row 1 differed at startup. Lemurs requested full video on
 the measured edges and state output in between. The [movie grader](../Replay.lean)
 also checked the whole run from power-on in full-video native mode and
-in batched mode with the needed scanlines. All agreed on these events.
+in event-driven mode with the needed scanlines. All agreed on these events.
 
 | Event | Frame |
 | --- | ---: |

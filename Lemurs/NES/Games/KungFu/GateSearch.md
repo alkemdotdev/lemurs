@@ -68,7 +68,7 @@ gap measurements. It checks the stair transition separately because
 a [lethal hit and stair entry](Search.md#floor-3--taking-the-knife-at-the-stairs-costs-55-frames)
 can occur together.
 
-The scalar emulator with video and the batched emulator with video
+The scalar emulator with video and the event-driven emulator with video
 disabled produced the same 562-frame RAM digest for this trial,
 `87ab713adbb30331cb1850fec60eb9c435aa90e45b2a92011b4ee3ed1cf8e08d`.
 The corrected test reports 390 frames with both fighters alive, a

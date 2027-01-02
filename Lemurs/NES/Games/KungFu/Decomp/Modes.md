@@ -179,8 +179,8 @@ every subsequent control update.
 | Onyx | 14,253 updates | 18 changes | 4,338 updates |
 
 For a second check, start the [native worker](../../../crates/accelerator/src/main.rs)
-with `--frames-v1 --batched`. Send the US iNES image, then two neutral
-startup frames outside the movie clock. Each request has three bytes,
+with `--frames-v1 --event-driven`. Send the US iNES image, then two
+neutral startup frames outside the movie clock. Each request has three bytes,
 tag 3, the port-one movie byte and 0 for port two. Read the 19-byte
 header and 2,048 RAM bytes after each request. Send tag 0 to finish.
 Repeat in a fresh process with `--frames-v1` and tag 2 to render full
