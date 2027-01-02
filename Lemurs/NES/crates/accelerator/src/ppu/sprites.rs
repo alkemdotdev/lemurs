@@ -292,3 +292,22 @@ impl Ppu {
         self.oam_data = p.secondary[usize::from(p.addr)];
     }
 }
+
+crate::state::state!(Units {
+    secondary,
+    used,
+    done,
+    overflow_reads,
+    zero_selected,
+    addr,
+    full,
+    increment,
+    y,
+    tile,
+    attr,
+    x,
+    counting,
+    lo,
+    hi,
+    flags,
+});

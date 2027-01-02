@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and check a state-only worker from the stock BloodNES source pin."""
+"""Build and check a state-only worker from BloodNES 3493200."""
 
 import argparse
 import json
@@ -17,18 +17,20 @@ sys.path.insert(0, str(BASE))
 import build_bloodnes as stock
 
 NAME = "bench-bloodnes-patched"
+# The patch removes lines by number, so it stays at the source it was written for.
+REVISION = "3493200aee26d956253ea4b31cf00a8d5b92d0b1"
+SOURCE_SHA256 = "642b5deaee7a8ceed510a4c394e3aecca4893199e944c08bcd46674b7710ed05"
 SCENES = ("scroll", "background", "sprites", "cpu", "dma", "palette", "audio")
 
 
 def state_only(src: Path) -> None:
     """Remove the display sinks. Keep sprite-zero, fetch and timing code intact."""
     video = src / "video.blood"
-    # Require this exact PPU even if the stock worker later changes its pin.
     if (
         stock.sha256(video)
         != "abd55c5b827d50014ae06c5a040c7ddfcd2797b77673b43e0b3847f8645070d8"
     ):
-        raise ValueError("review the state-only patch for the new BloodNES source")
+        raise ValueError("expected the PPU that the state-only patch was written for")
     # Process from the bottom so removing one range cannot shift another.
     lines = video.read_text().splitlines(keepends=True)
     for first, last in [
@@ -103,14 +105,14 @@ def build(root: Path, compiler: Path, scenes: Path | None) -> None:
     if version.split()[:2] != ["blood", stock.VERSION]:
         raise ValueError(f"expected Blood {stock.VERSION}, got {version.strip()}")
     stock.fetch(
-        f"https://codeload.github.com/AZHenley/bloodnes/tar.gz/{stock.REVISION}",
-        stock.SOURCE_SHA256,
+        f"https://codeload.github.com/AZHenley/bloodnes/tar.gz/{REVISION}",
+        SOURCE_SHA256,
         root / "upstream",
     )
     package = root / "package"
     src = package / "src"
     src.mkdir(parents=True)
-    upstream = root / "upstream" / f"bloodnes-{stock.REVISION}" / "src"
+    upstream = root / "upstream" / f"bloodnes-{REVISION}" / "src"
     for path in upstream.glob("*.blood"):
         if path.name not in ("main.blood", "desktop.blood") and not path.name.endswith(
             "_tests.blood"

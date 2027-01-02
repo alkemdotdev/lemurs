@@ -100,3 +100,12 @@ impl Mmc5Sound {
         MMC5_SAMPLE_STEP * (128 - i32::from(self.sample)) - apu::pulse_mix(sum)
     }
 }
+
+crate::state::state!(Mmc5Sound {
+    pulses,
+    lengths,
+    enabled,
+    even,
+    frame,
+    sample
+});

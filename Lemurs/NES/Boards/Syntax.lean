@@ -171,10 +171,22 @@ structure Reply where
   actions : List Action := []
   deriving Repr, Inhabited
 
+/-- What a description rests on. A match with one emulator is a good guess and no more. -/
+inductive Evidence where
+  /-- The linked page, or somebody who traced the board, names the registers. -/
+  | page
+  /-- The program of a cartridge shows them, because the page does not. -/
+  | program
+  /-- Two or more emulators agree, and no document names the registers. -/
+  | emulators
+  | oneEmulator
+  deriving BEq, DecidableEq, Repr, Inhabited
+
 structure Board where
   name : String
   /-- The page that describes the board. -/
   source : String
+  evidence : Evidence := .page
   /-- Windows from $4800 to $FFFF. -/
   cpu : List Window
   /-- Windows from $0000 to $1FFF. -/

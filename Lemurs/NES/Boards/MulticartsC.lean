@@ -47,6 +47,7 @@ and Nestopia return to bank 0, and FCEUmm stays in the game. -/
 def kaiser15 : Board where
   name := "Kaiser KS-7022"
   source := mame "kaiser"
+  evidence := .emulators
   cpu := [workRam, prg 0x8000 14 (r 2), prg 0xc000 14 (r 2)]
   ppu := [chr 0 13 (r 2)]
   names := stackedIf (r 0)
@@ -63,6 +64,7 @@ them, and so does this board. Mesen and Nestopia keep the latch on reset. -/
 def superGun20 : Board where
   name := "Super Gun 20-in-1"
   source := mame "multigame"
+  evidence := .emulators
   cpu := workRam :: halves ((r 0).bits 2 2) 0
   ppu := [chr 0 13 (r 0 &&& 3)]
   names := wiredNames
@@ -78,6 +80,7 @@ under this number, an MMC3 with registers from $5000. Mesen keeps the latch on r
 def cart500in1 : Board where
   name := "500-in-1"
   source := mame "multigame"
+  evidence := .emulators
   cpu := [workRam, prg 0x8000 15 ((r 0).bits 2 2)]
   ppu := [chr 0 13 (r 0 &&& 0xf)]
   names := wiredNames
@@ -93,7 +96,7 @@ no RAM. Here the header decides, as in Mesen. Reset leaves the register alone in
 def f15 : Board :=
   let bank := r 11 &&& 0xf
   { mmc3 with
-    name := "F-15", source := mame "mmc3_clones"
+    name := "F-15", source := mame "mmc3_clones", evidence := .emulators
     cpu := MMC3.workWindow :: halves bank (bank.bit 3)
     power := mmc3.power ++ [set 10 0]
     write := when MMC3.ramOn [set 11 data] :: MMC3.write
@@ -109,6 +112,7 @@ FCEUmm decodes only the first two addresses. -/
 def tf2740 : Board where
   name := "TF2740"
   source := mame "multigame"
+  evidence := .emulators
   cpu := halves ((r 1).bits 5 3) ((r 1).bit 4)
   ppu :=
     let taken := (r 2).bits 6 2
@@ -125,9 +129,10 @@ def tf2740 : Board where
 Its low two bits also select the patterns, and the lower of them joins the chip's own line A18. -/
 def sc871115c : Board :=
   let block := JY.outer.bits 1 3
-  jyMulticart 421 "SC871115C"
-    (fun n ↦ .pick (JY.outer.bit 2) (within 6 n (block >>> 1)) (within 5 n block))
-    (fun n ↦ (n &&& 0x1ff) ||| (JY.outer &&& 3) <<< 8)
+  { jyMulticart 421 "SC871115C"
+      (fun n ↦ .pick (JY.outer.bit 2) (within 6 n (block >>> 1)) (within 5 n block))
+      (fun n ↦ (n &&& 0x1ff) ||| (JY.outer &&& 3) <<< 8) with
+    evidence := .emulators }
 
 /-! ## Boards that only FCEUmm runs
 
@@ -139,6 +144,7 @@ game of 16 KiB or 32 KiB and protects the pattern RAM. Without it bank 0 stays a
 def a26c : Board where
   name := "A26-C"
   source := wiki 280
+  evidence := .oneEmulator
   cpu :=
     let bank := (r 0).bits 2 5
     let wide := r 0 &&& 1
@@ -155,6 +161,7 @@ fixes the last 16 KiB of each 128 KiB at $C000, and line A3 clear shows the firs
 def vq168 : Board where
   name := "VQ-168"
   source := wiki 459
+  evidence := .oneEmulator
   cpu :=
     let bank := (r 0).bits 5 6 <<< 1
     [prg 0x8000 14 bank, prg 0xc000 14 (bank ||| .pick ((r 0).bit 2) 1 7)]
@@ -174,7 +181,7 @@ def yh325 : Board :=
   let high := outer.bit 7 <<< 5
   let fixed := high ||| outer.bit 5 <<< 3
   let whole := high ||| 0x10 ||| (game &&& 7) <<< 1
-  { name := "971107-00G", source := wiki 462
+  { name := "971107-00G", source := wiki 462, evidence := .oneEmulator
     cpu := [prg 0x8000 14 (.pick wide whole (fixed ||| (game &&& 7))),
       prg 0xc000 14 (.pick wide (whole ||| 1) (fixed ||| 7))]
     names := pickNames wide (single (game.bit 4)) (switchedNames (outer.bit 4))
@@ -187,6 +194,7 @@ line, A4 by default. Register 0 has the name tables and the switch to 16 KiB ban
 def yh810x1 : Board where
   name := "YH810X1"
   source := wiki 463
+  evidence := .oneEmulator
   cpu := halves (r 1 &&& 0x7f) ((r 0).bit 2).not
   ppu := [chr 0 13 (r 2)]
   names := stackedIf (r 0 &&& 1)
@@ -201,7 +209,7 @@ solder pad as bit 7. -/
 def fk206 : Board :=
   let outer := r 11
   { mmc3 with
-    name := "FK-206 JG", source := wiki 472
+    name := "FK-206 JG", source := wiki 472, evidence := .oneEmulator
     cpu := prgSlots fun i ↦ within 4 (MMC3.prgLines i) (outer.bits 4 3)
     ppu := MMC3.chrWindows fun bank ↦
       .pick (outer.bit 5) (within 7 bank (2 ||| outer.bit 4)) (bank &&& 0xff)
@@ -216,6 +224,7 @@ size and the name tables. Nobody has described how the console hears its microph
 def croaky : Board where
   name := "Croaky Karaoke"
   source := wiki 476
+  evidence := .oneEmulator
   cpu :=
     let bank := r 0
     let wide := (r 1).bit 2
@@ -237,6 +246,7 @@ def tenchi10 : Board :=
     (halfBank small wide (if high then 1 else 0))
   { MMC1.clone 546 "10-in-1 with an MMC1 game" bank (fun _ ↦ 0)
       [when ((addr &&& 0xef00).is 0x8000) [set 7 addr]] (reset := clear [7]) with
+    evidence := .oneEmulator
     ppu := [⟨0, 13, .bank .chr 0 (latch.bit 7).not⟩] }
 
 /-! ## Boards from the forum and from another page -/

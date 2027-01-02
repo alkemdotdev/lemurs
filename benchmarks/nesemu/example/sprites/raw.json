@@ -8,22 +8,22 @@
   "rounds": 10,
   "platform": "linux x86_64",
   "cpu": "AMD Ryzen Threadripper PRO 9985WX 64-Cores",
-  "commit": "c7b0f863d2eb7e2190d90c56c44761d304c93a9a",
+  "commit": "332030fe0fdc645f9e1bc98a01d3b06341a9200e",
   "dirty": false,
-  "unix_seconds": 1798850237,
+  "unix_seconds": 1798871045,
   "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
   "lean": "leanprover/lean4:v4.33.1",
   "engines": [
     {
       "name": "Lemurs Lean",
       "kind": "native",
-      "sha256": "5f5d38d9a8366f7f60f956851ecbc1235fb45da44d7235dd23f1601b9d0454ee",
+      "sha256": "1f1aeddcc2145d054d22f76715a7486351343420ea4a3a3cb3b75a7a3c02a972",
       "mode": "raw",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4280360393,
+          "elapsed_ns": 3841612150,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -34,7 +34,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4512233161,
+          "elapsed_ns": 3926205399,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -45,7 +45,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4565707474,
+          "elapsed_ns": 3849834910,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -56,7 +56,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4567926713,
+          "elapsed_ns": 3871768631,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -67,7 +67,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4533733981,
+          "elapsed_ns": 3867033295,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -78,7 +78,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4693528953,
+          "elapsed_ns": 3882263355,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -89,7 +89,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4996045946,
+          "elapsed_ns": 3807035616,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -100,7 +100,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4947520011,
+          "elapsed_ns": 3718500225,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -111,7 +111,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4961524673,
+          "elapsed_ns": 3709655916,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -122,7 +122,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4866976051,
+          "elapsed_ns": 3667118724,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -136,13 +136,13 @@
     {
       "name": "Lemurs native",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "raw",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs native",
-          "elapsed_ns": 280976556,
+          "elapsed_ns": 247104947,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -153,7 +153,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 283026025,
+          "elapsed_ns": 244582093,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -164,7 +164,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 292897703,
+          "elapsed_ns": 244748453,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -175,7 +175,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 293732430,
+          "elapsed_ns": 243208301,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -186,7 +186,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 296024786,
+          "elapsed_ns": 242494975,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -197,7 +197,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 300450626,
+          "elapsed_ns": 246008396,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -208,7 +208,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 323962413,
+          "elapsed_ns": 244524983,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -219,7 +219,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 317883591,
+          "elapsed_ns": 236224965,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -230,7 +230,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 314577727,
+          "elapsed_ns": 233760738,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -241,7 +241,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 311032113,
+          "elapsed_ns": 229854330,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -255,13 +255,13 @@
     {
       "name": "Lemurs event-driven",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "raw",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1779883,
+          "elapsed_ns": 1572801,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -272,7 +272,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1846994,
+          "elapsed_ns": 1589857,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -283,7 +283,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1822246,
+          "elapsed_ns": 2397975,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -294,7 +294,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1811971,
+          "elapsed_ns": 1587153,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -305,7 +305,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1869928,
+          "elapsed_ns": 1565581,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -316,7 +316,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1887034,
+          "elapsed_ns": 1620209,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -327,7 +327,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2036610,
+          "elapsed_ns": 1575792,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -338,7 +338,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1994146,
+          "elapsed_ns": 1571846,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -349,7 +349,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1986083,
+          "elapsed_ns": 1491886,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -360,7 +360,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1938551,
+          "elapsed_ns": 1476643,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -374,13 +374,13 @@
     {
       "name": "TetaNES 1.0.0",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "raw",
       "status": "measured",
       "samples": [
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 269240707,
+          "elapsed_ns": 232726639,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -391,7 +391,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 266666858,
+          "elapsed_ns": 237541959,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -402,7 +402,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 273729973,
+          "elapsed_ns": 425668623,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -413,7 +413,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 277291891,
+          "elapsed_ns": 235563204,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -424,7 +424,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 278276725,
+          "elapsed_ns": 231489752,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -435,7 +435,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 283933021,
+          "elapsed_ns": 234809818,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -446,7 +446,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 301476923,
+          "elapsed_ns": 236541837,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -457,7 +457,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 298937174,
+          "elapsed_ns": 231890407,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -468,7 +468,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 295910131,
+          "elapsed_ns": 227421192,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -479,7 +479,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 291998576,
+          "elapsed_ns": 219360924,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -491,16 +491,16 @@
       ]
     },
     {
-      "name": "BloodNES 3493200",
+      "name": "BloodNES 1fb0938",
       "kind": "native",
-      "sha256": "92a481eeee266963545802324de44be7fd37b3471970497a78d9e6735e40aadc",
+      "sha256": "c0d84ab7574450d17c4d5395a428aed26b1b49370f8b31c5672e2b2fa4a70b61",
       "mode": "raw",
       "status": "measured",
       "compared_frames": 240,
       "samples": [
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 55179438,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11119715,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -510,8 +510,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 54915310,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11106585,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -521,8 +521,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 56644446,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 18187060,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -532,8 +532,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 57445364,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 10964120,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -543,8 +543,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 55902507,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 10943649,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -554,8 +554,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 58557689,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 10968140,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -565,8 +565,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 61926657,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11053088,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -576,8 +576,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 61544531,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11030976,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -587,8 +587,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 62743528,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 10402029,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -598,8 +598,8 @@
           "video_format": "PPU"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 60478344,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 10426426,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -621,7 +621,7 @@
       "samples": [
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7099160,
+          "elapsed_ns": 6165085,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -632,7 +632,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7128805,
+          "elapsed_ns": 6239618,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -643,7 +643,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7404240,
+          "elapsed_ns": 10243745,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -654,7 +654,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7459454,
+          "elapsed_ns": 6217504,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -665,7 +665,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7335987,
+          "elapsed_ns": 6217244,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -676,7 +676,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7516349,
+          "elapsed_ns": 6207244,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -687,7 +687,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 8711269,
+          "elapsed_ns": 6216839,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -698,7 +698,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 8084825,
+          "elapsed_ns": 6223208,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -709,7 +709,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7897533,
+          "elapsed_ns": 5901594,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -720,7 +720,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 7847488,
+          "elapsed_ns": 5945840,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -742,7 +742,7 @@
       "samples": [
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14483730,
+          "elapsed_ns": 12361748,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -753,7 +753,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14569760,
+          "elapsed_ns": 12889413,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -764,7 +764,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15117756,
+          "elapsed_ns": 12737003,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -775,7 +775,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15219068,
+          "elapsed_ns": 12721490,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -786,7 +786,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15012888,
+          "elapsed_ns": 12666257,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -797,7 +797,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15553242,
+          "elapsed_ns": 12793749,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -808,7 +808,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15683849,
+          "elapsed_ns": 12778205,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -819,7 +819,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 16436593,
+          "elapsed_ns": 12685526,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -830,7 +830,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 16186457,
+          "elapsed_ns": 12163410,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -841,7 +841,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15993797,
+          "elapsed_ns": 11919333,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -863,7 +863,7 @@
       "samples": [
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 94355526,
+          "elapsed_ns": 82508948,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -874,7 +874,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 94020591,
+          "elapsed_ns": 84174549,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -885,7 +885,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 98667754,
+          "elapsed_ns": 83479420,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -896,7 +896,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 98700624,
+          "elapsed_ns": 84205786,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -907,7 +907,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 97863292,
+          "elapsed_ns": 84098103,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -918,7 +918,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 100581940,
+          "elapsed_ns": 83866047,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -929,7 +929,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 101514285,
+          "elapsed_ns": 83686307,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -940,7 +940,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 109968506,
+          "elapsed_ns": 83184613,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -951,7 +951,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 108599664,
+          "elapsed_ns": 79866127,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -962,7 +962,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 104182275,
+          "elapsed_ns": 79309341,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -985,13 +985,13 @@
     {
       "name": "x-nes 0.1.2",
       "kind": "worker",
-      "sha256": "39da10a084734ac3a69de85f53ca2bf8c9a8b2715e30b6c8a51e82b543da5098",
+      "sha256": "9e0c806fb32cacb955cea70a1bf6c9a390bdd6e9ac908905a825efe6f7b490b8",
       "mode": "raw",
       "status": "measured",
       "samples": [
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 190369089,
+          "elapsed_ns": 166926663,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1002,7 +1002,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 189756276,
+          "elapsed_ns": 167866439,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1013,7 +1013,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 197064291,
+          "elapsed_ns": 168758685,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1024,7 +1024,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 203876888,
+          "elapsed_ns": 167917076,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1035,7 +1035,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 197558695,
+          "elapsed_ns": 166974093,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1046,7 +1046,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 202979295,
+          "elapsed_ns": 169937203,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1057,7 +1057,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 203994735,
+          "elapsed_ns": 167951624,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1068,7 +1068,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 219846957,
+          "elapsed_ns": 168376186,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1079,7 +1079,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 214482813,
+          "elapsed_ns": 164303587,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1090,7 +1090,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 217110773,
+          "elapsed_ns": 157722141,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1104,13 +1104,13 @@
     {
       "name": "Monsoon 0.2.5",
       "kind": "worker",
-      "sha256": "f767f7e141e0f7572cace57f0b60bca7795dbbba25076f915aafc587661554d3",
+      "sha256": "b76bb737cbcba2c0d6ff3964b68b07fbe012fdba1b801854f66e3b50e5d5618c",
       "mode": "raw",
       "status": "measured",
       "samples": [
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 854566066,
+          "elapsed_ns": 759287367,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1121,7 +1121,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 834371308,
+          "elapsed_ns": 758661673,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1132,7 +1132,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 878622263,
+          "elapsed_ns": 757817459,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1143,7 +1143,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 896851468,
+          "elapsed_ns": 761593721,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1154,7 +1154,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 882131450,
+          "elapsed_ns": 748472958,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1165,7 +1165,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 923185236,
+          "elapsed_ns": 758396013,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1176,7 +1176,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 915029963,
+          "elapsed_ns": 753054506,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1187,7 +1187,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 974171721,
+          "elapsed_ns": 757891095,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1198,7 +1198,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 957064946,
+          "elapsed_ns": 718612606,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1209,7 +1209,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 940336423,
+          "elapsed_ns": 712976019,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -1223,7 +1223,7 @@
     {
       "name": "YANE 1.1.11",
       "kind": "worker",
-      "sha256": "adbb60ae65419805eb81f24ea7758cbab54b5a5d272e4818395edebe18558ebe",
+      "sha256": "58e9fe25d1b32a59e4c50b0cd1d7aacf8281b93aa017c46f5790ebdb16ab2c7c",
       "mode": "raw",
       "status": "unsupported",
       "reason": "YANE mixes audio every CPU cycle.",
@@ -1232,7 +1232,7 @@
     {
       "name": "nes-sim 0.4.0",
       "kind": "worker",
-      "sha256": "9ec502e26aae77a3ae8ed49d159acfe6382b48da6289352b8fc891716fe5a91f",
+      "sha256": "da2a90082eb3881e198485e8fdbc704434a1686dcf29ad9061b037ce8fdeda49",
       "mode": "raw",
       "status": "unsupported",
       "reason": "nes-sim keeps generating samples when muted.",
@@ -1241,13 +1241,13 @@
     {
       "name": "Lemurs Lean",
       "kind": "native",
-      "sha256": "5f5d38d9a8366f7f60f956851ecbc1235fb45da44d7235dd23f1601b9d0454ee",
+      "sha256": "1f1aeddcc2145d054d22f76715a7486351343420ea4a3a3cb3b75a7a3c02a972",
       "mode": "state",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4631294523,
+          "elapsed_ns": 3564398237,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1258,7 +1258,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4594230174,
+          "elapsed_ns": 3584070743,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1269,7 +1269,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4542541565,
+          "elapsed_ns": 3595385961,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1280,7 +1280,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4481815094,
+          "elapsed_ns": 3458991526,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1291,7 +1291,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4516152934,
+          "elapsed_ns": 3477400955,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1302,7 +1302,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4521026055,
+          "elapsed_ns": 3481218922,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1313,7 +1313,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4292128153,
+          "elapsed_ns": 3448114223,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1324,7 +1324,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4152478268,
+          "elapsed_ns": 3462218438,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1335,7 +1335,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4106749212,
+          "elapsed_ns": 3442847337,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1346,7 +1346,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4074104547,
+          "elapsed_ns": 3430305748,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1360,13 +1360,13 @@
     {
       "name": "Lemurs native",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "state",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs native",
-          "elapsed_ns": 282681101,
+          "elapsed_ns": 229754514,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1377,7 +1377,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 280723571,
+          "elapsed_ns": 229201652,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1388,7 +1388,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 275847551,
+          "elapsed_ns": 231388037,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1399,7 +1399,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 275860380,
+          "elapsed_ns": 222853126,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1410,7 +1410,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 277634685,
+          "elapsed_ns": 223894816,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1421,7 +1421,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 277606912,
+          "elapsed_ns": 229827250,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1432,7 +1432,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 273060740,
+          "elapsed_ns": 223085007,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1443,7 +1443,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 253756204,
+          "elapsed_ns": 223753797,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1454,7 +1454,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 255015111,
+          "elapsed_ns": 222129382,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1465,7 +1465,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 261369859,
+          "elapsed_ns": 221702970,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1479,13 +1479,13 @@
     {
       "name": "Lemurs event-driven",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "state",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 994098,
+          "elapsed_ns": 859284,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1496,7 +1496,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 996933,
+          "elapsed_ns": 749839,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1507,7 +1507,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 997443,
+          "elapsed_ns": 803159,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1518,7 +1518,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 972385,
+          "elapsed_ns": 777221,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1529,7 +1529,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 968210,
+          "elapsed_ns": 774166,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1540,7 +1540,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 1004424,
+          "elapsed_ns": 817571,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1551,7 +1551,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 963862,
+          "elapsed_ns": 867937,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1562,7 +1562,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 918034,
+          "elapsed_ns": 908638,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1573,7 +1573,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 909060,
+          "elapsed_ns": 755437,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1584,7 +1584,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 889621,
+          "elapsed_ns": 745493,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1598,13 +1598,13 @@
     {
       "name": "TetaNES 1.0.0",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "state",
       "status": "measured",
       "samples": [
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 262100573,
+          "elapsed_ns": 204105752,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1615,7 +1615,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 257681732,
+          "elapsed_ns": 199974451,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1626,7 +1626,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 259809719,
+          "elapsed_ns": 206979400,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1637,7 +1637,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 253911830,
+          "elapsed_ns": 195730573,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1648,7 +1648,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 254071720,
+          "elapsed_ns": 200805827,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1659,7 +1659,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 254381987,
+          "elapsed_ns": 201723260,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1670,7 +1670,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 250005551,
+          "elapsed_ns": 199003304,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1681,7 +1681,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 233167233,
+          "elapsed_ns": 195824179,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1692,7 +1692,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 234952733,
+          "elapsed_ns": 205873312,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1703,7 +1703,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 239793639,
+          "elapsed_ns": 201088318,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1715,9 +1715,9 @@
       ]
     },
     {
-      "name": "BloodNES 3493200",
+      "name": "BloodNES 1fb0938",
       "kind": "native",
-      "sha256": "92a481eeee266963545802324de44be7fd37b3471970497a78d9e6735e40aadc",
+      "sha256": "c0d84ab7574450d17c4d5395a428aed26b1b49370f8b31c5672e2b2fa4a70b61",
       "mode": "state",
       "status": "unsupported",
       "reason": "This BloodNES build always draws a frame.",
@@ -1732,7 +1732,7 @@
       "samples": [
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 1041750,
+          "elapsed_ns": 777581,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1743,7 +1743,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 1056423,
+          "elapsed_ns": 781386,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1754,7 +1754,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 1040638,
+          "elapsed_ns": 829789,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1765,7 +1765,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 1016392,
+          "elapsed_ns": 766354,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1776,7 +1776,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 1098486,
+          "elapsed_ns": 781427,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1787,7 +1787,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 1025506,
+          "elapsed_ns": 800185,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1798,7 +1798,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 1092567,
+          "elapsed_ns": 784792,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1809,7 +1809,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 925945,
+          "elapsed_ns": 794396,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1820,7 +1820,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 924112,
+          "elapsed_ns": 835979,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1831,7 +1831,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 960338,
+          "elapsed_ns": 777641,
           "warmup": 28,
           "width": 0,
           "height": 0,
@@ -1872,7 +1872,7 @@
     {
       "name": "x-nes 0.1.2",
       "kind": "worker",
-      "sha256": "39da10a084734ac3a69de85f53ca2bf8c9a8b2715e30b6c8a51e82b543da5098",
+      "sha256": "9e0c806fb32cacb955cea70a1bf6c9a390bdd6e9ac908905a825efe6f7b490b8",
       "mode": "state",
       "status": "unsupported",
       "reason": "This build always draws a frame.",
@@ -1881,7 +1881,7 @@
     {
       "name": "Monsoon 0.2.5",
       "kind": "worker",
-      "sha256": "f767f7e141e0f7572cace57f0b60bca7795dbbba25076f915aafc587661554d3",
+      "sha256": "b76bb737cbcba2c0d6ff3964b68b07fbe012fdba1b801854f66e3b50e5d5618c",
       "mode": "state",
       "status": "unsupported",
       "reason": "This build always draws a frame.",
@@ -1890,7 +1890,7 @@
     {
       "name": "YANE 1.1.11",
       "kind": "worker",
-      "sha256": "adbb60ae65419805eb81f24ea7758cbab54b5a5d272e4818395edebe18558ebe",
+      "sha256": "58e9fe25d1b32a59e4c50b0cd1d7aacf8281b93aa017c46f5790ebdb16ab2c7c",
       "mode": "state",
       "status": "unsupported",
       "reason": "This build always draws a frame.",
@@ -1899,7 +1899,7 @@
     {
       "name": "nes-sim 0.4.0",
       "kind": "worker",
-      "sha256": "9ec502e26aae77a3ae8ed49d159acfe6382b48da6289352b8fc891716fe5a91f",
+      "sha256": "da2a90082eb3881e198485e8fdbc704434a1686dcf29ad9061b037ce8fdeda49",
       "mode": "state",
       "status": "unsupported",
       "reason": "This build always draws a frame.",
@@ -1908,13 +1908,13 @@
     {
       "name": "Lemurs Lean",
       "kind": "native",
-      "sha256": "5f5d38d9a8366f7f60f956851ecbc1235fb45da44d7235dd23f1601b9d0454ee",
+      "sha256": "1f1aeddcc2145d054d22f76715a7486351343420ea4a3a3cb3b75a7a3c02a972",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4491349899,
+          "elapsed_ns": 3958288072,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -1925,7 +1925,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4408049342,
+          "elapsed_ns": 3951349322,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -1936,7 +1936,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4331126951,
+          "elapsed_ns": 3923582299,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -1947,7 +1947,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4256756295,
+          "elapsed_ns": 3890397102,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -1958,7 +1958,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4265865741,
+          "elapsed_ns": 3937871921,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -1969,7 +1969,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4327518962,
+          "elapsed_ns": 3987310752,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -1980,7 +1980,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4141439048,
+          "elapsed_ns": 3943156851,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -1991,7 +1991,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4244766189,
+          "elapsed_ns": 3895958622,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2002,7 +2002,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4238044605,
+          "elapsed_ns": 3745771934,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2013,7 +2013,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4323026746,
+          "elapsed_ns": 3765940805,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2027,13 +2027,13 @@
     {
       "name": "Lemurs native",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs native",
-          "elapsed_ns": 280218067,
+          "elapsed_ns": 246856367,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2044,7 +2044,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 281179466,
+          "elapsed_ns": 245470054,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2055,7 +2055,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 269840635,
+          "elapsed_ns": 245448809,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2066,7 +2066,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 266574462,
+          "elapsed_ns": 242042638,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2077,7 +2077,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 268093582,
+          "elapsed_ns": 239448672,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2088,7 +2088,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 264150398,
+          "elapsed_ns": 246182758,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2099,7 +2099,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 257181805,
+          "elapsed_ns": 248212045,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2110,7 +2110,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 263159825,
+          "elapsed_ns": 231888173,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2121,7 +2121,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 264293934,
+          "elapsed_ns": 232070611,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2132,7 +2132,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 286234653,
+          "elapsed_ns": 235529239,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2146,13 +2146,13 @@
     {
       "name": "Lemurs event-driven",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2713330,
+          "elapsed_ns": 2478107,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2163,7 +2163,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2780832,
+          "elapsed_ns": 2491397,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2174,7 +2174,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2705407,
+          "elapsed_ns": 2466640,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2185,7 +2185,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2590224,
+          "elapsed_ns": 2357867,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2196,7 +2196,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2595032,
+          "elapsed_ns": 2443927,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2207,7 +2207,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2513048,
+          "elapsed_ns": 2486834,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2218,7 +2218,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2477133,
+          "elapsed_ns": 2418872,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2229,7 +2229,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2556023,
+          "elapsed_ns": 2415296,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2240,7 +2240,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2507550,
+          "elapsed_ns": 2284809,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2251,7 +2251,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2790847,
+          "elapsed_ns": 2258431,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2265,13 +2265,13 @@
     {
       "name": "TetaNES 1.0.0",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 275499906,
+          "elapsed_ns": 240730569,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2282,7 +2282,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 267501881,
+          "elapsed_ns": 241173950,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2293,7 +2293,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 269054591,
+          "elapsed_ns": 236076532,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2304,7 +2304,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 264564372,
+          "elapsed_ns": 239210161,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2315,7 +2315,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 254422327,
+          "elapsed_ns": 232704606,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2326,7 +2326,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 251621265,
+          "elapsed_ns": 259400709,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2337,7 +2337,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 246519164,
+          "elapsed_ns": 239890075,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2348,7 +2348,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 252941364,
+          "elapsed_ns": 240579766,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2359,7 +2359,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 256016108,
+          "elapsed_ns": 227304302,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2370,7 +2370,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 273235130,
+          "elapsed_ns": 230873910,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2382,15 +2382,15 @@
       ]
     },
     {
-      "name": "BloodNES 3493200",
+      "name": "BloodNES 1fb0938",
       "kind": "native",
-      "sha256": "92a481eeee266963545802324de44be7fd37b3471970497a78d9e6735e40aadc",
+      "sha256": "c0d84ab7574450d17c4d5395a428aed26b1b49370f8b31c5672e2b2fa4a70b61",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 58755206,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11811116,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2400,8 +2400,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 58114721,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11870946,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2411,8 +2411,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 57326914,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11891878,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2422,8 +2422,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 56593588,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11806321,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2433,8 +2433,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 55523205,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11366071,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2444,8 +2444,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 55470596,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 12218626,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2455,8 +2455,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 53429519,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11849450,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2466,8 +2466,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 54748708,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11853816,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2477,8 +2477,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 54827986,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11177068,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2488,8 +2488,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 59465237,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11126632,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2509,7 +2509,7 @@
       "samples": [
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4339040,
+          "elapsed_ns": 3538778,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2520,7 +2520,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3937234,
+          "elapsed_ns": 3438558,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2531,7 +2531,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3868231,
+          "elapsed_ns": 3437777,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2542,7 +2542,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3793938,
+          "elapsed_ns": 3589184,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2553,7 +2553,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3747989,
+          "elapsed_ns": 3339300,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2564,7 +2564,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3686757,
+          "elapsed_ns": 5635114,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2575,7 +2575,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3621508,
+          "elapsed_ns": 3508252,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2586,7 +2586,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3663321,
+          "elapsed_ns": 3470895,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2597,7 +2597,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3727098,
+          "elapsed_ns": 3265776,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2608,7 +2608,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3977355,
+          "elapsed_ns": 3253509,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2629,7 +2629,7 @@
       "samples": [
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15667674,
+          "elapsed_ns": 13840960,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2640,7 +2640,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15354572,
+          "elapsed_ns": 13750706,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2651,7 +2651,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15063304,
+          "elapsed_ns": 13591979,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2662,7 +2662,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15032497,
+          "elapsed_ns": 13599751,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2673,7 +2673,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14766676,
+          "elapsed_ns": 13236727,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2684,7 +2684,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14633616,
+          "elapsed_ns": 13980478,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2695,7 +2695,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14495067,
+          "elapsed_ns": 13505663,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2706,7 +2706,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14640686,
+          "elapsed_ns": 13579485,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2717,7 +2717,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14538432,
+          "elapsed_ns": 12733601,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2728,7 +2728,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15609096,
+          "elapsed_ns": 12707732,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -2749,7 +2749,7 @@
       "samples": [
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 94919143,
+          "elapsed_ns": 85464861,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2760,7 +2760,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 94768837,
+          "elapsed_ns": 84753397,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2771,7 +2771,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 91830357,
+          "elapsed_ns": 85358440,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2782,7 +2782,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 91530335,
+          "elapsed_ns": 84068732,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2793,7 +2793,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 91419528,
+          "elapsed_ns": 83639935,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2804,7 +2804,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 91203743,
+          "elapsed_ns": 87085140,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2815,7 +2815,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 89091068,
+          "elapsed_ns": 84979550,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2826,7 +2826,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 87643056,
+          "elapsed_ns": 84618398,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2837,7 +2837,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 90344096,
+          "elapsed_ns": 80453128,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2848,7 +2848,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 96628949,
+          "elapsed_ns": 80092937,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -2871,13 +2871,13 @@
     {
       "name": "x-nes 0.1.2",
       "kind": "worker",
-      "sha256": "39da10a084734ac3a69de85f53ca2bf8c9a8b2715e30b6c8a51e82b543da5098",
+      "sha256": "9e0c806fb32cacb955cea70a1bf6c9a390bdd6e9ac908905a825efe6f7b490b8",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 196909143,
+          "elapsed_ns": 169593119,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2888,7 +2888,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 191506830,
+          "elapsed_ns": 174527404,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2899,7 +2899,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 186950273,
+          "elapsed_ns": 170499736,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2910,7 +2910,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 187884120,
+          "elapsed_ns": 168723764,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2921,7 +2921,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 184901414,
+          "elapsed_ns": 168545879,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2932,7 +2932,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 184102610,
+          "elapsed_ns": 170972707,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2943,7 +2943,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 179547394,
+          "elapsed_ns": 171138367,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2954,7 +2954,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 176449526,
+          "elapsed_ns": 174926973,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2965,7 +2965,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 183377186,
+          "elapsed_ns": 163066427,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2976,7 +2976,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 195209170,
+          "elapsed_ns": 164018893,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -2990,13 +2990,13 @@
     {
       "name": "Monsoon 0.2.5",
       "kind": "worker",
-      "sha256": "f767f7e141e0f7572cace57f0b60bca7795dbbba25076f915aafc587661554d3",
+      "sha256": "b76bb737cbcba2c0d6ff3964b68b07fbe012fdba1b801854f66e3b50e5d5618c",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 848719246,
+          "elapsed_ns": 762685054,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3007,7 +3007,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 835908788,
+          "elapsed_ns": 761950561,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3018,7 +3018,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 826232103,
+          "elapsed_ns": 750006151,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3029,7 +3029,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 816349417,
+          "elapsed_ns": 757066249,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3040,7 +3040,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 801442088,
+          "elapsed_ns": 746777467,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3051,7 +3051,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 793659296,
+          "elapsed_ns": 770116645,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3062,7 +3062,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 776936661,
+          "elapsed_ns": 762420250,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3073,7 +3073,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 762744300,
+          "elapsed_ns": 774620566,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3084,7 +3084,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 803082897,
+          "elapsed_ns": 723851538,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3095,7 +3095,7 @@
         },
         {
           "name": "Monsoon 0.2.5",
-          "elapsed_ns": 793266371,
+          "elapsed_ns": 717915688,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -3109,7 +3109,7 @@
     {
       "name": "YANE 1.1.11",
       "kind": "worker",
-      "sha256": "adbb60ae65419805eb81f24ea7758cbab54b5a5d272e4818395edebe18558ebe",
+      "sha256": "58e9fe25d1b32a59e4c50b0cd1d7aacf8281b93aa017c46f5790ebdb16ab2c7c",
       "mode": "rgb",
       "status": "unsupported",
       "reason": "YANE mixes audio every CPU cycle.",
@@ -3118,7 +3118,7 @@
     {
       "name": "nes-sim 0.4.0",
       "kind": "worker",
-      "sha256": "9ec502e26aae77a3ae8ed49d159acfe6382b48da6289352b8fc891716fe5a91f",
+      "sha256": "da2a90082eb3881e198485e8fdbc704434a1686dcf29ad9061b037ce8fdeda49",
       "mode": "rgb",
       "status": "unsupported",
       "reason": "nes-sim keeps generating samples when muted.",
@@ -3127,13 +3127,13 @@
     {
       "name": "Lemurs Lean",
       "kind": "native",
-      "sha256": "5f5d38d9a8366f7f60f956851ecbc1235fb45da44d7235dd23f1601b9d0454ee",
+      "sha256": "1f1aeddcc2145d054d22f76715a7486351343420ea4a3a3cb3b75a7a3c02a972",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5724474113,
+          "elapsed_ns": 4909120735,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3144,7 +3144,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5801446157,
+          "elapsed_ns": 4859800743,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3155,7 +3155,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5740111588,
+          "elapsed_ns": 5169729871,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3166,7 +3166,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5909967789,
+          "elapsed_ns": 5375711861,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3177,7 +3177,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5760903735,
+          "elapsed_ns": 5349144737,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3188,7 +3188,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5766293573,
+          "elapsed_ns": 4971234048,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3199,7 +3199,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5819174459,
+          "elapsed_ns": 4986006332,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3210,7 +3210,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5538042023,
+          "elapsed_ns": 4972568898,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3221,7 +3221,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 5470850398,
+          "elapsed_ns": 4939924665,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3232,7 +3232,7 @@
         },
         {
           "name": "Lemurs Lean",
-          "elapsed_ns": 4966904020,
+          "elapsed_ns": 4951603019,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3246,13 +3246,13 @@
     {
       "name": "Lemurs native",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs native",
-          "elapsed_ns": 356463912,
+          "elapsed_ns": 298202736,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3263,7 +3263,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 359447859,
+          "elapsed_ns": 298550460,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3274,7 +3274,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 365086647,
+          "elapsed_ns": 330055789,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3285,7 +3285,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 357679653,
+          "elapsed_ns": 338564047,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3296,7 +3296,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 354020879,
+          "elapsed_ns": 329631509,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3307,7 +3307,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 348590243,
+          "elapsed_ns": 305479360,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3318,7 +3318,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 344736825,
+          "elapsed_ns": 314958631,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3329,7 +3329,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 344176971,
+          "elapsed_ns": 302889953,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3340,7 +3340,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 332071655,
+          "elapsed_ns": 306906959,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3351,7 +3351,7 @@
         },
         {
           "name": "Lemurs native",
-          "elapsed_ns": 322305235,
+          "elapsed_ns": 304309022,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3365,13 +3365,13 @@
     {
       "name": "Lemurs event-driven",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2976256,
+          "elapsed_ns": 2565648,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3382,7 +3382,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 3032771,
+          "elapsed_ns": 2590156,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3393,7 +3393,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2941834,
+          "elapsed_ns": 2628423,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3404,7 +3404,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 3125451,
+          "elapsed_ns": 2868474,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3415,7 +3415,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2973632,
+          "elapsed_ns": 2830568,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3426,7 +3426,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2910978,
+          "elapsed_ns": 2605658,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3437,7 +3437,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2976656,
+          "elapsed_ns": 2766140,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3448,7 +3448,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2903085,
+          "elapsed_ns": 2653601,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3459,7 +3459,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2660179,
+          "elapsed_ns": 2662875,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3470,7 +3470,7 @@
         },
         {
           "name": "Lemurs event-driven",
-          "elapsed_ns": 2772518,
+          "elapsed_ns": 2653050,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3484,13 +3484,13 @@
     {
       "name": "TetaNES 1.0.0",
       "kind": "native",
-      "sha256": "85bc0d848612348a2452403af60efeb7a479b7aed4172e00878c33a1b75bbd66",
+      "sha256": "e50637f1f484f9d4cb94a73d0ca13989bd36508bc9255c7869e765c8311ec579",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 276092566,
+          "elapsed_ns": 236437649,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3501,7 +3501,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 276286478,
+          "elapsed_ns": 238305886,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3512,7 +3512,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 272791691,
+          "elapsed_ns": 243653157,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3523,7 +3523,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 274442168,
+          "elapsed_ns": 259248490,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3534,7 +3534,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 272335893,
+          "elapsed_ns": 258595394,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3545,7 +3545,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 276317864,
+          "elapsed_ns": 239927925,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3556,7 +3556,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 263044629,
+          "elapsed_ns": 241126833,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3567,7 +3567,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 268238647,
+          "elapsed_ns": 240125643,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3578,7 +3578,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 250956880,
+          "elapsed_ns": 238097014,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3589,7 +3589,7 @@
         },
         {
           "name": "TetaNES 1.0.0",
-          "elapsed_ns": 242526323,
+          "elapsed_ns": 238673722,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3601,15 +3601,15 @@
       ]
     },
     {
-      "name": "BloodNES 3493200",
+      "name": "BloodNES 1fb0938",
       "kind": "native",
-      "sha256": "92a481eeee266963545802324de44be7fd37b3471970497a78d9e6735e40aadc",
+      "sha256": "c0d84ab7574450d17c4d5395a428aed26b1b49370f8b31c5672e2b2fa4a70b61",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 61959194,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11607671,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3619,8 +3619,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 62168120,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11599029,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3630,8 +3630,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 60962492,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11980223,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3641,8 +3641,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 61863020,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 12971027,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3652,8 +3652,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 63621490,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 13149816,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3663,8 +3663,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 64673435,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11907253,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3674,8 +3674,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 59012863,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11925750,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3685,8 +3685,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 59860301,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11987073,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3696,8 +3696,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 56331883,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 12156058,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3707,8 +3707,8 @@
           "video_format": "XRGB8888"
         },
         {
-          "name": "BloodNES 3493200",
-          "elapsed_ns": 54217797,
+          "name": "BloodNES 1fb0938",
+          "elapsed_ns": 11908655,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3728,7 +3728,7 @@
       "samples": [
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4339701,
+          "elapsed_ns": 3607179,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3739,7 +3739,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4361684,
+          "elapsed_ns": 3859049,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3750,7 +3750,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4216274,
+          "elapsed_ns": 3773750,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3761,7 +3761,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4318609,
+          "elapsed_ns": 4074424,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3772,7 +3772,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4561334,
+          "elapsed_ns": 4312432,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3783,7 +3783,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4314953,
+          "elapsed_ns": 3792909,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3794,7 +3794,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4098378,
+          "elapsed_ns": 3771777,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3805,7 +3805,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 4123245,
+          "elapsed_ns": 3762583,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3816,7 +3816,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3835360,
+          "elapsed_ns": 3887001,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3827,7 +3827,7 @@
         },
         {
           "name": "QuickNES 1.0-WIPa3bcb8f",
-          "elapsed_ns": 3833588,
+          "elapsed_ns": 3803555,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3847,7 +3847,7 @@
       "samples": [
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14562199,
+          "elapsed_ns": 12396731,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3858,7 +3858,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14657251,
+          "elapsed_ns": 12473247,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3869,7 +3869,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14231239,
+          "elapsed_ns": 12225273,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3880,7 +3880,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14469829,
+          "elapsed_ns": 13770252,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3891,7 +3891,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14721989,
+          "elapsed_ns": 13738834,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3902,7 +3902,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14480655,
+          "elapsed_ns": 12649782,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3913,7 +3913,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 15435274,
+          "elapsed_ns": 12612065,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3924,7 +3924,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 14071098,
+          "elapsed_ns": 12658365,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3935,7 +3935,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 12920704,
+          "elapsed_ns": 13032399,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3946,7 +3946,7 @@
         },
         {
           "name": "FCEUmm (SVN)dac51b8",
-          "elapsed_ns": 12762706,
+          "elapsed_ns": 12643272,
           "warmup": 29,
           "width": 256,
           "height": 240,
@@ -3966,7 +3966,7 @@
       "samples": [
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 100320183,
+          "elapsed_ns": 84971616,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3977,7 +3977,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 101441312,
+          "elapsed_ns": 86237485,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3988,7 +3988,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 99525404,
+          "elapsed_ns": 85570198,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -3999,7 +3999,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 99691444,
+          "elapsed_ns": 94582036,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4010,7 +4010,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 103373274,
+          "elapsed_ns": 95092886,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4021,7 +4021,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 100252941,
+          "elapsed_ns": 85822136,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4032,7 +4032,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 106612997,
+          "elapsed_ns": 87532044,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4043,7 +4043,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 92306473,
+          "elapsed_ns": 87382088,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4054,7 +4054,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 88655822,
+          "elapsed_ns": 86020705,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4065,7 +4065,7 @@
         },
         {
           "name": "Nestopia 2.0.0f7f5868",
-          "elapsed_ns": 89432962,
+          "elapsed_ns": 87189657,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4085,7 +4085,7 @@
       "samples": [
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 319670608,
+          "elapsed_ns": 270723053,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4096,7 +4096,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 326032005,
+          "elapsed_ns": 267940267,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4107,7 +4107,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 316017051,
+          "elapsed_ns": 277509955,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4118,7 +4118,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 314773296,
+          "elapsed_ns": 296780049,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4129,7 +4129,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 328737943,
+          "elapsed_ns": 297651441,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4140,7 +4140,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 320488429,
+          "elapsed_ns": 271626268,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4151,7 +4151,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 366774440,
+          "elapsed_ns": 274941857,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4162,7 +4162,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 284438965,
+          "elapsed_ns": 277597790,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4173,7 +4173,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 309913579,
+          "elapsed_ns": 270188529,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4184,7 +4184,7 @@
         },
         {
           "name": "Mesen 0.9.9",
-          "elapsed_ns": 282065356,
+          "elapsed_ns": 276950703,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4198,13 +4198,13 @@
     {
       "name": "x-nes 0.1.2",
       "kind": "worker",
-      "sha256": "39da10a084734ac3a69de85f53ca2bf8c9a8b2715e30b6c8a51e82b543da5098",
+      "sha256": "9e0c806fb32cacb955cea70a1bf6c9a390bdd6e9ac908905a825efe6f7b490b8",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 200467955,
+          "elapsed_ns": 170727374,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4215,7 +4215,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 203030718,
+          "elapsed_ns": 172771546,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4226,7 +4226,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 196119571,
+          "elapsed_ns": 172205152,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4237,7 +4237,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 199010779,
+          "elapsed_ns": 189985830,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4248,7 +4248,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 213419585,
+          "elapsed_ns": 189437172,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4259,7 +4259,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 196886947,
+          "elapsed_ns": 174270182,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4270,7 +4270,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 230583624,
+          "elapsed_ns": 174686329,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4281,7 +4281,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 181327235,
+          "elapsed_ns": 176210586,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4292,7 +4292,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 192062665,
+          "elapsed_ns": 174274758,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4303,7 +4303,7 @@
         },
         {
           "name": "x-nes 0.1.2",
-          "elapsed_ns": 178512211,
+          "elapsed_ns": 177125756,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4317,7 +4317,7 @@
     {
       "name": "Monsoon 0.2.5",
       "kind": "worker",
-      "sha256": "f767f7e141e0f7572cace57f0b60bca7795dbbba25076f915aafc587661554d3",
+      "sha256": "b76bb737cbcba2c0d6ff3964b68b07fbe012fdba1b801854f66e3b50e5d5618c",
       "mode": "av",
       "status": "unsupported",
       "reason": "Monsoon 0.2.5 does not emulate the audio unit.",
@@ -4326,13 +4326,13 @@
     {
       "name": "YANE 1.1.11",
       "kind": "worker",
-      "sha256": "adbb60ae65419805eb81f24ea7758cbab54b5a5d272e4818395edebe18558ebe",
+      "sha256": "58e9fe25d1b32a59e4c50b0cd1d7aacf8281b93aa017c46f5790ebdb16ab2c7c",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 270106685,
+          "elapsed_ns": 235612786,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4343,7 +4343,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 274286775,
+          "elapsed_ns": 231225891,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4354,7 +4354,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 264273602,
+          "elapsed_ns": 232133028,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4365,7 +4365,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 284034316,
+          "elapsed_ns": 252235045,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4376,7 +4376,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 267481256,
+          "elapsed_ns": 254556325,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4387,7 +4387,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 265930239,
+          "elapsed_ns": 243016743,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4398,7 +4398,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 308531376,
+          "elapsed_ns": 236375750,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4409,7 +4409,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 267640386,
+          "elapsed_ns": 229298378,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4420,7 +4420,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 250472600,
+          "elapsed_ns": 233508004,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4431,7 +4431,7 @@
         },
         {
           "name": "YANE 1.1.11",
-          "elapsed_ns": 238912166,
+          "elapsed_ns": 235772007,
           "warmup": 28,
           "width": 256,
           "height": 240,
@@ -4445,13 +4445,13 @@
     {
       "name": "nes-sim 0.4.0",
       "kind": "worker",
-      "sha256": "9ec502e26aae77a3ae8ed49d159acfe6382b48da6289352b8fc891716fe5a91f",
+      "sha256": "da2a90082eb3881e198485e8fdbc704434a1686dcf29ad9061b037ce8fdeda49",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 404302184,
+          "elapsed_ns": 342473906,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4462,7 +4462,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 404959334,
+          "elapsed_ns": 342514036,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4473,7 +4473,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 397474633,
+          "elapsed_ns": 347158007,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4484,7 +4484,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 401234139,
+          "elapsed_ns": 385004479,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4495,7 +4495,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 411333200,
+          "elapsed_ns": 376536710,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4506,7 +4506,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 395667087,
+          "elapsed_ns": 362485458,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4517,7 +4517,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 444559097,
+          "elapsed_ns": 350645066,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4528,7 +4528,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 389951302,
+          "elapsed_ns": 353563756,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4539,7 +4539,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 365835764,
+          "elapsed_ns": 348739842,
           "warmup": 27,
           "width": 256,
           "height": 240,
@@ -4550,7 +4550,7 @@
         },
         {
           "name": "nes-sim 0.4.0",
-          "elapsed_ns": 353769418,
+          "elapsed_ns": 354336749,
           "warmup": 27,
           "width": 256,
           "height": 240,

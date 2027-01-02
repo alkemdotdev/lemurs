@@ -225,3 +225,17 @@ impl Eeprom {
     /// Nothing here counts time.
     pub(crate) fn tick(&mut self) {}
 }
+
+crate::state::state_enum!(Phase: Standby, Device, Word, Write, Read);
+crate::state::state!(Chip {
+    memory,
+    scl,
+    sda,
+    pulls,
+    phase,
+    clocks,
+    shift,
+    address,
+    page
+});
+crate::state::state!(Eeprom { chips, sda });

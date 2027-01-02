@@ -276,7 +276,7 @@ def contraFighter : Board :=
   let mine := (addr &&& 0xe100).is 0x4100
   { mmc3 (chip := 1) with
     name := "Contra Fighter"
-    source := wiki "INES_Mapper_238"
+    source := wiki "INES_Mapper_238", evidence := .program
     write := when mine [set 11 (data &&& 3)] :: MMC3.write
     read := [{ condition := mine, value := lookup [0, 2, 2, 3] (r 11) }] }
 

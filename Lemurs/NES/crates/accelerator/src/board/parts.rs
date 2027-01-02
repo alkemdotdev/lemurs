@@ -151,3 +151,6 @@ impl Parts {
         }
     }
 }
+
+// `sent` only serves tools.
+crate::state::state!(Parts { a12, eeprom, mmc5, vrc6, vrc7, namco163, sunsoft5b, fds; sent });

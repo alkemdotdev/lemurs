@@ -10,7 +10,6 @@ const first = files[base+'scroll/raw.json'];
 const {cpu, platform, frames, rounds, commit} = first;
 const identities = new Map<string, string>();
 const digest = /^[a-f0-9]{64}$/;
-const monsoon = 'Monsoon 0.2.5 audio patched';
 
 function build(scene:typeof scenes[number], output:typeof outputs[number]) {
   const [id] = scene;
@@ -25,8 +24,9 @@ function build(scene:typeof scenes[number], output:typeof outputs[number]) {
       report.frames!==frames || report.rounds!==rounds || frames<1 || rounds<1) {
     throw Error('Incompatible patched NES benchmark for '+id+' '+mode);
   }
-  const targets = original.blocked.filter(e => e.status==='unsupported')
-    .map(e => mode==='av' && e.label==='Monsoon' ? monsoon : e.name+' patched');
+  // A patch can stay at an older revision than the stock build. Pair them by emulator.
+  const targets = original.blocked.filter(e => e.status==='unsupported').map(({label}) => report.engines.find(
+    e => e.mode===mode && e.status!=='unavailable' && e.kind==='patched' && e.name.split(' ')[0]===label)?.name ?? label+' patched');
   const entries = new Map<string,Entry>();
   for (const e of report.engines.filter(e => e.mode===mode)) {
     const expected = e.name===reference ? 'native' : 'patched';

@@ -2,7 +2,7 @@
 //!
 //! Both follow from memory alone while nobody touches a register. Neither
 //! needs the pixels of a line, so a picture without output stays cheap.
-use super::paint::{leading, spread};
+use super::paint::{leading, right, spread};
 use crate::ppu::Ppu;
 use std::ops::Range;
 
@@ -103,8 +103,7 @@ impl Ppu {
         let v = self.scroll_at(line);
         let from = x as u16 + u16::from(self.fine_x);
         let tile = |offset: u16| {
-            let column = (v & 31) + from / 8 + offset;
-            let at = ((v & !31) | (column & 31)) ^ ((column & 32) << 5);
+            let at = right(v, from / 8 + offset);
             let name = u16::from(self.board.ppu_read(0x2000 | (at & 0xfff)));
             let address = (u16::from(self.ctrl & 16) << 8) | (name << 4) | (at >> 12);
             spread(self.board.ppu_read(address) | self.board.ppu_read(address | 8))

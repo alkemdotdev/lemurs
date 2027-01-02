@@ -37,3 +37,11 @@ impl Tablet {
         u8::from(pins & 2 == 0) << 2 | u8::from(!bit) << 3
     }
 }
+
+crate::state::state!(Tablet {
+    at,
+    touch,
+    click,
+    report,
+    taken
+});

@@ -9,7 +9,8 @@ from build import HERE, SCENES
 
 
 def slot(entry):
-    return entry["name"], entry["mode"]
+    # A patch can stay at an older revision than the stock build.
+    return entry["name"].split(" ")[0], entry["mode"]
 
 
 def check(folder):
@@ -26,20 +27,17 @@ def check(folder):
         remaining = expected.copy()
         reference = {"state", "raw", "rgb", "av"}
         for e in report["engines"]:
-            name, mode = slot(e)
+            name, mode = e["name"], e["mode"]
             if names.setdefault(name, e["sha256"]) != e["sha256"]:
                 raise ValueError(f"{scene}: {name} changed binaries")
             if e["kind"] == "patched" and name.endswith(" patched"):
                 if e["status"] == "unavailable" and not e["samples"]:
                     continue
-                original = name.removesuffix(" patched")
-                if name == "Monsoon 0.2.5 audio patched" and mode == "av":
-                    original = "Monsoon 0.2.5"
-                if (original, mode) not in remaining:
+                if slot(e) not in remaining:
                     raise ValueError(
                         f"{scene}: unexpected or duplicate result for {name} {mode}"
                     )
-                remaining.remove((original, mode))
+                remaining.remove(slot(e))
             elif name == baseline and e["kind"] == "native" and mode in reference:
                 reference.remove(mode)
             else:

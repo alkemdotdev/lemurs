@@ -1,4 +1,5 @@
 //! Eight pixels at a time, leftmost in the lowest byte of a 64-bit word.
+use super::still::Scene;
 use crate::{
     board::{Board, Tiles},
     ppu::{Ppu, SPREAD},
@@ -37,7 +38,7 @@ pub(super) fn leading(count: usize) -> u64 {
 /// Four colors, kept as the first one and three differences. The two planes of
 /// a tile then choose between them without a lookup for each pixel. Lean
 /// checks the identity beside the table of planes.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 pub(super) struct Colors([u64; 4]);
 
 impl Colors {
@@ -67,6 +68,13 @@ fn palettes(attributes: &[u8; 8], half: u16) -> [u8; 32] {
     *palettes.as_flattened().as_array().expect("32 tiles")
 }
 
+/// The scroll position `tiles` tiles further right, at most one nametable.
+#[inline(always)]
+pub(super) fn right(v: u16, tiles: u16) -> u16 {
+    let column = (v & 31) + tiles;
+    ((v & !31) | (column & 31)) ^ ((column & 32) << 5)
+}
+
 /// What the background shows while no register and no memory changes.
 pub(super) struct Background<'a> {
     patterns: [&'a Tiles; 4],
@@ -81,6 +89,22 @@ impl<'a> Background<'a> {
             patterns: board.pattern_table(high_table),
             nametables: board.nametables(),
             colors,
+        }
+    }
+
+    /// What lines from `v` on show with the setup that appeared on dot `setup`.
+    #[inline(always)]
+    pub(super) fn scene(&self, setup: u64, v: u16, fine_x: u8) -> Scene {
+        let tiles = [v, v ^ 0x400].map(|v| {
+            let page = self.nametables[usize::from(v >> 10) & 3];
+            let names = page.as_chunks().0[usize::from(v >> 5) & 31];
+            (names, page[0x3c0..].as_chunks().0[usize::from(v >> 7) & 7])
+        });
+        Scene {
+            setup,
+            v,
+            fine_x,
+            tiles,
         }
     }
 
@@ -120,27 +144,29 @@ impl<'a> Background<'a> {
         });
     }
 
-    /// Paint all 33 tiles of the lines that cross one row of tiles. `v` starts
-    /// the first of `lines`, which count from the top of the tiles.
+    /// Paint some of the 33 `columns` of lines that cross one row of tiles. `v`
+    /// starts the first line.
     pub(super) fn paint_lines(
         &self,
         v: u16,
-        lines: Range<usize>,
-        band: &mut [Row; 8],
+        columns: Range<usize>,
+        rows: &mut [Row],
         known: &mut TileSheet,
     ) {
-        if lines == (0..8) {
-            self.each_tile(v, 0..33, |column, name, palette| {
+        let first = usize::from(v >> 12);
+        let v = right(v, columns.start as u16);
+        if let Some(rows) = rows.as_mut_array::<8>() {
+            self.each_tile(v, columns, |column, name, palette| {
                 let tile = known.tile(self, name, palette);
-                for (row, pixels) in band.iter_mut().zip(tile) {
+                for (row, pixels) in rows.iter_mut().zip(tile) {
                     row[column] = pixels.to_le_bytes();
                 }
             });
         } else {
-            self.each_tile(v, 0..33, |column, name, palette| {
+            self.each_tile(v, columns, |column, name, palette| {
                 let tile = known.tile(self, name, palette);
-                for y in lines.clone() {
-                    band[y & 7][column] = tile[y & 7].to_le_bytes();
+                for (row, pixels) in rows.iter_mut().zip(&tile[first..]) {
+                    row[column] = pixels.to_le_bytes();
                 }
             });
         }
@@ -157,28 +183,58 @@ impl<'a> Background<'a> {
     }
 }
 
-/// What decides how a tile looks besides its name: the patterns on the board
-/// and four palettes as the mask register shows them.
-#[derive(Clone, PartialEq)]
-pub(super) struct Look {
-    pub(super) patterns: ([u32; 8], u64),
-    pub(super) colors: [Colors; 4],
+/// What all lines between two register changes share. Besides this, a line
+/// depends on the scroll position, on the names and attributes behind it and on
+/// its sprites.
+#[derive(PartialEq)]
+pub(super) struct Setup {
+    /// The bits of both registers that concern a pixel.
+    ctrl: u8,
+    mask: u8,
+    palette: [u8; 32],
+    patterns: ([u32; 8], u64),
 }
 
-/// Painted tiles. Most pictures repeat those of the one before, so they last
-/// until their look changes.
-pub(in crate::ppu) struct Sheets {
-    /// The background tiles of the low and the high pattern table.
-    pub(super) tiles: [TileSheet; 2],
+/// The tiles that one setup has painted.
+pub(super) struct Sheets {
+    setup: Setup,
+    /// The dot on which the setup appeared. It can serve as a name, because only
+    /// one appears at a time.
+    pub(super) since: u64,
+    pub(super) tiles: TileSheet,
     pub(super) sprites: SpriteSheet,
 }
 
-impl Sheets {
-    pub(super) fn new() -> Box<Self> {
-        Box::new(Self {
-            tiles: [TileSheet::new(), TileSheet::new()],
-            sprites: SpriteSheet::new(),
-        })
+/// Painted tiles of the last few setups, the latest first. Most pictures repeat
+/// the tiles of the one before. One with a split also returns to its setups.
+#[derive(Default)]
+pub(in crate::ppu) struct Painted(Vec<Sheets>);
+
+impl Painted {
+    const SETUPS: usize = 4;
+
+    /// The sheets of a setup. One that appears `now` takes over those that have
+    /// rested the longest.
+    pub(super) fn sheets(&mut self, setup: Setup, now: u64) -> &mut Sheets {
+        let sheets = &mut self.0;
+        let known = sheets.iter().position(|sheets| sheets.setup == setup);
+        let place = known.unwrap_or_else(|| {
+            if sheets.len() < Self::SETUPS {
+                sheets.push(Sheets {
+                    setup,
+                    since: now,
+                    tiles: TileSheet::new(),
+                    sprites: SpriteSheet::new(),
+                });
+            } else if let Some(oldest) = sheets.last_mut() {
+                (oldest.setup, oldest.since) = (setup, now);
+                oldest.tiles.forget();
+                oldest.sprites.forget();
+            }
+            sheets.len() - 1
+        });
+        sheets[..=place].rotate_right(1);
+        &mut sheets[0]
     }
 }
 
@@ -190,7 +246,6 @@ fn boxed<T: Clone, const N: usize>(value: T) -> Box<[T; N]> {
 
 /// Every tile of one pattern table in each of the four palettes.
 pub(super) struct TileSheet {
-    look: Option<Look>,
     known: Box<[bool; 1024]>,
     tiles: Box<[[u64; 8]; 1024]>,
 }
@@ -198,18 +253,13 @@ pub(super) struct TileSheet {
 impl TileSheet {
     fn new() -> Self {
         Self {
-            look: None,
             known: boxed(false),
             tiles: boxed([0; 8]),
         }
     }
 
-    /// Forget all tiles unless they still look like this.
-    pub(super) fn renew(&mut self, look: Look) {
-        if self.look.as_ref() != Some(&look) {
-            self.look = Some(look);
-            self.known.fill(false);
-        }
+    fn forget(&mut self) {
+        self.known.fill(false);
     }
 
     /// The eight rows of a tile.
@@ -260,7 +310,6 @@ impl Strip {
 
 /// Sprite tiles as they were last shown, in color and already flipped.
 pub(super) struct SpriteSheet {
-    look: Option<Look>,
     keys: Box<[u16; 256]>,
     tiles: Box<[[Strip; 8]; 256]>,
 }
@@ -274,51 +323,27 @@ impl SpriteSheet {
             opaque: 0,
         };
         Self {
-            look: None,
             keys: boxed(Self::UNKNOWN),
             tiles: boxed([strip; 8]),
         }
     }
 
-    /// Forget all tiles unless they still look like this.
-    pub(super) fn renew(&mut self, look: Look) {
-        if self.look.as_ref() != Some(&look) {
-            self.look = Some(look);
-            self.keys.fill(Self::UNKNOWN);
-        }
+    fn forget(&mut self) {
+        self.keys.fill(Self::UNKNOWN);
     }
 
-    /// Paint a tile with the palette and the flips of an attribute byte, unless
-    /// it is still there. Return its place. Two tiles of one tall sprite never
-    /// share one, because their names differ only in the lowest bit.
+    /// The rows of a tile with the palette and the flips of an attribute byte.
+    /// Paint it unless it is still there.
     #[inline(always)]
-    pub(super) fn paint(
-        &mut self,
-        board: &Board,
-        high: bool,
-        name: u8,
-        attr: u8,
-        colors: &[Colors; 4],
-    ) -> usize {
+    pub(super) fn tile(&mut self, ppu: &Ppu, high: bool, name: u8, attr: u8) -> &[Strip; 8] {
         let style = attr >> 6 << 2 | attr & 3 | if high { 16 } else { 0 };
         let key = u16::from(style) << 8 | u16::from(name);
         let place = usize::from(name ^ style << 1);
         if self.keys[place] != key {
             self.keys[place] = key;
-            let tile = board.tile(high, name);
-            let colors = &colors[usize::from(attr & 3)];
-            self.tiles[place] = std::array::from_fn(|y| {
-                let y = if attr & 0x80 == 0 { y } else { 7 - y };
-                let [lo, hi] = sprite_planes(tile, y, attr);
-                Strip::new(lo, hi, colors)
-            });
+            self.tiles[place] = ppu.paint_sprite(high, name, attr);
         }
-        place
-    }
-
-    #[inline(always)]
-    pub(super) fn tile(&self, place: usize) -> &[Strip; 8] {
-        &self.tiles[place & 255]
+        &self.tiles[place]
     }
 }
 
@@ -337,6 +362,15 @@ pub(super) fn sprite_planes(tile: &[u8; 16], y: usize, attr: u8) -> [u64; 2] {
 }
 
 impl Ppu {
+    pub(super) fn setup(&self) -> Setup {
+        Setup {
+            ctrl: self.ctrl & 0x38,
+            mask: self.mask & 0x1f,
+            palette: self.palette,
+            patterns: self.board.patterns(),
+        }
+    }
+
     /// A palette entry as the mask register lets it through.
     #[inline(always)]
     fn color(&self, index: usize) -> u64 {
@@ -358,6 +392,18 @@ impl Ppu {
             Colors::new([backdrop, one, two, three])
         };
         [group(0), group(4), group(8), group(12)]
+    }
+
+    /// A tile of a sprite in color and already flipped.
+    #[cold]
+    fn paint_sprite(&self, high: bool, name: u8, attr: u8) -> [Strip; 8] {
+        let colors = self.sprite_colors(4 | attr & 3);
+        let tile = self.board.tile(high, name);
+        let turn = if attr & 0x80 == 0 { 0 } else { 7 };
+        std::array::from_fn(|y| {
+            let [lo, hi] = sprite_planes(tile, y ^ turn, attr);
+            Strip::new(lo, hi, &colors)
+        })
     }
 
     /// Any group of four palette entries for a sprite. Groups 4 to 7 are its own.

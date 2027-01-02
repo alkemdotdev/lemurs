@@ -2,7 +2,7 @@
 //!
 //! The chip repeats itself every eight dots. It shifts one tile out of the
 //! background registers and fetches another tile or the patterns of one sprite.
-use super::paint::{Background, COLOR, Row, Strip, leading, spread};
+use super::paint::{Background, COLOR, Row, Strip, leading, right, spread};
 use crate::{
     board::PatternTables,
     ppu::{Ppu, inc_x, inc_y},
@@ -292,8 +292,7 @@ impl Ppu {
     /// earlier ones move the scroll position and leave nothing else behind.
     fn fetch_tiles(&mut self, count: u16) {
         let lost = count.saturating_sub(2);
-        let column = (self.v & 31) + lost;
-        self.v = ((self.v & !31) | (column & 31)) ^ ((column & 32) << 5);
+        self.v = right(self.v, lost);
         for _ in lost..count {
             self.tile = self.read(self.background_addr(1));
             self.tile_attr = (self.read(self.background_addr(3)) >> self.quadrant()) & 3;
