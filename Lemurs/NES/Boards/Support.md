@@ -1,6 +1,6 @@
 # NES mapper numbers that Lemurs runs
 
-**TL;DR** Lean and both Rust engines run 480 mapper numbers with the submappers listed here.
+**TL;DR** Lean and both Rust engines run 496 mapper numbers with the submappers listed here.
 
 An [NES 2.0 header](https://www.nesdev.org/wiki/NES_2.0) names a mapper and a submapper.
 An old iNES header means submapper 0. Each link opens the page that the board follows.
@@ -95,7 +95,7 @@ The [guide](README.md) explains how to read and add a description.
 | 36 | 0 | [TXC 01-22000-400](https://www.nesdev.org/wiki/INES_Mapper_36) | readable registers |
 | 37 | 0 | [PAL-ZZ](https://www.nesdev.org/wiki/INES_Mapper_037) | interrupt, reset |
 | 38 | 0 | [Bit Corp. PCI556](https://www.nesdev.org/wiki/INES_Mapper_038) |  |
-| 39 | 0 | [BxROM with work RAM](https://www.nesdev.org/wiki/INES_Mapper_241) | readable registers |
+| 39 | 0 | [BxROM with work RAM](https://www.nesdev.org/wiki/INES_Mapper_241) | readable registers, reset |
 | 40 | 0 | [NTDEC 2722](https://www.nesdev.org/wiki/INES_Mapper_040) | interrupt, reset |
 | 40 | 1 | [NTDEC 2752](https://www.nesdev.org/wiki/INES_Mapper_040) | interrupt, reset |
 | 41 | 0 | [Caltron 6-in-1](https://www.nesdev.org/wiki/INES_Mapper_041) | bus conflicts, reset |
@@ -258,20 +258,22 @@ The [guide](README.md) explains how to read and add a description.
 | 172 | 0 | [Super Mega P-4070](https://www.nesdev.org/wiki/INES_Mapper_172) | readable registers |
 | 173 | 0 | [Idea-Tek ET-xx](https://www.nesdev.org/wiki/INES_Mapper_173) | readable registers |
 | 174 | 0 | [NTDEC 5-in-1](https://www.nesdev.org/wiki/INES_Mapper_174) |  |
-| 176 | 0 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt |
-| 176 | 1 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt |
-| 176 | 2 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt |
-| 176 | 3 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt |
-| 176 | 4 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt |
-| 176 | 5 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt |
-| 177 | 0 | [Hengge Dianzi](https://www.nesdev.org/wiki/INES_Mapper_177) | readable registers |
-| 177 | 1 | [Hengge Dianzi](https://www.nesdev.org/wiki/INES_Mapper_177) | readable registers |
-| 178 | 0 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) |  |
-| 178 | 1 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) | readable registers |
-| 178 | 2 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) | readable registers |
-| 178 | 3 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) | readable registers |
-| 179 | 0 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt |
+| 175 | 0 | [Kaiser KS-7022](https://github.com/mamedev/mame/blob/a0748c32975b462af947cf19588c40a3b03acc77/src/devices/bus/nes/kaiser.cpp) | readable registers, reset |
+| 176 | 0 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt, reset |
+| 176 | 1 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt, reset |
+| 176 | 2 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt, reset |
+| 176 | 3 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt, reset |
+| 176 | 4 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt, reset |
+| 176 | 5 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt, reset |
+| 177 | 0 | [Hengge Dianzi](https://www.nesdev.org/wiki/INES_Mapper_177) | readable registers, reset |
+| 177 | 1 | [Hengge Dianzi](https://www.nesdev.org/wiki/INES_Mapper_177) | readable registers, reset |
+| 178 | 0 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) | reset |
+| 178 | 1 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) | readable registers, reset |
+| 178 | 2 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) | readable registers, reset |
+| 178 | 3 | [Waixing FS305](https://www.nesdev.org/wiki/INES_Mapper_178) | readable registers, reset |
+| 179 | 0 | [8025 enhanced MMC3](https://www.nesdev.org/wiki/INES_Mapper_176) | interrupt, reset |
 | 180 | 0 | [UNROM with 74HC08](https://www.nesdev.org/wiki/INES_Mapper_180) | bus conflicts |
+| 181 | 0 | [CNROM with a keyed pattern ROM](https://www.nesdev.org/wiki/INES_Mapper_181) | bus conflicts, reset |
 | 182 | 0 | [SuperGame MMC3](https://www.nesdev.org/wiki/INES_Mapper_114) | interrupt |
 | 182 | 1 | [SuperGame MMC3](https://www.nesdev.org/wiki/INES_Mapper_114) | interrupt |
 | 183 | 0 | [Shui Guan Pipe](https://www.nesdev.org/wiki/INES_Mapper_183) | interrupt |
@@ -320,9 +322,11 @@ The [guide](README.md) explains how to read and add a description.
 | 211 | 0 | [J.Y. Company ASIC](https://www.nesdev.org/wiki/J.Y._Company_ASIC) | interrupt, readable registers |
 | 212 | 0 | [Super HiK 300-in-1](https://www.nesdev.org/wiki/INES_Mapper_212) | readable registers |
 | 213 | 0 | [WQ1806 B](https://www.nesdev.org/wiki/INES_Mapper_058) |  |
+| 214 | 0 | [Super Gun 20-in-1](https://github.com/mamedev/mame/blob/a0748c32975b462af947cf19588c40a3b03acc77/src/devices/bus/nes/multigame.cpp) | reset |
 | 215 | 0 | [UNL-8237](https://www.nesdev.org/wiki/INES_Mapper_215) | interrupt, reset |
 | 215 | 1 | [UNL-8237A](https://www.nesdev.org/wiki/INES_Mapper_215) | interrupt, reset |
 | 216 | 0 | [Bonza](https://www.nesdev.org/wiki/INES_Mapper_216) | readable registers |
+| 217 | 0 | [500-in-1](https://github.com/mamedev/mame/blob/a0748c32975b462af947cf19588c40a3b03acc77/src/devices/bus/nes/multigame.cpp) | reset |
 | 218 | 0 | [Magic Floor](https://www.nesdev.org/wiki/INES_Mapper_218) |  |
 | 219 | 0 | [Kasheng A9461](https://www.nesdev.org/wiki/INES_Mapper_219) | interrupt |
 | 221 | 0 | [NTDEC N625092](https://www.nesdev.org/wiki/INES_Mapper_221) |  |
@@ -349,7 +353,7 @@ The [guide](README.md) explains how to read and add a description.
 | 237 | 0 | [Teletubbies 420-in-1](https://www.nesdev.org/wiki/INES_Mapper_237) | readable registers, reset |
 | 238 | 0 | [Contra Fighter](https://www.nesdev.org/wiki/INES_Mapper_238) | interrupt, readable registers |
 | 240 | 0 | [C&E 240](https://www.nesdev.org/wiki/INES_Mapper_240) |  |
-| 241 | 0 | [BxROM with work RAM](https://www.nesdev.org/wiki/INES_Mapper_241) | readable registers |
+| 241 | 0 | [BxROM with work RAM](https://www.nesdev.org/wiki/INES_Mapper_241) | readable registers, reset |
 | 242 | 0 | [Waixing 43272 and ET-113](https://www.nesdev.org/wiki/INES_Mapper_242) | readable registers, reset |
 | 243 | 0 | [Sachen SA-020A (74LS374N)](https://www.nesdev.org/wiki/INES_Mapper_243) | readable registers |
 | 244 | 0 | [C&E Decathlon](https://www.nesdev.org/wiki/INES_Mapper_244) |  |
@@ -371,6 +375,7 @@ The [guide](README.md) explains how to read and add a description.
 | 256 | 5 | [OneBus](https://www.nesdev.org/wiki/NES_2.0_Mapper_256) | interrupt |
 | 257 | 0, 2 | [PEC-586](https://www.nesdev.org/wiki/NES_2.0_Mapper_257) | readable registers |
 | 258 | 0 | [158B](https://www.nesdev.org/wiki/NES_2.0_Mapper_258) | interrupt, readable registers, reset |
+| 259 | 0 | [F-15](https://github.com/mamedev/mame/blob/a0748c32975b462af947cf19588c40a3b03acc77/src/devices/bus/nes/mmc3_clones.cpp) | interrupt |
 | 260 | 0 | [HP10xx](https://www.nesdev.org/wiki/NES_2.0_Mapper_260) | interrupt, readable registers |
 | 261 | 0 | [810544-C-A1](https://www.nesdev.org/wiki/NES_2.0_Mapper_261) |  |
 | 262 | 0 | [SHERO](https://www.nesdev.org/wiki/NES_2.0_Mapper_262) | interrupt, readable registers |
@@ -400,6 +405,7 @@ The [guide](README.md) explains how to read and add a description.
 | 272 | 0 | [Boku Dracula-kun (VRC2 and PAL)](https://www.nesdev.org/wiki/NES_2.0_Mapper_272) | interrupt |
 | 273 | 0 | [Gremlins 2 (VRC2 and counter)](https://www.nesdev.org/wiki/NES_2.0_Mapper_273) | interrupt |
 | 274 | 0 | [80013-B](https://www.nesdev.org/wiki/NES_2.0_Mapper_274) | reset |
+| 280 | 0 | [A26-C](https://www.nesdev.org/wiki/NES_2.0_Mapper_280) | reset |
 | 281 | 0 | [YY841144C](https://www.nesdev.org/wiki/NES_2.0_Mapper_281) | interrupt, readable registers, reset |
 | 282 | 0 | [J.Y. 18-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_282) | interrupt, readable registers, reset |
 | 283 | 0 | [GS-2004](https://www.nesdev.org/wiki/NES_2.0_Mapper_283) |  |
@@ -547,9 +553,11 @@ The [guide](README.md) explains how to read and add a description.
 | 417 | 0 | [Fine Studio](https://www.nesdev.org/wiki/NES_2.0_Mapper_417) | interrupt |
 | 417 | 1 | [Fine Studio](https://www.nesdev.org/wiki/NES_2.0_Mapper_417) | interrupt |
 | 418 | 0 | [820106-C (Highway Star)](https://www.nesdev.org/wiki/NES_2.0_Mapper_418) |  |
+| 421 | 0 | [SC871115C](https://www.nesdev.org/wiki/NES_2.0_Mapper_421) | interrupt, readable registers, reset |
 | 422 | 0 | [TEC9719](https://www.nesdev.org/wiki/NES_2.0_Mapper_534) | interrupt, readable registers, reset |
 | 422 | 1 | [TEC9719](https://www.nesdev.org/wiki/NES_2.0_Mapper_534) | interrupt, readable registers, reset |
 | 422 | 2 | [TEC9719](https://www.nesdev.org/wiki/NES_2.0_Mapper_534) | interrupt, readable registers, reset |
+| 428 | 0 | [TF2740](https://github.com/mamedev/mame/blob/a0748c32975b462af947cf19588c40a3b03acc77/src/devices/bus/nes/multigame.cpp) | readable registers, reset |
 | 429 | 0 | [Milowork FCFC1](https://www.nesdev.org/wiki/NES_2.0_Mapper_429) | reset |
 | 429 | 1 | [Milowork FCFC1](https://www.nesdev.org/wiki/NES_2.0_Mapper_429) | reset |
 | 429 | 2 | [Milowork FCFC1](https://www.nesdev.org/wiki/NES_2.0_Mapper_429) | bus conflicts, reset |
@@ -590,14 +598,19 @@ The [guide](README.md) explains how to read and add a description.
 | 457 | 0 | [810431C](https://www.nesdev.org/wiki/NES_2.0_Mapper_457) | interrupt, reset |
 | 458 | 0 | [K-3102](https://www.nesdev.org/wiki/NES_2.0_Mapper_458) | interrupt, readable registers, reset |
 | 458 | 1 | [GN-23](https://www.nesdev.org/wiki/NES_2.0_Mapper_458) | interrupt, readable registers, reset |
+| 459 | 0 | [VQ-168](https://www.nesdev.org/wiki/NES_2.0_Mapper_459) | reset |
 | 460 | 0 | [FC-29-40](https://www.nesdev.org/wiki/NES_2.0_Mapper_460) | interrupt, readable registers, reset |
 | 461 | 0 | [CM-9309](https://www.nesdev.org/wiki/NES_2.0_Mapper_461) | reset |
+| 462 | 0 | [971107-00G](https://www.nesdev.org/wiki/NES_2.0_Mapper_462) | reset |
+| 463 | 0 | [YH810X1](https://www.nesdev.org/wiki/NES_2.0_Mapper_463) | reset |
 | 467 | 0 | [47-2](https://www.nesdev.org/wiki/NES_2.0_Mapper_467) | interrupt, reset |
 | 470 | 0 | [INX_007T_V01](https://www.nesdev.org/wiki/NES_2.0_Mapper_470) | reset |
 | 471 | 0 | [Impact Soft IM1](https://www.nesdev.org/wiki/NES_2.0_Mapper_471) | interrupt |
+| 472 | 0 | [FK-206 JG](https://www.nesdev.org/wiki/NES_2.0_Mapper_472) | interrupt, readable registers, reset |
 | 473 | 0 | [KJ01A-18](https://www.nesdev.org/wiki/NES_2.0_Mapper_473) | interrupt, reset |
 | 474 | 0 | [NROM-383](https://www.nesdev.org/wiki/NES_2.0_Mapper_474) |  |
 | 474 | 1 | [NROM-368](https://www.nesdev.org/wiki/NES_2.0_Mapper_474) |  |
+| 476 | 0 | [Croaky Karaoke](https://www.nesdev.org/wiki/NES_2.0_Mapper_476) | reset |
 | 481 | 0 | [Subor 045N](https://www.nesdev.org/wiki/NES_2.0_Mapper_481) | reset |
 | 487 | 0 | [AVE NINA-08](https://www.nesdev.org/wiki/NES_2.0_Mapper_487) | reset |
 | 493 | 0 | [Maxivision 30](https://www.nesdev.org/wiki/NES_2.0_Mapper_493) | bus conflicts, reset |
@@ -614,7 +627,7 @@ The [guide](README.md) explains how to read and add a description.
 | 520 | 0 | [Datach 2-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_520) | interrupt |
 | 521 | 0 | [DREAMTECH01](https://www.nesdev.org/wiki/NES_2.0_Mapper_521) |  |
 | 522 | 0 | [Whirlwind Manu LH10](https://www.nesdev.org/wiki/NES_2.0_Mapper_522) |  |
-| 523 | 0 | [Jncota Fengshenbang](https://www.nesdev.org/wiki/NES_2.0_Mapper_523) | interrupt |
+| 523 | 0 | [Jncota Fengshenbang](https://www.nesdev.org/wiki/NES_2.0_Mapper_523) | interrupt, reset |
 | 524 | 0 | [BTL-900218](https://www.nesdev.org/wiki/NES_2.0_Mapper_524) | interrupt |
 | 525 | 0 | [Kaiser KS-7021A](https://www.nesdev.org/wiki/NES_2.0_Mapper_525) |  |
 | 526 | 0 | [BJ-56](https://www.nesdev.org/wiki/NES_2.0_Mapper_526) | interrupt |
@@ -622,6 +635,8 @@ The [guide](README.md) explains how to read and add a description.
 | 528 | 0 | [831128C 2-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_528) | interrupt |
 | 529 | 0 | [T-230](https://www.nesdev.org/wiki/NES_2.0_Mapper_529) | interrupt, readable registers |
 | 530 | 0 | [AX5705](https://www.nesdev.org/wiki/NES_2.0_Mapper_530) | interrupt |
+| 531 | 0 | [LittleCom PC-95](https://forums.nesdev.org/viewtopic.php?t=18077) | interrupt, readable registers |
+| 532 | 0 | [Namco 163 for a game with painted text](https://forums.nesdev.org/viewtopic.php?t=16465) | interrupt, sound, readable registers |
 | 533 | 0 | [Sachen 3014](https://www.nesdev.org/wiki/NES_2.0_Mapper_533) | bus conflicts, readable registers |
 | 534 | 0 | [TEC9719](https://www.nesdev.org/wiki/NES_2.0_Mapper_534) | interrupt, readable registers, reset |
 | 534 | 1 | [TEC9719](https://www.nesdev.org/wiki/NES_2.0_Mapper_534) | interrupt, readable registers, reset |
@@ -637,6 +652,7 @@ The [guide](README.md) explains how to read and add a description.
 | 543 | 0 | [CH-501 5-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_543) |  |
 | 544 | 0 | [Waixing FS306](https://www.nesdev.org/wiki/NES_2.0_Mapper_544) | interrupt |
 | 545 | 0 | [ST-80 4-in-1](https://www.nesdev.org/wiki/NES_2.0_Mapper_545) | interrupt, reset |
+| 546 | 0 | [10-in-1 with an MMC1 game](https://www.nesdev.org/wiki/NES_2.0_Mapper_546) | reset |
 | 547 | 0 | [Konami Q-Ta](https://www.nesdev.org/wiki/NES_2.0_Mapper_547) | interrupt, readable registers |
 | 548 | 0 | [Co Tung CTC-15](https://www.nesdev.org/wiki/NES_2.0_Mapper_548) | interrupt |
 | 549 | 0 | [Kaiser KS-7016B](https://www.nesdev.org/wiki/NES_2.0_Mapper_549) |  |

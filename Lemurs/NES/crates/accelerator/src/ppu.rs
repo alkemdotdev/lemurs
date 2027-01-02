@@ -240,6 +240,8 @@ impl Ppu {
         let head = std::mem::take(&mut self.head);
         if self.scanline < 240 {
             self.video.take_rows(&head);
+            // The line is only drawn up to the beam.
+            self.video.tint = None;
         }
         let tint = self.mask >> 5;
         if self.video.tint != Some(tint) {
