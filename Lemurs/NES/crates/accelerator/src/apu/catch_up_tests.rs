@@ -20,12 +20,12 @@ fn quiet_intervals_match_individual_ticks() {
         scalar.dmc.period = PERIODS[case % PERIODS.len()];
 
         let ticks = 1 + next() % 27_360;
-        let mut batched = scalar.clone();
-        assert!(batched.quiet(ticks));
+        let mut event_driven = scalar.clone();
+        assert!(event_driven.quiet(ticks));
         for _ in 0..ticks {
             scalar.tick();
         }
-        assert_eq!(scalar, batched, "case {case}, {ticks} CPU cycles");
+        assert_eq!(scalar, event_driven, "case {case}, {ticks} CPU cycles");
     }
 }
 
@@ -39,16 +39,16 @@ fn sample_reload_can_coincide_with_an_inhibited_status_pulse() {
         scalar.inhibit = true;
         scalar.dmc.timer = 33;
         scalar.dmc.bits = 1;
-        let mut batched = scalar.clone();
-        assert!(batched.quiet(ticks));
+        let mut event_driven = scalar.clone();
+        assert!(event_driven.quiet(ticks));
         for _ in 0..ticks {
             scalar.tick();
         }
-        assert_eq!(scalar, batched, "{ticks} CPU cycles");
-        let status = batched.read_status(0);
+        assert_eq!(scalar, event_driven, "{ticks} CPU cycles");
+        let status = event_driven.read_status(0);
         assert_eq!(status, scalar.read_status(0));
         assert_eq!(status & 0x40 != 0, matches!(ticks, 33 | 34));
-        assert!(!batched.irq());
+        assert!(!event_driven.irq());
     }
 }
 

@@ -299,7 +299,7 @@ class BenchmarkTest(unittest.TestCase):
         self.assertNotIn("speed_ratio", result)
 
     def nesemu_matrix(self, extra=False, native_audio=False, direct=()):
-        engines = ["TetaNES 1.0.0", "Lemurs Lean", "Lemurs native", "Lemurs batched"]
+        engines = ["TetaNES 1.0.0", "Lemurs Lean", "Lemurs native", "Lemurs event-driven"]
         if extra:
             engines.extend(["BloodNES 3493200", "Worker"])
         if direct:
@@ -309,7 +309,7 @@ class BenchmarkTest(unittest.TestCase):
         def cell(name, mode, scene):
             binary = (
                 0
-                if name in ("Lemurs native", "Lemurs batched")
+                if name in ("Lemurs native", "Lemurs event-driven")
                 else engines.index(name)
             )
             engine = {
@@ -332,7 +332,7 @@ class BenchmarkTest(unittest.TestCase):
             if (
                 not native_audio
                 and mode == "av"
-                and name in ("Lemurs native", "Lemurs batched")
+                and name in ("Lemurs native", "Lemurs event-driven")
             ):
                 return dict(engine, status="unavailable", reason="no mixer")
             if mode == "state" and name == "BloodNES 3493200":
@@ -422,7 +422,7 @@ class BenchmarkTest(unittest.TestCase):
         history = bench.nesemu_cases_history(cases, "a" * 40)
         audio = history["audio"]
         self.assertTrue(audio["native_audio"])
-        for name in ("Lemurs native", "Lemurs batched"):
+        for name in ("Lemurs native", "Lemurs event-driven"):
             self.assertEqual(audio["modes"]["av"][name]["audio_peak"], 3250)
             scene = self.nesemu_matrix(native_audio=True)["scroll"]
             entry = next(
