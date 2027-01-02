@@ -1,128 +1,170 @@
 ---
 import Site from '../../layouts/Site.astro';
 import Icon from '../../components/Icon.astro';
-import { files } from '../../lib/dash-docs';
-import { dashSource } from '../../lib/library';
+import { modules, moduleHref, declarationHref, moduleName, readModule } from '../../lib/lean-reference';
+import { repo } from '../../lib/library';
+import registry from '../../generated/registry.json';
+import dash from '../../lib/dash-docs.json';
 
-const title = 'Dash in Lean';
-const summary = 'With interrupts off, Dash can skip drawing and keep every position correct.';
+const title = 'Lean reference';
+const summary = 'Browse every Lemurs model and benchmark, or jump to a definition and follow its callers.';
+const oldFragments = ['Model', 'TraceExample', ...dash.declarations.map(d => d.name)];
+const clock = modules.find(m => m.path === 'Lemurs/NES/Timing/PPUClock.lean')!;
+const { groups } = await readModule(clock, repo);
+const example = groups.find(g => g.name === 'Lemurs.NES.Timing.PPUClock.next')!;
+const groupsByArea: [string,string][] = [
+  ['MOS 6502', 'Lemurs/Hardware/MOS6502/'],
+  ['Core', 'Lemurs/Core/'],
+  ['Benchmarks', 'benchmarks/'],
+  ['Other modules', ''],
+];
+for (const [slug, p] of Object.entries(registry.platforms)) {
+  groupsByArea.unshift([slug.toUpperCase(),p.directory+'/']);
+  for (const game of Object.values(p.games)) groupsByArea.push([game.display_name,game.directory+'/']);
+}
+const byDepth = [...groupsByArea].sort((a,b)=>b[1].length-a[1].length);
+const areas = groupsByArea.map(([label,prefix]) => ({
+  label, prefix, files: modules.filter(m => byDepth.find(([,dir])=>m.path.startsWith(dir))![1] === prefix)
+})).filter(g=>g.files.length);
+const search = modules.flatMap(m => m.declarations.map(d => [d.name, d.kind, declarationHref(m.path,d.name), moduleName(m.path)]));
 ---
 <Site {title} description={summary}>
-  <article class="wrap reference">
+  <script is:inline define:vars={{ oldFragments }}>
+    if (oldFragments.includes(location.hash.slice(1))) location.replace('/docs/lean/dash/' + location.search + location.hash);
+  </script>
+  <article class="wrap sources">
     <header>
+      <a class="back" href="/docs/">← Docs</a>
       <h1>{title}</h1>
-      <p><strong>TL;DR</strong> {summary} <a href="#withoutIRQ">Jump to the proof</a></p>
+      <p><strong>TL;DR</strong> {summary}</p>
     </header>
-
-    <div class="reader">
-      <nav aria-label="Lean source">
-        {files.map(({file, entries}) => (
-          <div class="module">
-            <a class="filename" href={'#' + file}>{file}.lean</a>
-            <ul>
-              {entries.map(d => (
-                <li><a href={'#' + d.name}><code>{d.name}</code></a></li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-      <div class="files">
-        {files.map(({file, source, groups}) => (
-          <section id={file} aria-label={file + '.lean'}>
-            <div class="toolbar">
-              <h2><span>Lemurs/Toy/Games/Dash/</span>{file}.lean</h2>
-              <button type="button" hidden data-copy aria-live="polite">Copy</button>
-              <a href={source} aria-label={'View ' + file + '.lean on GitHub'}>GitHub <Icon name="external" size={16}/></a>
-            </div>
-            <pre tabindex="0" aria-label={file + '.lean source'}><code>{groups.map(({ declaration, rows }) => (
-              <span class="block" id={declaration?.name} tabindex={declaration ? -1 : undefined}>{rows.map(({ number, pieces, newline }) => (
-                <span class="line" data-line={number}>{pieces.map(({ value, color, href, title }) =>
-                  href ? <a {href} {title}>{value}</a> : <span style={{color}}>{value}</span>
-                )}{newline ? '\n' : ''}</span>
-              ))}</span>
-            ))}</code></pre>
-          </section>
-        ))}
-        <a class="shared" href={dashSource + 'Lemurs/Core/Machine.lean'}>Lemurs/Core/Machine.lean <Icon name="external" size={18}/></a>
-      </div>
+    <div class="query" hidden>
+      <label>
+        <Icon name="search" size={22}/>
+        <input type="search" aria-label="Search all Lean modules and declarations" autocomplete="off" placeholder="Search Lean source"/>
+      </label>
+      <span role="status" aria-live="polite"></span>
     </div>
+    <section class="example" aria-label="NES video clock example">
+      <div>
+        <h2>NES video timing</h2>
+        <p>On odd frames the video chip skips one dot when rendering is on. See the exact branch at dot 339.</p>
+        <a href="/nes/">Try the frame clock</a> · <a href={declarationHref(clock.path,'Lemurs.NES.Timing.PPUClock.odd_render_frame_length')}>Read the proof</a>
+      </div>
+      <div class="snippet">
+        <a href={declarationHref(clock.path,example.name!)}>PPUClock.lean <Icon name="arrow" size={18}/></a>
+        <pre tabindex="0" aria-label="Lean source for the next video dot"><code>{example.rows.map(({ pieces, newline }) => (
+          <>{pieces.map(({ value, color, href, title }) => href ? <a {href} {title}>{value}</a> : <span style={{color}}>{value}</span>)}{newline ? '\n' : ''}</>
+        ))}</code></pre>
+      </div>
+    </section>
+    <div class="results" hidden><h2>Declarations</h2><ul></ul></div>
+    <div class="modules">
+      <div class="head"><h2>Modules</h2><a href="/docs/lean/dash/">Dash proof walkthrough <Icon name="arrow" size={17}/></a></div>
+      {areas.map(({label,prefix,files}) => (
+        <section class="area">
+          <h3>{label}</h3>
+          <ul>{files.map(file=><li data-path={file.path}><a href={moduleHref(file.path)}>
+            {file.path.slice(prefix.length)}
+          </a></li>)}</ul>
+        </section>
+      ))}
+    </div>
+    <script id="declarations" type="application/json" set:html={JSON.stringify(search).replaceAll('<','\\u003c')}/>
   </article>
 </Site>
-
 <script>
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    if (!navigator.clipboard) continue;
-    button.hidden = false;
-    let timer: number;
-    button.addEventListener('click', async () => {
-      const code = button.closest('section')!.querySelector('pre code')!;
-      try {
-        await navigator.clipboard.writeText(code.textContent!);
-        button.textContent = 'Copied';
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-        button.textContent = 'Selected';
-      }
-      clearTimeout(timer);
-      timer = window.setTimeout(() => button.textContent = 'Copy', 1800);
+  const records = JSON.parse(document.querySelector('#declarations')!.textContent!) as string[][];
+  const query = document.querySelector<HTMLElement>('.query')!;
+  const input = query.querySelector('input')!;
+  const count = query.querySelector('[role=status]')!;
+  const results = document.querySelector<HTMLElement>('.results')!;
+  const modules = document.querySelector<HTMLElement>('.modules')!;
+  const paths = Array.from(modules.querySelectorAll<HTMLElement>('[data-path]'));
+  const list = results.querySelector('ul')!;
+  const example = document.querySelector<HTMLElement>('.example')!;
+  const display = (n:number,label:string) => n.toLocaleString('en-US')+' '+label+(n===1?'':'s');
+  function update(){
+    const q = input.value.trim().toLowerCase();
+    const terms = q.split(/\s+/);
+    const matches = (text:string)=>terms.every(t=>text.toLowerCase().includes(t));
+    const found = q ? records.filter(([name,kind,,path])=>matches(name+' '+kind+' '+path+' '+path.replaceAll('.','/'))) : [];
+    let visible = 0;
+    for(const item of paths){
+      item.hidden = !matches(item.dataset.path!.replaceAll('/','.')) && !matches(item.dataset.path!);
+      if(!item.hidden) visible++;
+    }
+    for (const area of modules.querySelectorAll<HTMLElement>('section')) area.hidden = !area.querySelector('li:not([hidden])');
+    count.textContent = display(visible,'module')+' · '+display(q ? found.length : records.length,'declaration');
+    example.hidden = !!q;
+    if (q && !visible && !found.length) count.textContent = 'No matches. Try “runFrame” or “theorem”.';
+    modules.hidden = !visible;
+    results.hidden = !found.length;
+    list.replaceChildren();
+    list.scrollTop = 0;
+    if(!q) return;
+    const ranks = (name:string) => name.split('.').at(-1)!.toLowerCase()===q ? 0 : name.toLowerCase().includes(q) ? 1 : 2;
+    found.sort(([a],[b])=>ranks(a)-ranks(b));
+    const nodes = found.map(([name,kind,href,path])=>{
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = name;
+      const info = document.createElement('span');
+      info.textContent = kind+' · '+path;
+      const entry=document.createElement('li');
+      entry.append(a,info);
+      return entry;
     });
+    list.replaceChildren(...nodes);
   }
+  function load() {
+    input.value=new URL(location.href).searchParams.get('q')??'';
+    update();
+  }
+  query.hidden=false;
+  load();
+  window.addEventListener('popstate',load);
+  input.addEventListener('input',()=>{
+    const u = new URL(location.href);
+    if (input.value) u.searchParams.set('q',input.value); else u.searchParams.delete('q');
+    history.replaceState(null,'',u);
+    update();
+  });
+  input.addEventListener('keydown',e=>{
+    if (e.key !== 'Enter' || !input.value.trim()) return;
+    const firstFile = modules.querySelector<HTMLAnchorElement>('li:not([hidden]) a');
+    (list.querySelector('a') ?? firstFile)?.click();
+  });
 </script>
-
 <style>
-  .reference { padding-top: clamp(24px, 3vw, 42px); }
-  h1 { font-size: clamp(35px, 4vw, 49px); }
-  header p { margin: 12px 0 24px; }
-  header a { margin-left: .25em; }
-  .reader { display: grid; grid-template-columns: 195px minmax(0, 1fr); gap: 24px; }
-  nav { position: sticky; top: 18px; max-height: calc(100dvh - 36px); overflow: auto; align-self: start; }
-  .filename { display: block; padding: 10px 0; font-weight: 680; color: var(--ink); }
-  .module + .module { margin-top: 15px; }
-  ul { padding: 0; list-style: none; border-left: var(--line); }
-  li a { display: block; text-decoration: none; color: var(--ink); padding: 3px 0 3px 14px; }
-  li a:hover, li a:focus-visible { color: var(--red); text-decoration: underline; }
-  .files { min-width: 0; }
-  section { background: var(--night); color: var(--cream); border-radius: 5px; box-shadow: 0 4px 0 var(--shadow); }
-  section + section { margin-top: 32px; }
-  .toolbar { display: flex; align-items: center; gap: 18px; padding-inline: 22px; min-height: 52px; border-bottom: 1px solid #56463e; }
-  h2 { font: var(--lemurs-code); font-size: 16px; color: #ffe5bd; margin-right: auto; letter-spacing: 0; word-spacing: 0; text-shadow: none; }
-  h2 span { color: var(--lemurs-lettering); }
-  button, .toolbar a, .shared { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; }
-  .toolbar a { color: inherit; white-space: nowrap; }
-  .toolbar :focus-visible { outline-color: var(--gold); }
-  button:hover { text-decoration: underline; }
-  pre { padding: 18px 0; overflow: visible; }
-  pre, pre code { font: var(--lemurs-code); font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .block, .line { display: block; }
-  .block { scroll-margin-top: 10vh; }
-  .block:target { background: #41342a; box-shadow: inset 3px 0 var(--gold); }
-  .block:focus { outline: none; }
-  .line { position: relative; padding-inline: 4.4em 1.3em; }
-  .line::before { content: attr(data-line); position: absolute; left: 0; width: 3em; text-align: right; color: #b19a85; user-select: none; }
-  .line a { color: #9ed3d5; text-decoration-color: #567577; text-underline-offset: .2em; }
-  .line a[href^="https:"] { color: #f5c379; text-decoration: none; }
-  .line a:hover, .line a:focus-visible { color: white; text-decoration: underline; }
-  .shared { margin-top: 20px; }
-  @media (max-width: 1020px) {
-    .reader { display: block; }
-    nav { display: flex; flex-wrap: wrap; gap: 2px 24px; position: static; margin-bottom: 6px; }
-    .module + .module { margin-top: 0; }
-    nav ul { display: none; }
-    .filename { padding-block: 8px; }
-    header p { margin-bottom: 10px; }
-  }
-  @media (max-width: 680px) {
-    .toolbar { padding-inline: 12px; gap: 12px; }
-    h2 { font-size: 14px; }
-    h2 span { display: none; }
-    .toolbar a, button { font-size: 14px; }
-    pre, pre code { font-size: 13px; line-height: 1.6; }
-    .line { padding-inline: 3.2em .65em; }
-    .line::before { width: 2.4em; }
-  }
+  .sources{padding-top:24px}
+  .back{margin-bottom:10px}
+  header p{margin-top:16px}
+  .query,.head,.query label,.head a,.snippet>a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .query{margin:26px 0 22px;flex-wrap:wrap}
+  .query label{flex:1 1 460px;border:2px solid var(--ink);border-radius:5px;padding:12px 16px;background:#fce2b536;min-width:0}
+  .query input{background:none;border:none;min-width:0;width:100%}
+  .query input::placeholder{color:var(--muted)}
+  .query span,.head a{font-size:16px}
+  .head a{gap:5px}
+  .example{margin-top:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr);gap:26px 4%;align-items:center}
+  .example p{margin:14px 0}
+  h2{font-size:clamp(30px,3vw,39px)}
+  .snippet{border-radius:6px;background:var(--night);color:var(--cream);box-shadow:4px 5px 0 var(--shadow);overflow:hidden}
+  .snippet>a{color:var(--cream);padding:11px 18px;border-bottom:1px solid #d7bf9e55}
+  pre{padding:15px 18px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+  pre code{white-space:inherit}
+  pre code, .area a, .results :global(a){font:var(--lemurs-code);font-size:15px;line-height:1.65}
+  pre a{color:#ffcc7b}
+  .modules,.results{margin-top:42px}
+  .head{flex-wrap:wrap;margin-bottom:15px}
+  .area{border-top:var(--line);display:grid;grid-template-columns:20% minmax(0,1fr);gap:16px;padding:22px 0}
+  .area ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px 22px}
+  ul{list-style:none;padding:0;overflow-wrap:anywhere}
+  .area a{display:block;padding:4px 0}
+  .results ul{max-height:48vh;overflow:auto;overscroll-behavior:contain;margin-top:14px;border-block:var(--line)}
+  .results :global(li){display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:12px 2px}
+  .results :global(li+li){border-top:var(--line)}
+  .results :global(span){font-size:15px;color:var(--muted)}
+  @media(max-width:800px){pre code{font-size:13px}pre{padding:14px}.example,.area{grid-template-columns:minmax(0,1fr)}.example{display:flex;flex-direction:column-reverse;align-items:stretch}.query label,.query input{font-size:16px}.area ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}}
 </style>

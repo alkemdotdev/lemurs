@@ -33,3 +33,6 @@ __pycache__/
 # Per-user direnv configuration
 .envrc
 .direnv/
+
+# Rust registry export for Astro
+/site/src/generated/

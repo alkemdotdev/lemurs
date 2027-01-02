@@ -2,9 +2,8 @@
 import Site from '../../layouts/Site.astro';
 import Intro from '../../components/Intro.astro';
 import Icon from '../../components/Icon.astro';
-import { game } from '../../lib/library';
-import { gamePages } from '../../lib/game-pages';
-const platforms = new Set(['nes', ...gamePages.map(g => g.params.platform), 'toy']);
+import { gameDirectory, platformLinks } from '../../lib/game-pages';
+const platforms = new Set(gameDirectory.map(g => g.params.platform));
 const summary='Choose a game to compare inputs, check a replay or read a proof.';
 ---
 <Site title="Games" description={summary}>
@@ -13,30 +12,20 @@ const summary='Choose a game to compare inputs, check a replay or read a proof.'
     <div class="filters">
       <label>Find a game<input type="search" placeholder="Game or platform"/></label>
       <label>Platform<select><option value="">All platforms</option>{Array.from(platforms).map(id=><option value={id}>{id === 'toy' ? 'Toy' : id.toUpperCase()}</option>)}</select></label>
+      {Array.from(platformLinks, ([slug, href]) => (
+        <a class="text-link" href={href}>Explore {slug.toUpperCase()} <Icon name="arrow" size={17}/></a>
+      ))}
     </div>
     <p role="status" hidden>No match. Try “Switchback” or clear the search.</p>
-    {gamePages.map(g=><a class="game" href={g.href} data-system={g.params.platform}>
+    {gameDirectory.map(g=><a class="game" href={g.href} data-system={g.params.platform}>
       {g.Cover && <div class="sleeve"><g.Cover/></div>}
       <div>
         <h2>{g.title}</h2>
-        <p>{g.system} ({g.params.platform.toUpperCase()})</p>
+        <p>{g.system}{g.system.toLowerCase().startsWith(g.params.platform) ? "" : " (" + g.params.platform.toUpperCase() + ")"}</p>
         <p>{g.summary}</p>
-        <span class="text-link">Open game <Icon name="arrow" /></span>
+        <span class="text-link">{g.page.startsWith('/docs/lean/') ? 'Read the proof' : 'Open game'} <Icon name="arrow" /></span>
       </div>
     </a>)}
-    <a class="game" href={game} data-system="nes">
-      <img src="/brand/assets/switchback.svg" alt="" width="542" height="610"/>
-      <div><h2>Switchback</h2><p>Nintendo Entertainment System (NES)</p>
-        <p>Compare two starts on the same 672-unit track. See why the glider that waits finishes first.</p>
-        <span class="text-link">Open game <Icon name="arrow" /></span>
-      </div>
-    </a>
-    <a class="game" href="/docs/lean/" data-system="toy">
-      <div><h2>Dash</h2><p>Toy machine</p>
-        <p>When can Dash skip drawing a pixel and still move correctly? Read the Lean proof and try the two-step counterexample.</p>
-        <span class="text-link">Read the proof <Icon name="arrow" /></span>
-      </div>
-    </a>
   </div>
 </Site>
 <script>
@@ -60,13 +49,14 @@ const summary='Choose a game to compare inputs, check a replay or read a proof.'
 </script>
 <style>
 .filters{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:32px}
+.filters .text-link{padding:10px 0;font-size:16px}
 label{display:grid;gap:6px;font-size:16px;font-weight:620;min-width:0}
 input,select{background:transparent;padding:10px 14px;min-width:0;border:2px solid var(--ink);border-radius:5px;font-weight:410}
 input::placeholder{color:var(--muted)}
 .game{display:grid;grid-template-columns:1fr 17%;gap:6%;align-items:center;border-top:var(--line);padding:28px 0;text-decoration:none;color:var(--ink)}
 .game:last-of-type{border-bottom:var(--line)}
-.game img,.game .sleeve{order:1;width:100%;transform:rotate(-5deg);filter:drop-shadow(4px 4px var(--ink))}
+.game .sleeve{order:1;width:100%;transform:rotate(-5deg);filter:drop-shadow(4px 4px var(--ink))}
 .game p{margin:8px 0 16px;max-width:60ch}
 .game:hover h2,.text-link{color:var(--red)}
-@media(max-width:580px){.game{grid-template-columns:1fr;gap:14px}.game img,.game .sleeve{width:33%;margin:auto}label{width:100%}}
+@media(max-width:580px){.game{grid-template-columns:1fr;gap:14px}.game .sleeve{width:33%;margin:auto}label{width:100%}}
 </style>
