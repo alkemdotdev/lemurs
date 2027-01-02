@@ -519,6 +519,63 @@ fn a12_counts_after_three_edges_of_m2_on_every_console() {
     }
 }
 
+/// The engine presents any number of addresses of a line at once and asks which of
+/// them interrupts. Compare all 57,970 spans with their single addresses, each from
+/// another state of the counter.
+#[test]
+fn every_span_of_a_line_acts_like_its_single_addresses() {
+    use crate::{Mmc3Chip, Region, region::Ratio};
+    let mut seed = 1u32;
+    let mut random = |n: u32| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed % n
+    };
+    let line = 1_000;
+    for from in 1..=340u16 {
+        for to in from..=340 {
+            let (background, sprites) = (random(2) == 1, random(256) as u8 & random(256) as u8);
+            let tables = super::PatternTables::new(background, sprites);
+            let mut span = super::A12Counter::default();
+            if random(2) == 0 {
+                span.set_chip(Mmc3Chip::McAcc);
+                span.falls = random(8) as u8;
+            }
+            span.ratio = Ratio::new(Region::ALL[random(3) as usize]);
+            span.enabled = true;
+            (span.counter, span.latch) = (1 + random(4) as u8, 200);
+            (span.a12, span.m2_phase) = (random(2) == 1, random(3) as u8);
+            // A12 fell up to twelve dots before the span.
+            span.low_since = line + u64::from(from) - 1 - u64::from(random(12));
+            let (mut single, mut interrupt) = (span.clone(), None);
+            // A tile presents two nametable addresses, then two pattern addresses.
+            for dot in (from..=to).filter(|dot| !dot.is_multiple_of(2)) {
+                let table = match dot {
+                    257..=320 => sprites >> ((dot - 257) / 8) & 1 != 0,
+                    _ => background,
+                };
+                let high = table && (dot - 1) % 8 >= 4;
+                single.observe(u16::from(high) << 12, line + u64::from(dot));
+                interrupt = interrupt.or(single.pending.then_some(dot));
+            }
+            let case = format!("{:?}, {tables:?}, dots {from} to {to}", span.chip());
+            let mut ahead = span.clone();
+            assert_eq!(
+                ahead.dot_of_irq(tables, from, to, line),
+                interrupt,
+                "{case}"
+            );
+            if interrupt.is_none() {
+                // The search goes on with the next line from here.
+                assert_eq!(ahead, single, "{case}");
+            }
+            span.present(tables, from, to, line);
+            assert_eq!(span, single, "{case}");
+        }
+    }
+}
+
 #[test]
 fn a_write_that_misses_the_video_chip_changes_only_the_cpu_side() {
     // The event-driven engine settles the video chip before a write that reaches it.
