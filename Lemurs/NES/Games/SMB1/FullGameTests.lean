@@ -9,6 +9,9 @@ namespace Lemurs.NES.Games.SMB1.FullGame.Tests
 #guard (firstStart ⟨#[1,0,0,0,8,0,0]⟩).toOption.isNone
 #guard FCEUX.movieRow 41 == 42 && FCEUX.movieRow 3456 == 3457
 #guard nanoseconds 189 == 35200
+#guard scoreMilliseconds true 302778405 3389 == 56390
+#guard scoreMilliseconds false 0 17868 == 297310
+#guard scoreMilliseconds false 0 67117 == 1116777
 #guard Id.run do
   let row := { (default : FrameEnd) with scanline := 241, dot := 8, cycles := 483 }
   let plane := ByteArray.empty

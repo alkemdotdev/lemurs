@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const home = '/nes/smb1/';
+const home = '/nes/games/smb1/';
 
 test('show records, recent results and articles on the game home', async ({ page }) => {
   await page.goto(home);

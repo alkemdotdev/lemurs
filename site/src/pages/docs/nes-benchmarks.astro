@@ -19,6 +19,7 @@ const number=(n:number)=>n.toLocaleString('en-US');
       <h1>{title}</h1>
       <p><strong>TL;DR</strong> Compare 13 NES emulator configurations across <a href="#compare">seven scenes</a>, four output modes and <a href="#checks">231 correctness checks</a>.</p>
       <a class="variants" href="/docs/nes-benchmarks/patched/">Compare patched builds for missing outputs →</a>
+      <a class="variants" href="/docs/benchmarks/?workload=ntsc-audio-v1&amp;mode=av">View benchmark history →</a>
     </header>
     <NesSpeed/>
     <details class="method">
@@ -28,7 +29,7 @@ const number=(n:number)=>n.toLocaleString('en-US');
       <p>We measured {number(measured*rounds)} trials across {measured} combinations. Each untimed row explains why the engine or its adapter could not provide that output. A muted speaker can still cost CPU time. We count state-only playback only when the core skips drawing and mixing.</p>
       <p>Lean advances the hardware one CPU cycle at a time. Lemurs native runs the model’s CPU instructions in Rust. Lemurs event-driven draws stable scanlines together and skips repeated waits while devices are idle. All three Lemurs modes generate 48kHz mono samples when you request audio.</p>
       <p>For raw color codes we call QuickNES, FCEUmm and Nestopia directly. FCEUmm and Nestopia also use that path for RGB without audio. Both paths use the same compiled core. The <a href={source+'direct/README.md'}>adapter checks</a> show how we verified each output.</p>
-      <p>These are synthetic cartridges. See <a href="/nes/smb1/runs/">Super Mario Bros. recordings</a> for game times.</p>
+      <p>These are synthetic cartridges. See <a href="/nes/games/smb1/runs/">Super Mario Bros. recordings</a> for game times.</p>
     </details>
     <section class="chapter" id="checks">
       <h2>NES correctness checks</h2>
@@ -71,6 +72,7 @@ const number=(n:number)=>n.toLocaleString('en-US');
 <style>
   .benchmarks {max-width:1080px}
   .variants{display:inline-block;margin-top:12px;font-size:16px;font-weight:600}
+  .variants + .variants{margin-left:18px}
   .benchmarks .intro{margin-bottom:26px;max-width:none}
   .benchmarks {padding-top:clamp(34px,4vw,54px)}
   .benchmarks .intro p{max-width:none;font-size:clamp(18px,1.55vw,20px);margin-top:14px}

@@ -1,3 +1,4 @@
+import Lake.Toml.Load
 import Lemurs.Core.Fixture
 import Lemurs.NES.FrameReplay
 import Lemurs.NES.ReplayProfile
@@ -19,7 +20,7 @@ private def decode (format : String) (bytes : ByteArray) : IO (Nat × ByteArray)
     let (input, child) ← (← IO.Process.spawn {
       cmd := "cargo", env
       args := #["run", "--quiet", "--release", "--locked", "-p", "lemurs-nes-kungfu-search",
-        "--bin", "decode", "--", format]
+        "--no-default-features", "--bin", "decode", "--", format]
       stdin := .piped, stdout := .piped
     }).takeStdin
     input.write bytes
@@ -79,10 +80,50 @@ structure Receipt where
   elapsed_ms : Nat
   deriving Lean.ToJson
 
+/-- Recheck the manifest even for a direct Lake invocation. A changed clock
+    or revision needs a matching judge before it can produce a new grade. -/
+private def checkRules : IO Unit := do
+  let file := "Lemurs/NES/Games/KungFu/game.toml"
+  let input := Lean.Parser.mkInputContext (← IO.FS.readFile file) file
+  let manifest ← match ← (Lake.Toml.loadToml input).toBaseIO with
+    | .ok t => pure t
+    | .error errors => do
+      let messages ← errors.toList.mapM (·.toString)
+      throw <| IO.userError ("\n".intercalate messages)
+  let table := fun (parent : Lake.Toml.Table) (key : Lean.Name) => do
+    let some (.table _ t) := parent.find? key | throw <| IO.userError s!"{file}: missing table {key}"
+    pure t
+  let check := fun (t : Lake.Toml.Table) (key : Lean.Name) (expected : String) => do
+    let some (.string _ actual) := t.find? key | throw <| IO.userError s!"{file}: missing {key}"
+    unless actual == expected do
+      throw <| IO.userError s!"{file}: expected {key} = {expected}, got {actual}"
+  check (← table manifest `revisions) `usa "cartridge.json"
+  let grader ← table (← table manifest `graders) `«game-a»
+  check grader `runner "lake"
+  check grader `target "nes-kungfu"
+  let rule ← table (← table manifest `categories) `«game-a»
+  for (key, expected) in [(`grader,"game-a"), (`revision,"usa"), (`timing,"NTSC"),
+    (`clock,"edges"), (`unit,"ms"), (`score_unit,"frames"), (`direction,"min")] do
+    check rule key expected
+  for (key, expected) in [(`rule_version,1), (`max_neutral_frames,maxNeutralFrames)] do
+    let some (.integer _ n) := rule.find? key | throw <| IO.userError s!"{file}: missing {key}"
+    unless n == Int.ofNat expected do
+      throw <| IO.userError s!"{file}: expected {key} = {expected}, got {n}"
+
+/-- Keep the game events in the candidate receipt for independent inspection.
+    Only the shared CLI adds platform engine IDs after verifying this output. -/
+private def grade (r : Receipt) (result : Score) : Lean.Json :=
+  let profile := if r.startup_pictures == 0 then "NTSC / FCEUX power on / FM2"
+    else "NTSC / FCEUX power on / quickerNES +2 startup pictures"
+  ((Lean.toJson r).mergeObj (Lean.toJson result)).mergeObj <| Lean.Json.mkObj [
+    ("game", "nes/kungfu"), ("version", 1), ("category", "game-a"), ("revision", "usa"),
+    ("timing", "NTSC"), ("rule_version", 1), ("clock_id", "edges"), ("profile", profile),
+    ("unit", "frames"), ("objective", "minimize"), ("status", "candidate")]
+
 private def run (rom pads : ByteArray) (startup : Nat) (gameSha movieSha : String)
     (engine : FrameReplay.Engine) (headless : Bool) (profile : Option System.FilePath) :
-    IO Receipt := do
-  let (receipt, data) ← FrameReplay.withEngine engine rom fun advance ↦ do
+    IO (Receipt × Score) := do
+  let (receipt, result, data) ← FrameReplay.withEngine engine rom fun advance ↦ do
     let mut p : Progress := {}
     let mut costs : ReplayProfile.Data := {}
     let mut rescue := none
@@ -90,7 +131,7 @@ private def run (rom pads : ByteArray) (startup : Nat) (gameSha movieSha : Strin
     let mut started := false
     -- A release can leave Thomas in a jump. Run the neutral tail long enough
     -- to see the exit, rescue and 40 more consecutive pictures of the card.
-    for i in [1:startup + pads.size + 1201] do
+    for i in [1:startup + pads.size + maxNeutralFrames + 1] do
       let row := i - startup
       let pad := if row ≥ 1 && row ≤ pads.size then pads[row-1]! else 0
       let wantReady := p.previous.mode == 1 || p.firstBlankDue
@@ -128,23 +169,28 @@ private def run (rom pads : ByteArray) (startup : Nat) (gameSha movieSha : Strin
       if profile.isSome then
         costs := ReplayProfile.record costs i (after - begin) ((← IO.monoNanosNow) - after)
       if let some shown := rescue then
-        if row == shown + 40 then
+        if row + 1 == shown + rescuePictures then
           let some finish := p.finish | throw <| IO.userError "missing final stairs"
-          let elapsed := finish - p.ready[0]!
+          let some start := p.ready[0]? | throw <| IO.userError "missing READY edge"
+          let result ← IO.ofExcept (score pads.size start finish shown row)
           let receipt : Receipt := {
             game_sha256 := gameSha, input_sha256 := movieSha, engine := engine.name, headless
             movie_rows := pads.size, startup_pictures := startup
             ready := p.ready, boss_defeats := p.kills, stairs := p.stairs
             health_at_stairs := p.health, floor_loads := p.loads
-            finish, rescue := shown, elapsed_frames := elapsed, elapsed_ms := milliseconds elapsed }
-          return (receipt, costs)
-    throw <| IO.userError s!"no confirmed rescue after {pads.size} inputs and 1200 neutral frames ({p.kills.size} bosses, {p.stairs.size} stairs)"
+            finish, rescue := shown, elapsed_frames := result.value, elapsed_ms := result.score_ms }
+          return (receipt, result, costs)
+    throw <| IO.userError s!"no confirmed rescue after {pads.size} inputs and {maxNeutralFrames} neutral frames ({p.kills.size} bosses, {p.stairs.size} stairs)"
   if let some path := profile then ReplayProfile.save path engine.name "kungfu" headless data
-  return receipt
+  return (receipt, result)
 
 def cli (args : List String) : IO Unit := do
-  let usage := "usage: nes-kungfu IMAGE --movie FILE [--engine lean|native|event-driven|compare|compare-event-driven] [--profile FILE] [--headless]"
-  let image :: "--movie" :: movie :: flags := args | throw <| IO.userError usage
+  let usage := "usage: nes-kungfu IMAGE (--movie FILE | --candidate FILE --category game-a) [--engine lean|native|event-driven|compare|compare-event-driven] [--profile FILE] [--headless]"
+  let image :: rest := args | throw <| IO.userError usage
+  let (movie, candidate, flags) ← match rest with
+    | "--movie" :: path :: tail => pure (path, false, tail)
+    | "--candidate" :: path :: "--category" :: "game-a" :: tail => pure (path, true, tail)
+    | _ => throw <| IO.userError usage
   let (engine, rest) ← match flags with
     | "--engine" :: name :: tail => do pure (← IO.ofExcept (FrameReplay.parse name), tail)
     | _ => pure (FrameReplay.Engine.lean, flags)
@@ -152,6 +198,7 @@ def cli (args : List String) : IO Unit := do
     | "--profile" :: path :: tail => (some (System.FilePath.mk path), tail)
     | _ => (none, rest)
   unless rest.isEmpty || rest == ["--headless"] do throw <| IO.userError usage
+  if candidate then checkRules
   let json ← IO.FS.readFile "Lemurs/NES/Games/KungFu/cartridge.json"
   let id ← IO.ofExcept <| (Lean.Json.parse json).bind (Lean.fromJson? (α := CartridgeId))
   unless id.mapper == 0 do throw <| IO.userError "expected mapper 0"
@@ -161,9 +208,9 @@ def cli (args : List String) : IO Unit := do
   let bytes ← IO.FS.withFile movie .read fun h => h.read (limit + 1).toUSize
   unless bytes.size ≤ limit do throw <| IO.userError "recording exceeds 32 MiB"
   let (startup, pads) ← decode ((System.FilePath.mk movie).extension.getD "") bytes
-  let receipt ← run rom pads startup id.file_sha256 (← Lemurs.Fixture.sha256 bytes)
+  let (receipt, result) ← run rom pads startup id.file_sha256 (← Lemurs.Fixture.sha256 bytes)
     engine (!rest.isEmpty) profile
-  IO.println (Lean.toJson receipt).compress
+  IO.println (if candidate then grade receipt result else Lean.toJson receipt).compress
 
 end Lemurs.NES.Games.KungFu.Replay
 
