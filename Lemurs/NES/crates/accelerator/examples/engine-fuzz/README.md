@@ -82,12 +82,16 @@ Code runs where the board cannot move it, on MMC3 in the last 8 KiB of program
 memory. Every bank repeats two routines with its own constants. One starts on
 the last byte of a bank and continues in the next window.
 
+The [litmus tests](../../tests/litmus/) place single events on exact cycles.
+Their first lines show how to play them on Lean too.
+
 ## Compare with Lean
 
 Lean is the specification. `--lean` builds
 [Reference.lean](../../../../Accelerator/Reference.lean) and plays the same
 programs there. Three differences are known. Both Rust engines share them, so
-comparing one with the other cannot reveal them.
+comparing one with the other cannot reveal them. Each has an ignored litmus
+test.
 
 | Program | Lean | Both Rust engines |
 | --- | --- | --- |
@@ -123,4 +127,5 @@ It missed three:
   and the programs then reach it.
 
 A matching campaign covers the programs that ran. It proves nothing about the
-rest. Random programs rarely land two events on one exact cycle.
+rest. Random programs rarely land two events on one exact cycle, which is what
+the litmus tests are for.
