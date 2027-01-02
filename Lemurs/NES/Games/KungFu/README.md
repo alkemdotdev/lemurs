@@ -58,6 +58,10 @@ reproduces every byte using the original data. The [C replay](Decomp/ReplayC/REA
 checks the translated code against the console one instruction at a time.
 All three tools use the local cartridge.
 
+The [Rust frame model](Frame.md) predicts selected changes from the
+previous picture and next input. It follows 45 stair sequences from
+entry snapshots and checks the first clear with and without pixels.
+
 The [series](../../../../site/src/pages/blog/kung-fu/index.astro) uses
 the same [12 chapters](Book/) and gameplay frames in the development
 and production builds. Run the [site](../../../../site/README.md) and
