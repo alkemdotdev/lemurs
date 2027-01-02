@@ -62,7 +62,7 @@ private def putPixel (p : PixelState) (i : Nat) (color emphasis : UInt8) : Pixel
   let emphasis := if p.emphasis[i]! == emphasis then p.emphasis else p.emphasis.set! i emphasis
   { p with framebuffer, emphasis }
 
-private def outputPixel (s : State) (index : Nat) : State :=
+private def keepPixel (s : State) (index : Nat) : State :=
   -- Pixel storage is write-only from the machine's perspective. Preserve
   -- all sprite shifting, collisions, fetches and vblank even without a sink.
   if s.scanline < s.pixels.firstRow then s else
@@ -80,6 +80,14 @@ private def outputPixel (s : State) (index : Nat) : State :=
 /-- The top line follows a picture that lost a dot, if anything had been rendered. -/
 @[inline] private def afterShort (s : State) : Bool :=
   s.scanline == 0 && !s.odd && s.skipsDot
+
+/-- A light gun sees every pixel that the beam draws, kept or not. -/
+@[noinline] private def sense (s : State) (index : Nat) : State :=
+  let color := s.palette[index]! &&& (if s.mask &&& 1 != 0 then 0x30 else 0x3f : UInt8)
+  { s with sensors := s.sensors.map fun gun ↦ gun.see (s.dot - 1) s.scanline color s.cycles }
+
+private def outputPixel (s : State) (index : Nat) : State :=
+  if s.sensors.isEmpty then keepPixel s index else keepPixel (sense s index) index
 
 private def visiblePixel (s : State) : State :=
   let p := s.pixels
