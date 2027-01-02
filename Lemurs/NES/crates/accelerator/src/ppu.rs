@@ -4,9 +4,11 @@
 //! Lines carry their NTSC numbers in every region. See `beam`.
 use crate::{board::Board, startup::Startup};
 use catch_up::Shortcut;
+pub use changes::Changes;
 
 mod beam;
 mod catch_up;
+mod changes;
 mod cpu;
 mod horizon;
 mod sprites;
@@ -33,6 +35,8 @@ struct Video {
     covered: Vec<u8>,
     /// What the lines show, so that the next picture can leave them alone.
     shown: Shortcut<Option<Box<catch_up::Shown>>>,
+    /// Which pixels are new, for readers that ask.
+    log: Shortcut<changes::Log>,
 }
 
 impl Video {
@@ -257,6 +261,7 @@ impl Ppu {
         }
         self.video.first = first;
         self.video.height = height;
+        self.video.log.0.picture = 0;
         let head = std::mem::take(&mut self.head);
         if self.scanline < 240 {
             self.video.take_rows(&head);
@@ -298,6 +303,18 @@ impl Ppu {
         self.prepare_rows(0, 240);
     }
 
+    /// The same, and compare the new picture with the one in the planes.
+    pub(crate) fn prepare_changes(&mut self) {
+        // A reset may have begun this picture already and replaced some of the last one.
+        let last = if self.scanline < 240 {
+            0
+        } else {
+            self.video.log.0.picture
+        };
+        self.prepare_video();
+        self.video.log.0.begin(last);
+    }
+
     /// The color of a pixel and the dot on which the beam drew it, if it did so in
     /// this picture. The caller keeps all rows.
     pub(crate) fn drawn(&self, x: u8, y: u8) -> Option<(u8, u64)> {
@@ -317,6 +334,10 @@ impl Ppu {
     /// A border has none.
     pub(crate) fn tint(&self) -> Option<u8> {
         (self.video.tint).filter(|&tint| tint == 0 || !self.beam.has_border)
+    }
+
+    pub(crate) fn changes(&self) -> Changes<'_> {
+        self.video.changes()
     }
 
     #[inline]

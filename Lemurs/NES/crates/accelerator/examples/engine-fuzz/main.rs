@@ -8,6 +8,7 @@
 mod case;
 mod engines;
 mod lean;
+mod reader;
 mod reduce;
 
 use case::{Case, Plan, Step};

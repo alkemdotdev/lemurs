@@ -1,7 +1,11 @@
 //! Synthetic cartridges and the one comparison every scenario uses.
 use crate::asm::Asm;
-use lemurs_nes_accelerator::{Machine, Output};
+use lemurs_nes_accelerator::{Changes, Frame, Machine, Output};
 use std::collections::BTreeMap;
+
+#[path = "../../examples/engine-fuzz/reader.rs"]
+mod reader;
+use reader::Reader;
 
 /// Handlers append to page 4. Straight-line code logs to page 3.
 pub const NMI_COUNT: u8 = 0x00;
@@ -229,31 +233,63 @@ fn first<T: PartialEq>(
 
 pub type Run = Vec<Result<Seen, String>>;
 
-/// One picture, and what a caller can see after it.
-pub fn picture(m: &mut Machine, p: &Picture) -> Result<Seen, String> {
-    if p.reset {
-        m.soft_reset();
+/// A caller that takes every picture of a machine, most of them with a report of
+/// what is new. A reader of the reports has to end up with the same planes.
+#[derive(Default)]
+pub struct Viewer {
+    pictures: usize,
+    reader: Reader,
+}
+
+impl Viewer {
+    /// Ask for a report with three of four whole pictures.
+    pub fn output(&self, output: Output) -> Output {
+        match output {
+            Output::Full if self.pictures % 4 != 3 => Output::Changes,
+            other => other,
+        }
     }
-    let f = m.advance(p.pads, p.output)?;
-    let mut seen = Seen {
-        cycles: f.cycles,
-        scanline: f.scanline,
-        dot: f.dot,
-        pc: f.pc,
-        registers: f.registers,
-        ram: f.ram.to_vec(),
-        wram: vec![],
-        colors: f.colors.to_vec(),
-        emphasis: f.emphasis.to_vec(),
-        audio: f.audio.to_vec(),
-    };
-    seen.wram = m.cartridge_ram().to_vec();
-    Ok(seen)
+
+    /// What a caller can see after a picture, besides the cartridge RAM.
+    pub fn see(&mut self, frame: &Frame) -> Seen {
+        self.pictures += 1;
+        let Changes {
+            last,
+            picture,
+            rows,
+        } = frame.changes;
+        let planes = [frame.colors, frame.emphasis];
+        assert_eq!(self.reader.follow(planes, [last, picture], rows), None);
+        Seen {
+            cycles: frame.cycles,
+            scanline: frame.scanline,
+            dot: frame.dot,
+            pc: frame.pc,
+            registers: frame.registers,
+            ram: frame.ram.to_vec(),
+            wram: vec![],
+            colors: frame.colors.to_vec(),
+            emphasis: frame.emphasis.to_vec(),
+            audio: frame.audio.to_vec(),
+        }
+    }
+
+    /// Play one picture.
+    pub fn picture(&mut self, m: &mut Machine, p: &Picture) -> Result<Seen, String> {
+        if p.reset {
+            m.soft_reset();
+        }
+        let output = self.output(p.output);
+        let mut seen = self.see(&m.advance(p.pads, output)?);
+        seen.wram = m.cartridge_ram().to_vec();
+        Ok(seen)
+    }
 }
 
 /// Play the whole script. Keep going after an error, as a caller could.
 pub fn play(mut m: Machine, script: &[Picture]) -> Run {
-    script.iter().map(|p| picture(&mut m, p)).collect()
+    let mut viewer = Viewer::default();
+    (script.iter()).map(|p| viewer.picture(&mut m, p)).collect()
 }
 
 pub fn same(name: &str, expected: &Run, actual: &Run) -> Result<(), String> {

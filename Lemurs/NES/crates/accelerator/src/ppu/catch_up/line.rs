@@ -2,7 +2,7 @@
 //!
 //! The chip repeats itself every eight dots. It shifts one tile out of the
 //! background registers and fetches another tile or the patterns of one sprite.
-use super::paint::{Background, COLOR, Row, Strip, leading, right, spread};
+use super::paint::{Background, Row, Strip, leading, right, spread};
 use crate::{
     board::PatternTables,
     ppu::{Ppu, inc_x, inc_y},
@@ -225,12 +225,9 @@ impl Ppu {
             self.cover_with_units(pixels, dots);
         }
         if shown {
-            let start = usize::from(self.scanline - self.video.first) * 256 + first;
-            let out = &mut self.video.pixels[start..start + dots];
-            for (out, pixel) in out.iter_mut().zip(&*pixels) {
-                *out = pixel & COLOR;
-            }
-            self.emphasize(start..start + dots);
+            let row = usize::from(self.scanline - self.video.first);
+            self.video
+                .store(row, first, &pixels[..dots], self.mask >> 5);
         }
     }
 
