@@ -52,18 +52,6 @@
       "note": "MisterKimble’s human run is listed at 3:32.600. The board excludes tool-assisted play."
     }
   ],
-  "metrics": [
-    {
-      "id": "game-a",
-      "category": "Any% (Game A)",
-      "version": "NTSC",
-      "label": "First clear",
-      "clock": "edges",
-      "unit": "ms",
-      "direction": "min",
-      "rule": "Take control as the music starts. Beat Mr. X and continue left until the game takes over. We time the first picture without READY to the first picture without enemies at the last stairs. The rescue confirms the clear. Use one player, a standard D-pad, no resets and no deaths."
-    }
-  ],
   "runs": [
     {
       "id": "Skim",
