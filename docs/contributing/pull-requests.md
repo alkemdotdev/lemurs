@@ -17,6 +17,8 @@ Keep the opening short. Let the evidence determine how much space the
 other sections need. With Details closed, readers should still know which
 cases failed, why each fix works and how you checked it.
 
+- Draw every chart and diagram in the [Ember style](../../.agents/skills/lemurs-pr/SKILL.md#draw-every-figure-in-the-ember-style)
+  with `infra/figures.py`. Run its `check` command on the draft.
 - For a visual change, show the same view before and after. Match the
   input, frame and crop. For a new view, show a verified example. Label
   what to inspect. Use cleared or synthetic inputs and identify the source.
