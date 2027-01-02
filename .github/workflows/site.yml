@@ -3,6 +3,8 @@ on:
   pull_request:
     # Include PRs in a stack and re-evaluate edits that change the base.
     types: [opened, synchronize, reopened, edited]
+  # The merge queue tests each PR on top of main and of the PRs ahead of it.
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -12,6 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -32,31 +35,52 @@ jobs:
         id: plan
         working-directory: ${{ github.workspace }}
         env:
-          CHECK_BASE: ${{ github.event.pull_request.base.sha }}
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: python3 -m infra.ci_plan --website --base "$CHECK_BASE"
+      - name: Look for an earlier pass on the same files
+        id: reuse
+        working-directory: ${{ github.workspace }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # A PR runs on a merge commit. Its first parent is the base it really uses.
+          CHECK_BASE: ${{ github.event.merge_group.base_sha || 'HEAD^1' }}
+        run: python3 -m infra.ci_reuse site --base "$CHECK_BASE"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: site/.nvmrc
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
+        if: steps.reuse.outputs.reused != 'true'
       - run: node --test ../tests/verify_pages.test.mjs
+        if: steps.reuse.outputs.reused != 'true'
       - name: Protect reviewed game records
+        if: steps.reuse.outputs.reused != 'true'
         env:
-          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.merge_group.base_sha }}
         run: node scripts/check-records.ts "$CHECK_BASE"
       - run: node --test ../infra/profile_charts.test.ts
-        if: steps.plan.outputs.scope != 'docs'
+        if: steps.plan.outputs.scope != 'docs' && steps.reuse.outputs.reused != 'true'
       - run: node ../Lemurs/NES/Games/KungFu/figures.ts
-        if: steps.plan.outputs.scope != 'docs'
+        if: steps.plan.outputs.scope != 'docs' && steps.reuse.outputs.reused != 'true'
       - run: npm run check
-        if: steps.plan.outputs.scope != 'docs'
+        if: steps.plan.outputs.scope != 'docs' && steps.reuse.outputs.reused != 'true'
       - run: npm run build
-        if: steps.plan.outputs.scope != 'docs'
+        if: steps.plan.outputs.scope != 'docs' && steps.reuse.outputs.reused != 'true'
       - run: npx playwright install --with-deps chromium
-        if: steps.plan.outputs.scope != 'docs'
+        if: steps.plan.outputs.scope != 'docs' && steps.reuse.outputs.reused != 'true'
       - run: npm test
-        if: steps.plan.outputs.scope != 'docs'
+        if: steps.plan.outputs.scope != 'docs' && steps.reuse.outputs.reused != 'true'
+      - name: Remember that these files passed
+        if: steps.reuse.outputs.artifact != '' && steps.reuse.outputs.reused != 'true'
+        run: echo "$GITHUB_RUN_ID" > "$RUNNER_TEMP/passed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.reuse.outputs.artifact != '' && steps.reuse.outputs.reused != 'true'
+        continue-on-error: true
+        with:
+          name: ${{ steps.reuse.outputs.artifact }}
+          path: ${{ runner.temp }}/passed
+          retention-days: 14
       - name: Verify the production revision and served assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'alkemdotdev/lemurs'
         timeout-minutes: 6
