@@ -105,6 +105,8 @@ pub(crate) struct Board {
     prg: Box<[u8]>,
     chr: Box<[u8]>,
     chr_ram: bool,
+    /// Counts the writes that changed pattern RAM.
+    chr_version: u64,
     pub(crate) wram: Box<[u8]>,
     mmc6: bool,
     ram_control: u8,
@@ -165,6 +167,7 @@ impl Board {
                 vec![0; h.chr_ram].into_boxed_slice()
             },
             chr_ram: h.chr_ram != 0,
+            chr_version: 0,
             prg_base: std::array::from_fn(|i| (i << 13) % h.prg.len()),
             chr_base: std::array::from_fn(|i| i << 10),
         };
@@ -249,13 +252,13 @@ impl Board {
         )
     }
 
-    /// Cartridge RAM, unless the chip is missing, disabled or not at this address.
-    pub(crate) fn read_ram(&self, addr: u16) -> Option<u8> {
+    /// Cartridge RAM from this address to the end of the chip, unless the chip is
+    /// missing, disabled or somewhere else.
+    pub(crate) fn ram_at(&self, addr: u16) -> Option<&[u8]> {
         let mapped = addr >> 13 == 3 && self.ram_access().0;
         let mirror = self.wram.len().wrapping_sub(1);
         self.wram
-            .get(usize::from(addr) & mirror)
-            .copied()
+            .get(usize::from(addr) & mirror..)
             .filter(|_| mapped)
     }
 
@@ -391,6 +394,7 @@ impl Board {
         match addr & 0x3fff {
             a @ 0..=0x1fff if self.chr_ram => {
                 let i = self.pattern(a);
+                self.chr_version += u64::from(self.chr[i] != value);
                 self.chr[i] = value;
             }
             a @ 0x2000..=0x3eff => {
@@ -410,6 +414,11 @@ impl Board {
             let (tiles, _) = self.chr[base..base + 1024].as_chunks();
             tiles.as_array().expect("1 KiB of patterns")
         })
+    }
+
+    /// The patterns that the board shows now. Equal answers mean equal patterns.
+    pub(crate) fn patterns(&self) -> ([usize; 8], u64) {
+        (self.chr_base, self.chr_version)
     }
 
     /// Both planes of one tile.

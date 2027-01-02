@@ -333,13 +333,16 @@ impl Devices {
         }
         self.reach_video::<VIDEO, true>(0x2004, Some(0));
         let count = count.min(self.ppu.dots_sprites_rest() / 6) as usize;
+        let page = match from {
+            0..=0x1fff => self.memory.get(usize::from(from & 0x7ff)..),
+            0x8000.. => self.memory.get(usize::from(from)..),
+            _ => self.ppu.board.ram_at(from),
+        };
         let mut bytes = [0; 0x100];
-        for (i, byte) in (0..).zip(&mut bytes[..count]) {
-            let Some(value) = self.peek(from + i) else {
-                return 0;
-            };
-            *byte = value;
-        }
+        let Some(page) = page.and_then(|page| page.get(..count)) else {
+            return 0;
+        };
+        bytes[..count].copy_from_slice(page);
         let Some(&last) = bytes[..count].last() else {
             return 0;
         };
@@ -351,15 +354,6 @@ impl Devices {
         self.open = last;
         self.internal = last;
         count as u16
-    }
-
-    /// RAM and ROM, without any effect.
-    fn peek(&self, addr: u16) -> Option<u8> {
-        match addr {
-            0..=0x1fff => Some(self.memory[usize::from(addr & 0x7ff)]),
-            0x8000.. => Some(self.memory[usize::from(addr)]),
-            _ => self.ppu.board.read_ram(addr),
-        }
     }
 
     /// The strobe follows OUT on an even cycle. Call this after one has passed.

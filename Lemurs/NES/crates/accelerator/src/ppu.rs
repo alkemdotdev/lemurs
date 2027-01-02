@@ -21,6 +21,9 @@ struct Video {
     height: u16,
     pixels: Box<[u8]>,
     emphasis: Box<[u8]>,
+    /// The emphasis that the mask register and every byte of the plane have had
+    /// since the picture began. Nobody needs to store it again.
+    tint: Option<u8>,
 }
 
 #[cfg_attr(test, derive(Debug))]
@@ -69,6 +72,7 @@ pub(crate) struct Ppu {
     attr_lo: u16,
     attr_hi: u16,
     palette: [u8; 32],
+    painted: catch_up::Shortcut<Option<Box<catch_up::Sheets>>>,
     pub(crate) board: Board,
 }
 
@@ -141,6 +145,7 @@ impl Ppu {
             attr_lo: 0,
             attr_hi: 0,
             palette: [0; 32],
+            painted: catch_up::Shortcut(None),
             board,
         }
     }
@@ -185,9 +190,15 @@ impl Ppu {
             let size = usize::from(height) * 256;
             self.video.pixels = vec![0; size].into_boxed_slice();
             self.video.emphasis = vec![0; size].into_boxed_slice();
+            self.video.tint = Some(0);
         }
         self.video.first = first;
         self.video.height = height;
+        let tint = self.mask >> 5;
+        if self.video.tint != Some(tint) {
+            let differ = (self.video.emphasis.iter()).fold(0, |bits, byte| bits | (byte ^ tint));
+            self.video.tint = (differ == 0).then_some(tint);
+        }
     }
 
     pub(crate) fn prepare_video(&mut self) {
@@ -521,6 +532,9 @@ impl Ppu {
             } else {
                 0
             };
+        }
+        if (self.mask ^ self.pending_mask) >> 5 != 0 {
+            self.video.tint = None;
         }
         self.mask = self.pending_mask;
         self.present_v();
