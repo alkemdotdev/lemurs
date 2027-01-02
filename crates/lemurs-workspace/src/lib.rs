@@ -1,6 +1,11 @@
 //! Discover Lemurs games and compare their declared cases with an executable Lean model.
 
+mod engines;
 mod receipt;
+mod registry;
+use engines::Selected;
+pub use engines::{Engine, Engines};
+pub use registry::{Category, Direction, Game, Grader, Platform, Registry, Runner};
 mod search;
 
 pub use search::{SearchAction, SearchPlan};
@@ -8,8 +13,7 @@ pub use search::{SearchAction, SearchPlan};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
-    collections::{BTreeMap, BTreeSet},
-    fs,
+    collections::BTreeMap,
     io::Write,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -30,18 +34,6 @@ pub enum Error {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Game {
-    pub id: String,
-    target: String,
-    replay: Option<String>,
-    grader: Option<String>,
-    cases: Vec<Case>,
-    #[serde(skip)]
-    directory: PathBuf,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Case {
     request: Message,
     response: Message,
@@ -49,7 +41,8 @@ struct Case {
 
 impl Game {
     fn replay_target(&self) -> Result<&str, Error> {
-        self.replay
+        self.commands
+            .replay
             .as_deref()
             .ok_or_else(|| Error::Message(format!("{} has no cartridge replay", self.id)))
     }
@@ -74,47 +67,11 @@ pub enum Reference<'a> {
     Fresh,
 }
 
-/// Execution mode for the game's movie replay.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MovieEngine {
-    Lean,
-    Native,
-    Batched,
-    Compare,
-    CompareBatched,
-}
-
-impl std::str::FromStr for MovieEngine {
-    type Err = &'static str;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "lean" => Ok(Self::Lean),
-            "native" => Ok(Self::Native),
-            "batched" => Ok(Self::Batched),
-            "compare" => Ok(Self::Compare),
-            "compare-batched" => Ok(Self::CompareBatched),
-            _ => Err("expected lean, native, batched, compare or compare-batched"),
-        }
-    }
-}
-
-impl MovieEngine {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Lean => "lean",
-            Self::Native => "native",
-            Self::Batched => "batched",
-            Self::Compare => "compare",
-            Self::CompareBatched => "compare-batched",
-        }
-    }
-}
-
 /// Movie replay settings. Defaults preserve Lean playback with complete pictures.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ReplayOptions<'a> {
-    pub engine: Option<MovieEngine>,
+    pub engine: Option<&'a str>,
+    pub compare_with: Option<&'a str>,
     pub profile: Option<&'a Path>,
     pub headless: bool,
 }
@@ -123,7 +80,8 @@ pub struct ReplayOptions<'a> {
 #[derive(Clone, Copy, Debug)]
 pub struct Candidate<'a> {
     pub category: &'a str,
-    pub engine: Option<MovieEngine>,
+    pub engine: Option<&'a str>,
+    pub compare_with: Option<&'a str>,
     pub headless: bool,
 }
 
@@ -148,43 +106,13 @@ impl Workspace {
         })
     }
 
-    /// Discover markers at `Lemurs/<platform>/Games/<game>/game.toml`.
     pub fn games(&self) -> Result<Vec<Game>, Error> {
-        let mut games = Vec::new();
-        let mut ids = BTreeSet::new();
-        for platform in directories(&self.root.join("Lemurs"))? {
-            for directory in directories(&platform.join("Games"))? {
-                let marker = directory.join("game.toml");
-                if !marker.is_file() {
-                    continue;
-                }
-                let mut game: Game = toml::from_str(&fs::read_to_string(&marker)?)?;
-                if !valid_id(&game.id)
-                    || !valid_target(&game.target)
-                    || game
-                        .replay
-                        .as_deref()
-                        .is_some_and(|target| !valid_target(target))
-                    || game
-                        .grader
-                        .as_deref()
-                        .is_some_and(|target| !valid_target(target))
-                    || game.cases.is_empty()
-                {
-                    return Err(Error::Message(format!(
-                        "invalid marker {}",
-                        marker.display()
-                    )));
-                }
-                if !ids.insert(game.id.clone()) {
-                    return Err(Error::Message(format!("duplicate game id: {}", game.id)));
-                }
-                game.directory = directory;
-                games.push(game);
-            }
-        }
-        games.sort_by(|a, b| a.id.cmp(&b.id));
-        Ok(games)
+        Ok(self
+            .registry()?
+            .platforms
+            .into_values()
+            .flat_map(|p| p.games.into_values())
+            .collect())
     }
 
     /// Select an explicit game ID or infer one from the invoking directory.
@@ -193,7 +121,7 @@ impl Workspace {
             .into_iter()
             .find(|game| match id {
                 Some(id) => game.id == id,
-                None => cwd.starts_with(&game.directory),
+                None => cwd.starts_with(self.root.join(&game.directory)),
             })
             .ok_or_else(|| {
                 Error::Message(match id {
@@ -204,7 +132,10 @@ impl Workspace {
     }
 
     fn replay_command(&self, game: &Game, image: &Path) -> Result<Command, Error> {
-        let target = game.replay_target()?;
+        self.image_command(game.replay_target()?, image)
+    }
+
+    fn image_command(&self, target: &str, image: &Path) -> Result<Command, Error> {
         // Resolve paths in the caller's directory before invoking Lake at the root.
         let image = local_file(image, "cartridge file for --rom")?;
         let mut child = Command::new("lake");
@@ -254,12 +185,25 @@ impl Workspace {
         movie: &Path,
         options: ReplayOptions<'_>,
     ) -> Result<(), Error> {
+        let selected = if game.replay.engines {
+            Some(
+                game.playback
+                    .select(options.engine, options.compare_with, &[])?,
+            )
+        } else if options.engine.is_some() || options.compare_with.is_some() {
+            return Err(Error::Message(format!(
+                "{} does not support engine selection",
+                game.id
+            )));
+        } else {
+            None
+        };
         let mut child = self.replay_command(game, image)?;
         child
             .arg("--movie")
             .arg(local_file(movie, "file for --movie")?);
-        if let Some(engine) = options.engine {
-            child.arg("--engine").arg(engine.as_str());
+        if let Some(engine) = selected {
+            child.arg("--engine").arg(engine.adapter);
         }
         if let Some(path) = options.profile {
             let dest = std::path::absolute(path)?;
@@ -277,14 +221,17 @@ impl Workspace {
     /// Pass only the local image and the original recording to a game-owned grader.
     pub fn grade(&self, game: &Game, image: &Path, input: &Path) -> Result<String, Error> {
         let target = game
-            .grader
+            .commands
+            .stage
             .as_deref()
-            .ok_or_else(|| Error::Message(format!("{} has no grader", game.id)))?;
-        self.run_grader(game, target, image, input, None)
+            .ok_or_else(|| Error::Message(format!("{} has no grader for a stage", game.id)))?;
+        let mut command = Command::new("lake");
+        command.args(["exe", target]);
+        self.run_grader(game, command, image, input, None)
     }
 
-    /// Replay an unregistered input under a game-defined category.
-    /// The receipt must identify the selected game, both files and this category.
+    /// Resolve a category before opening either private input. A replay target
+    /// does not imply that the game accepts unreviewed submissions.
     pub fn grade_candidate(
         &self,
         game: &Game,
@@ -292,38 +239,77 @@ impl Workspace {
         input: &Path,
         candidate: Candidate<'_>,
     ) -> Result<String, Error> {
-        if !valid_target(candidate.category) {
+        if !registry::slug(candidate.category) {
             return Err(Error::Message(
                 "expected a category ID for --category".into(),
             ));
         }
-        self.run_grader(game, game.replay_target()?, image, input, Some(candidate))
+        let category = game.category(candidate.category)?;
+        let name = category.grader.as_ref().ok_or_else(|| {
+            Error::Message(format!(
+                "{}: no grader for '{}'",
+                game.id, candidate.category
+            ))
+        })?;
+        let grader = &game.graders[name];
+        let engine =
+            game.playback
+                .select(candidate.engine, candidate.compare_with, &grader.requires)?;
+        let command = match grader.runner {
+            Runner::Lake => {
+                let mut command = Command::new("lake");
+                command.args(["exe", &grader.target]);
+                command
+            }
+            Runner::Cargo => {
+                let mut command = Command::new("cargo");
+                command.args([
+                    "run",
+                    "--quiet",
+                    "--locked",
+                    "--release",
+                    "--package",
+                    grader.package.as_deref().unwrap(),
+                    "--bin",
+                    &grader.target,
+                    "--",
+                ]);
+                command
+            }
+        };
+        let image = local_file(image, "file for --rom")?;
+        if receipt::digest(&image)? != game.images[&category.revision] {
+            return Err(Error::Message(format!(
+                "{}: cartridge SHA-256 mismatch for revision '{}'",
+                game.id, category.revision
+            )));
+        }
+        self.run_grader(
+            game,
+            command,
+            &image,
+            input,
+            Some((candidate, category, engine)),
+        )
     }
 
     fn run_grader(
         &self,
         game: &Game,
-        target: &str,
+        mut child: Command,
         image: &Path,
         input: &Path,
-        candidate: Option<Candidate<'_>>,
+        submission: Option<(Candidate<'_>, &Category, Selected<'_>)>,
     ) -> Result<String, Error> {
         let image = local_file(image, "file for --rom")?;
         let input = local_file(input, "file for --input")?;
-        let mut child = Command::new("lake");
-        child
-            .current_dir(&self.root)
-            .args(["exe", target])
-            .arg(&image);
-        if let Some(c) = candidate {
+        child.current_dir(&self.root).arg(&image);
+        if let Some((c, _, engine)) = submission {
             child
                 .arg("--candidate")
                 .arg(&input)
-                .arg("--category")
-                .arg(c.category);
-            if let Some(engine) = c.engine {
-                child.arg("--engine").arg(engine.as_str());
-            }
+                .args(["--category", c.category]);
+            child.args(["--engine", engine.adapter]);
             if c.headless {
                 child.arg("--headless");
             }
@@ -334,17 +320,16 @@ impl Workspace {
         if !result.status.success() {
             return Err(Error::Message(format!("{}: grading failed", game.id)));
         }
-        receipt::validate(
-            result.stdout,
-            &game.id,
-            &image,
-            &input,
-            candidate.map(|c| c.category),
-        )
+        receipt::validate(result.stdout, &game.id, &image, &input, submission)
     }
 
     /// Send each case to a fresh Lean executable and check the complete JSON reply.
     pub fn check(&self, game: &Game) -> Result<(), Error> {
+        let target = game
+            .commands
+            .check
+            .as_deref()
+            .ok_or_else(|| Error::Message(format!("{} has no model checks", game.id)))?;
         for (index, case) in game.cases.iter().enumerate() {
             let request = &case.request;
             let expected = &case.response;
@@ -355,7 +340,7 @@ impl Workspace {
             }
             let mut child = Command::new("lake")
                 .current_dir(&self.root)
-                .args(["exe", &game.target])
+                .args(["exe", target])
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()?;
@@ -402,14 +387,6 @@ fn run_replay(game: &Game, child: &mut Command) -> Result<(), Error> {
     Ok(())
 }
 
-fn valid_id(id: &str) -> bool {
-    id.split_once('/').is_some_and(|(platform, game)| {
-        [platform, game]
-            .iter()
-            .all(|s| valid_target(s) && !s.bytes().any(|byte| byte.is_ascii_uppercase()))
-    })
-}
-
 fn valid_target(target: &str) -> bool {
     !target.is_empty()
         && target
@@ -418,37 +395,14 @@ fn valid_target(target: &str) -> bool {
         && !target.starts_with('-')
 }
 
-fn directories(path: &Path) -> Result<Vec<PathBuf>, Error> {
-    if !path.exists() {
-        return Ok(Vec::new());
-    }
-    let mut result = Vec::new();
-    for entry in fs::read_dir(path)? {
-        let entry = entry?;
-        if entry.file_type()?.is_dir() {
-            result.push(entry.path());
-        }
-    }
-    result.sort();
-    Ok(result)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn ids_have_two_components() {
-        assert!(valid_id("toy/dash"));
-        for id in [
-            "",
-            "toy",
-            "toy/",
-            "/dash",
-            "toy/dash/demo",
-            "../dash",
-            "toy/ game",
-        ] {
-            assert!(!valid_id(id));
+    fn slugs_are_path_safe() {
+        assert!(registry::slug("game-2"));
+        for value in ["", "UPPER", "a--b", "a/b", "../a", "a-", "-x", "a_b"] {
+            assert!(!registry::slug(value));
         }
     }
 
@@ -474,7 +428,13 @@ mod tests {
             .unwrap();
         let workspace = Workspace::find(root).unwrap();
         let mut game = workspace.select(Some("toy/dash"), root).unwrap();
-        assert_eq!(workspace.select(None, &game.directory).unwrap().id, game.id);
+        assert_eq!(
+            workspace
+                .select(None, &root.join(&game.directory))
+                .unwrap()
+                .id,
+            game.id
+        );
         assert!(workspace.select(Some("missing"), root).is_err());
         workspace.check(&game).unwrap();
         game.cases[0]

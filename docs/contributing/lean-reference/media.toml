@@ -7,3 +7,13 @@ rights = "Original Lemurs interface captures."
 "before.webp" = { width = 1080, height = 960, rgba_sha256 = "f101bd8e9960a1ec9ab494ca8b30d38ba7b5dbb81179338a378d8ce3c5f33bca" }
 "page-1080.webp" = { width = 1080, height = 960, rgba_sha256 = "e360ea5dfe35800b620a6def17f4abbfe9a9f3672bbbe7d9db5b98aadcbdee94" }
 "proof-390.webp" = { width = 390, height = 844, rgba_sha256 = "01b10d12484e0c433de68cbfc99a640c3ad637f189aea46dddb507025e0599dd" }
+
+[[source]]
+credit = "Lemurs"
+origin = "Chromium at 1280×890px and 1× on /nes/, /docs/lean/ and /docs/lean/Lemurs/NES/Console/. The frame clock uses the Sunset flight demo at scanline 120, dot 128."
+rights = "Original Lemurs interface and demo captures."
+
+[source.images]
+"nes.webp" = { width = 1280, height = 890, rgba_sha256 = "c58a44c1959dd581f913e835f1106dfb7bf82ac1394717be639f75bad202a71e" }
+"reference.webp" = { width = 1280, height = 890, rgba_sha256 = "872f6b6ae3d68b0c60f01f515c4d4fdb754b8346283bcc006c039313ad704a52" }
+"console.webp" = { width = 1280, height = 890, rgba_sha256 = "5b940fd672087b156aad9a2c99f916387beae97fb7431e8b9a16ff075a379a48" }
