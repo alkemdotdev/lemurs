@@ -257,7 +257,7 @@ fn mask_changes() -> Vec<Scenario> {
 
 /// Aim the frame interrupt at the same few cycles as vblank. This covers every
 /// order of the two edges, including an NMI that arrives inside an IRQ entry.
-fn collisions() -> Vec<Scenario> {
+pub fn collisions() -> Vec<Scenario> {
     let mut all = vec![];
     for offset in -12i64..=9 {
         // The IRQ line only rises on odd cycles. So does vblank in picture 2.

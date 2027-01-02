@@ -1,5 +1,5 @@
 //! Random boards within the profiles that the loader accepts.
-use super::{Machine, Mmc3Chip, rng::Rng};
+use super::{Machine, Mmc3Chip, Options, PowerOn, Region, rng::Rng};
 use std::{fmt, str::FromStr};
 
 const KIB: usize = 1024;
@@ -49,19 +49,27 @@ pub enum Loader {
 }
 
 impl Loader {
-    pub fn load(self, rom: &[u8], event_driven: bool) -> Result<Machine, String> {
-        match self {
-            Self::Plain => Machine::load_with_ports(rom, event_driven, true),
-            Self::OnePad => Machine::load_with_ports(rom, event_driven, false),
-            Self::Sound => Machine::load_with_audio(rom, event_driven),
-            Self::Chip(chip) => Machine::load_mmc3(rom, chip, event_driven),
-        }
+    pub fn load(self, rom: &[u8], power: PowerOn, event_driven: bool) -> Result<Machine, String> {
+        let options = Options {
+            event_driven,
+            audio: self == Self::Sound,
+            pad2_connected: self != Self::OnePad,
+            chip: match self {
+                Self::Chip(chip) => Some(chip),
+                _ => None,
+            },
+            startup: power.startup,
+            phase: power.phase,
+            ..Options::default()
+        };
+        Machine::load_with(rom, &options)
     }
 }
 
 /// Chip sizes are in bytes. A missing chip has size zero.
 #[derive(Clone, Debug)]
 pub struct Board {
+    pub region: Region,
     pub mapper: Mapper,
     /// Selects bus conflicts on CNROM. Selects the mirroring and the IRQ
     /// revision on MMC3.
@@ -77,7 +85,7 @@ pub struct Board {
 }
 
 impl Board {
-    pub fn new(rng: &mut Rng, wanted: Option<Mapper>) -> Self {
+    pub fn new(rng: &mut Rng, wanted: Option<Mapper>, region: Region) -> Self {
         // Draw first, so a seed that already has the wanted mapper keeps its case.
         let drawn = rng.pick(&[
             Mapper::Nrom,
@@ -88,6 +96,7 @@ impl Board {
         ]);
         let mapper = wanted.unwrap_or(drawn);
         let mut board = Self {
+            region,
             mapper,
             submapper: 0,
             vertical: rng.one_in(2),
@@ -147,7 +156,12 @@ impl Board {
 
     /// Offer only choices that fit the board.
     pub fn loader(&self, rng: &mut Rng, sound: bool) -> Loader {
-        let chips = [Mmc3Chip::SharpA, Mmc3Chip::NecA, Mmc3Chip::NecBC];
+        let chips = [
+            Mmc3Chip::SharpA,
+            Mmc3Chip::NecA,
+            Mmc3Chip::NecBC,
+            Mmc3Chip::McAcc,
+        ];
         let chip = rng.pick(&chips);
         match rng.below(8) {
             _ if sound => Loader::Sound,
@@ -183,12 +197,18 @@ impl Board {
                 | number << 4,
         ]);
         let usual_ram = self.work_ram == 8 * KIB && (!self.pattern_ram || self.pattern == 8 * KIB);
-        if !usual_ram || self.submapper != 0 {
+        // Only NES 2.0 can name the console.
+        let timing = match self.region {
+            Region::Ntsc => 0,
+            Region::Pal => 1,
+            Region::Dendy => 3,
+        };
+        if !usual_ram || self.submapper != 0 || timing != 0 {
             // RAM sizes are powers of two, starting at 128 bytes for 1.
             let shift = |bytes: usize| (bytes / 64).checked_ilog2().unwrap_or(0) as u8;
             let work_ram = shift(self.work_ram) << if self.battery { 4 } else { 0 };
             let pattern_ram = shift(self.pattern - pattern_rom);
-            header.extend([8, self.submapper << 4, 0, work_ram, pattern_ram]);
+            header.extend([8, self.submapper << 4, 0, work_ram, pattern_ram, timing]);
         }
         header.resize(16, 0);
         header
@@ -205,8 +225,9 @@ impl fmt::Display for Board {
         };
         write!(
             f,
-            "{:?}.{}, {} KiB program ROM, {} KiB pattern {memory}, {} KiB work RAM, \
+            "{:?} {:?}.{}, {} KiB program ROM, {} KiB pattern {memory}, {} KiB work RAM, \
              {mirroring} mirroring{}",
+            self.region,
             self.mapper,
             self.submapper,
             self.program / KIB,

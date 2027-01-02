@@ -1,6 +1,6 @@
 import Lemurs.NES.PPUTypes
 
-/-! CPU access to the eight mirrored PPU registers on a palette-readable 2C02.
+/-! CPU access to the eight mirrored PPU registers of a PPU with readable palettes.
 Writes reach the mask and live address register two dots after the port transfer.
 While rendering, a PPUDATA read starts a delayed refill from the fetch bus.
 Outside rendering the port performs the transfer directly. This model omits
@@ -77,13 +77,16 @@ private def writeData (s : State) (value : UInt8) : State :=
     increment { s with cart := Cartridge.ppuWrite s.cart addr value }
 
 private def readStatus (s : State) : UInt8 × State :=
-  let value := (s.status &&& 0xe0) ||| (openBus s &&& 0x1f)
-  let suppress := s.suppress || (s.scanline == 241 && s.dot == 0)
+  let signature := s.cart.video.signature
+  let low := if signature == 0 then openBus s &&& 0x1f else signature
+  let value := (s.status &&& 0xe0) ||| low
+  let suppress := s.suppress || (s.scanline == s.region.vblankLine && s.dot == 0)
   (value, { s with suppress, status := s.status &&& 0x60, w := false
-                   latch := value, bit5At := s.cycles, highAt := s.cycles })
+                   latch := value, bit5At := s.cycles, highAt := s.cycles
+                   lowAt := if signature == 0 then s.lowAt else s.cycles })
 
 private def writeOAM (s : State) (value : UInt8) : State :=
-  if rendering s && renderLine s then
+  if usesSprites s then
     -- Rendering blocks writes. Advancing the object index also clears its byte select.
     { s with oamAddr := (s.oamAddr + 4) &&& 0xfc }
   else
@@ -106,6 +109,7 @@ def cpuRead (s : State) (addr : Nat) : UInt8 × State :=
   match addr &&& 7 with
   | 2 => readStatus s
   | 4 =>
+    -- The refresh of a 2C07 shows the byte that it reads, like a CPU read would.
     let value := if rendering s && renderLine s then s.oamData else s.oam[s.oamAddr]!
     (value, drive s value)
   | 7 => readData s

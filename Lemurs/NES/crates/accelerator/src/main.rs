@@ -1,7 +1,7 @@
 //! Private frame transport. The Lean parent checks the cartridge, both
 //! controller streams and the input rules, and owns the finish decision.
 #![forbid(unsafe_code)]
-use lemurs_nes_accelerator::{AREA, Machine, Output};
+use lemurs_nes_accelerator::{AREA, Machine, Options, Output};
 use std::io::{self, BufWriter, IsTerminal, Read, Write};
 
 #[derive(Clone, Copy)]
@@ -14,9 +14,10 @@ enum Protocol {
 // Keep the legacy stream separate. Guessing from the first bytes of the image
 // could consume part of a frame request as ROM data.
 fn cartridge(input: &mut impl Read, protocol: Protocol) -> io::Result<Vec<u8>> {
-    // Same envelope as FrameReplay.imageLength. Board::parse validates the
-    // chips, header and exact length independently before the CPU starts.
-    const MAX: usize = 16 + 512 + 32768 + 2097152;
+    // Any cartridge that the loader takes. It validates the chips, the header and
+    // the length before the CPU starts.
+    const MIN: usize = 16 + 2048;
+    const MAX: usize = 1 << 28;
     let size = match protocol {
         Protocol::FixedNrom => 40976,
         Protocol::LengthPrefixed | Protocol::LengthPrefixedSinglePad => {
@@ -25,10 +26,10 @@ fn cartridge(input: &mut impl Read, protocol: Protocol) -> io::Result<Vec<u8>> {
                 io::Error::new(e.kind(), format!("reading 4-byte cartridge length: {e}"))
             })?;
             let n = u32::from_le_bytes(length) as usize;
-            if !(16400..=MAX).contains(&n) {
+            if !(MIN..=MAX).contains(&n) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    format!("native image size {n} bytes outside 16400..{MAX}"),
+                    format!("expected an image of {MIN} to {MAX} bytes, found {n} bytes"),
                 ));
             }
             n
@@ -51,12 +52,11 @@ fn serve(
     mut input: impl Read,
     output: impl Write,
     protocol: Protocol,
-    event_driven: bool,
+    mut options: Options,
 ) -> io::Result<()> {
     let rom = cartridge(&mut input, protocol)?;
-    let pad2_connected = !matches!(protocol, Protocol::LengthPrefixedSinglePad);
-    let mut machine =
-        Machine::load_with_ports(&rom, event_driven, pad2_connected).map_err(io::Error::other)?;
+    options.pad2_connected = !matches!(protocol, Protocol::LengthPrefixedSinglePad);
+    let mut machine = Machine::load_with(&rom, &options).map_err(io::Error::other)?;
     let mut out = BufWriter::with_capacity(19 + 2048 + AREA * 2, output);
     loop {
         let mut tag = [0; 1];
@@ -109,23 +109,39 @@ fn main() -> io::Result<()> {
         },
         _ => return Err(usage()),
     };
-    let event_driven = match rest {
-        [] => false,
-        [flag] if flag == "--event-driven" => true,
-        _ => return Err(usage()),
-    };
-    serve(
-        io::stdin().lock(),
-        io::stdout().lock(),
-        protocol,
-        event_driven,
-    )
+    let mut options = Options::default();
+    for flag in rest {
+        match flag.split_once('=') {
+            None if flag == "--event-driven" => options.event_driven = true,
+            Some(("--region", name)) => {
+                options.region = Some(name.parse().map_err(io::Error::other)?);
+            }
+            Some(("--startup", name)) => {
+                options.startup = Some(name.parse().map_err(io::Error::other)?);
+            }
+            _ => return Err(usage()),
+        }
+    }
+    serve(io::stdin().lock(), io::stdout().lock(), protocol, options)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use Protocol::{FixedNrom, LengthPrefixed};
+
+    fn serve(
+        input: impl Read,
+        output: impl Write,
+        protocol: Protocol,
+        event_driven: bool,
+    ) -> io::Result<()> {
+        let options = Options {
+            event_driven,
+            ..Options::default()
+        };
+        super::serve(input, output, protocol, options)
+    }
 
     // A synthetic program copies the first button to zero page and loops.
     fn image() -> Vec<u8> {
@@ -211,10 +227,21 @@ mod tests {
 
     #[test]
     fn fail_closed_on_a_wrong_board_or_a_truncated_request() {
-        for (addr, value) in [(0, 0), (4, 1), (5, 0), (6, 4), (6, 16), (7, 1), (9, 1)] {
+        let wrong: [(&str, &[(usize, u8)]); 7] = [
+            ("the first bytes are not NES and $1A", &[(0, 0)]),
+            ("48 KiB of program in 32 KiB", &[(4, 3)]),
+            ("16 KiB of patterns in 8 KiB", &[(5, 2)]),
+            ("a trainer that the file lacks", &[(6, 4)]),
+            ("an extended console", &[(7, 3)]),
+            ("mapper 4095", &[(6, 0xf0), (7, 0xf8), (8, 0x0f)]),
+            ("a PAL console", &[(9, 1)]),
+        ];
+        for (reason, bytes) in wrong {
             let mut rom = image();
-            rom[addr] = value;
-            assert!(Machine::load(&rom).is_err());
+            for &(addr, value) in bytes {
+                rom[addr] = value;
+            }
+            assert!(Machine::load(&rom).is_err(), "{reason}");
         }
         for tail in [&[][..], &[1], &[1, 0], &[5], &[4, 1, 0, 0, 0]] {
             let mut bytes = image();
@@ -260,7 +287,7 @@ mod tests {
         transfer.resize(4 + 2_130_448, 0);
         transfer.push(0);
         serve(&transfer[..], io::sink(), LengthPrefixed, false).unwrap();
-        let over = 2_130_449u32.to_le_bytes();
+        let over = ((1u32 << 28) + 1).to_le_bytes();
         let error = cartridge(&mut &over[..], LengthPrefixed).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     }
@@ -277,7 +304,7 @@ mod tests {
         wrong.extend([1, 0, 0, 0]);
         for bytes in [
             vec![1, 2, 3],
-            16399u32.to_le_bytes().to_vec(),
+            2063u32.to_le_bytes().to_vec(),
             truncated,
             wrong,
         ] {

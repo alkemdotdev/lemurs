@@ -1,3 +1,8 @@
+static BEAMS: [Beam; 3] = [
+    Beam { vblank_line: 241, pre_render_line: 261, refreshed_lines: 0..0, skips_dot: true, has_border: false, corrupts_sprites: true, emphasis: [0, 1, 2, 3, 4, 5, 6, 7] },
+    Beam { vblank_line: 241, pre_render_line: 311, refreshed_lines: 265..311, skips_dot: false, has_border: true, corrupts_sprites: false, emphasis: [0, 2, 1, 3, 4, 6, 5, 7] },
+    Beam { vblank_line: 291, pre_render_line: 311, refreshed_lines: 0..0, skips_dot: false, has_border: true, corrupts_sprites: true, emphasis: [0, 2, 1, 3, 4, 6, 5, 7] },
+];
 const DECAY_DOTS: u64 = 3221591;
 static PALETTE_INDEX: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,

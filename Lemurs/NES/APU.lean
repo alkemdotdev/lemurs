@@ -1,7 +1,8 @@
 import Lemurs.NES.APUTypes
 
 /-!
-NTSC RP2A03G. Perform a bus access first and then call `tick` once, including DMA stalls.
+RP2A03G and its PAL relative RP2A07. Perform a bus access first and then call `tick` once,
+including DMA stalls.
 Cycle zero is a DMA get cycle. This fixes one of the possible power-on alignments.
 Use the earlier G revision's DMC behavior. It has the one-cycle aborted halt but lacks the
 late G and H revisions' duplicate fetch on an implicit stop in the reload cycle.
@@ -9,6 +10,7 @@ The DMC divider starts one CPU cycle short of a full period so the output clocks
 requests the next byte on a put. Its exact startup phase is a model choice.
 A get on the shifter reload cycle leaves the buffer full. We model silence for that
 output cycle. Bus timing tests alone cannot identify the bits played.
+The 2A07 has other tables. A Dendy's clone of the 2A03G keeps the original ones.
 
 * https://www.nesdev.org/wiki/APU_Frame_Counter
 * https://www.nesdev.org/wiki/APU_Length_Counter
@@ -17,15 +19,46 @@ output cycle. Bus timing tests alone cannot identify the bits played.
 -/
 namespace Lemurs.NES.APU
 
-/-- Power-on before the CPU's reset sequence. -/
-def init : State := {}
 
-private def lengths : Array UInt8 :=
+/-- What the top five bits of a fourth channel register load. -/
+def lengths : Array UInt8 :=
   #[10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14,
     12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
 
 private def periods : Array UInt16 :=
   #[428, 380, 340, 320, 286, 254, 226, 214, 190, 160, 142, 128, 106, 84, 72, 54]
+
+private def palPeriods : Array UInt16 :=
+  #[398, 354, 316, 298, 276, 236, 210, 198, 176, 148, 132, 118, 98, 78, 66, 50]
+
+private def dmcPeriod (region : Region) (rate : UInt8) : UInt16 :=
+  let periods := match region with | .pal => palPeriods | _ => periods
+  periods[(rate &&& 15).toNat]!
+
+/-- Power-on before the CPU's reset sequence. -/
+def init (region : Region := .ntsc) : State :=
+  let period := dmcPeriod region 0
+  { region, dmc := { period, timer := period - 1 } }
+
+/-- The cycle of each step, counted from the first get after the sequencer resets.
+    The interrupt rises one cycle before the last step of the short sequence. Either
+    sequence wraps one cycle after its last step. -/
+structure Steps where
+  quarter : UInt16
+  half : UInt16
+  threeQuarters : UInt16
+  last : UInt16
+  /-- The last step of the five-step sequence. -/
+  fifth : UInt16
+  deriving BEq
+
+private def ntscSteps : Steps := ⟨7457, 14913, 22371, 29829, 37281⟩
+private def palSteps : Steps := ⟨8313, 16627, 24939, 33253, 41565⟩
+
+/-- The frame counter's tables count APU cycles of two CPU cycles each. A clock
+    comes one CPU cycle after the put that the table names. -/
+@[inline] def steps (region : Region) : Steps :=
+  match region with | .pal => palSteps | _ => ntscSteps
 
 private def restart (d : DMC) : DMC :=
   { d with address := d.start, remaining := d.size }
@@ -114,7 +147,8 @@ private def half (s : State) : State :=
 private def latchChannel (s : State) (blocked : Bool) : State :=
   let addr := s.channelWrite.toNat
   let v := s.value
-  let s := { s with channels := Channels.write s.channels addr v, channelWrite := 0, value := 0 }
+  let channels := Channels.write s.channels addr v s.region
+  let s := { s with channels, channelWrite := 0, value := 0 }
   if blocked || addr % 4 != 3 then s else
   let n := lengths[(v >>> 3).toNat]!
   let load := fun (old mask : UInt8) ↦
@@ -140,7 +174,7 @@ def write (s : State) (addr : Nat) (v : UInt8) : State :=
   else match addr with
   | 0x4010 =>
     let irqEnabled := v &&& 0x80 != 0
-    { s with dmc := { d with period := periods[(v &&& 15).toNat]!, irqEnabled,
+    { s with dmc := { d with period := dmcPeriod s.region v, irqEnabled,
                              loopSample := v &&& 0x40 != 0, pending := d.pending && irqEnabled } }
   | 0x4011 => { s with dmc := { d with output := v &&& 0x7f } }
   | 0x4012 => { s with dmc := { d with start := 0xc000 + v.toUInt16 * 64 } }
@@ -157,7 +191,8 @@ def write (s : State) (addr : Nat) (v : UInt8) : State :=
 def readStatus (s : State) (openBus : UInt8) : UInt8 × State :=
   let flag := fun (b : Bool) (mask : UInt8) ↦ if b then mask else 0
   -- The four-step sequence briefly drives bit 6 even when $4017 inhibits the IRQ pin.
-  let pulse := !s.fiveStep && (s.phase == 29828 || s.phase == 29829)
+  let last := (steps s.region).last
+  let pulse := !s.fiveStep && (s.phase == last - 1 || s.phase == last)
   let status := s.frameIrq || s.frameHold || pulse
   let v := (openBus &&& 0x20) ||| flag s.dmc.pending 128 ||| flag status 64 |||
     flag (s.dmc.remaining != 0) 16 ||| flag (s.noise != 0) 8 ||| flag (s.triangle != 0) 4 |||
@@ -171,11 +206,12 @@ def readStatus (s : State) (openBus : UInt8) : UInt8 × State :=
 def tick (s : State) : State :=
   let p := s.phase + 1
   let reset := s.resetDelay == 1
-  let last := if s.fiveStep then p == 37281 else p == 29829
-  let h := p == 14913 || last || (reset && s.nextFiveStep)
-  let q := h || p == 7457 || p == 22371
-  let wrap := reset || p == (if s.fiveStep then 37282 else 29830)
-  let raise := !s.inhibit && !s.fiveStep && p >= 29828
+  let at_ := steps s.region
+  let last := if s.fiveStep then at_.fifth else at_.last
+  let h := p == at_.half || p == last || (reset && s.nextFiveStep)
+  let q := h || p == at_.quarter || p == at_.threeQuarters
+  let wrap := reset || p == last + 1
+  let raise := !s.inhibit && !s.fiveStep && p >= last - 1
   -- Test the old count. A reload during a decrement from one to zero is still blocked.
   let blocked := h && s.channelWrite != 0 && loaded s
   let channels := Channels.tick s.channels s.even (s.triangle != 0)
@@ -213,5 +249,31 @@ def levels (s : State) : Channels.Levels :=
 
 def mix (s : State) : UInt16 :=
   Channels.mix s.channels (s.pulse1 != 0) (s.pulse2 != 0) (s.noise != 0) s.dmc.output
+
+/-- Collect 16-bit mono samples at 48 kHz in little-endian byte order. Each CPU
+cycle adds some parts to a clock. `Region.sampleClock` derives both of its numbers
+from the CPU's frequency. -/
+structure Sampler where
+  phase : Nat
+  data : ByteArray := ByteArray.emptyWithCapacity 2000
+
+/-- Start on this CPU cycle since power-on. -/
+def Sampler.start (region : Region) (cycles : Nat) : Sampler :=
+  let (cycle, sample) := region.sampleClock
+  { phase := (cycles * cycle) % sample }
+
+/-- Add the sound of the cartridge to the console's. The console's converters only
+produce positive levels, which fill the upper half of the range. -/
+def blend (console : UInt16) (cartridge : Int) : Int16 :=
+  Int16.ofInt (max (-32768) (min 32767 ((console >>> 1).toNat + cartridge / 2)))
+
+/-- Take the first level at or after each deadline. Call this after every CPU cycle
+of both chips, including DMA. -/
+@[inline] def Sampler.tick (r : Sampler) (s : State) (cartridge : Unit → Int) : Sampler :=
+  let (cycle, sample) := s.region.sampleClock
+  let phase := r.phase + cycle
+  if phase < sample then { r with phase } else
+  let x := (blend (mix s) (cartridge ())).toUInt16
+  { phase := phase - sample, data := (r.data.push x.toUInt8).push (x >>> 8).toUInt8 }
 
 end Lemurs.NES.APU

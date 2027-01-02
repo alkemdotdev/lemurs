@@ -6,7 +6,7 @@ use crate::run;
 use std::collections::BTreeSet;
 
 /// Read $4015 around the four-step frame interrupt, once or on two adjacent cycles.
-fn status_pulse() -> Vec<Scenario> {
+pub fn status_pulse() -> Vec<Scenario> {
     let mut all = vec![];
     for mask in [false, true] {
         for offset in -4i64..=6 {
@@ -45,7 +45,7 @@ fn status_pulse() -> Vec<Scenario> {
 }
 
 /// Restart the sequencer on both CPU phases and watch a length counter expire.
-fn sequencer_resets() -> Vec<Scenario> {
+pub fn sequencer_resets() -> Vec<Scenario> {
     let mut all = vec![];
     for mode in [0u8, 0x40, 0x80, 0xc0] {
         for phase in 0..2u64 {
@@ -89,7 +89,7 @@ fn sequencer_resets() -> Vec<Scenario> {
 }
 
 /// Every channel plays while the program changes each register in turn.
-fn voices() -> Vec<Scenario> {
+pub fn voices() -> Vec<Scenario> {
     let mut all = vec![];
     for (name, divider) in [("fast", 1u8), ("medium", 29), ("slow", 253)] {
         for five_step in [false, true] {

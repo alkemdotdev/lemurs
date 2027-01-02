@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
-description = "Experimental frame-boundary execution of NTSC NES cartridges with Lean-generated kernels"
+description = "Experimental frame-boundary execution of NES cartridges with Lean-generated kernels"
 
 [dev-dependencies]
 lemurs-search = { path = "../../../Core/crates/search" }

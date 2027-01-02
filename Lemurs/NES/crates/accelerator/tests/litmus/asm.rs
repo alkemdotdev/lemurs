@@ -92,6 +92,13 @@ impl Asm {
         self.i(&[op, 0])
     }
 
+    /// The address of a label as data.
+    #[allow(dead_code, reason = "only the disk test needs it")]
+    pub fn word(&mut self, name: &str) -> &mut Self {
+        self.fixes.push((self.bytes.len(), name.into(), Fix::Abs));
+        self.raw(&[0, 0])
+    }
+
     /// LDA #value, STA addr.
     pub fn poke(&mut self, addr: u16, value: u8) -> &mut Self {
         let [lo, hi] = addr.to_le_bytes();

@@ -46,39 +46,49 @@ theorem dividerRun_succ (first every n : Nat) (hf : 0 < first) (he : 0 < every) 
 
 /-! ## Samples
 
-Each CPU cycle adds 352 parts to the sample clock. A sample is due at every 13,125
-parts. Cycles count from one, and a sample hears every clock up to its own cycle. -/
+Each CPU cycle adds some parts to the sample clock, 352 on NTSC. A sample is due
+at every 13,125 parts there. `Region.sampleClock` has the numbers of each region.
+Cycles count from one, and a sample hears every clock up to its own cycle. -/
+
+/-- Parts per cycle and parts per sample. -/
+def cycleParts (r : Region) : Nat := r.sampleClock.1
+def sampleParts (r : Region) : Nat := r.sampleClock.2
 
 /-- The cycle that takes sample `n` of a stretch. -/
-def sampleCycle (phase n : Nat) : Nat := (13125 * (n + 1) - phase + 351) / 352
+def sampleCycle (r : Region) (phase n : Nat) : Nat :=
+  (sampleParts r * (n + 1) - phase + cycleParts r - 1) / cycleParts r
 
-theorem sampleCycle_le (phase n cycle : Nat) :
-    sampleCycle phase n ≤ cycle ↔ 13125 * (n + 1) ≤ phase + 352 * cycle := by
-  unfold sampleCycle; omega
+theorem sampleCycle_le (r : Region) (phase n cycle : Nat) :
+    sampleCycle r phase n ≤ cycle ↔ sampleParts r * (n + 1) ≤ phase + cycleParts r * cycle := by
+  cases r <;> simp only [sampleCycle, sampleParts, cycleParts, Region.sampleClock] <;> omega
 
 /-- The first sample that hears a clock, for dividers slower than the samples. -/
-theorem heard_from (phase n cycle : Nat) (_ : phase < 13125) (_ : 0 < cycle) :
-    cycle ≤ sampleCycle phase n ↔ (phase + 352 * (cycle - 1)) / 13125 ≤ n := by
-  unfold sampleCycle; omega
+theorem heard_from (r : Region) (phase n cycle : Nat) (_ : phase < sampleParts r) (_ : 0 < cycle) :
+    cycle ≤ sampleCycle r phase n ↔
+      (phase + cycleParts r * (cycle - 1)) / sampleParts r ≤ n := by
+  cases r <;> simp only [sampleCycle, sampleParts, cycleParts, Region.sampleClock] at * <;> omega
 
 /-- The clocks that a sample has heard, for dividers faster than the samples. -/
-theorem clocks_by_sample (first every phase n : Nat) (_ : phase < 13125) (_ : 0 < first)
-    (he : 0 < every) :
-    (dividerRun first every (sampleCycle phase n)).1 =
-      (13125 * (n + 1) - phase - 1 + 352 * (every + 1) - 352 * first) / (352 * every) := by
-  have whole : (13125 * (n + 1) - phase - 1 + 352 * (every + 1) - 352 * first) / 352 =
-      sampleCycle phase n + every - first := by unfold sampleCycle; omega
+theorem clocks_by_sample (r : Region) (first every phase n : Nat) (_ : phase < sampleParts r)
+    (_ : 0 < first) (he : 0 < every) :
+    (dividerRun first every (sampleCycle r phase n)).1 =
+      (sampleParts r * (n + 1) - phase - 1 + cycleParts r * (every + 1) - cycleParts r * first) /
+        (cycleParts r * every) := by
+  have whole :
+      (sampleParts r * (n + 1) - phase - 1 + cycleParts r * (every + 1) - cycleParts r * first) /
+        cycleParts r = sampleCycle r phase n + every - first := by
+    cases r <;> simp only [sampleCycle, sampleParts, cycleParts, Region.sampleClock] at * <;> omega
   rw [← Nat.div_div_eq_div_mul, whole]
   unfold dividerRun
-  by_cases h : sampleCycle phase n < first
+  by_cases h : sampleCycle r phase n < first
   · rw [if_pos h, Nat.div_eq_of_lt (by omega)]
-  · rw [if_neg h, show sampleCycle phase n + every - first =
-      sampleCycle phase n - first + every by omega, Nat.add_div_right _ he, Nat.add_comm]
+  · rw [if_neg h, show sampleCycle r phase n + every - first =
+      sampleCycle r phase n - first + every by omega, Nat.add_div_right _ he, Nat.add_comm]
 
 /-- That division as a multiplication by the reciprocal, rounded up. -/
-theorem reciprocal_exact (x d : Nat) (hd : 0 < d) (h : x * d < 2 ^ 44) :
-    x * (2 ^ 44 / d + 1) / 2 ^ 44 = x / d := by
-  generalize 2 ^ 44 = one at *
+theorem reciprocal_exact (x d : Nat) (hd : 0 < d) (h : x * d < 2 ^ 48) :
+    x * (2 ^ 48 / d + 1) / 2 ^ 48 = x / d := by
+  generalize 2 ^ 48 = one at *
   have hq := Nat.div_add_mod one d
   have hr := Nat.mod_lt one hd
   have hx := Nat.div_add_mod x d

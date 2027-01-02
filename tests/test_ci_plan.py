@@ -130,7 +130,7 @@ class PlanTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
         check = workflow.split("\n  check:\n")[1].split("\n  history:\n")[0]
         script = textwrap.dedent(check.split("        run: |\n")[1])
-        jobs = ["plan", "media", "lean", "rust", "nes", "bench"]
+        jobs = ["plan", "media", "lean", "rust", "nes", "boards", "bench"]
         self.assertIn(f"needs: [{', '.join(jobs)}]", check)
         # Without always() a failure would skip this job, and GitHub accepts a skip.
         self.assertIn("if: ${{ always() }}", check)
@@ -154,7 +154,7 @@ class PlanTests(unittest.TestCase):
                 capture_output=True,
             ).returncode
 
-        heavy = {"nes": "skipped", "bench": "skipped"}
+        heavy = dict.fromkeys(["nes", "boards", "bench"], "skipped")
         light = {"lean": "skipped", "rust": "skipped", **heavy}
         self.assertTrue(passes("full"))
         self.assertTrue(passes("game", **heavy))

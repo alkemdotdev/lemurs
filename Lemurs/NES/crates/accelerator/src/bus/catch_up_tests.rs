@@ -262,7 +262,7 @@ fn mapper_ram_protection_applies_to_debug_and_cpu_reads() {
     let mut image = board();
     image[6] = 0x40;
     let mut machine = crate::Machine::load_event_driven(&image).unwrap();
-    assert_eq!(machine.peek_cartridge(0x5fff), None);
+    assert_eq!(machine.peek_cartridge(0x401f), None);
     access(&mut machine.bus, 0x6000, Some(0x56));
     access(&mut machine.bus, 0xa001, Some(0xc0));
     access(&mut machine.bus, 0x6000, Some(0x34));
@@ -274,4 +274,33 @@ fn mapper_ram_protection_applies_to_debug_and_cpu_reads() {
     assert_eq!(access(&mut machine.bus, 0x6000, None), 0xaa);
     access(&mut machine.bus, 0xa001, Some(0x80));
     assert_eq!(machine.peek_cartridge(0x6000), Some(0x56));
+}
+
+/// The chip of mapper 292 remembers the last byte written anywhere, and a read of
+/// $6000 copies it into a pattern bank. That byte can come from a sprite transfer.
+#[test]
+fn a_mapper_chip_sees_every_write_of_a_sprite_transfer() {
+    let image = crate::board::image_for_test(292, 0);
+    let [mut scalar, mut lazy] = [false, true].map(|event_driven| {
+        let mut bus = Devices::new(&image).unwrap();
+        bus.event_driven = event_driven;
+        bus.ram_mut()[0x2ff] = 0x35;
+        // Turn on the work RAM window, which the register shares.
+        access(&mut bus, 0xa001, Some(0x80));
+        access(&mut bus, 0x4014, Some(2));
+        access(&mut bus, 0x6000, None);
+        bus.flush::<true>();
+        bus
+    });
+    assert_eq!(scalar.cycles, lazy.cycles);
+    assert!(scalar.ppu.board == lazy.ppu.board);
+    let first = scalar.ppu.board.patterns().0;
+    // Another last byte selects another bank, so the test can fail.
+    for bus in [&mut scalar, &mut lazy] {
+        bus.ram_mut()[0x2ff] = 0x12;
+        access(bus, 0x4014, Some(2));
+        access(bus, 0x6000, None);
+        bus.flush::<true>();
+        assert_ne!(bus.ppu.board.patterns().0, first);
+    }
 }

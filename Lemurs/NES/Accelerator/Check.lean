@@ -51,6 +51,24 @@ private def exercise (engine : Engine) (vertical dmc half : Bool) : IO Unit := d
         unless frame.ram[3]! > 10 && frame.colors.data.any (· != 0) do
           throw <| IO.userError "cartridge did not exercise interrupts and rendering"
 
+/-- The same program on the other consoles. The header is an old one, so the region and
+    the startup also pass through the worker's options. -/
+private def checkConsole (engine : Engine) (region : Region) (startup : Option Startup) :
+    IO Unit := do
+  withEngine engine (image true true) (region := some region) (startup := startup) fun advance ↦ do
+    let mut ends := #[]
+    for i in [1:17] do
+      let frame ← try advance i (i*71).toUInt8 (i*101+1).toUInt8 .video catch e =>
+        throw <| IO.userError s!"{engine.name} {region.name} {repr startup} frame {i}: {e}"
+      ends := ends.push (frame.boundary region)
+      -- Row 0 and two pixels at either side stay black on the PAL encoders.
+      let border := [0, 128, 255, 256, 511, 61184, 61439].map (frame.colors[·]!)
+      if i == 16 then
+        unless border.all (· == Region.borderColor) && frame.colors[130*256 + 2]! != 0 do
+          throw <| IO.userError s!"{region.name}: unexpected border {border}"
+    unless ends[15]! - ends[3]! == 12 * region.lines * 341 do
+      throw <| IO.userError s!"{region.name}: 12 pictures last {ends[15]! - ends[3]!} dots"
+
 private def test : Picture := ⟨default,⟨#[0]⟩,⟨#[1]⟩,⟨#[2]⟩⟩
 #guard (check test test).isOk
 #guard !(check test { test with timing.pc := 1 }).isOk
@@ -180,12 +198,16 @@ def run : IO Unit := do
     for vertical in [false, true] do
       for dmc in [false, true] do
         for half in [false, true] do exercise engine vertical dmc half
+  for engine in [Engine.compare, .compareEventDriven] do
+    for region in [Region.pal, .dendy] do
+      for startup in [none, some .nes001, some .famicom] do checkConsole engine region startup
   for engine in [Engine.native, .eventDriven] do checkCapture engine
   checkWaitLoop
   IO.println "Native and event-driven matched Lean on 192 full NROM frames and 16 mixed requests each"
   IO.println "Native and event-driven matched Lean on 12 CNROM frames and 12 MMC3 frames each"
   IO.println "Native and event-driven matched Lean on 128 MMC6 RAM cases"
   IO.println "Event-driven also matched Lean on 32 frames with a read-only wait loop"
+  IO.println "Native and event-driven matched Lean on 96 frames each of PAL and Dendy consoles"
 
 end Lemurs.NES.Accelerator.Check
 

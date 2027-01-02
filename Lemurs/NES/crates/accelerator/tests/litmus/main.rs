@@ -17,6 +17,7 @@ mod interrupts;
 mod loops;
 mod pads;
 mod ports;
+mod regions;
 mod resets;
 mod sound;
 mod sprites;
@@ -30,10 +31,6 @@ use std::{
     path::Path,
     process::Command,
 };
-
-/// Groups in which both Rust engines differ from Lean, with the number of
-/// cartridges. An ignored test in each group describes the cause.
-const KNOWN: [(&str, usize); 2] = [("soft-resets", 3), ("stalled-vectors", 17)];
 
 /// Play the group on Lean and describe each cartridge that differs from the
 /// scalar engine. See Lemurs/NES/Litmus.lean for the files and the output.
@@ -140,12 +137,8 @@ fn run(group: &str, scenarios: Vec<Scenario>) -> Vec<(Scenario, Run)> {
                 .flat_map(|w| w.join().unwrap())
                 .collect()
         });
-        let known = KNOWN.iter().find(|(name, _)| *name == group);
-        let (expected, found) = (known.map_or(0, |k| k.1), differences.len());
-        if expected != found {
-            failures.push(format!(
-                "{found} cartridges differ from Lean, not {expected}"
-            ));
+        if !differences.is_empty() {
+            failures.push(format!("{} cartridges differ from Lean", differences.len()));
             failures.extend(differences);
         }
     }

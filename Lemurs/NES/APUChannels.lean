@@ -1,4 +1,7 @@
-/-! NTSC RP2A03 channels. The host supplies the frame clocks and length gates. -/
+import Lemurs.NES.Region
+
+/-! Sound channels of the 2A03 and the 2A07. The host supplies the frame clocks and
+length gates. -/
 namespace Lemurs.NES.APU.Channels
 
 structure Envelope where
@@ -69,8 +72,11 @@ See https://www.nesdev.org/wiki/APU_Noise for the older chip's different final e
 private def noisePeriods : Array UInt16 :=
   #[4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068]
 
+private def palNoisePeriods : Array UInt16 :=
+  #[4, 8, 14, 30, 60, 88, 118, 148, 188, 236, 354, 472, 708, 944, 1890, 3778]
+
 /-- Apply a register write independently of the length counter enable bits. -/
-def write (s : State) (addr : Nat) (v : UInt8) : State :=
+def write (s : State) (addr : Nat) (v : UInt8) (region : Region := .ntsc) : State :=
   if addr < 0x4000 then s
   else if addr < 0x4004 then { s with pulse1 := s.pulse1.write (addr - 0x4000) v }
   else if addr < 0x4008 then { s with pulse2 := s.pulse2.write (addr - 0x4004) v }
@@ -80,8 +86,9 @@ def write (s : State) (addr : Nat) (v : UInt8) : State :=
     | 0x400a => { s with triangle.period := low s.triangle.period v }
     | 0x400b => { s with triangle.period := high s.triangle.period v, triangle.reload := true }
     | 0x400c => { s with noise.envelope.control := v }
-    | 0x400e => { s with noise.mode := v &&& 0x80 != 0,
-                         noise.period := noisePeriods[(v &&& 15).toNat]! }
+    | 0x400e =>
+      let periods := match region with | .pal => palNoisePeriods | _ => noisePeriods
+      { s with noise.mode := v &&& 0x80 != 0, noise.period := periods[(v &&& 15).toNat]! }
     | 0x400f => { s with noise.envelope.start := true }
     | _ => s
 

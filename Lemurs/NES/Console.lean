@@ -2,8 +2,8 @@ import Lemurs.NES.Bus
 import Lemurs.NES.PPU
 import Lemurs.NES.APU
 
-/-! NTSC console. Every CPU access, including a DMA access, clocks the same devices.
-    The cartridge owns both CPU and PPU address translation. -/
+/-! The console of one region. Every CPU access, including a DMA access, clocks the same
+    devices. The cartridge owns both CPU and PPU address translation. -/
 namespace Lemurs.NES.Console
 
 structure Devices where
@@ -17,6 +17,8 @@ structure Devices where
   pad1 : UInt8 := 0
   pad2 : UInt8 := 0
   pad2Connected : Bool := true
+  /-- The coin slots, bits 5 and 6, and the service button, bit 2, of a Vs. System. -/
+  panel : UInt8 := 0
   latch1 : UInt8 := 0
   latch2 : UInt8 := 0
   out0 : Bool := false
@@ -27,6 +29,13 @@ structure Devices where
   irq : Bool := false
   nmi : Bool := false
   fault : Bool := false
+  /-- Listens to both sound sources on every cycle if the caller wants audio. -/
+  sampler : Option APU.Sampler := none
+
+/-- Hand both players' buttons to the ports. Some Vs. games seat player 1 at $4017. -/
+@[inline] def Devices.hold (s : Devices) (one two : UInt8) : Devices :=
+  if s.ppu.cart.pins.crossed then { s with pad1 := two, pad2 := one }
+  else { s with pad1 := one, pad2 := two }
 
 abbrev State := Bus.Machine Devices
 
@@ -38,12 +47,22 @@ abbrev State := Bus.Machine Devices
   else if s.reading == 0x4016 then { s with reading := 0, latch1 := shift s.latch1 }
   else { s with reading := 0, latch2 := shift s.latch2 }
 
+/-- What a Vs. System puts next to the stick on D1 to D7 of both ports. Switches 1
+    and 2 share $4016 with the coins. D7 is low on the only or first console.
+    https://www.nesdev.org/wiki/Vs._System#Registers -/
+private def panelLines (s : Devices) (port : Nat) : UInt8 :=
+  let switches := s.ppu.cart.pins.switches.toUInt8
+  if port == 0x4016 then (s.panel &&& (0x64 : UInt8)) ||| ((switches &&& (3 : UInt8)) <<< 3)
+  else switches &&& (0xfc : UInt8)
+
 private def externalRead (s : Devices) (a : Nat) : UInt8 × Devices :=
   if a < 0x2000 then (s.ram[a &&& 0x7ff]!, s)
   else if a < 0x4000 then
     let (v, ppu) := PPU.cpuRead s.ppu a
     (v, { s with ppu })
-  else (Cartridge.cpuRead s.ppu.cart a s.openBus, s)
+  else
+    let (v, cart) := Cartridge.cpuFetch s.ppu.cart a s.openBus s.cycles.toUInt32
+    (v, { s with ppu := { s.ppu with cart } })
 
 /-- During DMA the 2A03 still decodes the top 11 bits of the halted CPU address.
     The DMA address supplies the low five bits. During a pad conflict the pad
@@ -59,9 +78,11 @@ private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
                    else if !s.pad2Connected then 0
                    else if s.strobe then s.pad2 else s.latch2
     -- Undriven reads already see the controller, including its $20-spaced mirrors.
-    let pins := (s.openBus &&& 0xe0) ||| (buttons &&& 1)
+    let arcade := s.ppu.cart.pins.arcade
+    let pins := if arcade then panelLines s port ||| (buttons &&& 1)
+      else (s.openBus &&& 0xe0) ||| (buttons &&& 1)
     let (data, s) := externalRead { s with openBus := pins } addr
-    let held := (data &&& 0xe0) ||| (pins &&& 1)
+    let held := if arcade then pins else (data &&& 0xe0) ||| (pins &&& 1)
     let sample := data &&& held
     (sample, { s with reading := port, openBus := held, internalBus := sample })
   else
@@ -71,13 +92,25 @@ private def read (s : Devices) (addr cpu : Nat) : UInt8 × Devices :=
       (v, { s with apu, openBus := data, internalBus := v })
     else (data, { s with openBus := data, internalBus := data })
 
-private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+private def writeCart (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+  { s with ppu := { s.ppu with cart := Cartridge.cpuWrite s.ppu.cart a v s.cycles.toUInt32 } }
+
+/-- A few mapper chips also watch the writes that the console's chips answer. -/
+private def writeConsole (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   if a < 0x2000 then { s with ram := s.ram.set! (a &&& 0x7ff) v }
-  else if a < 0x4000 then { s with ppu := PPU.cpuWrite s.ppu a v }
+  else if a < 0x4000 then
+    -- An enhanced console has registers of its own from $2010 to $201F. An NES repeats
+    -- those of the PPU there. The board that holds them names the first in `writesFrom`.
+    if 0x2007 < s.ppu.cart.board.writesFrom && s.ppu.cart.board.writesFrom <= a && a < 0x2020 then s
+    else { s with ppu := PPU.cpuWrite s.ppu (s.ppu.cart.video.register a) v }
   else if a == 0x4014 then { s with oamPage := some v }
   else if a == 0x4016 then { s with out0 := v &&& 1 != 0 }
-  else if a < 0x4018 then { s with apu := APU.write s.apu a v }
-  else { s with ppu := {s.ppu with cart := Cartridge.cpuWrite s.ppu.cart a v} }
+  else { s with apu := APU.write s.apu a v }
+
+private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
+  if a >= 0x4018 then writeCart s a v
+  else if a >= s.ppu.cart.board.writesFrom then writeCart (writeConsole s a v) a v
+  else writeConsole s a v
 
 @[inline] private def before (s : Devices) : Devices :=
   { s with ppu := PPU.tick (PPU.tick s.ppu) }
@@ -87,8 +120,13 @@ private def write (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   let strobe := if s.apu.even then s.out0 else s.strobe
   let s := if strobe || s.strobe then { s with strobe, latch1 := s.pad1, latch2 := s.pad2 } else s
   let ppu := PPU.tick s.ppu
+  let ppu := if s.ppu.region.hasFourthDot s.cycles then PPU.tick ppu else ppu
   let irq := APU.irq s.apu || Cartridge.irq ppu.cart
-  { s with ppu, apu := APU.tick s.apu, cycles := s.cycles + 1, nmi := PPU.nmi ppu, irq }
+  let ppu := { ppu with cart := Cartridge.tick ppu.cart }
+  let s := { s with ppu, apu := APU.tick s.apu, cycles := s.cycles + 1, nmi := PPU.nmi ppu, irq }
+  match s.sampler with
+  | none => s
+  | some r => { s with sampler := some (r.tick s.apu fun _ ↦ Cartridge.level s.ppu.cart) }
 
 private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
   let (v, next) := read (before s) a a
@@ -98,7 +136,8 @@ private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
   -- A sprite bit is high in this interval if set before and still set afterward.
   -- https://github.com/100thCoin/AccuracyCoin/blob/725a87f0/AccuracyCoin.asm#L1786-L1803
   if a &&& 0xe007 == 0x2002 then
-    let data := (v &&& 0x9f) ||| (next.ppu.status &&& v &&& 0x60)
+    let high := next.ppu.status ||| next.ppu.cart.video.signature
+    let data := (v &&& 0x9f) ||| (high &&& v &&& 0x60)
     (data, { next with openBus := data, internalBus := data
                        ppu := { next.ppu with latch := data } })
   else (v, next)
@@ -106,9 +145,19 @@ private def readOne (s : Devices) (a : Nat) : UInt8 × Devices :=
 private def writeOne (s : Devices) (a : Nat) (v : UInt8) : Devices :=
   after (write { before (release s 0) with openBus := v, internalBus := v } a v)
 
+/-- The address that a halted CPU reads on idle cycles, and the one that selects its
+    registers during a transfer. A 2A03 repeats the interrupted read. A register then
+    sees it more than once. The 2A07 fixed that in a way that nobody has explained yet.
+    Here its halted CPU touches no register at all.
+    https://www.nesdev.org/wiki/DMA#Register_conflicts -/
+private def halted (region : Region) (a : Nat) : Nat × Nat :=
+  if region == .pal && 0x2000 ≤ a && a < 0x4020 then (0x4018, 0) else (a, a)
+
 /-- A write cannot halt the CPU. Both DMA engines wait for the next read.
     A DMC get can displace an OAM get. Each OAM put needs a completed get. -/
 private def transfer (s : Devices) (halt a : Nat) : Devices := Id.run do
+  let (halt, _) := halted s.ppu.region halt
+  let (a, select) := halted s.ppu.region a
   let page := s.oamPage
   let mut index := if page.isSome then 0 else 256
   let base := (page.getD 0).toNat <<< 8
@@ -132,11 +181,11 @@ private def transfer (s : Devices) (halt a : Nat) : Devices := Id.run do
       return { bus with dma := some { nmiEdge := edge, nmi, irq, firstNmi } }
     if bus.apu.even then
       if dmc.isSome && delay == 0 then
-        let (sample, next) := read (before bus) (dmc.getD 0) a
+        let (sample, next) := read (before bus) (dmc.getD 0) select
         bus := after { next with apu := APU.supply next.apu sample }
         dmc := none
       else if index < 256 then
-        let (v, next) := read (before bus) (base + index) a
+        let (v, next) := read (before bus) (base + index) select
         bus := after next
         data := some v
       else bus := (readOne bus a).2
@@ -186,23 +235,50 @@ def powerWith (cart : Cartridge.State) (profile : PowerOn) (video := true) : Sta
   let cpu : CPU.State := ⟨0,0,0,0,0x24,0,fun _ => 0⟩
   let ram : ByteArray := ⟨Array.ofFn profile.ram⟩
   -- Every falling M2 edge stays aligned to the selected CPU/PPU phase.
-  let cart := { cart with m2Phase := profile.dot.val }
+  let cart := Cartridge.alignClock cart profile.dot.val
   let initial : PPU.State := if video then PPU.init cart else
-    { cart, warming := true, pixels := { framebuffer := ByteArray.empty, emphasis := ByteArray.empty } }
+    { PPU.init cart with pixels := { framebuffer := ByteArray.empty, emphasis := ByteArray.empty } }
   let ppu := { initial with dot := profile.dot.val, cycles := profile.dot.val }
   -- Shift the entire audio clock. Flipping just the DMA bit would put
   -- the DMC shifter and frame sequencer on the wrong half-cycle.
-  let apu := if profile.getFirst then APU.init else APU.tick APU.init
+  let apu := APU.init cart.region
+  let apu := if profile.getFirst then apu else APU.tick apu
   ((Bus.reset interface).run { cpu, bus := { ram, ppu, apu, pad2Connected := profile.pad2Connected } }).2
 
 def power (cart : Cartridge.State) : State := powerWith cart {}
 
-def load (rom : ByteArray) : Except String State := do
-  let cart ← Cartridge.parseWith .compatibility rom
+/-- The header chooses the region and its usual startup unless the caller does. -/
+def load (rom : ByteArray) (region : Option Region := none) (startup : Option Startup := none) :
+    Except String State := do
+  let cart ← Cartridge.parseWith .compatibility rom region startup
   return power cart
 
+/-- A cold start with a disk in the drive. The caller supplies the BIOS. -/
+def loadDisk (bios image : ByteArray) : Except String State := do
+  return power (← Cartridge.parseDisk bios image)
+
+private def onCart (s : State) (f : Cartridge.State → Cartridge.State) : State :=
+  { s with bus.ppu.cart := f s.bus.ppu.cart }
+
+/-- Change the disk between pictures. Zero ejects it. A program notices a swap
+    only if the drive was empty for a few pictures. -/
+def insertSide (s : State) (side : Nat) : Except String State := do
+  let cart ← Cartridge.insertSide s.bus.ppu.cart side
+  return onCart s fun _ ↦ cart
+
+/-- Work the coin slots and the service button of a Vs. System. A coin holds its
+    line for 40ms to 70ms, which is from 3 to 4 pictures. -/
+def setPanel (s : State) (coin1 coin2 service : Bool) : State :=
+  let bit := fun (on : Bool) (b : UInt8) ↦ if on then b else 0
+  { s with bus.panel := bit coin1 0x20 ||| bit coin2 0x40 ||| bit service 4 }
+
+/-- Set the DIP switches of a Vs. System. Bit 0 is switch 1. -/
+def setSwitches (s : State) (switches : UInt8) : State :=
+  onCart s (Cartridge.withSwitches · switches.toUInt32)
+
 def softReset (s : State) : State :=
-  let ppu := PPU.softReset s.bus.ppu
+  let ppu := s.bus.ppu
+  let ppu := if ppu.cart.startup == .famicom then ppu else PPU.softReset ppu
   let bus := { s.bus with
     apu := APU.softReset s.bus.apu
     oamPage := none
@@ -218,13 +294,14 @@ def runFrameOrJam (s : State) (pad1 pad2 : UInt8) : Except String State := do
   unless s.bus.pad2Connected || pad2 == 0 do throw "controller 2 is disconnected"
   let completed := fun (p : PPU.State) => p.frame + (if p.scanline >= 240 then 1 else 0)
   let startFrame := completed s.bus.ppu
-  let mut current := {s with bus := {s.bus with pad1,pad2}}
-  for _ in [:16000] do
+  let mut current := {s with bus := s.bus.hold pad1 pad2}
+  -- An instruction takes at least two cycles and a picture at most 35,464.
+  for _ in [:18000] do
     current := step current
     if current.jammed then return current
     if current.bus.fault then throw "DMA failed to finish"
     if completed current.bus.ppu != startFrame then return current
-  throw "no frame boundary within 16000 instructions"
+  throw "no frame boundary within 18000 instructions"
 
 /-- A jam is a terminal CPU state. Ordinary callers require a complete picture. -/
 def runFrame (s : State) (pad1 pad2 : UInt8) : Except String State := do
@@ -239,7 +316,7 @@ private theorem release_cycles (s : Devices) (a : Nat) :
 
 private theorem write_cycles (s : Devices) (a : Nat) (v : UInt8) :
     (write s a v).cycles = s.cycles := by
-  unfold write
+  unfold write writeConsole writeCart
   repeat' first | rfl | split
 
 private theorem after_cycles (s : Devices) : (after s).cycles = s.cycles + 1 := by
