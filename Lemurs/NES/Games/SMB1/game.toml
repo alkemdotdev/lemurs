@@ -1,7 +1,99 @@
-id = "nes/smb1"
-target = "smb1-opening"
+display_name = "Super Mario Bros."
+publisher = "Nintendo"
+year = 1985
+summary = "Mario’s quest to rescue the princess spans 32 stages across eight worlds."
+
+[site]
+category_order = ["any", "warps", "warpless"]
+page = "overview"
+legacy_frame_article = "first-step"
+
+[commands]
+check = "smb1-opening"
 replay = "nes-smb1"
-grader = "smb1-stage"
+search = "nes-smb1"
+stage = "smb1-stage"
+
+[replay]
+engines = true
+
+[graders.full-game]
+runner = "lake"
+target = "nes-smb1"
+requires = ["frame-timing", "work-ram", "palette-indices"]
+
+[revisions]
+world = "cartridge.json"
+
+[categories.any]
+grader = "full-game"
+display_name = "Any%"
+rule_version = 1
+revision = "world"
+timing = "NTSC"
+clock = "elapsed"
+label = "Start to victory"
+unit = "ms"
+score_unit = "frames"
+direction = "min"
+rule = "Reach the ending by any route, including glitches and arbitrary code execution (ACE). Count from the first Start press through the frame when the game enters victory mode in World 8. The closing prompt confirms the finish later."
+
+[categories.warps]
+grader = "full-game"
+display_name = "Any% (no ACE)"
+rule_version = 1
+revision = "world"
+timing = "NTSC"
+clock = "movie"
+label = "Movie time"
+unit = "ms"
+score_unit = "frames"
+direction = "min"
+rule = "Reach the axe in World 8-4 without arbitrary code execution. Warp Zones and other glitches are allowed."
+
+[categories.warpless]
+grader = "full-game"
+display_name = "Warpless"
+rule_version = 1
+revision = "world"
+timing = "NTSC"
+clock = "movie"
+label = "Movie time"
+unit = "ms"
+score_unit = "frames"
+direction = "min"
+rule = "Clear all 32 stages in order and reach the axe in World 8-4 without using Warp Zones."
+
+[[articles]]
+slug = "movement"
+display_name = "Movement and subpixels"
+
+[[articles]]
+slug = "worlds"
+display_name = "Worlds and Warp Zones"
+
+[[articles]]
+slug = "enemies"
+display_name = "Enemy spawning"
+
+[[articles]]
+slug = "timing"
+display_name = "The 21-frame rule"
+
+[[articles]]
+slug = "first-step"
+display_name = "World 1-1 frame comparison"
+
+[[credits]]
+name = "bootgod"
+role = "Cartridge scan"
+source = "https://nescartdb.com/profile/view/836/super-mario-bros"
+
+[links]
+"Instruction booklet" = "https://www.nintendo.co.jp/clv/manuals/en/pdf/CLV-P-NAAAE.pdf"
+"Speedrun.com" = "https://www.speedrun.com/smb1"
+"NES debugger" = "/docs/nes/"
+"Lean source" = "/docs/lean/Lemurs/NES/Games/SMB1/FullGame/"
 
 # Observe each boundary and its preceding frame, then check the full recording.
 

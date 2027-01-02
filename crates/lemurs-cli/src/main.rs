@@ -6,7 +6,7 @@ mod search;
 
 use clap::{Parser, Subcommand};
 use lemurs_replay::trace::{Level, Trace};
-use lemurs_workspace::{MovieEngine, ReplayOptions, Workspace};
+use lemurs_workspace::{ReplayOptions, Workspace};
 
 #[derive(Parser)]
 #[command(
@@ -53,14 +53,12 @@ enum Command {
         /// Replay a local movie using the selected game's input and timing rules.
         #[arg(long, value_name = "FILE", conflicts_with_all = ["cross_check", "compare"])]
         movie: Option<std::path::PathBuf>,
-        /// Replay in Lean (default), native or batched mode. Compare and compare-batched
-        /// check native or batched playback against Lean at each frame.
-        #[arg(
-            long,
-            requires = "movie",
-            value_name = "lean|native|batched|compare|compare-batched"
-        )]
-        engine: Option<MovieEngine>,
+        /// Select a platform engine by ID or alias. Defaults to the reference.
+        #[arg(long, requires = "movie")]
+        engine: Option<String>,
+        /// Compare selected frames against the reference engine.
+        #[arg(long, requires = "engine")]
+        compare_with: Option<String>,
         /// Write a new file with measured replay and judging costs for each batch.
         #[arg(long, requires = "movie", value_name = "FILE")]
         profile: Option<std::path::PathBuf>,
@@ -73,7 +71,13 @@ enum Command {
     /// Try single-button edits or row deletions in a reviewed NES recording.
     Search(search::Search),
     /// List game IDs available in this checkout.
-    List,
+    List {
+        /// Export the complete platform and game registry, including site-only games.
+        #[arg(long)]
+        json: bool,
+    },
+    /// List engines, aliases and observations for each platform.
+    Engines { platform: Option<String> },
     /// Check an explicit game, or infer it from the current folder.
     Check { game: Option<String> },
     /// Compare JSON traces at the same level and clock (bare arrays are frames).
@@ -177,6 +181,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             cross_check,
             movie,
             engine,
+            compare_with,
             profile,
             headless,
         } => {
@@ -189,7 +194,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     &rom,
                     &movie,
                     ReplayOptions {
-                        engine,
+                        engine: engine.as_deref(),
+                        compare_with: compare_with.as_deref(),
                         profile: profile.as_deref(),
                         headless,
                     },
@@ -207,10 +213,44 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Command::Grade(args) => args.run()?,
         Command::Search(args) => args.run()?,
-        Command::List => {
+        Command::List { json } => {
             let workspace = Workspace::find(&std::env::current_dir()?)?;
-            for game in workspace.games()? {
-                println!("{}", game.id);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&workspace.registry()?)?);
+            } else {
+                for game in workspace.games()? {
+                    println!("{}", game.id);
+                }
+            }
+        }
+        Command::Engines { platform } => {
+            let catalog = Workspace::find(&std::env::current_dir()?)?.registry()?;
+            if let Some(name) = &platform
+                && !catalog.platforms.contains_key(name)
+            {
+                return Err(format!("unknown platform '{name}'").into());
+            }
+            for (name, p) in &catalog.platforms {
+                if platform.as_ref().is_some_and(|chosen| chosen != name) {
+                    continue;
+                }
+                let Some(default) = &p.playback.replay else {
+                    println!("{name}: no replay engines");
+                    continue;
+                };
+                println!("{} ({name})", p.display_name);
+                for (id, e) in &p.playback.engines {
+                    let aliases = std::iter::once(e.adapter.as_str())
+                        .chain(e.aliases.iter().map(String::as_str))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    let reference = if *id == default.reference {
+                        " [reference]"
+                    } else {
+                        ""
+                    };
+                    println!("  {id}{reference} ({aliases})   {}", e.provides.join(", "));
+                }
             }
         }
         Command::Check { game } => {

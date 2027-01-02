@@ -2,11 +2,15 @@
 import Icon from '../../../../site/src/components/Icon.astro';
 import { shortDate, type readRecords } from '../../../../site/src/lib/records';
 import Cover from './cover.astro';
-import overview from './overview.json';
 import { chapters } from './film/chapters';
 
-interface Props { ledger: ReturnType<typeof readRecords>; href: string }
-const { ledger, href } = Astro.props;
+interface Props {
+  ledger: ReturnType<typeof readRecords>; href: string; platformHref?: string;
+  publisher: string; year: number; title: string; summary: string;
+  credits: { name: string; role: string; source?: string }[];
+}
+const { ledger, href, platformHref, title, publisher, year, summary, credits }: Props = Astro.props;
+const scan = credits.find(c => c.role === 'Cartridge scan');
 const [record] = ledger.records;
 const [run] = record.seeds;
 const fight = href + 'articles/fights/';
@@ -22,12 +26,13 @@ const caption = [
 <div class="spread">
   <header>
     <div class="byline">
-      <a href="/games/">Games</a> <span>›</span> NES · {overview.publisher} · {overview.year}
+      <a href="/games/">Games</a> <span>›</span>
+      {platformHref ? <a href={platformHref}>NES</a> : 'NES'} · {publisher} · {year}
     </div>
-    <h1>{overview.title}</h1>
-    <p class="abstract"><strong>TL;DR</strong> {overview.summary}</p>
+    <h1>{title}</h1>
+    <p class="abstract"><strong>TL;DR</strong> {summary}</p>
     <div class="record">
-      <a href={overview.links['Cartridge scan · bootgod']} class="sleeve" aria-label="See the original Kung Fu cartridge scan by bootgod"><Cover/></a>
+      {scan?.source && <a href={scan.source} class="sleeve" aria-label={'See the original Kung Fu cartridge scan by ' + scan.name}><Cover/></a>}
       <section aria-labelledby="records">
         <h2 id="records">{record.category} · {record.version}</h2>
         <table id="board" aria-label="Fastest tool-assisted run">
