@@ -4,24 +4,24 @@
 
 Speedrunners can spend years chasing a single frame. A replay shows that a time is possible. Proving it’s the fastest means ruling out every earlier finish under the same rules.
 
-**We’re starting with the NES.** Today we can replay complete runs and prove timing limits for individual moves. Our next goal is to prove the fastest way through a stage. Eventually, we want to do the same for an entire game.
+We started with the [Nintendo Entertainment System](https://lemurs.alkem.dev/nes/). We can replay complete runs and prove timing limits for individual moves. Our next goal is to prove the fastest way through a stage. Eventually, we want to do the same for an entire game.
 
 [Games](https://lemurs.alkem.dev/games/) · [Guide](https://lemurs.alkem.dev/guide/) · [Docs](https://lemurs.alkem.dev/docs/) · [Contribute](https://lemurs.alkem.dev/guide/contribute/)
 
 ## From a record to a proof
 
-- **Prove a limit.** We model consoles and games in Lean, a programming language that checks mathematical proofs. A proof can show that no legal sequence of inputs reaches the goal before a given frame.
-- **Find a faster run.** We use Rust to replay and compare routes. We try different button presses and measure how much time they save at the finish.
+- **Prove a limit.** We [model consoles and games in Lean](https://lemurs.alkem.dev/docs/lean/), a programming language that checks mathematical proofs. A proof can show that no legal sequence of inputs reaches the goal before a given frame.
+- **Find a faster run.** Our Rust tools replay controller inputs, compare routes and measure how much time a change saves at the finish.
 
 ![A stronger proof raises the minimum time. A faster replay lowers the best known time. The fastest possible finish lies between them.](docs/brand/speedrun-bounds.svg)
 
 When a run matches that lower bound, it’s optimal for that model and rule set.
 
-## Elián’s Super Mario Bros. run uses controller 2 for five frames
+## Elián uses controller 2 for five frames in Super Mario Bros.
 
-[Open Elián’s Any% replay on frame 3,426](https://lemurs.alkem.dev/games/nes/smb1/replay/?run=elian&frame=3426). Step back one frame and controller 2 goes idle. It sends inputs from frame 3,426 through frame 3,430, when the game enters victory mode.
+[Open Elián’s Any% replay on frame 3,426](https://lemurs.alkem.dev/nes/smb1/replay/?run=elian&frame=3426). Step back one frame and controller 2 goes idle. It sends inputs from frame 3,426 through frame 3,430, when the game enters victory mode.
 
-[![The gold column shows both controllers on frame 3,426 of Elián’s Super Mario Bros. Any% replay.](docs/contributing/smb1-replay/controllers-1260.webp)](https://lemurs.alkem.dev/games/nes/smb1/replay/?run=elian&frame=3426)
+[![The gold column shows both controllers on frame 3,426 of Elián’s Super Mario Bros. Any% replay.](docs/contributing/smb1-replay/controllers-1260.webp)](https://lemurs.alkem.dev/nes/smb1/replay/?run=elian&frame=3426)
 
 We tried four changes on controller 2, toggling A or B on either frame 3,429 or frame 3,430. Three recordings ended before victory. The fourth stopped the CPU. [None of the four edits saved a frame](Lemurs/NES/Games/SMB1/Search.md).
 
@@ -31,9 +31,9 @@ You can inspect the inputs without a ROM. For synchronized video, open your own 
 
 | Area | Start here |
 | --- | --- |
-| Speedruns | [See how the first four floors of Kung Fu save 165 frames](https://lemurs.alkem.dev/games/nes/kungfu/articles/first-clear/). |
+| Speedruns | [See how the first four floors of Kung Fu save 165 frames](https://lemurs.alkem.dev/nes/kungfu/articles/first-clear/). |
 | Emulation | [Step through an NES program](https://lemurs.alkem.dev/docs/nes/) or [compare emulator speed and accuracy](https://lemurs.alkem.dev/docs/nes-benchmarks/). |
-| Mathematics | [Read the Lean proof that Dash can skip drawing with interrupts off](https://lemurs.alkem.dev/docs/lean/#withoutIRQ). |
+| Mathematics | [Read the Lean proof that Dash can skip drawing with interrupts off](https://lemurs.alkem.dev/docs/lean/dash/#withoutIRQ). |
 
 ## Check a game locally
 
