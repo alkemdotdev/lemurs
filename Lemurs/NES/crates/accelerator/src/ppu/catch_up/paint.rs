@@ -81,18 +81,41 @@ impl Colors {
     }
 }
 
-/// The palettes of one row of tiles. An attribute byte holds four of them for
-/// pairs of tiles, the upper two in its low half.
-#[inline(always)]
-fn palettes(attributes: &[u8; 8], half: u16) -> [u8; 32] {
-    let mut palettes = [[0; 4]; 8];
-    for (palettes, byte) in palettes.iter_mut().zip(attributes) {
-        let pair = u32::from(byte >> half);
-        let left = (pair & 3) * 0x0101;
-        let right = (pair >> 2 & 3) * 0x0101_0000;
-        *palettes = (left | right).to_le_bytes();
+/// The palettes that an attribute byte gives to four neighboring tiles, in the
+/// upper and in the lower two of its rows.
+static PALETTES: [[[u8; 4]; 256]; 2] = {
+    let mut palettes = [[[0; 4]; 256]; 2];
+    let mut i = 0;
+    while i < 512 {
+        let (lower, byte) = (i >> 8, i & 255);
+        let pairs = (byte >> (4 * lower)) as u8;
+        let (left, right) = (pairs & 3, pairs >> 2 & 3);
+        palettes[lower][byte] = [left, left, right, right];
+        i += 1;
     }
+    palettes
+};
+
+/// The palettes of one row of tiles.
+#[inline(always)]
+fn palettes(attributes: &[u8; 8], lower: bool) -> [u8; 32] {
+    let palettes = &PALETTES[usize::from(lower)];
+    let palettes = attributes.map(|byte| palettes[usize::from(byte)]);
     *palettes.as_flattened().as_array().expect("32 tiles")
+}
+
+#[test]
+fn a_tile_gets_the_palette_of_its_quadrant() {
+    for byte in 0..=255u8 {
+        let attributes = std::array::from_fn(|i| byte.rotate_left(i as u32));
+        for v in 0..0x80u16 {
+            // The chip shifts the byte by this much. See `background_tick`.
+            let quadrant = ((v >> 4) & 4) | (v & 2);
+            let expected = attributes[usize::from(v & 31) / 4] >> quadrant & 3;
+            let found = palettes(&attributes, v & 0x40 != 0)[usize::from(v & 31)];
+            assert_eq!(found, expected, "byte {byte:02x}, scroll position {v:02x}");
+        }
+    }
 }
 
 /// The scroll position `tiles` tiles further right, at most one nametable.
@@ -144,7 +167,7 @@ impl<'a> Background<'a> {
             let page = self.nametables[usize::from(v >> 10) & 3];
             let names = &page.as_chunks::<32>().0[usize::from(v >> 5) & 31];
             let attributes = &page[0x3c0..].as_chunks::<8>().0[usize::from(v >> 7) & 7];
-            let palettes = palettes(attributes, v >> 4 & 4);
+            let palettes = palettes(attributes, v & 0x40 != 0);
             let first = usize::from(v & 31);
             let tiles = names[first..].iter().zip(&palettes[first..]);
             for (&name, &palette) in tiles.take(columns.end - column) {
