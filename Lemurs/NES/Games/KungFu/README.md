@@ -178,9 +178,11 @@ interval is 1 frame longer.
   It appears on frame 13,865. Removing the final attacks on frames
   12,829 through 13,008 loses a life on frame 13,518 and earns no finish.
 
-Our runs build on eien86 and Phil’s route. The site includes the gameplay
-pictures and shows button cues during the fights. The cartridge, full
-controller streams and raw memory traces stay private.
+Our runs build on eien86 and Phil’s route. The articles publish the
+[complete button schedules](Book/Inputs) for the Wizard pass and the two
+knife routes. The reader can scrub each hold and generate the exact P1
+bytes locally. Original BK2 archives, the cartridge and raw memory
+traces stay private.
 [The split data](splits.json) records the
 SHA-256 of each QuickNES P1 stream padded to 14,256 frames and the
 concatenated post-frame RAM rows. The QuickNES core SHA-256 was

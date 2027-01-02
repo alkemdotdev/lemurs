@@ -93,6 +93,8 @@ const visible=(buttons:string)=>buttons==='None'?'No buttons':buttons;
     <p>From the Lemurs checkout, set <code>ROM</code> to the local game and run these commands with the downloaded file. The standalone runner supplies the two starting pictures.</p>
     <pre><code>{'work=$(mktemp -d)\npython3 -B Lemurs/NES/Games/KungFu/Headless/build.py "$work" --check\n"$work/game" "$ROM" '+filename+'.pads'}</code></pre>
     <p>For an independent replay, map A, B, Select, Start, Up, Down, Left and Right to bits 0 through 7. A zero byte releases all buttons. The downloaded P1 file contains {fmt(plan.end)} bytes. Its SHA-256 is <code class="hash">{plan.hash}</code>.</p>
+    <p>The <a href="https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games/KungFu/Independent/README.md">QuickNES checker</a> starts the game twice using your local libretro core and compares the finish pictures, working memory and rescue. Set <code>CORE</code> to the path of that core.</p>
+    <pre><code>{'python3 -B Lemurs/NES/Games/KungFu/Independent/quicknes.py "$CORE" "$ROM" '+filename+'.pads'}</code></pre>
   </details>
 </section>
 <script>

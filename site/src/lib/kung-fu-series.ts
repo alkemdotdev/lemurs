@@ -1,6 +1,12 @@
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { z } from 'astro/zod';
 
+export const firstSub = {
+  href: '/blog/kung-fu-sub-330/',
+  title: 'Kung Fu — How a knife jump broke 3:30',
+  summary: 'We waited 22 frames on floor 3, took a lethal hit in midair and finished our first sub-3:30 tool-assisted run in 3:29.921.',
+};
+
 export const series = {
   href: '/blog/kung-fu/',
   title: 'Taking apart Kung Fu on the NES',

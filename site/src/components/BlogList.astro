@@ -3,11 +3,20 @@ import { Image } from 'astro:assets';
 import { artwork } from '../lib/artwork';
 import { posts, dateLabel } from '../lib/library';
 import Icon from './Icon.astro';
-import { series, chapters } from '../lib/kung-fu-series';
+import { series, chapters, firstSub } from '../lib/kung-fu-series';
 import Frame from '../../../Lemurs/NES/Games/KungFu/Book/Frame.astro';
+import knifeSheet from '../../../Lemurs/NES/Games/KungFu/AirStairs/sheets/jump-7496.webp?url&no-inline';
 const articles=await posts();
 ---
 <div class="post-list">
+  <a href={firstSub.href} class="serial">
+    <div class="frame still">
+      <!-- Picture 7,551 is tile 55. Use x = 0 px, y = 100 px from that picture. -->
+      <div class="jump" role="img" aria-label="A knife reaches Thomas’s foot at the stairs on floor 3." style={{backgroundImage:'url('+knifeSheet+')'}}></div>
+    </div>
+    <div><span>NES · Full replay</span><h3>{firstSub.title}</h3><p>{firstSub.summary}</p></div>
+    <Icon name="arrow" size={28} />
+  </a>
   <a href={series.href} class="serial">
     <div class="frame"><Frame frame={7277} alt="Thomas kicks above the Giant on floor 3." crop={[64,103,128,84]} link={false}/></div>
     <div><span>{chapters.length} parts · NES</span><h3>{series.title}</h3><p>{series.summary}</p></div>
@@ -29,6 +38,8 @@ const articles=await posts();
 .post-list p {max-width:56ch}
 .serial span {font-size:16px;color:var(--muted)}
 .frame {min-width:0}
+.still{background:var(--night)}
+.jump{margin:auto;width:128px;height:176px;background-size:4096px 3840px;background-position:-3584px -3080px;image-rendering:pixelated}
 @media(max-width:620px){.serial .frame {grid-column:1/-1}}
 @media(max-width:620px){.post-list a{grid-template-columns:minmax(0,1fr) 30px}.post-list img{display:none}}
 </style>

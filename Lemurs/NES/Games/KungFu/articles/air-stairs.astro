@@ -20,6 +20,7 @@ const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games
   the exit. The second stops long enough for a high knife to catch up.
   To repeat the second attempt, use the 3:30.287 inputs through frame 7,453.
   Count controller rows from 1, including lag. These cues need frame advance.
+  <a href="/blog/kung-fu-sub-330/">Watch the full 3:29.921 replay</a> from power-on.
 </p>
 <ol>
   <li>On frame 7,454, release Left for <strong>22 frames</strong>.</li>
@@ -77,6 +78,12 @@ const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games
   the 128th subtraction. Starting at 112 normally takes 56 updates.
 </p>
 <p>
+  Let <var>c</var> be the initial offset. After <var>n</var> updates the
+  counter reads <strong>(<var>c</var> − 2<var>n</var>) mod 256</strong>.
+  Look for the first <em>positive</em> value of <var>n</var> that gives zero.
+  Starting at zero still costs a full trip around the counter.
+</p>
+<p>
   The extra scroll costs 72 frames. Thomas then has to walk to the
   staircase. The game checks his previous screen position and starts
   the climb once x falls below 92 px. The game already sees x = 20 px
@@ -105,7 +112,11 @@ const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games
   <figcaption>The first rise comes 4 frames after the climb starts. The next height check after crossing 64 px starts the bonus.</figcaption>
 </figure>
 <p>
-  The jump takes seven rises instead of nine. Two intervals of 24 frames
+  To finish, Thomas needs <var>y</var> − 8<var>n</var> &lt; 64.
+  For heights of at least 64 px, the number of rises is
+  <strong>⌊(<var>y</var> − 64) / 8⌋ + 1</strong>. At 135 px he needs
+  9 rises to reach 63 px. At 116 px he needs 7 to reach 60 px.
+  Two intervals of 24 frames
   save 48 frames. Take away the 21 frames lost on the approach and Thomas
   reaches the bonus <strong>27 frames ahead</strong>.
 </p>
@@ -133,6 +144,15 @@ const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games
   11 frames earlier, including both presses of Up on floor 3.
   <strong>The second jump now starts on frame 7,522.</strong>
 </p>
+<h3>Take the same hit on the ground</h3>
+<p>
+  Remove Up on frames 1,978 and 1,979 and keep everything else the same.
+  Thomas still enters the stairs on frame 1,996 and the knife still hits.
+  He starts the climb at y = 143 px instead of 116 px. That costs three
+  more rises. The 11-frame clock pushes the next load from frame 2,874 to
+  frame 2,951. The jump saves <strong>77 frames against this standing hit</strong>.
+  Against the earlier route that avoided the knife, the gain is 11 frames.
+</p>
 <table>
   <thead><tr><th>Game A route</th><th>Visible exit</th><th>Elapsed</th><th>Time</th></tr></thead>
   <tbody>
@@ -147,6 +167,20 @@ const source = 'https://github.com/alkemdotdev/lemurs/blob/main/Lemurs/NES/Games
   Mr. X. The rescue card on frame 13,832 confirms the two-jump clear.
 </p>
 
+<h2>Check the finish on an independent emulator</h2>
+<p>
+  The first picture without READY is frame 487. The last enemies disappear
+  at the final stairs on frame 13,092. The difference is 12,605 frames.
+  At the recorded NTSC rate, <strong>12,605 × 59,561 / 3,579,546 = 209.738s</strong>
+  to the nearest millisecond. Both QuickNES starts and the rendered Lemurs
+  replays agree on the finish and the rescue. The headless program also
+  matched all 2,048 bytes of QuickNES working memory on every row from 2
+  through 14,256. The first startup row differs.
+</p>
+<p>
+  This is a tool-assisted time. The <a href="/blog/kung-fu-pass/">route
+  that walks past the Wizard</a> uses a different trick and takes longer.
+</p>
 <h2>Replay the two jumps from power-on</h2>
 <RunInputs name="double" />
 <details>
