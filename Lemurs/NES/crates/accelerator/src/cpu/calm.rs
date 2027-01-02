@@ -637,7 +637,7 @@ pub(crate) fn run(
     let mut open = 0;
     while left >= LONGEST {
         if interrupts.accepted {
-            if matches!(cpu.pc, 0x2000..=0x5fff) {
+            if matches!(cpu.pc, 0x2000..=0x5fff) || bytes.is_empty() && cpu.pc >> 13 == 3 {
                 // A device would notice the two discarded reads at PC.
                 break;
             }

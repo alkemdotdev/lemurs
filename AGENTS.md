@@ -169,6 +169,10 @@ Run the [AccuracyCoin cartridge](Lemurs/NES/Accuracy.md) from power-on.
 Report failed, missing, skipped, timed-out and blocked cases separately.
 Never count them as passes.
 
+Describe a cartridge board [once in Lean](Lemurs/NES/Boards/README.md). Take
+its expected values from the documentation. Run its family tests and the board
+fuzzer.
+
 ## Share work safely
 
 Use the [handoff guide](docs/contributing/agents.md#hand-off-work-across-models) for parallel work.

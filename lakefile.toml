@@ -4,6 +4,35 @@ defaultTargets = ["Lemurs", "dash-model"]
 [[lean_lib]]
 name = "Lemurs"
 
+# These modules hold data. The C compiler spends minutes on them at -O3 and gains
+# nothing. `Boards.State`, which runs the data, stays in the library above.
+[[lean_lib]]
+name = "NESBoards"
+roots = [
+  "Lemurs.NES.Boards.BandaiIremJaleco",
+  "Lemurs.NES.Boards.ChineseASIC",
+  "Lemurs.NES.Boards.Discrete",
+  "Lemurs.NES.Boards.DiskAndArcade",
+  "Lemurs.NES.Boards.Extended256",
+  "Lemurs.NES.Boards.Extended256More",
+  "Lemurs.NES.Boards.Extended343",
+  "Lemurs.NES.Boards.Extended343More",
+  "Lemurs.NES.Boards.Extended423",
+  "Lemurs.NES.Boards.Extended512",
+  "Lemurs.NES.Boards.Homebrew",
+  "Lemurs.NES.Boards.Konami",
+  "Lemurs.NES.Boards.MMC3Clones",
+  "Lemurs.NES.Boards.MMC3Licensed",
+  "Lemurs.NES.Boards.MMC5",
+  "Lemurs.NES.Boards.Microwire",
+  "Lemurs.NES.Boards.MulticartsA",
+  "Lemurs.NES.Boards.MulticartsB",
+  "Lemurs.NES.Boards.NamcoTaitoSunsoft",
+  "Lemurs.NES.Boards.Nintendo",
+  "Lemurs.NES.Boards.TengenSachen",
+]
+moreLeancArgs = ["-O1"]
+
 [[lean_exe]]
 name = "dash-model"
 root = "Lemurs.Toy.Games.Dash.Main"

@@ -1,0 +1,120 @@
+//! The devices that a board can carry. Mirrors `Boards/Parts.lean`.
+pub(crate) mod a12_counter;
+mod eeprom;
+mod fds_sound;
+mod mmc5_sound;
+mod namco163_sound;
+#[cfg(test)]
+mod sound_tests;
+mod sunsoft5b_sound;
+mod vrc6_sound;
+mod vrc7_sound;
+
+mod sound_tables {
+    include!(concat!(env!("OUT_DIR"), "/sound_generated.rs"));
+}
+
+pub(crate) use a12_counter::A12Counter;
+use eeprom::Eeprom;
+use fds_sound::FdsSound;
+use mmc5_sound::Mmc5Sound;
+use namco163_sound::Namco163Sound;
+use sunsoft5b_sound::Sunsoft5BSound;
+use vrc6_sound::Vrc6Sound;
+use vrc7_sound::Vrc7Sound;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Part {
+    A12Counter,
+    Eeprom,
+    Mmc5Sound,
+    Vrc6Sound,
+    Vrc7Sound,
+    Namco163Sound,
+    Sunsoft5BSound,
+    FdsSound,
+}
+
+impl Part {
+    /// Whether time changes anything that the program or a listener can notice.
+    pub(super) fn needs_clock(self, audible: bool) -> bool {
+        match self {
+            Part::A12Counter => false,
+            Part::Eeprom | Part::Mmc5Sound | Part::Namco163Sound | Part::FdsSound => true,
+            // The program cannot read these chips.
+            Part::Vrc6Sound | Part::Vrc7Sound | Part::Sunsoft5BSound => audible,
+        }
+    }
+
+    pub(super) fn makes_sound(self) -> bool {
+        !matches!(self, Part::A12Counter | Part::Eeprom)
+    }
+}
+
+/// Every part exists on every board. A board only reaches those that it names.
+#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, Default, PartialEq, Eq)]
+pub(crate) struct Parts {
+    pub(crate) a12: A12Counter,
+    eeprom: Eeprom,
+    mmc5: Mmc5Sound,
+    vrc6: Vrc6Sound,
+    vrc7: Vrc7Sound,
+    namco163: Namco163Sound,
+    sunsoft5b: Sunsoft5BSound,
+    fds: FdsSound,
+}
+
+impl Parts {
+    pub(super) fn send(&mut self, part: Part, port: u32, value: u32) {
+        match part {
+            Part::A12Counter => self.a12.send(port, value),
+            Part::Eeprom => self.eeprom.send(port, value),
+            Part::Mmc5Sound => self.mmc5.send(port, value),
+            Part::Vrc6Sound => self.vrc6.send(port, value),
+            Part::Vrc7Sound => self.vrc7.send(port, value),
+            Part::Namco163Sound => self.namco163.send(port, value),
+            Part::Sunsoft5BSound => self.sunsoft5b.send(port, value),
+            Part::FdsSound => self.fds.send(port, value),
+        }
+    }
+
+    pub(super) fn ask(&self, part: Part, port: u32) -> u32 {
+        match part {
+            Part::A12Counter => u32::from(self.a12.pending),
+            Part::Eeprom => self.eeprom.ask(port),
+            Part::Mmc5Sound => self.mmc5.ask(port),
+            Part::Namco163Sound => self.namco163.ask(port),
+            Part::FdsSound => self.fds.ask(port),
+            // The program can only write these chips.
+            Part::Vrc6Sound | Part::Vrc7Sound | Part::Sunsoft5BSound => 0,
+        }
+    }
+
+    /// Advance one part by some CPU cycles. The A12 counter follows the PPU.
+    pub(super) fn advance(&mut self, part: Part, cycles: u32, audible: bool) {
+        match part {
+            Part::A12Counter => {}
+            Part::Eeprom => (0..cycles).for_each(|_| self.eeprom.tick()),
+            Part::Mmc5Sound => self.mmc5.advance(cycles, audible),
+            Part::Vrc6Sound => self.vrc6.advance(cycles),
+            Part::Vrc7Sound => self.vrc7.advance(cycles),
+            Part::Namco163Sound => self.namco163.advance(cycles),
+            Part::Sunsoft5BSound => self.sunsoft5b.advance(cycles),
+            Part::FdsSound => self.fds.advance(cycles),
+        }
+    }
+
+    /// What one sound chip adds to the console's mixer.
+    pub(super) fn level(&self, part: Part) -> i32 {
+        match part {
+            Part::A12Counter | Part::Eeprom => 0,
+            Part::Mmc5Sound => self.mmc5.level(),
+            Part::Vrc6Sound => self.vrc6.level(),
+            Part::Vrc7Sound => self.vrc7.level(),
+            Part::Namco163Sound => self.namco163.level(),
+            Part::Sunsoft5BSound => self.sunsoft5b.level(),
+            Part::FdsSound => self.fds.level(),
+        }
+    }
+}

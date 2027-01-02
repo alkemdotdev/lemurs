@@ -3,22 +3,30 @@
 use std::{env, path::PathBuf, process::Command};
 
 fn main() {
-    // Pages also builds native rustdoc. CI compares these four kernels
-    // with fresh Lean output. Switching back to native must rerun Lake.
+    // The fuzzer plays boards that nobody built if this variable chooses some.
+    println!("cargo:rustc-check-cfg=cfg(synthetic)");
+    println!("cargo:rerun-if-env-changed=LEMURS_SYNTHETIC");
+    if env::var_os("LEMURS_SYNTHETIC").is_some() {
+        println!("cargo:rustc-cfg=synthetic");
+    }
+    // Pages also builds native rustdoc. CI compares these kernels with fresh Lean
+    // output. Switching back to native must rerun Lake.
     println!("cargo:rerun-if-env-changed=LEMURS_RUSTDOC");
     if env::var("TARGET").as_deref() == Ok("wasm32-unknown-unknown")
         || env::var("LEMURS_RUSTDOC").as_deref() == Ok("1")
     {
         let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
         println!("cargo:rerun-if-changed=wasm");
-        for device in ["cpu", "calm", "apu", "ppu", "boot"] {
+        for device in ["cpu", "calm", "apu", "ppu", "boards", "sound", "boot"] {
             let file = format!("{device}_generated.rs");
             std::fs::copy(PathBuf::from("wasm").join(&file), out.join(file))
                 .expect("regenerate the browser sources with lake exe nes-codegen");
         }
         return;
     }
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+    // Ask at run time. A copied target directory keeps the path of its origin.
+    let package = env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets the package directory");
+    let root = PathBuf::from(package).join("../../../..");
     for path in [
         "lean-toolchain",
         "lakefile.toml",
@@ -38,12 +46,11 @@ fn main() {
             println!("cargo:rerun-if-changed={}", path.display());
         }
     }
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("Lemurs/NES/Accelerator").display()
-    );
+    for models in ["Lemurs/NES/Accelerator", "Lemurs/NES/Boards"] {
+        println!("cargo:rerun-if-changed={}", root.join(models).display());
+    }
     let status = Command::new("lake")
-        .args(["exe", "nes-codegen"])
+        .args(["exe", "nes-codegen", "--vectors"])
         .arg(env::var_os("OUT_DIR").expect("Cargo output directory"))
         .current_dir(root)
         .status()

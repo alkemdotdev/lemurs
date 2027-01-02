@@ -1,244 +1,76 @@
+import Lemurs.NES.Boards
+import Lemurs.NES.Boards.DiskTrack
+
 /-!
-NTSC NROM, CNROM, PxROM (MMC2), TxROM (Sharp and NEC MMC3) and HKROM (MMC6).
-The PPU presents addresses with `observe` separately from transferring data.
-The profile starts with zero RAM, linear MMC3 CHR slots and enabled WRAM except on MMC6. Save files
-and battery persistence across power cycles are outside the machine state.
+# NES cartridges
+
+Read an iNES or NES 2.0 image, or the sides of a disk, and plug the board into
+the console. `Boards/` describes the boards. The PPU presents addresses with `observe` separately from
+transferring data. Save files and battery persistence across power cycles are
+outside the machine state.
 
 * https://www.nesdev.org/wiki/INES
 * https://www.nesdev.org/wiki/NES_2.0
 * https://www.nesdev.org/wiki/Submapper
-* https://www.nesdev.org/wiki/NROM
-* https://www.nesdev.org/wiki/CNROM
-* https://www.nesdev.org/wiki/MMC2
-* https://www.nesdev.org/wiki/MMC6
-* https://www.nesdev.org/wiki/MMC3#IRQ_Specifics
-* https://forums.nesdev.org/viewtopic.php?p=310935#p310935
-* https://forums.nesdev.org/viewtopic.php?p=311338#p311338 (the MMC6 counter)
+* https://www.nesdev.org/wiki/FDS_file_format
 -/
 
 namespace Lemurs.NES.Cartridge
+open Boards
+
+abbrev MMC3Chip := Boards.MMC3Chip
+abbrev State := Boards.State
+
+@[inline] def cpuRead (c : State) (addr : Nat) (openBus : UInt8) : UInt8 :=
+  (c.cpuFetch addr openBus).1
+@[inline] def cpuFetch (c : State) (addr : Nat) (openBus : UInt8) (cycle : UInt32 := 0) :
+    UInt8 × State := c.cpuFetch addr openBus cycle
+@[inline] def cpuWrite (c : State) (addr : Nat) (v : UInt8) (cycle : UInt32 := 0) : State :=
+  Boards.State.cpuWrite c addr v cycle
+@[inline] def ppuRead (c : State) (addr : Nat) : UInt8 := Boards.State.ppuRead c addr
+@[inline] def ppuFetch (c : State) (addr : Nat) : UInt8 × State := Boards.State.ppuFetch c addr
+@[inline] def ppuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
+  Boards.State.ppuWrite c addr v
+@[inline] def observe (c : State) (addr dot : Nat) : State := Boards.State.observe c addr dot
+@[inline] def tick (c : State) : State := Boards.State.tick c
+@[inline] def irq (c : State) : Bool := Boards.State.irq c
+/-- What the sound chips on the board add to `APU.mix`. -/
+def level (c : State) : Int := c.parts.level c.board.parts
+def softReset (c : State) : State := Boards.State.softReset c
 
 private def zeros (n : Nat) : ByteArray := ⟨Array.replicate n 0⟩
 
-/-- Each half of the pattern table has two bank registers. Power-on values
-are a profile choice. Both halves start on FD, with all banks set to zero. -/
-structure MMC2 where
-  prg : UInt8 := 0
-  lowFD : UInt8 := 0
-  lowFE : UInt8 := 0
-  highFD : UInt8 := 0
-  highFE : UInt8 := 0
-  lowSelectFE : Bool := false
-  highSelectFE : Bool := false
-  deriving Inhabited
+/-- A blank development board with 32 KiB of program memory, 8 KiB of pattern
+RAM and 8 KiB of work RAM, unless the caller supplies other chips. -/
+def blank (mapper : Nat := 0) (submapper : Nat := 0) (prg : ByteArray := zeros 32768)
+    (chrRom : ByteArray := .empty) (wram : ByteArray := zeros 8192) : State :=
+  let board := (Boards.find mapper submapper).getD nrom
+  Boards.State.powerOn {
+    board, prg, chrRom, wram, chrRam := if chrRom.isEmpty then zeros 8192 else .empty
+    ciram := zeros 2048, inner := zeros board.innerBytes }
 
-/-- Headers distinguish the common IRQ types but cannot identify every
-    die revision. Set this field explicitly for a known revision A. MMC6
-    interrupts at zero like Sharp B/C and clears its counter like NEC B/C. -/
-inductive MMC3Chip where
-  | sharpBC | sharpA | necBC | necA | mmc6
-  deriving Inhabited, BEq, Repr
+instance : EmptyCollection State := ⟨blank⟩
 
-private def MMC3Chip.reloadBits : MMC3Chip → UInt8
-  | .sharpBC | .sharpA => 0x80
-  | .necA => 0xf0
-  | .necBC | .mmc6 => 0xff
+/-- Choose the revision of a counter whose chip is known. -/
+def withChip (c : State) (chip : MMC3Chip) : State :=
+  { c with parts.a12.chip := chip }
 
-/-- Whether a clock that leaves the counter at zero interrupts again.
-    The other chips need a transition to zero. -/
-private def MMC3Chip.interruptsAtZero (chip : MMC3Chip) : Bool :=
-  chip == .sharpBC || chip == .mmc6
+/-- Shift the edges of the CPU clock M2 against the PPU's dots. -/
+def alignClock (c : State) (phase : Nat) : State :=
+  { c with parts.a12.m2Phase := phase }
 
-/-- The default is a blank NROM-256 development board with CHR RAM. -/
-structure State where
-  mapper : Nat := 0
-  submapper : Nat := 0
-  prg : ByteArray := zeros 32768
-  chr : ByteArray := zeros 8192
-  chrRam : Bool := true
-  wram : ByteArray := zeros 8192
-  ciram : ByteArray := zeros 2048
-  vertical : Bool := false
-  fourScreen : Bool := false
-  conflicts : Bool := true
-  chrBank : UInt8 := 0
-  mmc2 : MMC2 := {}
-  chip : MMC3Chip := .sharpBC
-  select : UInt8 := 0
-  banks : ByteArray := ⟨#[0, 2, 4, 5, 6, 7, 0, 1]⟩
-  ramControl : UInt8 := 0x80
-  latch : UInt8 := 0
-  counter : UInt8 := 0
-  -- A forced reload needs one more qualified edge before it can re-arm.
-  reload : Bool := false
-  reloadBlocked : Bool := false
-  enabled : Bool := false
-  pending : Bool := false
-  a12 : Bool := false
-  lowSince : Nat := 0
-  /-- Falling M2 edges at dots 3, 6, … for phase 0. Phases 1 and 2 shift them later. -/
-  m2Phase : Nat := 0
-  deriving Inhabited
+/-- Plug the cartridge into the usual console of another region. -/
+def withRegion (c : State) (region : Region) : State :=
+  { c with region, parts.a12.region := region
+           startup := c.board.startup.getD (Startup.ofRegion region) }
 
-private def prgOffset (c : State) (addr : Nat) : Nat :=
-  if c.mapper == 9 then
-    if addr < 0xa000 then ((c.mmc2.prg.toNat <<< 13) + (addr &&& 0x1fff)) % c.prg.size
-    else c.prg.size - (0x10000 - addr)
-  else if c.mapper != 4 then (addr - 0x8000) % c.prg.size
-  else
-    let slot := (addr >>> 13) &&& 3
-    let count := c.prg.size >>> 13
-    let bank := if slot == 3 then count - 1
-      else if slot == 1 then c.banks[7]!.toNat &&& 63
-      else if (slot == 0) == (c.select &&& 0x40 == 0) then c.banks[6]!.toNat &&& 63
-      else count - 2
-    ((bank % count) <<< 13) + (addr &&& 0x1fff)
-
-private def isMMC6 (c : State) : Bool := c.mapper == 4 && c.submapper == 1
-
--- A9 selects the half. A10 and A11 are unconnected on the internal RAM.
-private def mmc6Permissions (c : State) (offset : Nat) : UInt8 :=
-  if offset < 512 then c.ramControl >>> 4 else c.ramControl >>> 6
-
-private def mmc6Read (c : State) (offset : Nat) (openBus : UInt8) : UInt8 :=
-  if c.ramControl &&& 0xa0 == 0 then openBus
-  else if mmc6Permissions c offset &&& 2 == 0 then 0
-  else c.wram[offset]!
-
-def cpuRead (c : State) (addr : Nat) (openBus : UInt8) : UInt8 :=
-  if addr >= 0x8000 && addr <= 0xffff then c.prg[prgOffset c addr]!
-  else if isMMC6 c then
-    if addr < 0x7000 || addr >= 0x8000 then openBus else mmc6Read c (addr % 1024) openBus
-  else if addr >= 0x6000 && addr < 0x8000 && c.ramControl &&& 0x80 != 0 && !c.wram.isEmpty then
-    c.wram[(addr - 0x6000) % c.wram.size]!
-  else openBus
-
-/-- At one value on the bus, all four 1 KiB windows read alike in every
-permission state. Two reads in a program can find different values there,
-because the last address byte stays on the bus. -/
-theorem mmc6_read_mirror (c : State) (mapper : c.mapper = 4) (sub : c.submapper = 1)
-    (bus : UInt8) (offset : Fin 1024) (window : Fin 4) :
-    cpuRead c (0x7000 + window.val * 1024 + offset.val) bus =
-      cpuRead c (0x7000 + offset.val) bus := by
-  have read (n : Nat) (lo : 0x7000 ≤ n) (hi : n < 0x8000) :
-      cpuRead c n bus = mmc6Read c (n % 1024) bus := by
-    simp [cpuRead, isMMC6, mapper, sub, Nat.not_lt.mpr lo, Nat.not_le.mpr hi]
-  rw [read _ (by omega) (by omega), read _ (by omega) (by omega)]
-  congr 1
-  omega
-
-private def writeMMC2 (c : State) (addr : Nat) (v : UInt8) : State :=
-  let m := c.mmc2
-  let bank := v &&& 0x1f
-  match addr >>> 12 with
-  | 0xa => { c with mmc2 := { m with prg := v &&& 0xf } }
-  | 0xb => { c with mmc2 := { m with lowFD := bank } }
-  | 0xc => { c with mmc2 := { m with lowFE := bank } }
-  | 0xd => { c with mmc2 := { m with highFD := bank } }
-  | 0xe => { c with mmc2 := { m with highFE := bank } }
-  | 0xf => { c with vertical := v &&& 1 == 0 }
-  | _ => c
-
-def cpuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
-  if addr < 0x6000 || addr > 0xffff then c
-  else if addr < 0x8000 then
-    if isMMC6 c then
-      if addr < 0x7000 || mmc6Permissions c (addr % 1024) &&& 3 != 3 then c
-      else { c with wram := c.wram.set! (addr % 1024) v }
-    else if c.wram.isEmpty || c.ramControl &&& 0xc0 != 0x80 then c
-    else { c with wram := c.wram.set! ((addr - 0x6000) % c.wram.size) v }
-  else if c.mapper == 3 then
-    { c with chrBank := if c.conflicts then v &&& cpuRead c addr 0 else v }
-  else if c.mapper == 9 then writeMMC2 c addr v
-  else if c.mapper != 4 then c
-  else match addr &&& 0xe001 with
-    -- MMC6 holds the permission register clear while bank select bit 5 is low.
-    | 0x8000 =>
-      let control := if isMMC6 c && v &&& 0x20 == 0 then 0 else c.ramControl
-      { c with select := v, ramControl := control }
-    | 0x8001 => { c with banks := c.banks.set! (c.select.toNat &&& 7) v }
-    | 0xa000 => if c.fourScreen || c.submapper == 2 then c else { c with vertical := v &&& 1 == 0 }
-    | 0xa001 =>
-      if isMMC6 c && c.select &&& 0x20 == 0 then c else { c with ramControl := v }
-    | 0xc000 => { c with latch := v }
-    | 0xc001 =>
-      -- Every write sets the high bits, including during the inhibit window.
-      { c with counter := c.counter ||| c.chip.reloadBits, reload := !c.reloadBlocked }
-    | 0xe000 => { c with enabled := false, pending := false }
-    | _ => { c with enabled := true }
-
-private def chrOffset (c : State) (addr : Nat) : Nat :=
-  if c.mapper == 4 then
-    let slot := (addr >>> 10) ^^^ (if c.select &&& 0x80 == 0 then 0 else 4)
-    let bank := if slot < 4 then
-        (c.banks[slot >>> 1]!.toNat &&& 0xfe) ||| (slot &&& 1)
-      else c.banks[slot - 2]!.toNat
-    ((bank <<< 10) + (addr &&& 0x3ff)) % c.chr.size
-  else if c.mapper == 3 then ((c.chrBank.toNat <<< 13) + addr) % c.chr.size
-  else if c.mapper == 9 then
-    let m := c.mmc2
-    let bank := if addr < 0x1000 then (if m.lowSelectFE then m.lowFE else m.lowFD)
-      else if m.highSelectFE then m.highFE else m.highFD
-    ((bank.toNat <<< 12) + (addr &&& 0xfff)) % c.chr.size
-  else addr % c.chr.size
-
-private def ntOffset (c : State) (addr : Nat) : Nat :=
-  if c.fourScreen then addr &&& 0xfff
-  else if c.vertical then addr &&& 0x7ff
-  else ((addr >>> 1) &&& 0x400) ||| (addr &&& 0x3ff)
-
-/-- Inspect the current mapping without asserting the read strobe. -/
-def ppuRead (c : State) (addr : Nat) : UInt8 :=
-  let a := addr &&& 0x3fff
-  if a < 0x2000 then c.chr[chrOffset c a]!
-  else if a < 0x3f00 then c.ciram[ntOffset c a]!
-  else 0
-
-private def latchMMC2 (c : State) (a : Nat) : State :=
-  let m := c.mmc2
-  if a == 0x0fd8 then { c with mmc2 := { m with lowSelectFE := false } }
-  else if a == 0x0fe8 then { c with mmc2 := { m with lowSelectFE := true } }
-  else if a >= 0x1fd8 && a <= 0x1fdf then { c with mmc2 := { m with highSelectFE := false } }
-  else if a >= 0x1fe8 && a <= 0x1fef then { c with mmc2 := { m with highSelectFE := true } }
-  else c
-
-/-- Complete a PPU read. The triggering byte comes from the old bank.
-Only the next transfer sees the new MMC2 selection. -/
-@[inline] def ppuFetch (c : State) (addr : Nat) : UInt8 × State :=
-  (ppuRead c addr, if c.mapper == 9 then latchMMC2 c (addr &&& 0x3fff) else c)
-
-def ppuWrite (c : State) (addr : Nat) (v : UInt8) : State :=
-  let a := addr &&& 0x3fff
-  if a < 0x2000 then
-    if c.chrRam then { c with chr := c.chr.set! (chrOffset c a) v } else c
-  else if a < 0x3f00 then { c with ciram := c.ciram.set! (ntOffset c a) v }
-  else c
-
-/-- Count falling M2 edges in (lowSince, dot]. Present the raw PPU address
-before mirroring, including addresses from CPU-driven PPU accesses. -/
-def observe (c : State) (addr : Nat) (dot : Nat) : State :=
-  if c.mapper != 4 then c
-  else
-    let high := addr &&& 0x1000 != 0
-    if high == c.a12 then c
-    else if !high then { c with a12 := false, lowSince := dot }
-    else if (dot - c.m2Phase) / 3 < (c.lowSince - c.m2Phase) / 3 + 3 then
-      { c with a12 := true }
-    else
-      let next := if c.counter == 0 || c.reload then c.latch else c.counter - 1
-      let fire := next == 0 && (c.chip.interruptsAtZero || c.counter != 0)
-      { c with a12 := true, counter := next, reload := false, reloadBlocked := c.reload
-               pending := c.pending || (c.enabled && fire) }
-
-def irq (c : State) : Bool := c.pending
-
-/-- The console's reset button does not drive a reset pin on these boards. -/
-def softReset (c : State) : State := c
+/-- Choose what the power switch and the reset button do. Do so after the region. -/
+def withStartup (c : State) (startup : Startup) : State := { c with startup }
 
 /-- iNES byte 8 seldom distinguishes absent RAM from one 8 KiB bank.
 Compatibility follows the iNES convention on every supported mapper. Board
-default omits unrequested WRAM on NROM, CNROM and PxROM and assumes one bank
-on TxROM. Both honor battery, trainer and explicit sizes.
+default omits unrequested WRAM unless every board of that type had it. Both honor
+battery, trainer and explicit sizes.
 NES 2.0 always uses the sizes in the header. -/
 inductive LegacyRAM where
   | compatibility
@@ -249,98 +81,212 @@ private def romBytes (unit lo hi : Nat) : Nat :=
   if hi == 15 then (1 <<< (lo >>> 2)) * (2 * (lo &&& 3) + 1)
   else (hi * 256 + lo) * unit
 
-private def ramBytes (b : Nat) : Except String Nat := do
-  if b &&& 15 != 0 && b >>> 4 != 0 then
-    throw "separate volatile and nonvolatile RAM chips are unsupported"
-  let shift := (b &&& 15) ||| (b >>> 4)
-  return if shift == 0 then 0 else 64 <<< shift
+/-- Volatile and battery-backed chips together. -/
+private def ramBytes (b : Nat) : Nat :=
+  let size := fun shift ↦ if shift == 0 then 0 else 64 <<< shift
+  size (b &&& 15) + size (b >>> 4)
 
-private def chipSize (n lo hi : Nat) : Bool :=
-  n >= lo && n <= hi && n &&& (n - 1) == 0
+/-- What the 16 header bytes say. -/
+structure Header where
+  nes2 : Bool
+  mapper : Nat
+  submapper : Nat
+  prgSize : Nat
+  chrSize : Nat
+  /-- `none` if the format cannot tell. -/
+  workSize : Option Nat
+  chrRamSize : Option Nat
+  /-- Another ROM follows the patterns. -/
+  extraRom : Bool
+  region : Region
+  pins : Pins
+  video : VideoChip
+  /-- The expansion device that byte 15 names, or zero. -/
+  device : Nat
+  deriving Repr
 
-/-- Parse one NTSC home-console image. Reject unsupported board combinations
-before allocating memory. Traditional iNES images may contain a trailing title. -/
-def parseWith (policy : LegacyRAM) (rom : ByteArray) : Except String State := do
+/-- Consoles of the extended list, from 3 up, that need chips of their own. -/
+private def extended : List String := [
+  "a famiclone with decimal mode", "an EPSM sound module", "a VT01", "a VT02", "a VT03",
+  "a VT09", "a VT32", "a VT369", "a UM6578", "a Famicom Network System"]
+
+/-- Whether an image is for a Vs. System, and the picture processor of its
+console. An old header cannot name the chip of a Vs. System, so it gets a 2C03.
+Mapper 99 is the mainboard of a Vs. System whatever an old header says. -/
+private def console (nes2 : Bool) (mapper kind detail : Nat) : Except String (Bool × VideoChip) := do
+  match kind with
+  | 0 => return if mapper == 99 && !nes2 then (true, .type2C03) else (false, .composite)
+  | 1 =>
+    if !nes2 then return (true, .type2C03)
+    let some chip := VideoChip.ofVs (detail &&& 15)
+      | throw s!"unknown Vs. System video chip {detail &&& 15}"
+    match detail >>> 4 with
+    | 0 => return (true, chip)
+    | 5 | 6 => throw "a Vs. DualSystem needs two consoles"
+    | n => throw s!"unsupported Vs. System protection {n}"
+  | 2 => return (false, .type2C03)
+  | _ =>
+    if !nes2 then throw "an old header names a Vs. System and a PlayChoice-10 at once"
+    let n := detail &&& 15
+    throw s!"unsupported console type {n}, {((extended[n - 3]?).filter fun _ ↦ n ≥ 3).getD "reserved"}"
+/-- Byte 12 of NES 2.0. A game for several regions starts on an NTSC console. -/
+private def timing : Nat → Region
+  | 1 => .pal
+  | 3 => .dendy
+  | _ => .ntsc
+
+private def hex (b : UInt8) : String := b.toBitVec.toHex
+
+/-- An old image leaves bytes 12 to 15 clear. Anything else there is a signature
+that a tool wrote over the header, and then byte 7 means nothing either. Letters
+in bytes 7 to 15 can look like NES 2.0, as in `Ni0330`. They set bits of bytes 12
+and 14 that NES 2.0 leaves clear. Old headers mean NTSC unless the caller names a
+region. Hardly any dump sets the PAL bit in byte 9, so an image that does needs a
+decision by the caller.
+https://www.nesdev.org/wiki/INES#Variant_comparison -/
+def header (rom : ByteArray) (region : Option Region := none) : Except String Header := do
+  if rom.size < 16 then throw s!"expected a header of 16 bytes, found a file of {rom.size} bytes"
+  if rom.extract 0 4 == "UNIF".toUTF8 then throw "UNIF is unsupported, so convert the file to NES 2.0"
+  if rom.extract 0 4 != ⟨#[0x4e, 0x45, 0x53, 0x1a]⟩ then
+    let found := String.intercalate " " ((rom.extract 0 4).toList.map hex)
+    throw s!"expected an iNES file that starts with 4e 45 53 1a, found {found}"
   let b := fun (i : Nat) => rom[i]!.toNat
-  if rom.size < 16 then throw "truncated iNES header"
-  if b 0 != 0x4e || b 1 != 0x45 || b 2 != 0x53 || b 3 != 0x1a then
-    throw "missing iNES signature"
-  let nes2 := b 7 &&& 0x0c == 8
-  if b 7 &&& 3 != 0 then throw "expected a standard NES or Famicom"
-  if nes2 then
-    if b 12 != 0 && b 12 != 2 then throw "image does not support NTSC"
-    if b 13 != 0 || b 15 >= 64 then throw "reserved NES 2.0 header bits set"
-    let battery := b 6 &&& 2 != 0
-    if battery != (b 10 >= 16 || b 11 >= 16) then throw "inconsistent NES 2.0 battery flag"
-    if b 14 != 0 then throw "miscellaneous ROMs are unsupported"
-  else
-    if b 7 &&& 0x0c != 0 || b 12 + b 13 + b 14 + b 15 != 0 then
-      throw "ambiguous legacy iNES header"
-    if b 9 &&& 1 != 0 then throw "expected NTSC iNES"
-  let mapper := (b 6 >>> 4) ||| (b 7 &&& 240) ||| (if nes2 then (b 8 &&& 15) <<< 8 else 0)
-  let submapper := if nes2 then b 8 >>> 4 else 0
-  unless (mapper == 0 && submapper == 0) || (mapper == 3 && submapper <= 2) ||
-      (mapper == 4 && (submapper <= 2 || submapper == 4)) ||
-      (mapper == 9 && submapper == 0) do
-    throw s!"unsupported mapper {mapper}.{submapper}"
+  let nes2 := b 7 &&& 0x0c == 8 && (b 12 ||| b 14) &&& 0xfc == 0
+  let archaic := !nes2 && (b 7 &&& 0x0c != 0 || b 12 + b 13 + b 14 + b 15 != 0)
+  let b7 := if archaic then 0 else b 7
+  if !nes2 && region.isNone && !archaic && b 9 &&& 1 != 0 then
+    throw "an old header asks for PAL, so name a region"
   let hi := if nes2 then b 9 else 0
-  let prgSize := romBytes 16384 (b 4) (hi &&& 15)
-  let chrSize := romBytes 8192 (b 5) (hi >>> 4)
-  let trainer := b 6 &&& 4 != 0
-  let prgStart := if trainer then 528 else 16
-  let chrStart := prgStart + prgSize
-  let endPos := chrStart + chrSize
-  if endPos > rom.size then throw "truncated trainer, PRG ROM or CHR ROM"
-  let extra := rom.size - endPos
-  if extra != 0 && (nes2 || (extra != 127 && extra != 128)) then
-    throw "unexpected data after CHR"
-  let noDefault := policy == .boardDefault && mapper != 4 && b 6 &&& 6 == 0
-  let wramSize ← if nes2 then ramBytes (b 10) else
-    pure (if b 8 == 0 && noDefault then 0 else max 1 (b 8) * 8192)
-  let chrRamSize ← if nes2 then ramBytes (b 11) else pure (if chrSize == 0 then 8192 else 0)
-  if wramSize > 8192 || (trainer && wramSize < 512) then throw "unsupported WRAM size"
-  let mmc6 := mapper == 4 && submapper == 1
-  if mmc6 && (wramSize != 1024 || b 6 &&& 8 != 0) then
-    throw "MMC6 requires 1 KiB of work RAM and two-screen mirroring"
-  if mapper == 9 && (chrSize == 0 || b 6 &&& 8 != 0) then
-    throw "MMC2 requires CHR ROM and switchable two-screen mirroring"
-  let (prgMin, prgMax, chrMax) := match mapper with
-    | 3 => (16384, 32768, 2097152)
-    | 4 => (32768, 524288, 262144)
-    | 9 => (32768, 131072, 131072)
-    | _ => (16384, 32768, 8192)
-  if !chipSize prgSize prgMin prgMax then throw "unsupported PRG ROM size"
-  if (chrSize == 0) == (chrRamSize == 0) ||
-      !chipSize (chrSize + chrRamSize) 8192 chrMax then
-    throw "expected one addressable CHR ROM or CHR RAM"
-  let ram := zeros wramSize
-  let fourScreen := b 6 &&& 8 != 0
+  let mapper := (b 6 >>> 4) ||| (b7 &&& 240) ||| (if nes2 then (b 8 &&& 15) <<< 8 else 0)
+  let (arcade, video) ← console nes2 mapper (b7 &&& 3) (b 13)
+  let device := if nes2 then b 15 &&& 127 else 0
   return {
-    ramControl := if mmc6 then 0 else 0x80
-    mapper, submapper, fourScreen, vertical := b 6 &&& 1 != 0
-    chip := if mmc6 then .mmc6 else if mapper == 4 && submapper == 4 then .necBC else .sharpBC
+    nes2, mapper, video, device
+    -- Old images of Magic Card games mean submapper 1, and so do those of mapper 191
+    -- with 256 KiB of patterns.
+    -- https://www.nesdev.org/wiki/INES_Mapper_006
+    -- https://www.nesdev.org/wiki/INES_Mapper_191
+    submapper := if nes2 then b 8 >>> 4
+      else if mapper == 6 || (mapper == 191 && b 5 == 32) then 1 else 0
+    prgSize := romBytes 16384 (b 4) (hi &&& 15)
+    chrSize := romBytes 8192 (b 5) (hi >>> 4)
+    workSize := if nes2 then some (ramBytes (b 10))
+      else if archaic || b 8 == 0 then none else some (b 8 * 8192)
+    chrRamSize := if nes2 then some (ramBytes (b 11)) else none
+    extraRom := nes2 && b 14 &&& 3 != 0 && b7 &&& 3 != 2
+    region := region.getD (if nes2 then timing (b 12 &&& 3) else .ntsc)
+    pins := { vertical := b 6 &&& 1 != 0, battery := b 6 &&& 2 != 0
+              fourScreen := b 6 &&& 8 != 0 || arcade, trainer := b 6 &&& 4 != 0
+              arcade, crossed := arcade && device == 5 } }
+
+/-- No dump comes close. Slots hold offsets of 32 bits. -/
+private def largest : Nat := 1 <<< 28
+
+/-- Parse one home-console image. Reject unsupported board combinations before
+allocating memory. The chips are never larger than the file, and RAM has at most
+8 MiB. Ignore what follows the patterns, such as the title of an old image, unless
+byte 14 announces another ROM. A given region replaces the one in the header. A
+given startup replaces the usual one of the board or the region. -/
+def parseWith (policy : LegacyRAM) (rom : ByteArray) (region : Option Region := none)
+    (startup : Option Startup := none) : Except String State := do
+  let h ← header rom region
+  let some board := Boards.find h.mapper h.submapper
+    | throw s!"unsupported mapper {h.mapper}.{h.submapper}"
+  if h.extraRom && !board.extraRom then
+    throw s!"{board.name} has no use for the extra ROM that byte 14 of the header announces"
+  let prgStart := if h.pins.trainer then 528 else 16
+  let chrStart := prgStart + h.prgSize
+  let endPos := chrStart + h.chrSize
+  if rom.size > largest then throw s!"expected at most {largest} bytes, found {rom.size}"
+  if endPos > rom.size then
+    throw s!"the header asks for {h.prgSize} bytes of PRG ROM and {h.chrSize} bytes of CHR ROM, \
+      so expected {endPos} bytes in the file, found {rom.size}"
+  if endPos == rom.size && h.extraRom then
+    throw "byte 14 of the header announces another ROM, but the file ends after CHR ROM"
+  if h.prgSize == 0 then throw "the header names no PRG ROM"
+  if h.prgSize % 2048 != 0 then
+    throw s!"expected a multiple of 2048 bytes of PRG ROM, found {h.prgSize}"
+  if h.chrSize % 1024 != 0 then
+    throw s!"expected a multiple of 1024 bytes of CHR ROM, found {h.chrSize}"
+  let absent := policy == .boardDefault && !board.alwaysWork && !h.pins.battery && !h.pins.trainer
+  let workSize := h.workSize.getD (if h.pins.arcade then 2048 else if absent then 0 else board.legacyWork)
+  let chrRamSize := h.chrRamSize.getD
+    (if h.chrSize == 0 then max board.legacyPatterns board.legacyChrRam else board.legacyChrRam)
+  let chrRamSize := max chrRamSize board.alwaysPatterns
+  if h.chrSize + chrRamSize == 0 && State.needsPatterns board then
+    throw s!"{board.name} needs CHR ROM or CHR RAM, and the header names neither"
+  let ram := zeros workSize
+  let inner := zeros board.innerBytes
+  -- A trainer below $6000 can cross into the work RAM.
+  let low := min 512 (0x6000 - board.trainerAt)
+  let start := board.trainerAt - 0x6000
+  -- Each byte goes where a program would store it. Without RAM there it is lost.
+  let inRam := h.pins.trainer && workSize != 0
+  let cart := withRegion (region := h.region) <| Boards.State.powerOn {
+    board, pins := h.pins, video := h.video
     prg := rom.extract prgStart chrStart
-    chr := if chrSize == 0 then zeros chrRamSize else rom.extract chrStart endPos
-    chrRam := chrSize == 0
-    ciram := zeros (if fourScreen then 4096 else 2048)
-    wram := if trainer then rom.copySlice 16 ram (0x1000 % wramSize) 512 else ram
-    conflicts := mapper == 3 && submapper != 1
-  }
+    chrRom := rom.extract chrStart endPos
+    chrRam := zeros chrRamSize
+    wram := if !inRam then ram else (List.range (512 - low)).foldl (init := ram) fun ram i ↦
+      ram.set! ((start + i) % workSize) rom[16 + low + i]!
+    ciram := zeros (if h.pins.fourScreen then 4096 else 2048)
+    inner := if h.pins.trainer then rom.copySlice 16 inner (board.trainerAt - 0x5000) low else inner
+    disk := if h.extraRom then rom.extract endPos rom.size else .empty }
+  return (startup.map (withStartup cart)).getD cart
 
 def parse (rom : ByteArray) : Except String State := parseWith .boardDefault rom
 
 /-- Explicit opt-in for a known legacy HKROM board. Return an in-memory NES 2.0
 image for either engine. Preserve the payload and omit any trailing iNES title. -/
 def legacyMMC6Image (rom : ByteArray) : Except String ByteArray := do
-  let c ← parse rom
-  if rom[7]! != 0 then
-    throw s!"expected a legacy iNES image, got NES 2.0 mapper {c.mapper}.{c.submapper}"
-  if c.mapper != 4 then throw s!"expected mapper 4, got mapper {c.mapper}"
-  if c.fourScreen then throw "expected two-screen mirroring, got four screens"
-  let start := if rom[6]! &&& 4 != 0 then 528 else 16
-  let image := rom.extract 0 (start + c.prg.size + (if c.chrRam then 0 else c.chr.size))
+  let h ← header rom
+  let _ ← parse rom
+  if h.nes2 then throw s!"expected a legacy iNES image, got NES 2.0 mapper {h.mapper}.{h.submapper}"
+  if h.mapper != 4 then throw s!"expected mapper 4, got mapper {h.mapper}"
+  if h.pins.fourScreen then throw "expected two-screen mirroring, got four screens"
+  let start := if h.pins.trainer then 528 else 16
+  let image := rom.extract 0 (start + h.prgSize + h.chrSize)
   let image := ((image.set! 7 8).set! 8 0x10).set! 9 0
-  let image := image.set! 10 (if rom[6]! &&& 2 != 0 then 0x40 else 4)
-  return image.set! 11 (if c.chrRam then 7 else 0)
+  let image := image.set! 10 (if h.pins.battery then 0x40 else 4)
+  let image := image.set! 11 (if h.chrSize == 0 then 7 else 0)
+  return (List.range 4).foldl (init := image) fun image i ↦ image.set! (12 + i) 0
+
+/-! ## Disks -/
+
+/-- A disk system with the caller's BIOS, 8 KiB, and the sides of a `.fds` file.
+The first side is in the drive. -/
+def parseDisk (bios image : ByteArray) : Except String State := do
+  if bios.size != 8192 then
+    throw s!"expected 8192 bytes of Disk System BIOS, found {bios.size} bytes"
+  let disk ← DiskTrack.tracks image
+  let drive := withRegion (region := .ntsc) <| Boards.State.powerOn {
+    board := famicomDiskSystem, prg := bios, disk
+    chrRam := zeros 8192, wram := zeros 32768, ciram := zeros 2048 }
+  return drive.insertSide 1
+
+/-- Other boards can have a ROM where a drive has its disk. -/
+def hasDrive (c : State) : Bool := !c.board.insert.isEmpty
+
+def diskSides (c : State) : Nat := if hasDrive c then c.disk.size / DiskTrack.trackCells else 0
+
+/-- Put a side in the drive, counted from 1. Zero ejects the disk. -/
+def insertSide (c : State) (side : Nat) : Except String State := do
+  if !hasDrive c then throw s!"{c.board.name} has no disk drive"
+  if side > diskSides c then throw s!"expected a side from 0 to {diskSides c}, found {side}"
+  return Boards.State.insertSide c side
+
+/-- The disk with everything that the program wrote, as a `.fds` file. -/
+def diskImage (c : State) : Except String ByteArray := do
+  if !hasDrive c then throw s!"{c.board.name} has no disk drive"
+  DiskTrack.image c.disk
+
+/-! ## What the operator of an arcade machine chooses -/
+
+/-- Set the DIP switches, or the solder pads of a board. Bit 0 is switch 1. -/
+def withSwitches (c : State) (switches : UInt32) : State :=
+  Boards.State.remap { c with pins.switches := switches }
+
+/-- Choose the picture processor if the header cannot name it. -/
+def withVideoChip (c : State) (video : VideoChip) : State := { c with video }
 
 end Lemurs.NES.Cartridge

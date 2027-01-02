@@ -3,7 +3,7 @@ import Lemurs.NES.FCEUX
 import Lemurs.NES.FrameEnd
 
 /-! One input per picture, with Lean in charge of the clock and the comparison.
-    The native runner is an optional projection of the NTSC NES. -/
+    The native runner is an optional projection of the NES. -/
 namespace Lemurs.NES.FrameReplay
 
 inductive Engine where
@@ -28,9 +28,16 @@ def parse : String → Except String Engine
 private def Engine.compares (engine : Engine) : Bool :=
   engine == .compare || engine == .compareEventDriven
 
-private def Engine.workerArgs (engine : Engine) (pad2Connected : Bool) : Array String :=
+private def Engine.workerArgs (engine : Engine) (pad2Connected : Bool)
+    (region : Option Region := none) (startup : Option Startup := none) : Array String :=
   let args := if engine == .eventDriven || engine == .compareEventDriven then #["--frames-v2", "--event-driven"]
               else #["--frames-v2"]
+  let args := match region with
+    | none => args
+    | some region => args.push s!"--region={region.name}"
+  let args := match startup with
+    | none => args
+    | some startup => args.push s!"--startup={startup.name}"
   if pad2Connected then args else args.push "--no-pad2"
 
 #guard [Engine.lean, .native, .eventDriven, .compare, .compareEventDriven].all fun e =>
@@ -39,6 +46,8 @@ private def Engine.workerArgs (engine : Engine) (pad2Connected : Bool) : Array S
 #guard Engine.compareEventDriven.workerArgs true == #["--frames-v2", "--event-driven"]
 #guard Engine.compare.workerArgs true == #["--frames-v2"]
 #guard Engine.compareEventDriven.workerArgs false == #["--frames-v2", "--event-driven", "--no-pad2"]
+#guard Engine.eventDriven.workerArgs false (some .pal) (some .famicom) ==
+  #["--frames-v2", "--event-driven", "--region=pal", "--startup=famicom", "--no-pad2"]
 
 structure Picture where
   timing : FrameEnd
@@ -46,9 +55,10 @@ structure Picture where
   colors : ByteArray
   emphasis : ByteArray
 
-def Picture.boundary (f : Picture) : Nat :=
+/-- The dot of the last 240:0, counted from power-on. -/
+def Picture.boundary (f : Picture) (region : Region := .ntsc) : Nat :=
   let t := f.timing
-  FCEUX.profile.dot.val + t.cycles * 3 - ((t.scanline - 240) * 341 + t.dot)
+  FCEUX.profile.dot.val + region.dotsIn t.cycles - ((t.scanline - 240) * 341 + t.dot)
 
 /-- Full rendering supports either both planes or just transferring state.
     Headless requests keep no pixels, or only a half-open interval of rows. -/
@@ -70,9 +80,7 @@ private def prepare (state : Console.State) (capture : Capture) : Except String 
   let size := (stop - first) * 256
   let pixels := state.bus.ppu.pixels
   if pixels.firstRow == first && pixels.framebuffer.size == size then return state
-  let blank : ByteArray := ⟨Array.replicate size 0⟩
-  let next := { pixels with firstRow := first, framebuffer := blank, emphasis := blank }
-  return { state with bus.ppu.pixels := next }
+  return { state with bus.ppu := PPU.selectRows state.bus.ppu first stop }
 
 /-- A CPU jam ends a branch without producing a picture. Transport errors,
     DMA faults and all other emulator failures still throw in IO. -/
@@ -113,16 +121,17 @@ private def exact (h : IO.FS.Handle) (n : Nat) : IO ByteArray := do
   return buf
 
 -- v2 prefixes the entire cartridge with a little-endian byte count.
--- Largest supported image: NES 2.0 CNROM, trainer, 32 KiB PRG and 2 MiB CHR.
+-- The limits are those of the loader.
 private def imageLength (n : Nat) : Except String ByteArray := do
-  let maxBytes := 16 + 512 + 32768 + 2097152
-  unless 16 + 16384 ≤ n && n ≤ maxBytes do
-    throw s!"native image size {n} bytes outside 16400..{maxBytes}"
+  let (least, most) := (16 + 2048, 1 <<< 28)
+  unless least ≤ n && n ≤ most do
+    throw s!"expected an image of {least} to {most} bytes, found {n} bytes"
   return ⟨#[n.toUInt8, (n >>> 8).toUInt8, (n >>> 16).toUInt8, (n >>> 24).toUInt8]⟩
 
 #guard (imageLength 49168).toOption == some ⟨#[16,192,0,0]⟩
 #guard (imageLength 2130448).toOption == some ⟨#[16,130,32,0]⟩
-#guard !(imageLength 2130449).isOk && !(imageLength 16399).isOk
+#guard (imageLength 67108880).isOk
+#guard !(imageLength (2 ^ 28 + 1)).isOk && !(imageLength 2063).isOk
 
 -- Frame packets stay identical to v1. CPU cycles, scanline, dot, PC, A, X, Y, SP and status,
 -- followed by RAM and optionally both 256 × 240 planes. Words are little endian.
@@ -137,6 +146,7 @@ def decode (n : Nat) (packet : ByteArray) (area : Nat := 61440) : Except String 
   for i in [:8] do cycles := cycles * 256 + byte (7-i)
   let r : FrameEnd :=
     ⟨n, word 12, cycles, word 8, word 10, byte 14, byte 15, byte 16, byte 18, byte 17⟩
+  -- A picture ends within 5 lines of line 240 in every region.
   unless 240 ≤ r.scanline && r.scanline < 262 && r.dot ≤ 340 do
     throw s!"invalid native boundary {r.scanline}:{r.dot}"
   let ram := packet.extract 19 2067
@@ -161,13 +171,13 @@ def check (a b : Picture) (firstRow := 0) (candidate := "native") : Except Strin
   checkBytes "emphasis" a.emphasis b.emphasis candidate firstRow
 
 /-- The comparison engine checks all observations before exposing a picture
-    to the judge. A protocol failure or a disagreement never returns a score. -/
+    to the judge. A protocol failure or a disagreement never returns a score.
+    The header chooses the region and its usual startup unless the caller does. -/
 def withEngine (engine : Engine) (rom : ByteArray)
-    (run : Step → IO α) (pad2Connected : Bool := true) : IO α := do
-  let board ← IO.ofExcept (Cartridge.parseWith .compatibility rom)
+    (run : Step → IO α) (pad2Connected : Bool := true) (region : Option Region := none)
+    (startup : Option Startup := none) : IO α := do
+  let board ← IO.ofExcept (Cartridge.parseWith .compatibility rom region startup)
   if engine == .lean then return ← run (← reference board pad2Connected)
-  unless board.mapper == 0 || board.mapper == 3 || board.mapper == 4 do
-    throw <| IO.userError s!"native playback does not support mapper {board.mapper}.{board.submapper}"
   let size ← IO.ofExcept (imageLength rom.size)
   let oracle ← if engine.compares then some <$> reference board pad2Connected else pure none
   let candidate := if engine == .compareEventDriven then "event-driven" else "native"
@@ -175,7 +185,7 @@ def withEngine (engine : Engine) (rom : ByteArray)
   let child ← IO.Process.spawn {
     cmd := "cargo", env
     args := #["run", "--release", "--quiet", "--locked", "-p", "lemurs-nes-accelerator",
-              "--"] ++ engine.workerArgs pad2Connected
+              "--"] ++ engine.workerArgs pad2Connected region startup
     stdin := .piped, stdout := .piped
   }
   try

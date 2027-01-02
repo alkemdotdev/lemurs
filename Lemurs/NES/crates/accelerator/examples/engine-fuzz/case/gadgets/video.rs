@@ -1,5 +1,6 @@
 //! Picture registers, sprite memory and video memory.
 use super::super::{
+    Region,
     asm::Arg::*,
     board::Mapper,
     tables::{NAMES, NOISE, PALETTE, SPRITES, TILES},
@@ -130,14 +131,26 @@ impl Writer<'_> {
     /// there.
     pub fn race_beam(&mut self) {
         let line = self.rng.below(240);
+        let region = self.env.board.region;
+        let [blank, last] = match region {
+            Region::Ntsc => [241, 261],
+            Region::Pal => [241, 311],
+            Region::Dendy => [291, 311],
+        };
+        // PAL refreshes sprite memory from line 265 on.
+        let special = if region == Region::Pal {
+            (265, 0)
+        } else {
+            (last, 338)
+        };
         let (line, dot) = self.rng.pick(&[
-            (241, 0),   // vertical blank begins
-            (261, 1),   // the flags clear
-            (261, 257), // the horizontal scroll returns
-            (261, 280), // the vertical scroll returns
-            (261, 304),
-            (261, 338), // a short frame skips a dot
-            (261, 338),
+            (blank, 0),  // vertical blank begins
+            (last, 1),   // the flags clear
+            (last, 257), // the horizontal scroll returns
+            (last, 280), // the vertical scroll returns
+            (last, 304),
+            (last, 338), // a short frame skips a dot
+            special,
             (0, 0), // stale sprites meet the first pixel
             (line, 0),
             (line, 64), // sprite evaluation begins
@@ -145,8 +158,14 @@ impl Writer<'_> {
             (line, 320), // sprite fetches end
             (239, 340),
         ]);
-        let lines_after_blank = (line + 262 - 242) % 262 + 1;
-        let cycles = (lines_after_blank * 341 + dot) / 3;
+        let lines = last + 1;
+        let lines_after_blank = (line + lines - blank - 1) % lines + 1;
+        let dots = lines_after_blank * 341 + dot;
+        let cycles = if region == Region::Pal {
+            dots * 5 / 16
+        } else {
+            dots / 3
+        };
         let status = self.ppu(2);
         // Turn rendering off there, or on.
         let mask = self.env.mask;

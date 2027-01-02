@@ -43,15 +43,19 @@ impl Ppu {
     /// Repeat the last read of $2002 this many dots after it. It gives the same
     /// answer and only recharges the bus.
     pub(crate) fn repeat_status_read(&mut self, dots: u32) {
+        if self.signature() != 0 {
+            self.low_at += u64::from(dots);
+        }
         self.bit5_at += u64::from(dots);
         self.high_at += u64::from(dots);
     }
 
-    /// Write each byte to $2004, six dots apart, and finish one dot after the
-    /// last write. Sprite memory has to rest until then.
-    pub(crate) fn copy_sprites<const VIDEO: bool>(&mut self, bytes: &[u8]) {
-        self.advance::<VIDEO>(6 * bytes.len() as u32 - 1);
+    /// Write each byte to $2004, two cycles apart, in `dots` dots altogether. The
+    /// last write comes `after` dots before the end. Sprite memory has to rest
+    /// until then.
+    pub(crate) fn copy_sprites<const VIDEO: bool>(&mut self, bytes: &[u8], dots: u32, after: u32) {
+        self.advance::<VIDEO>(dots - after);
         self.load_sprites(bytes);
-        self.catch_up::<VIDEO>(1);
+        self.catch_up::<VIDEO>(after);
     }
 }

@@ -77,7 +77,7 @@ fn stalled_vectors() -> Vec<Scenario> {
 
 /// Stop or start the reader on each cycle around a reload, followed by code
 /// whose write cycles can postpone or swallow the halt.
-fn reader_edges() -> Vec<Scenario> {
+pub fn reader_edges() -> Vec<Scenario> {
     let mut all = vec![];
     let after: [(&str, &[u8]); 4] = [
         ("nop", &[0xea, 0xea, 0xea, 0xea, 0xea]),
@@ -129,7 +129,7 @@ fn reader_edges() -> Vec<Scenario> {
 
 /// Sprite DMA on both phases, from every kind of page, with a sample fetch or
 /// an interrupt edge at the start, in the middle and at the end.
-fn sprite_dma() -> Vec<Scenario> {
+pub fn sprite_dma() -> Vec<Scenario> {
     let mut all = vec![];
     let mut add =
         |name: String, page: u8, oam_addr: u8, at: u64, write: u64, dmc: bool, nmi: bool| {
@@ -267,11 +267,9 @@ fn a_sample_fetch_during_interrupt_entry_gives_one_answer() {
 }
 
 /// The sample fetch stalls the read of the low vector byte, and vertical blank
-/// begins inside the stall. Lean rearms the NMI detector from its state before
-/// the stall, so it serves every one of these edges. `Devices::sample` uses the
-/// state after the stall and takes the edge for one that it already served.
+/// begins inside the stall. The NMI detector goes on from its state before the
+/// stall, so the CPU serves every one of these edges.
 #[test]
-#[ignore = "both Rust engines lose 17 of these 54 NMIs"]
 fn a_sample_fetch_during_interrupt_entry_keeps_the_nmi() {
     for ((nmis, _), names) in interrupts_during_stalled_vectors() {
         assert_eq!(nmis, 1, "{names:?}");

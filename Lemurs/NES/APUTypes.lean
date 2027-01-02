@@ -1,6 +1,6 @@
 import Lemurs.NES.APUChannels
 
-/-! State of the NTSC RP2A03 audio processing unit at a CPU bus boundary. -/
+/-! State of the audio processing unit in a 2A03 or 2A07 at a CPU bus boundary. -/
 namespace Lemurs.NES.APU
 
 /-- The reader and output unit share a single byte of storage. The output clock
@@ -28,6 +28,7 @@ structure DMC where
   deriving Inhabited, Repr, BEq
 
 structure State where
+  region : Region := .ntsc
   channels : Channels.State := {}
   dmc : DMC := {}
   pulse1 : UInt8 := 0

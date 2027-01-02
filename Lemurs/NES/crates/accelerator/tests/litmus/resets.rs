@@ -24,7 +24,7 @@ pub fn scene(a: &mut Asm) {
     a.poke(0x2005, 0).poke(0x2005, 0);
 }
 
-fn soft_resets() -> Vec<Scenario> {
+pub fn soft_resets() -> Vec<Scenario> {
     let mut all = vec![];
     for (name, mask) in [
         ("background", 0x0au8),
@@ -71,7 +71,6 @@ fn a_soft_reset_restarts_the_picture() {
 /// Rendering is off after a reset, so the first row shows one color. The reset
 /// itself draws 21 of those dots before the caller selects rows.
 #[test]
-#[ignore = "both Rust engines keep 21 pixels of an older picture"]
 fn a_soft_reset_draws_its_own_dots() {
     for (s, pictures) in run("soft-resets", soft_resets()) {
         let picture = pictures[4].as_ref().unwrap();
@@ -88,10 +87,8 @@ fn a_jam_reports_an_error() {
     }
 }
 
-/// Lean's `Bus.step` refuses to run a stuck CPU. `Machine::advance` keeps no
-/// such flag and continues behind the opcode if the caller asks again.
+/// Lean's `Bus.step` refuses to run a stuck CPU, and so does `Machine::advance`.
 #[test]
-#[ignore = "both Rust engines play on after a jam"]
 fn a_jam_lasts_until_a_reset() {
     for (s, pictures) in run("jams", jams()) {
         assert!(pictures.iter().all(Result::is_err), "{}", s.name);

@@ -1,5 +1,6 @@
 //! Synthetic PRG and CHR banks each contain their own index.
-use super::{Board, Mapper};
+use super::Board;
+use crate::{Options, Region, Startup};
 
 fn image(flags: u8, prg: u8, chr: u8) -> Vec<u8> {
     let mut rom = vec![0; 16];
@@ -149,6 +150,21 @@ fn mmc3_work_ram_protection_and_open_bus() {
 }
 
 #[test]
+fn work_ram_in_two_windows_is_never_lent_out() {
+    // Mapper 199 shows a second part of the chip at $5000 if it has one.
+    for (shift, second) in [(7, false), (9, true)] {
+        let mut rom = nes2(image(0x70, 2, 0), 0);
+        rom[7] |= 0xc0;
+        rom[10] = shift;
+        rom[11] = 7;
+        let mut b = Board::parse(&rom).unwrap();
+        b.cpu_write(0x5000, 9);
+        assert_eq!(b.cpu_read(0x5000, 3), if second { 9 } else { 3 });
+        assert_eq!(b.ram_window().is_none(), second);
+    }
+}
+
+#[test]
 fn nes2_exponent_sizes_trainer_and_explicit_ram() {
     let mut rom = nes2(image(0x30, 1, 1), 1);
     rom[4] = 56;
@@ -232,44 +248,44 @@ fn mmc6_permissions_and_mirrors() {
     assert_eq!(b.cpu_read(0x7400, 0x55), 0x55);
     b.cpu_write(0xa001, 0xb0);
     assert_eq!(b.cpu_read(0x7400, 0x55), 0x5a);
-    rom[10] = 0x50;
-    assert!(Board::parse(&rom).is_err());
-    rom[10] = 0x40;
-    rom[6] |= 8;
-    assert!(Board::parse(&rom).is_err());
 }
 
 #[test]
-fn reject_bad_mapper_headers_and_sizes_before_allocating() {
-    for (offset, value) in [
-        (7, 9),
-        (8, 1),
-        (8, 0x10),
-        (8, 0x30),
-        (8, 0x50),
-        (6, 0x42),
-        (10, 8),
-        (10, 0x77),
-        (11, 7),
-        (12, 1),
-        (13, 1),
-        (14, 1),
-        (15, 64),
-    ] {
+fn a_trainer_wraps_in_a_small_work_ram() {
+    let mut rom = nes2(image(0x46, 2, 1), 0);
+    rom[10] = 0x31; // 128 bytes and 512 bytes with a battery.
+    let b = Board::parse(&rom).unwrap();
+    // $7000 is byte 4096 of the window, which is byte 256 of these 640.
+    assert_eq!(
+        (b.ram()[256], b.ram()[639], b.ram()[0], b.ram()[127]),
+        (0, 127, 128, 255)
+    );
+}
+
+#[test]
+fn pattern_ram_below_one_window_repeats() {
+    for (shift, size) in [(1, 128), (2, 256), (3, 512), (4, 1024), (7, 8192)] {
+        let mut rom = nes2(image(0x30, 2, 0), 0);
+        rom[11] = shift;
+        let mut b = Board::parse(&rom).unwrap();
+        b.ppu_write(5, 0xab);
+        assert_eq!(b.ppu_read(5 + size % 8192), 0xab);
+        // The event-driven renderer reads whole windows, so it leaves these chips alone.
+        assert_eq!(b.plain_video(), size >= 1024, "{size} bytes");
+    }
+}
+
+#[test]
+fn reject_unknown_boards_and_damaged_images() {
+    for (offset, value) in [(7, 11), (8, 15), (8, 0xf0), (14, 1)] {
         let mut rom = nes2(image(0x40, 2, 1), 0);
         rom[offset] = value;
         assert!(Board::parse(&rom).is_err(), "header[{offset}] = {value:#x}");
     }
-    for rom in [
-        image(0x40, 1, 1),
-        image(0x40, 3, 1),
-        image(0x30, 2, 3),
-        nes2(image(0x30, 2, 1), 3),
-        image(0x30, 4, 1),
-        nes2(image(0x40, 2, 0), 0),
-    ] {
-        assert!(Board::parse(&rom).is_err());
-    }
+    assert!(
+        Board::parse(&nes2(image(0x40, 2, 0), 0)).is_err(),
+        "no patterns"
+    );
     let mut huge = nes2(image(0x30, 1, 1), 0);
     huge[9] = 0xff;
     huge[4] = 0xff;
@@ -277,12 +293,68 @@ fn reject_bad_mapper_headers_and_sizes_before_allocating() {
     assert!(Board::parse(&huge).is_err());
     let mut rom = image(0x44, 2, 1);
     assert!(Board::parse(&rom[..rom.len() - 1]).is_err());
-    rom.extend_from_slice(&[0; 127]);
-    assert!(Board::parse(&rom).is_ok());
-    rom.push(0);
-    assert!(Board::parse(&rom).is_ok());
-    rom.push(0);
-    assert!(Board::parse(&rom).is_err());
+    rom.extend_from_slice(&[0; 128]);
+    assert!(Board::parse(&rom).is_ok(), "old dumps can end with a title");
+}
+
+#[test]
+fn the_header_names_the_console_unless_the_caller_does() {
+    use Region::{Dendy, Ntsc, Pal};
+    let region = |rom: &[u8], region| {
+        let options = Options {
+            region,
+            ..Options::default()
+        };
+        Board::load(rom, &options).map(|b| b.region())
+    };
+    let old = image(0x40, 2, 1);
+    let mut new = nes2(old.clone(), 0);
+    for (timing, expected) in [(0, Ntsc), (1, Pal), (2, Ntsc), (3, Dendy)] {
+        new[12] = timing;
+        assert_eq!(region(&new, None), Ok(expected), "byte 12 = {timing}");
+    }
+    let mut claim = old.clone();
+    claim[9] = 1;
+    assert_eq!(region(&old, None), Ok(Ntsc));
+    assert!(region(&claim, None).is_err(), "byte 9 needs a decision");
+    for given in Region::ALL {
+        for rom in [&old, &claim, &new] {
+            assert_eq!(region(rom, Some(given)), Ok(given));
+        }
+    }
+}
+
+#[test]
+fn a_dendy_starts_like_a_famicom_unless_the_caller_objects() {
+    let old = image(0x40, 2, 1);
+    for region in Region::ALL {
+        let startup = |startup| {
+            let options = Options {
+                region: Some(region),
+                startup,
+                ..Options::default()
+            };
+            Board::load(&old, &options).unwrap().startup()
+        };
+        let usual = match region {
+            Region::Dendy => Startup::Famicom,
+            _ => Startup::Nes001,
+        };
+        assert_eq!(startup(None), usual, "{region:?}");
+        for given in Startup::ALL {
+            assert_eq!(startup(Some(given)), given, "{region:?}");
+        }
+    }
+}
+
+#[test]
+fn a_signature_over_the_header_leaves_the_low_mapper_digit() {
+    let mut rom = image(0x31, 2, 1);
+    rom[7..16].copy_from_slice(b"DiskDude!");
+    let board = Board::parse(&rom).unwrap();
+    assert!(board.core.pins.vertical);
+    assert_eq!(board.wiring.name, "CNROM");
+    assert_eq!(board.ram().len(), 8192);
 }
 
 fn edge(board: &mut Board, dot: u64) {
@@ -302,10 +374,7 @@ fn a12_filter_counts_m2_falls_instead_of_elapsed_dots() {
     early.observe(0x2000, 11);
     for (phase, dot, expected) in [(0, 17, false), (0, 18, true), (1, 18, false), (1, 19, true)] {
         let mut b = early.clone();
-        let Mapper::Mmc3(m) = &mut b.mapper else {
-            unreachable!()
-        };
-        m.m2_phase = phase;
+        b.align_clock(phase);
         b.observe(0, 16); // Remaining low does not restart the filter.
         b.observe(0x3000, dot); // A12 is high before nametable mirroring.
         assert_eq!(b.irq(), expected, "phase {phase} dot {dot}");
@@ -404,31 +473,106 @@ fn known_die_overrides_model_measured_reload_and_zero_behavior() {
 }
 
 #[test]
-fn a_write_that_misses_the_video_chip_changes_only_the_cpu_side() {
-    let mut image = vec![0; 16 + 131_072 + 32_768];
-    image[..8].copy_from_slice(b"NES\x1a\x08\x04\x40\0");
-    let mut board = Board::parse(&image).unwrap();
-    let (mut seed, mut missed) = (0x1234_5678u32, 0);
-    for step in 0..4000 {
-        seed ^= seed << 13;
-        seed ^= seed >> 17;
-        seed ^= seed << 5;
-        let (addr, value) = (0x8000 | seed as u16, (seed >> 16) as u8);
-        let mut before = board.clone();
-        let reaches = board.write_reaches_video(addr, value);
-        board.cpu_write(addr, value);
-        if reaches {
-            continue;
-        }
-        missed += 1;
-        before.prg_base = board.prg_base;
-        before.ram_control = board.ram_control;
-        let (Mapper::Mmc3(old), Mapper::Mmc3(new)) = (&mut before.mapper, &board.mapper) else {
-            unreachable!()
-        };
-        old.select = new.select;
-        old.banks[6..].copy_from_slice(&new.banks[6..]);
-        assert_eq!(before, board, "step {step}, ${addr:04x} = ${value:02x}");
+fn an_mc_acc_counts_the_first_of_every_eight_falls() {
+    let mut board = Board::parse(&nes2(image(0x40, 2, 1), 3)).unwrap();
+    board.cpu_write(0xe001, 0);
+    let pulse = |b: &mut Board, dot: u64| {
+        b.observe(0x1000, dot);
+        let risen = b.irq();
+        b.observe(0x2000, dot + 4);
+        (risen, b.irq())
+    };
+    // A rise never counts. Four dots between two pulses are enough.
+    for n in 0..24 {
+        assert_eq!(pulse(&mut board, 8 * n), (false, n % 8 == 0), "pulse {n}");
+        board.cpu_write(0xe000, 0);
+        board.cpu_write(0xe001, 0);
     }
-    assert!(missed > 500, "only {missed} writes missed it");
+    pulse(&mut board, 200);
+    board.cpu_write(0xe000, 0);
+    board.cpu_write(0xe001, 0);
+    assert!(!pulse(&mut board, 208).1);
+    board.cpu_write(0xc001, 0);
+    assert!(pulse(&mut board, 216).1, "$C001 starts a new group");
+}
+
+/// The counter skips the division for short and long gaps.
+#[test]
+fn a12_counts_after_three_edges_of_m2_on_every_console() {
+    for region in crate::Region::ALL {
+        let ratio = crate::region::Ratio::new(region);
+        for phase in 0..3u8 {
+            // The edges repeat after 5 cycles or 16 dots on PAL.
+            for (low, gap) in (0..64u64).flat_map(|low| (1..40u64).map(move |gap| (low, gap))) {
+                let mut counter = super::A12Counter::default();
+                counter.low_since = low;
+                counter.m2_phase = phase;
+                counter.ratio = ratio;
+                counter.counter = 2;
+                counter.observe(0x1000, low + gap);
+                let since = |dot: u64| dot.saturating_sub(phase.into());
+                let counts = ratio.edges(since(low), since(low + gap)) >= 3;
+                let case = format_args!("{region:?}, phase {phase}, dots {low} to {}", low + gap);
+                assert_eq!(counter.counter == 1, counts, "{case}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_write_that_misses_the_video_chip_changes_only_the_cpu_side() {
+    // The event-driven engine settles the video chip before a write that reaches it.
+    // Any other write must leave alone all that the chip reads or clocks.
+    for wiring in super::table::all() {
+        let image = super::vectors::image(wiring.mapper.into(), wiring.submappers[0].into(), 0);
+        let mut board = Board::parse(&image).unwrap();
+        let mut seed = 1u32;
+        for i in 0..4000 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let addr = 0x4020 + (seed >> 16) as u16 % 0xbfe0;
+            let value = (seed >> 8) as u8;
+            let reach = board.write_reaches(addr, value, i);
+            // One byte of every window stands for the others.
+            let shown = (0..15).map(|i| i << 10 | addr & 0x3ff);
+            let video = |b: &Board| {
+                let bytes: Vec<_> = shown.clone().map(|a| b.ppu_read(a)).collect();
+                (b.map.ppu, b.patterns(), b.parts.a12.clone(), bytes)
+            };
+            let before = (!reach.video).then(|| video(&board));
+            let counter = board.parts.a12.clone();
+            board.cpu_write_at(addr, value, i);
+            if !reach.counter {
+                assert!(board.parts.a12 == counter, "{} ${addr:04x}", wiring.name);
+            }
+            if let Some(before) = before {
+                let name = wiring.name;
+                assert_eq!(video(&board), before, "{name} ${addr:04x} = {value:#x}");
+            }
+        }
+    }
+}
+
+/// The event-driven CPU borrows the whole chip, so nobody else may look at it then.
+#[test]
+fn work_ram_is_only_lent_out_while_no_other_window_shows_it() {
+    let work = super::Memory::Work as usize;
+    for wiring in super::table::all() {
+        let image = super::vectors::image(wiring.mapper.into(), wiring.submappers[0].into(), 1);
+        let mut board = Board::parse(&image).unwrap();
+        let mut seed = 7u32;
+        for i in 0..2000 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let noise = (seed >> 16) as u16;
+            let mark = wiring
+                .marks
+                .get(usize::from(noise) % wiring.marks.len().max(1));
+            let addr = mark.map_or(0x4020 + noise % 0xbfe0, |mark| mark | noise & 3);
+            board.cpu_write_at(addr, (seed >> 8) as u8, i);
+            if board.ram_window().is_some() {
+                let others = board.map.cpu[..4].iter().chain(&board.map.cpu[8..]);
+                let seen = others.filter(|slot| slot.chip() == work).count();
+                assert_eq!(seen, 0, "{} after ${addr:04x}", wiring.name);
+            }
+        }
+    }
 }

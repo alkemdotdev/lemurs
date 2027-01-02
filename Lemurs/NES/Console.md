@@ -1,4 +1,4 @@
-# NTSC NES reference console in Lean
+# NES reference console in Lean
 
 **TL;DR** The Lean console executes NES instructions, renders each visible pixel and clocks five audio channels on one timeline.
 
@@ -46,14 +46,51 @@ The console accepts any byte. A category can restrict legal input.
 | `APU.mix s.bus.apu` | Instantaneous unsigned digital mix before analog filtering |
 | `s.bus.ppu.pixels` | 256×240 raw color indices and a separate emphasis plane |
 
-Every CPU cycle clocks three PPU dots. The CPU transfers after dot two
-and samples interrupts after dot three. DMA uses the same clock. A stalled
+Every CPU cycle clocks three PPU dots, or four on every fifth cycle of a
+PAL console. The CPU transfers after dot two and samples interrupts after
+the last dot. DMA uses the same clock. A stalled
 controller read can span several cycles with one output-enable pulse.
 See the [CPU bus](Bus.md) and [register conflicts](https://www.nesdev.org/wiki/DMA#Register_conflicts).
 
 A jam, stalled transfer or missing frame boundary stops the frame runner
-with an error. At a minimum of 2 cycles per instruction, the 16,000-step
-limit exceeds the longest NTSC frame. Never score a truncated frame.
+with an error. At a minimum of 2 cycles per instruction, the 18,000-step
+limit exceeds the longest frame of any region. Never score a truncated frame.
+
+## Choose the console
+
+The image asks for a console in byte 12 of its NES 2.0 header. An old iNES
+header means NTSC. Pass a region to play on another one.
+
+```lean
+def onPAL (image : ByteArray) := Console.load image (region := some .pal)
+def onFamicom (image : ByteArray) := Console.load image (startup := some .famicom)
+```
+
+| | NTSC | PAL | Dendy |
+| --- | ---: | ---: | ---: |
+| Header byte 12 | 0 or 2 | 1 | 3 |
+| CPU cycles per picture | 29,780.5 | 33,247.5 | 35,464 |
+| Lines per picture | 262 | 312 | 312 |
+| Line that raises NMI | 241 | 241 | 291 |
+| Sound tables | 2A03 | 2A07 | 2A03 |
+
+- **PAL and Dendy pictures** have a black border. It covers the top line and
+  two pixels at either side. Bits 0, 1 and 2 of the emphasis plane mean red,
+  green and blue in every region.
+- **PAL** ignores sprite writes from line 265 to line 310, where the PPU
+  refreshes its sprite memory. A sample fetch never repeats a register read.
+- **Dendy** stands for many clones. This one keeps the pulse duties of the 2A03,
+  which some clones swap.
+
+[Region.lean](Region.lean) holds the numbers and their sources. The
+[region tests](RegionTests.lean) check them.
+
+**What does the reset button do?** An NES-001 resets its CPU and its PPU. The
+PPU then ignores `$2000`, `$2001`, `$2005` and `$2006` until the first pre-render
+line. A Famicom’s PPU is ready before the CPU, and a reset leaves it running.
+NTSC and PAL use `nes001`. Dendy uses `famicom`, which we
+[infer from its games](Startup.lean). A board can name its own console with
+`startup` in [its description](Boards/Syntax.lean).
 
 ## Find the first differing instruction
 
@@ -113,10 +150,10 @@ cargo lemurs difftest console "$ROM" --steps 20000 --field a --field latch-low
 | Part | Fixed choice | Open questions |
 | --- | --- | --- |
 | CPU | [Shared 2A03 executor](../Hardware/MOS6502/README.md), binary arithmetic, 256 opcode bytes | Unstable opcodes vary between chips |
-| Video | NTSC 2C02, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
+| Video | 2C02, 2C07 or UA6538, even first frame, zero RAM and one [clock alignment](https://www.nesdev.org/wiki/PPU_frame_timing) | Sub-dot races, unstable VRAM contention and OAM decay |
 | Audio | [Early RP2A03G](APU.lean), get first, deterministic DMC phase | Late G/H double fetches and analog output |
 | Input | NES-001, two standard controllers | Famicom wiring, light guns and expansion devices |
-| Cartridge | [NROM, CNROM, MMC2, MMC3 and MMC6](Cartridge.lean) | Other boards, battery persistence and PAL timing |
+| Cartridge | [Every documented board](Boards/README.md) | Battery persistence |
 
 The initial clock phase and frame parity can change the instruction that
 first sees an interrupt. Record both when comparing consoles.
@@ -225,8 +262,8 @@ permissions, as the wiki and [Kevin Horton’s
 notes](http://kevtris.org/mappers/mmc6/index.html) describe. An [unfinished
 trace of the chip](https://github.com/benboldtumd/mmc6-decap) suggests that it
 only blocks later writes to `$A001`. With both reads off, the CPU sees open bus. With one read
-on, the disabled half drives zero. The [mirroring theorem](Cartridge.lean)
-covers all four read windows at the same bus value. Run
+on, the disabled half drives zero. The [guards](CartridgeTests.lean) try every
+permission mask at both ends of both halves. Run
 `lake exe nes-frame-check` to compare the example across engines.
 
 ## Check an MMC2 bank switch

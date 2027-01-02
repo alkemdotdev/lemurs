@@ -5,8 +5,9 @@
 //! addresses, which hold A12 at the pattern table's number. Between two fetches
 //! from the high table A12 is low for four dots, too short for the filter.
 //! After a fetch from the low table it has been low for at least twelve dots,
-//! so the next fetch from the high table always clocks the counter.
-use super::{Board, Mapper, Mmc3};
+//! so the next fetch from the high table always clocks the counter. An MC-ACC
+//! counts the first of every eight falls instead, at the first dot of a tile.
+use super::{A12Counter, Board, Mmc3Chip};
 
 /// The pattern table of each tile fetch on one line, lowest bit first. 32
 /// background tiles, eight sprites, then two tiles for the next line. The
@@ -30,14 +31,20 @@ impl PatternTables {
         (self.0 << 1) | (self.0 & 1)
     }
 
-    /// The tiles that clock the counter on a line between two others, always
-    /// at the fifth dot of the tile.
-    pub(crate) fn clocks(self) -> u64 {
+    /// The tiles whose fetch makes A12 rise after it was low for long enough.
+    fn rises(self) -> u64 {
         self.0 & !self.falls()
     }
 }
 
-impl Mmc3 {
+/// The tiles that clock the counter on one line, each at the same dot.
+pub(crate) struct Clocks {
+    pub(crate) tiles: u64,
+    /// The dot within the tile, counted from one.
+    pub(crate) dot: u8,
+}
+
+impl A12Counter {
     /// Present every address from dot `from` to dot `to` of a rendered line.
     /// Dot zero happens at `cycle` and belongs to the caller.
     pub(crate) fn present(&mut self, tables: PatternTables, from: u16, to: u16, cycle: u64) {
@@ -72,20 +79,65 @@ impl Mmc3 {
     fn present_tiles(&mut self, tables: PatternTables, first: u16, end: u16, cycle: u64) {
         self.present_tile(tables, first, 1, 340, cycle);
         let rest = (1u64 << end) - (2 << first);
-        self.count(tables.clocks() & rest, tables.falls() & rest, cycle);
+        self.count(tables.rises() & rest, tables.falls() & rest, cycle);
         self.a12 = tables.high(end - 1);
     }
 
     /// A whole line, dot zero included, after another line that ended with
     /// the same background table.
+    #[inline]
     fn present_line(&mut self, tables: PatternTables, cycle: u64) {
-        self.count(tables.clocks(), tables.falls(), cycle);
+        self.count(tables.rises(), tables.falls(), cycle);
         self.a12 = false;
     }
 
-    /// Clock the counter once for each tile in `clocks`. Remember when A12
-    /// fell last, at the first dot of a tile in `falls`.
-    fn count(&mut self, clocks: u64, falls: u64, cycle: u64) {
+    /// The first of every eight falls. Count all of them.
+    #[cold]
+    fn first_of_eight(&mut self, falls: u64) -> u64 {
+        let (mut left, mut firsts) = (falls, 0);
+        while left != 0 {
+            if self.falls == 0 {
+                firsts |= 1 << left.trailing_zeros();
+            }
+            self.falls = (self.falls + 1) & 7;
+            left &= left - 1;
+        }
+        firsts
+    }
+
+    /// The tiles that clock this chip on a line between two others. An MC-ACC
+    /// also counts the falls of that line.
+    #[inline]
+    pub(crate) fn clocks_on_line(&mut self, tables: PatternTables) -> Clocks {
+        if self.chip() == Mmc3Chip::McAcc {
+            Clocks {
+                tiles: self.first_of_eight(tables.falls()),
+                dot: 1,
+            }
+        } else {
+            Clocks {
+                tiles: tables.rises(),
+                dot: 5,
+            }
+        }
+    }
+
+    /// Whether lines with these tables all clock the counter at the same tiles.
+    #[inline]
+    pub(crate) fn repeats(&self, tables: PatternTables) -> bool {
+        self.chip() != Mmc3Chip::McAcc || tables.falls().count_ones().is_multiple_of(8)
+    }
+
+    /// Clock the counter once for each tile in `rises`, or on an MC-ACC for
+    /// every eighth tile in `falls`. Remember when A12 fell last, at the first
+    /// dot of a tile in `falls`.
+    #[inline]
+    fn count(&mut self, rises: u64, falls: u64, cycle: u64) {
+        let clocks = if self.chip() == Mmc3Chip::McAcc {
+            self.first_of_eight(falls)
+        } else {
+            rises
+        };
         for _ in 0..clocks.count_ones() {
             self.clock();
         }
@@ -112,12 +164,14 @@ impl Mmc3 {
         if !self.pending {
             return None;
         }
-        // A12 rises on the first pattern address of a tile that lies in the span.
         let tile = ((from - 1) / 8..=(to - 1) / 8).find(|&tile| {
             replay.present_tile(tables, tile, from, to, cycle);
             replay.pending
         })?;
-        let first = 8 * tile + 5;
+        // A12 rises on the first pattern address of a tile that lies in the span. An
+        // MC-ACC counts the fall on the first name table address instead.
+        let falls = self.chip() == Mmc3Chip::McAcc;
+        let first = 8 * tile + if falls { 1 } else { 5 };
         Some(if from <= first { first } else { first + 2 })
     }
 
@@ -128,7 +182,7 @@ impl Mmc3 {
             return Some(self.counter.into());
         }
         // The next clock loads the latch instead of counting down.
-        let rests = self.latch == 0 && self.counter == 0 && !self.chip.interrupts_at_zero();
+        let rests = self.latch == 0 && self.counter == 0 && !self.chip().interrupts_at_zero();
         (!rests).then(|| 1 + u32::from(self.latch))
     }
 
@@ -142,8 +196,8 @@ impl Board {
     /// both after dot zero, which happens at `cycle`.
     #[inline]
     pub(crate) fn present(&mut self, tables: PatternTables, from: u16, to: u16, cycle: u64) {
-        if let Mapper::Mmc3(m) = &mut self.mapper {
-            m.present(tables, from, to, cycle);
+        if self.counts_a12 {
+            self.parts.a12.present(tables, from, to, cycle);
         }
     }
 
@@ -151,16 +205,14 @@ impl Board {
     /// follows a line with the same background table.
     #[inline]
     pub(crate) fn present_line(&mut self, tables: PatternTables, cycle: u64) {
-        if let Mapper::Mmc3(m) = &mut self.mapper {
-            m.present_line(tables, cycle);
+        if self.counts_a12 {
+            self.parts.a12.present_line(tables, cycle);
         }
     }
 
     /// A copy of the counter to run ahead with, if its interrupt can still rise.
-    pub(crate) fn armed_counter(&self) -> Option<Mmc3> {
-        match &self.mapper {
-            Mapper::Mmc3(m) if m.enabled && !m.pending => Some(m.clone()),
-            _ => None,
-        }
+    pub(crate) fn armed_counter(&self) -> Option<A12Counter> {
+        let counter = &self.parts.a12;
+        (self.counts_a12 && counter.enabled && !counter.pending).then(|| counter.clone())
     }
 }

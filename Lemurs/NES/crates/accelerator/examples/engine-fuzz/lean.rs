@@ -1,10 +1,10 @@
 //! The Lean console as a third engine. See Lemurs/NES/Accelerator/Reference.lean
 //! for the other end of the pipe.
 use super::{
-    case::{Case, Step, board::Loader},
+    case::{Script, Step, board::Loader},
     engines::{self, Mismatch},
 };
-use lemurs_nes_accelerator::{Frame, Mmc3Chip, Output};
+use lemurs_nes_accelerator::{Frame, Mmc3Chip, Output, Startup};
 use std::{
     io::{self, BufReader, Read, Write},
     path::Path,
@@ -45,7 +45,12 @@ impl Lean {
     }
 
     pub fn start() -> io::Result<Self> {
-        let mut child = Command::new(root().join(".lake/build/bin/nes-reference"))
+        let mut worker = Command::new(root().join(".lake/build/bin/nes-reference"));
+        // Both sides have to draw the same boards that nobody built.
+        if let Some(boards) = option_env!("LEMURS_SYNTHETIC") {
+            worker.env("LEMURS_SYNTHETIC", boards);
+        }
+        let mut child = worker
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()?;
@@ -58,19 +63,32 @@ impl Lean {
         })
     }
 
-    fn boot(&mut self, case: &Case, rom: &[u8]) -> io::Result<()> {
+    fn boot(&mut self, case: &Script) -> io::Result<()> {
         let chip = match case.loader {
             Loader::Chip(Mmc3Chip::SharpBC) => 1,
             Loader::Chip(Mmc3Chip::SharpA) => 2,
             Loader::Chip(Mmc3Chip::NecBC) => 3,
             Loader::Chip(Mmc3Chip::NecA) => 4,
+            Loader::Chip(Mmc3Chip::McAcc) => 5,
             Loader::Chip(Mmc3Chip::Mmc6) => unreachable!("only a header selects MMC6"),
             _ => 0,
         };
         let pad2 = u8::from(case.loader != Loader::OnePad);
-        self.input.write_all(&[1, chip, pad2])?;
-        self.input.write_all(&(rom.len() as u32).to_le_bytes())?;
-        self.input.write_all(rom)
+        let startup = match case.power.startup {
+            None => 0,
+            Some(Startup::Nes001) => 2,
+            Some(Startup::Famicom) => 4,
+        };
+        let phase = case
+            .power
+            .phase
+            .map_or(0, |phase| 1 + phase.dot + 3 * u8::from(phase.get_first));
+        let sound = u8::from(case.loader == Loader::Sound);
+        self.input
+            .write_all(&[1, chip, pad2 | startup | phase << 3, sound])?;
+        self.input
+            .write_all(&(case.rom.len() as u32).to_le_bytes())?;
+        self.input.write_all(&case.rom)
     }
 
     fn picture(&mut self, step: &Step, reset: bool) -> io::Result<Picture> {
@@ -104,10 +122,9 @@ impl Lean {
     }
 
     /// Compare the scalar engine with Lean on every picture.
-    pub fn compare(&mut self, case: &Case) -> io::Result<Option<Mismatch>> {
-        let rom = case.rom();
-        self.boot(case, &rom)?;
-        let mut scalar = case.loader.load(&rom, false).map_err(io::Error::other)?;
+    pub fn compare(&mut self, case: &Script) -> io::Result<Option<Mismatch>> {
+        self.boot(case)?;
+        let mut scalar = case.load(false).map_err(io::Error::other)?;
         let names = ["Lean", "scalar"];
         let mut stuck = false;
         for (picture, step) in case.steps.iter().enumerate() {
@@ -115,18 +132,12 @@ impl Lean {
             if reset {
                 scalar.soft_reset();
             }
-            let mut expected = self.picture(step, reset)?;
+            let expected = self.picture(step, reset)?;
             let actual = scalar.advance(step.pads, step.output);
             let error = String::from_utf8_lossy(&expected.error).into_owned();
             stuck = !error.is_empty();
             let detail = match actual {
-                Ok(frame) if !stuck => {
-                    if reset && matches!(step.output, Output::Full | Output::Rows { first: 0, .. })
-                    {
-                        expected.forgive_reset(&frame);
-                    }
-                    expected.difference(&frame, case.loader == Loader::Sound)
-                }
+                Ok(frame) if !stuck => expected.difference(&frame, case.loader == Loader::Sound),
                 Err(found) if stuck && expected.same_error(&error, &found) => None,
                 Ok(frame) => Some(format!(
                     "result: Lean {error}, scalar cycle {}",
@@ -161,14 +172,6 @@ impl Drop for Lean {
 impl Picture {
     fn word(&self, at: usize) -> u16 {
         u16::from_le_bytes([self.header[at], self.header[at + 1]])
-    }
-
-    /// A known difference. The seven cycles of a reset draw 21 dots before the
-    /// caller can select rows. Lean counts them as part of the new picture.
-    /// Rust leaves the pixels of an older picture there.
-    fn forgive_reset(&mut self, scalar: &Frame) {
-        self.colors[..21].copy_from_slice(&scalar.colors[..21]);
-        self.emphasis[..21].copy_from_slice(&scalar.emphasis[..21]);
     }
 
     fn difference(&self, scalar: &Frame, sound: bool) -> Option<String> {

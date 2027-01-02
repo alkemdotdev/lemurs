@@ -1,45 +1,121 @@
-//! Opt-in Lean-derived NTSC NES accelerator. Every step produces one
+//! Opt-in Lean-derived NES accelerator. Every step produces one
 //! picture and returns at the same instruction boundary as Console.runFrame.
 //! CPU-visible bus behavior, rendering and timing are in scope. Audio is opt-in.
-//! Arbitrary mappers and interactive mid-cycle inspection require the reference.
+//! [`boards`] lists the cartridges. Any other file is an error that says what the
+//! header asks for. Interactive mid-cycle inspection requires the reference.
 #![forbid(unsafe_code)]
 mod apu;
 mod board;
 mod bus;
 mod cpu;
 mod ppu;
+mod region;
+mod startup;
+mod video_chip;
 
-pub use board::Mmc3Chip;
+use board::Board;
+pub use board::{BoardInfo, Mmc3Chip, boards};
 use bus::{Cycles, Deferred, Devices};
 use cpu::{Bus, Cpu};
+pub use region::Region;
+pub use startup::{Phase, Startup};
 use std::hash::{Hash, Hasher};
+pub use video_chip::VideoChip;
 
+/// Pixels in a whole picture of 256 pixels × 240 pixels.
 pub const AREA: usize = 256 * 240;
 
-/// View of one instruction boundary. Pixel planes are in native row-major order.
+/// View of one instruction boundary. Pixel planes are in native row-major order
+/// and hold the rows that [`Output`] asked for.
 pub struct Frame<'a> {
+    /// CPU cycles since power-on.
     pub cycles: u64,
+    /// The beam, from scanline 0 to 261.
     pub scanline: u16,
+    /// The beam, from dot 0 to 340.
     pub dot: u16,
+    /// The address of the next instruction.
     pub pc: u16,
+    /// A, X, Y, the stack pointer and the status.
     pub registers: [u8; 5],
+    /// The console's RAM.
     pub ram: &'a [u8; 2048],
+    /// A 6-bit color code for each pixel. See [`VideoChip::rgb`].
     pub colors: &'a [u8],
     /// Mono 48kHz PCM for this frame. Empty unless enabled at boot.
     pub audio: &'a [i16],
+    /// The three emphasis bits for each pixel.
     pub emphasis: &'a [u8],
 }
 
 /// Choose which scanlines to keep. State-only frames never write a video plane.
 #[derive(Clone, Copy, Debug)]
 pub enum Output {
+    /// The whole picture.
     Full,
+    /// No pixels.
     State,
-    /// Zero-based scanlines, inclusive first and exclusive end.
+    /// Zero-based scanlines.
     Rows {
+        /// The first one to keep.
         first: u16,
+        /// One past the last, at most 240.
         end: u16,
     },
+}
+
+/// What a header does not say, or says wrongly.
+#[derive(Clone, Copy, Debug)]
+pub struct Options {
+    /// Use the event-driven engine. It gives the same pictures in less time.
+    pub event_driven: bool,
+    /// Produce 48kHz PCM.
+    pub audio: bool,
+    pub pad2_connected: bool,
+    /// Name an MMC3 die. A header can express only two of the four.
+    pub chip: Option<Mmc3Chip>,
+    /// Replace the region in the header.
+    pub region: Option<Region>,
+    /// Replace the usual startup of the board or the region.
+    pub startup: Option<Startup>,
+    /// Replace the phase in which FCEUX starts.
+    pub phase: Option<Phase>,
+    /// Fill work RAM with one byte instead of the pattern that FCEUX uses. Real chips
+    /// power on with anything.
+    pub ram: Option<u8>,
+}
+
+impl Options {
+    /// What a player wants for an image without a movie. The program gets the console
+    /// that it was written for, and work RAM full of zeros. Real RAM powers on with
+    /// anything, but most emulators start with zeros, and some programs were never
+    /// tried with anything else. A movie needs the default instead.
+    pub fn suggested(image: &[u8]) -> Result<Self, String> {
+        let options = Self {
+            ram: Some(0),
+            ..Self::default()
+        };
+        let startup = Startup::suggested(image, &options)?;
+        Ok(Self {
+            startup: Some(startup),
+            ..options
+        })
+    }
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            event_driven: false,
+            audio: false,
+            pad2_connected: true,
+            chip: None,
+            region: None,
+            startup: None,
+            phase: None,
+            ram: None,
+        }
+    }
 }
 
 /// Clone at a completed instruction boundary to branch an input search.
@@ -52,6 +128,8 @@ pub enum Output {
 pub struct Machine {
     cpu: Cpu,
     bus: Devices,
+    /// What stopped the CPU for good. Only a reset starts it again.
+    stuck: Option<String>,
 }
 
 // Pick candidate buckets without hashing the cartridge or video planes.
@@ -67,34 +145,106 @@ impl Hash for Machine {
 }
 
 impl Machine {
-    /// A cold NTSC boot with FCEUX startup alignment and a fixed board.
+    /// A cold boot with FCEUX startup alignment of an iNES or NES 2.0 image. An NES
+    /// 2.0 header names the region. An old one means NTSC. Take the chips as the
+    /// header names them and skip what follows the patterns.
     pub fn load(rom: &[u8]) -> Result<Self, String> {
-        Self::boot(rom, false, None)
+        Self::load_with(rom, &Options::default())
+    }
+
+    pub fn region(&self) -> Region {
+        self.bus.ppu.board.region()
+    }
+
+    pub fn startup(&self) -> Startup {
+        self.bus.ppu.board.startup()
     }
 
     /// Enable the same 48kHz unfiltered DAC output as Lean's BenchAudio.
     /// The audio clock follows every CPU cycle including DMA and skipped waits.
     pub fn load_with_audio(rom: &[u8], event_driven: bool) -> Result<Self, String> {
-        let mut machine = Self::boot(rom, true, None)?;
-        machine.bus.event_driven = event_driven;
-        Ok(machine)
+        let options = Options {
+            event_driven,
+            audio: true,
+            ..Options::default()
+        };
+        Self::load_with(rom, &options)
     }
 
     /// Choose an MMC3 die for a board whose physical revision is known.
     /// The header still determines bank sizes, RAM and mirroring.
     pub fn load_mmc3(rom: &[u8], chip: Mmc3Chip, event_driven: bool) -> Result<Self, String> {
-        let mut machine = Self::boot(rom, false, Some(chip))?;
-        machine.bus.event_driven = event_driven;
-        Ok(machine)
+        let options = Options {
+            event_driven,
+            chip: Some(chip),
+            ..Options::default()
+        };
+        Self::load_with(rom, &options)
     }
 
-    fn boot(rom: &[u8], audio: bool, chip: Option<Mmc3Chip>) -> Result<Self, String> {
-        let mut bus = Devices::new(rom)?;
-        if let Some(chip) = chip {
+    /// Start a Famicom Disk System with the first side of a `.fds` file in the
+    /// drive. The caller supplies the 8 KiB BIOS. This crate contains none.
+    pub fn load_disk(bios: &[u8], image: &[u8], options: &Options) -> Result<Self, String> {
+        let board = Board::parse_disk(bios, image, options)?;
+        Self::start(Devices::with_board(board, options.phase)?, options)
+    }
+
+    /// Put another side in the drive, counted from 1 in the order of the file. Zero
+    /// ejects the disk. A program notices a swap only if the drive was empty for a
+    /// few pictures. Without a drive or that side this is an error.
+    pub fn insert_side(&mut self, side: usize) -> Result<(), String> {
+        self.bus.insert_side(side)
+    }
+
+    /// The number of disk sides, or zero without a disk drive.
+    pub fn disk_sides(&self) -> usize {
+        self.bus.ppu.board.disk_sides()
+    }
+
+    /// The disk with everything that the program wrote, as a `.fds` file. A side ends
+    /// at the first bytes that the drive could not read as a block.
+    pub fn disk_image(&self) -> Result<Vec<u8>, String> {
+        self.bus.ppu.board.disk_image()
+    }
+
+    /// The picture processor, which decides what a color code looks like.
+    pub fn video_chip(&self) -> VideoChip {
+        self.bus.ppu.board.video
+    }
+
+    /// Choose the picture processor before the first picture. An old image of a
+    /// Vs. System cannot name it.
+    pub fn set_video_chip(&mut self, chip: VideoChip) {
+        self.bus.ppu.board.video = chip;
+    }
+
+    /// Set the DIP switches of a Vs. System. Bit 0 is switch 1.
+    pub fn set_switches(&mut self, switches: u8) {
+        self.bus.set_switches(switches.into());
+    }
+
+    /// Work both coin slots and the service button of a Vs. System. A coin holds
+    /// its line for 40ms to 70ms, which is from 3 to 4 pictures.
+    pub fn set_panel(&mut self, coins: [bool; 2], service: bool) {
+        let [one, two] = coins.map(u8::from);
+        self.bus.panel = one << 5 | two << 6 | u8::from(service) << 2;
+    }
+
+    /// Cold-start an image with any combination of choices.
+    pub fn load_with(rom: &[u8], options: &Options) -> Result<Self, String> {
+        Self::start(Devices::load(rom, options)?, options)
+    }
+
+    fn start(mut bus: Devices, options: &Options) -> Result<Self, String> {
+        if let Some(chip) = options.chip {
             bus.ppu.board.set_chip(chip)?;
         }
-        if audio {
+        if let Some(byte) = options.ram {
+            bus.ram_mut().fill(byte);
+        }
+        if options.audio {
             bus.apu.enable_audio();
+            bus.ppu.board.enable_audio();
         }
         let mut cpu = Cpu {
             pc: 0,
@@ -107,7 +257,13 @@ impl Machine {
         bus.begin(true);
         cpu.reset(&mut Cycles::<false>(&mut bus));
         bus.end(cpu.p, cpu.p)?;
-        Ok(Self { cpu, bus })
+        bus.event_driven = options.event_driven;
+        bus.pad2_connected = options.pad2_connected;
+        Ok(Self {
+            cpu,
+            bus,
+            stuck: None,
+        })
     }
 
     /// Opt in to the experimental frame-boundary engine. Boot uses the
@@ -122,31 +278,43 @@ impl Machine {
         event_driven: bool,
         pad2_connected: bool,
     ) -> Result<Self, String> {
-        let mut machine = Self::load(rom)?;
-        machine.bus.event_driven = event_driven;
-        machine.bus.pad2_connected = pad2_connected;
-        Ok(machine)
+        let options = Options {
+            event_driven,
+            pad2_connected,
+            ..Options::default()
+        };
+        Self::load_with(rom, &options)
     }
 
-    /// Press reset between frames. Preserve memory, CPU registers and the
-    /// clocks, then perform the seven real reset reads using the current PC
+    /// Press reset between frames. A Famicom's video chip keeps running. Preserve
+    /// memory, CPU registers and the clocks, then perform the seven real reset
+    /// reads using the current PC
     /// and stack pointer. A reset never selects a new boot profile.
     pub fn soft_reset(&mut self) {
+        self.stuck = None;
         self.bus.soft_reset();
         self.bus.begin(true);
-        self.cpu.reset(&mut Cycles::<false>(&mut self.bus));
+        // The reset draws its first dots before anyone has chosen the rows.
+        self.bus.ppu.begin_head();
+        self.cpu.reset(&mut Cycles::<true>(&mut self.bus));
+        self.bus.ppu.end_head();
         // A reset never starts a transfer, so it cannot report a DMA fault.
         let _ = self.bus.end(self.cpu.p, self.cpu.p);
     }
 
     /// Read through the current CPU mapping, including disabled RAM and open bus.
     pub fn peek_cartridge(&self, address: u16) -> Option<u8> {
-        (address >= 0x6000).then(|| self.bus.peek_cartridge(address))
+        (address >= 0x4020).then(|| self.bus.peek_cartridge(address))
     }
 
     /// CPU work RAM at the current instruction boundary.
     pub fn ram(&self) -> &[u8; 2048] {
         self.bus.ram()
+    }
+
+    /// The same RAM, to change it between two pictures.
+    pub fn ram_mut(&mut self) -> &mut [u8; 2048] {
+        self.bus.ram_mut()
     }
 
     /// Color and emphasis bytes of the most recent rendered span, if any.
@@ -162,11 +330,44 @@ impl Machine {
         self.bus.ppu.board.ram()
     }
 
+    /// The same chip, to change it between two pictures.
+    pub fn cartridge_ram_mut(&mut self) -> &mut [u8] {
+        self.bus.ppu.board.ram_mut()
+    }
+
+    /// What a battery in the cartridge keeps, or an empty slice if the header names no
+    /// battery. Store it after a session. A cartridge with two RAM chips returns both,
+    /// because the header does not say which one the battery feeds.
+    pub fn save_ram(&self) -> &[u8] {
+        if self.has_battery() {
+            self.cartridge_ram()
+        } else {
+            &[]
+        }
+    }
+
+    /// The same bytes, to load a stored copy right after the image. Kid Dracula from
+    /// the Castlevania Anniversary Collection stays blank on a battery full of zeros.
+    pub fn save_ram_mut(&mut self) -> &mut [u8] {
+        if self.has_battery() {
+            self.cartridge_ram_mut()
+        } else {
+            &mut []
+        }
+    }
+
+    /// Whether the header names a battery.
+    pub fn has_battery(&self) -> bool {
+        self.bus.ppu.board.has_battery()
+    }
+
     /// Advance until a new picture has completed. Always include DMA and lag.
     pub fn run_frame(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
         self.advance(pads, Output::Full)
     }
 
+    /// The same with a choice of pixels. Bits 0 to 7 of a pad are A, B, Select,
+    /// Start, Up, Down, Left and Right. A CPU that jams is an error.
     pub fn advance(&mut self, pads: [u8; 2], output: Output) -> Result<Frame<'_>, String> {
         if !self.bus.pad2_connected && pads[1] != 0 {
             return Err("controller 2 is disconnected".into());
@@ -183,26 +384,35 @@ impl Machine {
     }
 
     fn execute<const VIDEO: bool>(&mut self, pads: [u8; 2]) -> Result<Frame<'_>, String> {
-        let Self { cpu, bus } = self;
+        if let Some(error) = &self.stuck {
+            return Err(error.clone());
+        }
+        let Self { cpu, bus, stuck } = self;
         bus.apu.begin_frame();
-        bus.pads = pads;
+        bus.hold(pads);
         let done = bus.completed() + 1;
-        let result = if bus.event_driven {
+        // Nothing may fall behind on a board in lockstep, so debts only cost time.
+        let result = if bus.event_driven && !bus.ppu.board.lockstep() {
             Self::run_event_driven::<VIDEO>(cpu, bus, done)
         } else {
             Self::run_scalar::<VIDEO>(cpu, bus, done)
         };
         bus.flush::<VIDEO>();
-        result?;
+        if let Err(error) = result {
+            *stuck = Some(error.clone());
+            return Err(error);
+        }
+        let (scanline, dot) = bus.ppu.beam();
         let (colors, emphasis) = if VIDEO {
+            bus.ppu.draw_border();
             bus.ppu.planes().ok_or("missing video planes")?
         } else {
             (&[][..], &[][..])
         };
         Ok(Frame {
             cycles: bus.cycles,
-            scanline: bus.ppu.scanline,
-            dot: bus.ppu.dot,
+            scanline,
+            dot,
             pc: cpu.pc,
             registers: [cpu.a, cpu.x, cpu.y, cpu.sp, cpu.p],
             ram: bus.ram(),
@@ -275,7 +485,7 @@ mod reset_tests {
             m.cpu.sp = 1;
             m.cpu.p = 0x21;
             m.bus.ram_mut()[0x100] = 0x3c;
-            m.bus.ppu.board.wram[0] = 0x81;
+            m.bus.ppu.board.ram_mut()[0] = 0x81;
             let cycles = m.bus.cycles;
             m.soft_reset();
             assert_eq!(
@@ -284,7 +494,7 @@ mod reset_tests {
             );
             assert_eq!(m.bus.cycles, cycles + 7);
             assert_eq!((m.bus.ppu.scanline, m.bus.ppu.dot), (0, 21));
-            assert_eq!((m.bus.ram()[0x100], m.bus.ppu.board.wram[0]), (0x3c, 0x81));
+            assert_eq!((m.bus.ram()[0x100], m.bus.ppu.board.ram()[0]), (0x3c, 0x81));
         }
     }
 }
