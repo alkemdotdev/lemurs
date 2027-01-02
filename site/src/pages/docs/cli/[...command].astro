@@ -40,7 +40,7 @@ const related:Record<string,[string,string]> = {
   playback: ['/docs/lean/Lemurs/NES/Playback/', 'Read the Lean playback code'],
   identify: ['/docs/rust/api/lemurs_nes_cartridge/fn/identify_file/', 'Identify a file with Rust'],
   difftest: ['/guide/nes-measurements/', 'Measure the NES video latch'],
-  'bench-nesemu': ['/docs/nes-benchmarks/','Open the NES benchmarks'],
+  'bench-nesemu': ['/nes/perf/emulators/','Open the NES benchmarks'],
 };
 const [nextHref,nextLabel]=related[topic] ?? [workspace,'Read the Rust workspace API'];
 const syntax = command.usage.startsWith('lemurs') ? command.usage : name;

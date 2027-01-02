@@ -133,7 +133,7 @@ const summary='Compare commits on matching hardware and inspect the trials behin
       <div class="prose">
         <p>Use <strong>Jump to commit</strong> to switch to the machine that ran a particular revision. Each point represents a commit with archived measurements, in the order the tests ran. The chart groups tests with the same workload, tools, hardware and output. Each step on the horizontal axis is one measured commit.</p>
         <p>For a core workload, CI can rebuild the parent and run both revisions on one machine. It alternates which runs first. Each of 3 rounds includes 11 timed samples per revision. If the new version takes longer in all 3 rounds, retest the change before attributing the slowdown to code.</p>
-        <p>For the synthetic NES scenes, compare emulator speed against TetaNES 1.0.0 on each run or choose a fixed revision. A speed of 2.00× means twice as many frames per second. Only recorded engines and modes appear here. The <a href="/docs/nes-benchmarks/">NES emulator report</a> also lists unsupported and missing tests.</p>
+        <p>For the synthetic NES scenes, compare emulator speed against TetaNES 1.0.0 on each run or choose a fixed revision. A speed of 2.00× means twice as many frames per second. Only recorded engines and modes appear here. The <a href="/nes/perf/emulators/">NES emulator report</a> also lists unsupported and missing tests.</p>
         <p>A fixed baseline compares two measurements from separate jobs. A matching CPU model cannot rule out different host load. Use the linked changes and paired trials to investigate.</p>
       </div>
     </details>

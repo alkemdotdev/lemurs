@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-const stock = '/docs/nes-benchmarks/';
+const stock = '/nes/perf/emulators/';
 const patched = stock+'patched/';
 const scenes = ['scroll','background','sprites','cpu','dma','palette','audio'];
 const modes = ['state','raw','rgb','av'];

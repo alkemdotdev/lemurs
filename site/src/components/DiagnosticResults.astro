@@ -151,7 +151,7 @@ const rows = Object.entries(engines).map(([id,name])=>({
     if(!panel.open || data) return;
     count.textContent='Loading results…';
     try {
-      const response=await fetch('/docs/nes-benchmarks/diagnostics.json');
+      const response=await fetch('/nes/perf/emulators/diagnostics.json');
       if(!response.ok) throw Error('Results unavailable');
       data=await response.json();
       render();

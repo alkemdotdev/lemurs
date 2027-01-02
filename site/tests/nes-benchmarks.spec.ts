@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
-const url = '/docs/nes-benchmarks/';
+const url = '/nes/perf/emulators/';
 const scenes = ['scroll','background','sprites','cpu','dma','palette','audio'];
 const modes = ['raw','state','rgb','av'];
 type Entry = {name:string; status:string; reason?:string; mode:string; samples:{elapsed_ns:number}[]};
