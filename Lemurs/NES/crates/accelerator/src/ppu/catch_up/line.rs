@@ -14,29 +14,125 @@ const WORTHWHILE: u16 = 4;
 impl Ppu {
     /// Advance to dot `end` of the current line, which is being rendered.
     pub(super) fn render_until<const VIDEO: bool>(&mut self, end: u16) {
-        while self.dot < end {
-            let dot = self.dot;
-            let tiles = (end - dot) / 8;
-            if end - dot < WORTHWHILE {
-                self.step::<VIDEO>();
-            } else if dot < 256 && !self.starts_early() {
-                // Finish a tile that is under the beam before anything else.
-                let tile_end = if dot & 7 == 0 { 256 } else { (dot | 7) + 1 };
-                self.show::<VIDEO>(end.min(tile_end) - dot);
-            } else if dot == 336 && end == 340 {
+        if self.dot < 256 {
+            self.cross_pixels::<VIDEO>(end.min(256));
+        }
+        if self.dot < end && self.dot < 320 {
+            self.cross_sprite_fetches(end.min(320));
+        }
+        if self.dot < end && self.dot < 336 {
+            self.cross_tile_fetches::<VIDEO>(end.min(336));
+        }
+        if self.dot < end {
+            if (self.dot, end) == (336, 340) {
                 self.finish_line();
-            } else if dot & 7 != 0 || tiles == 0 {
-                self.step::<VIDEO>();
-            } else if (256..320).contains(&dot) && self.sprites.in_step(dot) {
-                let units = tiles.min((320 - dot) / 8);
-                self.fetch_units(units);
-                self.pass(8 * units);
-            } else if (320..336).contains(&dot) {
-                self.prefetch_tiles(tiles.min((336 - dot) / 8));
             } else {
-                self.step::<VIDEO>();
+                self.render_dots::<VIDEO>(end);
             }
         }
+    }
+
+    /// Render dot by dot. No delayed access takes effect on the way.
+    #[inline(never)]
+    fn render_dots<const VIDEO: bool>(&mut self, end: u16) {
+        while self.dot < end {
+            self.cycles += 1;
+            self.dot += 1;
+            if (self.scanline, self.dot) == (261, 1) {
+                self.status = 0;
+                self.warming = false;
+            }
+            self.render_tick::<VIDEO>(true);
+        }
+    }
+
+    /// Dots 1 to 256 show the background and the sprites and fetch 32 tiles.
+    fn cross_pixels<const VIDEO: bool>(&mut self, end: u16) {
+        if self.starts_early() {
+            self.render_dots::<VIDEO>(1);
+        }
+        if end - self.dot < WORTHWHILE {
+            self.render_dots::<VIDEO>(end);
+            return;
+        }
+        let row = self.scanline.wrapping_sub(self.video.first);
+        let shown = VIDEO && row < self.video.height;
+        let drawn = self.scanline < 240 && (shown || self.zero_matters(end));
+        if self.scanline < 240 {
+            self.raise_pending_hit();
+            self.evaluate_until(end);
+            if !drawn {
+                self.sprites.run(end - self.dot);
+            }
+        } else {
+            self.cross_pre_render(end);
+        }
+        // Finish a tile that is under the beam before anything else.
+        let tile_end = if self.dot & 7 == 0 {
+            self.dot
+        } else {
+            end.min((self.dot | 7) + 1)
+        };
+        for end in [tile_end, end] {
+            let dots = end - self.dot;
+            if dots == 0 {
+                continue;
+            }
+            if drawn {
+                self.raise_pending_hit();
+                self.draw(dots.into(), shown);
+                self.sprites.run(dots);
+            }
+            self.fetch_background(dots);
+            self.pass(dots);
+        }
+    }
+
+    /// What dots 1 to 256 of the pre-render line do besides fetching tiles.
+    fn cross_pre_render(&mut self, end: u16) {
+        if self.dot == 0 {
+            self.status = 0;
+            self.warming = false;
+            self.refresh_oam();
+        }
+        if self.dot < 255 && end >= 255 {
+            self.sprites.addr = 0;
+            self.sprites.full = false;
+        }
+    }
+
+    /// Dots 257 to 320 fetch the patterns of eight sprites.
+    fn cross_sprite_fetches(&mut self, end: u16) {
+        // Finish a unit that is under the beam before anything else.
+        self.fetch_sprite_dots(end.min(self.dot.next_multiple_of(8)));
+        let units = (end - self.dot) / 8;
+        if units != 0 && self.sprites.in_step(self.dot) {
+            self.fetch_units(units);
+            self.pass(8 * units);
+        }
+        self.fetch_sprite_dots(end);
+    }
+
+    #[inline(never)]
+    fn fetch_sprite_dots(&mut self, end: u16) {
+        while self.dot < end {
+            self.cycles += 1;
+            self.dot += 1;
+            if self.scanline == 261 && (280..=304).contains(&self.dot) {
+                self.v = (self.v & 0x041f) | (self.t & 0x7be0);
+            }
+            self.fetch_sprite(true);
+        }
+    }
+
+    /// Dots 321 to 336 fetch the first two tiles of the next line.
+    fn cross_tile_fetches<const VIDEO: bool>(&mut self, end: u16) {
+        self.render_dots::<VIDEO>(end.min(self.dot.next_multiple_of(8)));
+        let tiles = (end - self.dot) / 8;
+        if tiles != 0 {
+            self.prefetch_tiles(tiles);
+        }
+        self.render_dots::<VIDEO>(end);
     }
 
     /// The first dot after a short picture ignores the sprite counters.
@@ -72,42 +168,6 @@ impl Ppu {
             .iter()
             .rev()
             .fold(0, |bits, unit| bits << 1 | unit[1] & 1)
-    }
-
-    /// Show and fetch the background for `dots` dots, up to dot 256 at most.
-    /// Start between two tiles or stay within one.
-    fn show<const VIDEO: bool>(&mut self, dots: u16) {
-        let end = self.dot + dots;
-        if self.scanline == 261 {
-            if self.dot == 0 {
-                self.status = 0;
-                self.warming = false;
-                self.refresh_oam();
-            }
-            if self.dot < 255 && end >= 255 {
-                self.sprites.addr = 0;
-                self.sprites.full = false;
-            }
-        } else {
-            self.raise_pending_hit();
-            let row = self.scanline.wrapping_sub(self.video.first);
-            let shown = VIDEO && row < self.video.height;
-            if shown || self.zero_matters(end) {
-                self.draw(usize::from(dots), shown);
-            }
-            self.sprites.run(dots);
-            self.evaluate_until(end);
-        }
-        if self.dot & 7 == 0 {
-            self.fetch_tiles(dots / 8);
-            self.fetch_part(0, dots & 7);
-        } else {
-            self.fetch_part(self.dot & 7, dots);
-        }
-        if end == 256 {
-            self.v = inc_y(self.v);
-        }
-        self.pass(dots);
     }
 
     pub(super) fn raise_pending_hit(&mut self) {
@@ -215,6 +275,20 @@ impl Ppu {
             self.status |= 0x40;
         }
         self.hit_pending = met & leading(seen) & !leading(seen - 1) != 0;
+    }
+
+    /// Fetch the background for `dots` dots, up to dot 256 at most. Start
+    /// between two tiles or stay within one.
+    fn fetch_background(&mut self, dots: u16) {
+        if self.dot & 7 == 0 {
+            self.fetch_tiles(dots / 8);
+            self.fetch_part(0, dots & 7);
+        } else {
+            self.fetch_part(self.dot & 7, dots);
+        }
+        if self.dot + dots == 256 {
+            self.v = inc_y(self.v);
+        }
     }
 
     /// Fetch whole background tiles. The shift registers hold only two, so
