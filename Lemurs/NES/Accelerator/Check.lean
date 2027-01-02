@@ -90,7 +90,7 @@ private def checkCapture (engine : Engine) : IO Unit := do
 -- The DMA test polls the controllers in a loop, so it cannot exercise a
 -- read-only wait. This scene waits for a counter to change at each interrupt.
 private def checkWaitLoop : IO Unit := do
-  withEngine .compareBatched BenchScene.image fun advance ↦ do
+  withEngine .compareEventDriven BenchScene.image fun advance ↦ do
     for i in [1:33] do
       let capture : Capture := match i % 4 with
         | 1 => .ram
@@ -98,7 +98,7 @@ private def checkWaitLoop : IO Unit := do
         | 3 => .state
         | _ => .video
       let frame ← try advance i 1 0 capture catch e =>
-        throw <| IO.userError s!"batched wait loop, frame {i}: {e}"
+        throw <| IO.userError s!"event-driven wait loop, frame {i}: {e}"
       if i == 32 then
         unless frame.ram[0]! == 28 && frame.ram[4]! == 1 do
           throw <| IO.userError "expected 28 interrupts with A held after 32 frames"
@@ -162,17 +162,17 @@ private def checkMMC6 (engine : Engine) : IO Unit := do
       throw <| IO.userError s!"MMC6 expected 90/0, got {f.ram[0]!}/{f.ram[1]!}"
 
 def run : IO Unit := do
-  for engine in [Engine.compare, .compareBatched] do
+  for engine in [Engine.compare, .compareEventDriven] do
     checkMMC6 engine
     for mmc3 in [false, true] do checkMapper engine mmc3
     for vertical in [false, true] do
       for dmc in [false, true] do exercise engine vertical dmc
-  for engine in [Engine.native, .batched] do checkCapture engine
+  for engine in [Engine.native, .eventDriven] do checkCapture engine
   checkWaitLoop
-  IO.println "Native and batched matched Lean on 96 full frames and 16 mixed requests each"
-  IO.println "Native and batched matched Lean on 12 CNROM frames and 12 MMC3 frames each"
-  IO.println "Native and batched matched Lean on the MMC6 RAM probe"
-  IO.println "Batched also matched Lean on 32 frames with a read-only wait loop"
+  IO.println "Native and event-driven matched Lean on 96 full frames and 16 mixed requests each"
+  IO.println "Native and event-driven matched Lean on 12 CNROM frames and 12 MMC3 frames each"
+  IO.println "Native and event-driven matched Lean on the MMC6 RAM probe"
+  IO.println "Event-driven also matched Lean on 32 frames with a read-only wait loop"
 
 end Lemurs.NES.Accelerator.Check
 

@@ -30,7 +30,7 @@ samples. Several other engines deliver mono.
 
 | Engine | State | Color codes | RGB | RGB + audio |
 | --- | :---: | :---: | :---: | :---: |
-| Lemurs Lean, native and batched | Yes | Yes | Yes | Yes |
+| Lemurs Lean, native and event-driven | Yes | Yes | Yes | Yes |
 | TetaNES and QuickNES | Yes | Yes | Yes | Yes |
 | BloodNES, FCEUmm, Nestopia and x-nes | — | Yes | Yes | Yes |
 | Monsoon | — | Yes | Yes | — |
