@@ -38,10 +38,10 @@ def cartridges(folders, wanted):
     return found
 
 
-def play(command, rom, pads, folder):
+def play(command, rom, pads, folder, env):
     start = time.perf_counter()
-    run = subprocess.run([*command, rom, pads], cwd=folder, capture_output=True,
-                         text=True, timeout=120)
+    run = subprocess.run([*command, rom, pads], cwd=folder, env=env,
+                         capture_output=True, text=True, timeout=120)
     fps = FRAMES / (time.perf_counter() - start)
     return (fps, run.stdout) if run.returncode == 0 else (None, run.stderr.strip())
 
@@ -62,6 +62,9 @@ def main():
     suite = list(csv.DictReader((tests / 'speed_games.csv').open(encoding='utf-8')))
     found = cartridges(args.games, {row['sha256'] for row in suite})
     results, missing, rows = {}, [], []
+    # A core from a download can name itself without a folder, which macOS then cannot find.
+    folders = os.pathsep.join(dict.fromkeys(str(c.resolve().parent) for c in args.core))
+    env = {**os.environ, 'DYLD_LIBRARY_PATH': folders, 'LD_LIBRARY_PATH': folders}
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)
         hosts = {}
@@ -70,7 +73,7 @@ def main():
             host = scratch / f'host-{len(hosts)}'
             subprocess.run(['cc', '-O3', '-I', args.include, tests / 'core_host.c', core,
                             f'-Wl,-rpath,{core.parent}', '-o', host], check=True)
-            hosts[core.stem.removesuffix('_libretro')] = [host, '--native-video']
+            hosts[core.stem.removeprefix('lib').removesuffix('_libretro')] = [host, '--native-video']
         if len(hosts) != len(args.core):
             parser.error('core file names must differ')
         own = tests.parent / 'bin/bloodnes'
@@ -87,13 +90,13 @@ def main():
             rom.write_bytes(found[row['sha256']])
             pads = scratch / f'pads-{row["script"]}'
             # The first run warms the file cache and shows whether the core plays the game.
-            first = {name: play(host, rom, pads, scratch) for name, host in hosts.items()}
+            first = {name: play(host, rom, pads, scratch, env) for name, host in hosts.items()}
             playing = [name for name in hosts if first[name][0]]
             times = {name: [] for name in playing}
             for trial in range(args.trials):
                 shift = trial % len(playing) if playing else 0
                 for name in playing[shift:] + playing[:shift]:
-                    fps, report = play(hosts[name], rom, pads, scratch)
+                    fps, report = play(hosts[name], rom, pads, scratch, env)
                     if report != first[name][1]:
                         sys.exit(f'{name} did not repeat its output in {game}')
                     times[name].append(fps)
