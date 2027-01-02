@@ -1,5 +1,31 @@
-use super::programs::Random;
+use super::{
+    paint::{COLOR, store_row},
+    programs::Random,
+    still::Columns,
+};
 use crate::{board::Board, ppu::Ppu};
+
+#[test]
+fn a_whole_row_names_exactly_its_new_columns() {
+    let mut random = Random::new(1);
+    let mut plane = [0; 256];
+    for case in 0..20_000 {
+        // The painter keeps notes in the two high bits. They never reach the plane.
+        let notes = random.byte() & !COLOR;
+        let mut row = plane.map(|color| color | notes);
+        for _ in 0..random.below(5) {
+            row[random.below(256) as usize] = random.byte();
+        }
+        let colors = row.map(|pixel| pixel & COLOR);
+        let is_new = |column: &usize| {
+            let here = 8 * column..8 * column + 8;
+            colors[here.clone()] != plane[here]
+        };
+        let expected: Columns = (0..32).filter(is_new).map(|column| 1 << column).sum();
+        assert_eq!(store_row(&mut plane, &row), expected, "case {case}");
+        assert!(plane == colors, "case {case}");
+    }
+}
 
 fn compare<const VIDEO: bool>(initial: &Ppu, dots: u32, case: u32) {
     let mut scalar = initial.clone();

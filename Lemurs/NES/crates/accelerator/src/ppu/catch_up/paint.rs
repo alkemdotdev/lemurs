@@ -1,5 +1,5 @@
 //! Eight pixels at a time, leftmost in the lowest byte of a 64-bit word.
-use super::still::Scene;
+use super::still::{Columns, Scene};
 use crate::{
     board::{Board, Tiles},
     ppu::{Ppu, SPREAD},
@@ -44,6 +44,36 @@ pub(in crate::ppu) fn store_colors(out: &mut [u8], pixels: &[u8]) -> bool {
         *out = color;
     }
     new != 0
+}
+
+/// The same for a whole row. Return the columns that have a new pixel. In a function of
+/// its own, the compiler knows that the two rows never overlap and uses vector registers.
+#[inline(never)]
+pub(super) fn store_row(out: &mut [u8; 256], pixels: &[u8; 256]) -> Columns {
+    const LANES: usize = 4;
+    let out = out.as_chunks_mut::<8>().0.as_chunks_mut::<LANES>().0;
+    let pixels = pixels.as_chunks::<8>().0.as_chunks::<LANES>().0;
+    // Every fourth column shares a lane, so that the compiler can use vector registers.
+    let mut lanes = [0; LANES];
+    for (out, pixels) in out.iter_mut().zip(pixels) {
+        for (lane, (out, pixels)) in lanes.iter_mut().zip(out.iter_mut().zip(pixels)) {
+            let colors = u64::from_le_bytes(*pixels) & (u64::from(COLOR) * EACH);
+            let differs = u64::from_le_bytes(*out) ^ colors;
+            *out = colors.to_le_bytes();
+            // Colors have six bits. So this reaches the top bit unless all are equal.
+            *lane = *lane >> 1 | (differs + (u64::MAX >> 1)) & 1 << 63;
+        }
+    }
+    let mut new = 0;
+    for (first, lane) in lanes.iter().enumerate() {
+        // The top byte holds the eight answers of this lane. Put three bits between them.
+        let mut bits: u64 = lane >> 56;
+        for (by, mask) in [(12, 0x000f_000f), (6, 0x0303_0303), (3, 0x1111_1111)] {
+            bits = (bits | bits << by) & mask;
+        }
+        new |= bits << first;
+    }
+    new as Columns
 }
 
 /// $ff in each pixel where the plane has a one.

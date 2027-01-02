@@ -38,6 +38,9 @@ pub struct Frame {
 
 const WIDTH: usize = 256;
 
+/// One byte copied to eight pixels.
+const EACH: u64 = 0x0101_0101_0101_0101;
+
 /// Two neighboring opaque pixels.
 type Pair = [[u8; 4]; 2];
 
@@ -92,15 +95,21 @@ impl Frame {
             if new == 0 {
                 continue;
             }
-            // Everything from the first to the last new pixel.
+            let row = WIDTH * y..WIDTH * (y + 1);
+            let (pixels, colors) = (&mut pixels[row.clone()], &colors[row.clone()]);
+            let banks = &emphasis[row];
+            if new.count_ones() < 16 && show_cells(new, pixels, colors, banks)? {
+                continue;
+            }
+            // Many neighbors take less time together. Convert all from the first to the last.
             let (left, right) = (8 * new.trailing_zeros(), 8 * new.leading_zeros());
-            let here = WIDTH * y + left as usize..WIDTH * (y + 1) - right as usize;
+            let here = left as usize..WIDTH - right as usize;
             let (row, colors) = (&mut pixels[here.clone()], &colors[here.clone()]);
-            let banks = &emphasis[here];
+            let banks = &banks[here];
             let used = colors.iter().fold(0, |bits, color| bits | color);
             let changed = (banks.iter()).fold(0, |bits, bank| bits | (bank ^ banks[0]));
             if used >= 64 || (banks[0] | changed) >= 8 {
-                return Err("expected a 6-bit NES color and 3-bit emphasis");
+                return Err(WRONG);
             }
             if changed == 0 {
                 show(row, colors, banks[0]);
@@ -123,18 +132,48 @@ impl Frame {
     }
 }
 
-/// Look up the pixels of some 6-bit colors, two at a time.
+const WRONG: &str = "expected a 6-bit NES color and 3-bit emphasis";
+
+/// Convert only the new cells of eight pixels in a row. Return false if the emphasis
+/// changes inside one of them.
+#[inline(always)]
+fn show_cells(
+    new: u32,
+    pixels: &mut [[u8; 4]],
+    colors: &[u8],
+    emphasis: &[u8],
+) -> Result<bool, &'static str> {
+    let pixels = pixels.as_chunks_mut::<8>().0;
+    let [colors, banks] = [colors, emphasis].map(|row| row.as_chunks::<8>().0);
+    let (mut left, mut wrong, mut mixed) = (new, 0, false);
+    while left != 0 {
+        let column = left.trailing_zeros() as usize;
+        left &= left - 1;
+        let [color, bank] = [colors[column], banks[column]].map(u64::from_le_bytes);
+        wrong |= color & (0xc0 * EACH) | bank & (0xf8 * EACH);
+        mixed |= bank != (bank & 7) * EACH;
+        show_eight(&mut pixels[column], color, &PAIRS[(bank & 7) as usize]);
+    }
+    if wrong != 0 { Err(WRONG) } else { Ok(!mixed) }
+}
+
+/// Look up eight 6-bit colors, two at a time.
+#[inline(always)]
+fn show_eight(pixels: &mut [[u8; 4]; 8], colors: u64, pairs: &[Pair; 4096]) {
+    // Squeeze both colors of each pair into twelve bits.
+    let index = colors & 0x003f_003f_003f_003f | colors >> 2 & 0x0fc0_0fc0_0fc0_0fc0;
+    for (i, pair) in pixels.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+        *pair = pairs[(index >> (16 * i)) as usize & 4095];
+    }
+}
+
+/// Look up the pixels of some 6-bit colors.
 fn show(pixels: &mut [[u8; 4]], colors: &[u8], emphasis: u8) {
     let pairs = &PAIRS[usize::from(emphasis)];
     let (pixels, last) = pixels.as_chunks_mut::<8>();
     let (colors, rest) = colors.as_chunks::<8>();
     for (pixels, colors) in pixels.iter_mut().zip(colors) {
-        // Squeeze both colors of each pair into twelve bits.
-        let word = u64::from_le_bytes(*colors);
-        let index = word & 0x003f_003f_003f_003f | word >> 2 & 0x0fc0_0fc0_0fc0_0fc0;
-        for (i, pair) in pixels.as_chunks_mut::<2>().0.iter_mut().enumerate() {
-            *pair = pairs[(index >> (16 * i)) as usize & 4095];
-        }
+        show_eight(pixels, u64::from_le_bytes(*colors), pairs);
     }
     for (pixel, color) in last.iter_mut().zip(rest) {
         *pixel = pairs[usize::from(*color)][0];
@@ -387,7 +426,7 @@ mod tests {
         let (mut old, mut new) = (Frame::default(), Frame::default());
         old.render_planes(&dark, &banks).unwrap();
         new.render_planes(&bright, &banks).unwrap();
-        let reported = 256 * 7 + 8 * 3..256 * 7 + 8 * 6;
+        let reported = |i: usize| i / 256 == 7 && matches!(i % 256 / 8, 3 | 5);
         // Picture 2 follows 1. Neither 0 nor 4 is the picture at hand.
         for (last, all) in [(1, false), (0, true), (4, true)] {
             let mut frame = Frame::default();
@@ -399,11 +438,7 @@ mod tests {
                 .render_changes(&bright, &banks, last, 2, &rows)
                 .unwrap();
             for (i, pixel) in frame.rgba().chunks(4).enumerate() {
-                let source = if all || reported.contains(&i) {
-                    &new
-                } else {
-                    &old
-                };
+                let source = if all || reported(i) { &new } else { &old };
                 assert_eq!(pixel, &source.rgba()[4 * i..4 * i + 4], "pixel {i}");
             }
         }

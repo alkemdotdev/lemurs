@@ -5,7 +5,7 @@
 //! the last line as the chip does. Nothing older survives in its latches.
 use super::{
     flags::down,
-    paint::{Background, Row, SpriteSheet, copy_colors, sprite_planes, store_colors},
+    paint::{Background, Row, SpriteSheet, copy_colors, sprite_planes, store_colors, store_row},
     still::{ALL, Columns, Shown},
 };
 use crate::ppu::Ppu;
@@ -51,18 +51,14 @@ fn copy_columns(out: &mut [u8; 256], row: &[u8; 264], columns: Range<usize>) {
 /// The same. Return the new ones among these columns.
 #[inline(always)]
 fn store_columns(out: &mut [u8; 256], row: &[u8; 264], columns: Range<usize>) -> Columns {
-    let mut new = 0;
     if columns == (0..32) {
-        // Whole rows are faster in large pieces. Eight columns share an answer.
-        let out = out.as_chunks_mut::<64>().0.iter_mut();
-        for (i, (out, pixels)) in out.zip(row.as_chunks::<64>().0).enumerate() {
-            new |= (0xff * Columns::from(store_colors(out, pixels))) << (8 * i);
-        }
-    } else {
-        for column in columns {
-            let here = 8 * column..8 * column + 8;
-            new |= Columns::from(store_colors(&mut out[here.clone()], &row[here])) << column;
-        }
+        // A fixed size is faster.
+        return store_row(out, row.first_chunk().expect("a whole row"));
+    }
+    let mut new = 0;
+    for column in columns {
+        let here = 8 * column..8 * column + 8;
+        new |= Columns::from(store_colors(&mut out[here.clone()], &row[here])) << column;
     }
     new
 }
