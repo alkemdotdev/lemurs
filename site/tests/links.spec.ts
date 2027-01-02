@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIResponse } from '@playwright/test';
 import { readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 
@@ -22,12 +22,22 @@ test('built pages have working local links and fragments', async ({ page, reques
   const origin = new URL(baseURL!).origin;
   const documents = new Map<string, { links: string[]; ids: string[] }>();
   const failures: string[] = [];
-  const checked = new Map<string, number>();
+  // Most of the reference pages are both a route and a link target.
+  // Fetch each unique URL once, including its query string.
+  const checked = new Map<string, Promise<APIResponse>>();
+  function fetchRoute(path: string) {
+    let pending = checked.get(path);
+    if (!pending) {
+      pending = request.get(new URL(path,origin).href);
+      checked.set(path,pending);
+    }
+    return pending;
+  }
   const queue = [...routes];
   while (queue.length) {
     const route = queue.shift()!;
     if (documents.has(route)) continue;
-    const response = await request.get(new URL(route, origin).href);
+    const response = await fetchRoute(route);
     if (!response.ok()) { failures.push(`${route}: HTTP ${response.status()}`); continue; }
     const html = await response.text();
     const document = await page.evaluate(text => {
@@ -42,11 +52,7 @@ test('built pages have working local links and fragments', async ({ page, reques
       const url = new URL(href, new URL(route, origin));
       if (url.origin !== origin || !['http:', 'https:'].includes(url.protocol)) continue;
       const target = url.pathname + url.search;
-      if (!checked.has(target)) {
-        const result = await request.get(url.href.split('#')[0]);
-        checked.set(target, result.status());
-      }
-      const status = checked.get(target)!;
+      const status = (await fetchRoute(target)).status();
       if (status < 200 || status >= 400) failures.push(`${route} -> ${href}: HTTP ${status}`);
       else if (url.hash && !documents.has(url.pathname)) queue.push(url.pathname);
     }

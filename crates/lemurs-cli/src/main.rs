@@ -44,6 +44,7 @@ enum Command {
     Movie(movie::MovieCommand),
     /// Replay a local image with the selected game's rules.
     Replay {
+        /// Game ID from lemurs list. Omit inside a game folder.
         game: Option<String>,
         /// Local cartridge file. A relative path starts in your current directory.
         #[arg(long)]
@@ -57,16 +58,16 @@ enum Command {
         /// Replay a local movie using the selected game's input and timing rules.
         #[arg(long, value_name = "FILE", conflicts_with_all = ["cross_check", "compare"])]
         movie: Option<std::path::PathBuf>,
-        /// Select a platform engine by ID or alias. Defaults to the reference.
+        /// Choose an engine for --movie by ID or alias. Defaults to the reference.
         #[arg(long, requires = "movie")]
         engine: Option<String>,
-        /// Compare selected frames against the reference engine.
+        /// Compare the selected --engine against the reference at each frame.
         #[arg(long, requires = "engine")]
         compare_with: Option<String>,
-        /// Write a new file with measured replay and judging costs for each batch.
+        /// With --movie, write replay and judging costs per batch to a new file.
         #[arg(long, requires = "movie", value_name = "FILE")]
         profile: Option<std::path::PathBuf>,
-        /// Skip building pictures except the scanlines needed by the game’s finish check.
+        /// With --movie, keep only the picture rows the finish check needs.
         #[arg(long, requires = "movie")]
         headless: bool,
     },
@@ -85,12 +86,20 @@ enum Command {
         json: bool,
     },
     /// List engines, aliases and observations for each platform.
-    Engines { platform: Option<String> },
+    Engines {
+        /// Limit results to one platform, such as nes.
+        platform: Option<String>,
+    },
     /// Check an explicit game, or infer it from the current folder.
-    Check { game: Option<String> },
+    Check {
+        /// Game ID from lemurs list. Omit inside a game folder.
+        game: Option<String>,
+    },
     /// Compare JSON traces at the same level and clock (bare arrays are frames).
     Compare {
+        /// Expected observations in JSON.
         reference: std::path::PathBuf,
+        /// Trace to compare against the reference.
         candidate: std::path::PathBuf,
         /// Require this sampling level (cycle, instruction or frame).
         #[arg(long)]
@@ -108,7 +117,10 @@ enum Command {
     /// Play an NTSC recording on the Lean NES from power-on.
     Playback(playback::Playback),
     /// Identify an exact supported NES cartridge image.
-    Identify { path: std::path::PathBuf },
+    Identify {
+        /// Local NES cartridge file.
+        path: std::path::PathBuf,
+    },
 }
 
 fn main() -> std::process::ExitCode {
@@ -325,4 +337,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[path = "../../../infra/cli_reference.rs"]
+mod cli_reference;
+
+#[test]
+fn cli_reference_matches_the_parser() {
+    use clap::CommandFactory;
+    cli_reference::check(Cli::command(), "lemurs");
 }
