@@ -5,6 +5,10 @@
 use super::super::programs::{Random, difference};
 use crate::{Options, Region, board::Board, ppu::Ppu};
 
+#[path = "../../../../examples/engine-fuzz/reader.rs"]
+mod reader;
+use reader::Reader;
+
 /// An MMC3 with pattern RAM, so every input of a pixel can change. The picture
 /// shows all four nametables and every palette. Every second row of tiles has the
 /// same names, so some lines differ only in their palettes. Nine sprites share
@@ -45,11 +49,12 @@ fn busy_on(console: Options, vertical: bool) -> Ppu {
     p
 }
 
-/// A chip that ticks every dot and one that leaves still lines alone.
-#[derive(Clone)]
+/// A chip that ticks every dot, one that leaves still lines alone, and a reader
+/// of its reports.
 struct Pair {
     scalar: Ppu,
     event_driven: Ppu,
+    reader: Reader,
 }
 
 impl Pair {
@@ -57,6 +62,7 @@ impl Pair {
         Self {
             scalar: chip.clone(),
             event_driven: chip,
+            reader: Reader::default(),
         }
     }
 
@@ -75,17 +81,37 @@ impl Pair {
         }
     }
 
-    /// Finish a picture.
+    /// Let both chips tick every dot.
+    fn tick(&mut self, dots: u32) {
+        for p in [&mut self.scalar, &mut self.event_driven] {
+            (0..dots).for_each(|_| p.tick::<true>());
+        }
+    }
+
+    /// Finish a picture and hand it to the reader.
     fn finish(&mut self, what: &str) {
         self.run::<true>((240, 0), what);
+        let (colors, emphasis) = self.event_driven.planes().unwrap();
+        let changes = self.event_driven.changes();
+        let numbers = [changes.last, changes.picture];
+        let wrong = self
+            .reader
+            .follow([colors, emphasis], numbers, changes.rows);
+        assert_eq!(wrong, None, "{what}");
     }
 
     /// Play a whole picture. Return both of its planes.
     fn picture(&mut self, what: &str) -> [Vec<u8>; 2] {
-        self.change(Ppu::prepare_video);
+        self.change(Ppu::prepare_changes);
         self.finish(what);
         let (colors, emphasis) = self.scalar.planes().unwrap();
         [colors, emphasis].map(<[u8]>::to_vec)
+    }
+
+    /// The rows that the last picture reports as new.
+    fn reported(&self) -> Vec<usize> {
+        let rows = self.event_driven.changes().rows;
+        (0..rows.len()).filter(|&row| rows[row] != 0).collect()
     }
 
     /// Spoil the colors and play a picture. Return the columns of each row that
@@ -94,7 +120,7 @@ impl Pair {
         const SPOILED: u8 = 0x80;
         let mut p = self.event_driven;
         p.video.pixels.fill(SPOILED);
-        p.prepare_video();
+        p.prepare_changes();
         p.catch_up::<true>(p.dots_to(240, 0));
         let rows = p.video.pixels.chunks(256);
         let is_drawn = |row: &[u8], column: usize| row[8 * column] != SPOILED;
@@ -198,12 +224,57 @@ fn a_change_between_two_pictures_shows() {
             let before = pair.picture(what);
             pair.change(change);
             let after = pair.picture(what);
+            // The reader has seen that no new row is missing. None is too many either,
+            // unless the emphasis changes everywhere.
+            if before[1] == after[1] {
+                let rows = before[0].chunks(256).zip(after[0].chunks(256));
+                let new = rows.enumerate().filter(|(_, (old, new))| old != new);
+                let new: Vec<_> = new.map(|(row, _)| row).collect();
+                assert_eq!(pair.reported(), new, "{what}");
+            }
             assert!(after == pair.picture(what), "{what}, a second time");
+            assert!(pair.reported().is_empty(), "{what}, a second time");
             pair.change(change);
             pair.picture(&format!("{what}, and back"));
             before != after
         });
         assert!(shows.contains(&true), "no pixel shows that {what}");
+    }
+}
+
+/// An address lands two dots after its write. The beam draws those dots by itself
+/// and leaves a gap in the report. Only the column with the gap may count as new.
+#[test]
+fn a_write_in_the_middle_of_a_line_costs_one_column() {
+    let mut pair = Pair::new(busy(false));
+    for _ in 0..3 {
+        pair.change(Ppu::prepare_changes);
+        for line in [30, 31, 90] {
+            pair.run::<true>((line, 80), "a write");
+            pair.change(|p| {
+                p.cpu_write(0x2006, 0x20);
+                p.cpu_write(0x2006, 0x45);
+            });
+        }
+        pair.finish("three writes");
+    }
+    assert_eq!(pair.reported(), [30, 31, 90]);
+    assert_eq!(pair.event_driven.changes().rows[30], 1 << 10);
+}
+
+/// Near a deadline the bus ticks every dot, and the report hears nothing of them.
+#[test]
+fn single_dots_anywhere_in_a_line_count_as_new() {
+    let mut pair = Pair::new(busy(false));
+    for picture in 0..3 {
+        // Another backdrop, so every row has new pixels from its left to its right edge.
+        pair.change(|p| p.palette[0] = picture);
+        pair.change(Ppu::prepare_changes);
+        for (line, dots) in [(40, 0..30), (50, 100..130), (60, 200..260), (70, 0..900)] {
+            pair.run::<true>((line, dots.start), "before the dots");
+            pair.tick(dots.len() as u32);
+        }
+        pair.finish("single dots");
     }
 }
 
@@ -214,7 +285,7 @@ fn a_change_in_the_middle_of_a_picture_shows() {
         pair.picture(what);
         for place in [(63, 330), (165, 100), (20, 256)] {
             // The upper part follows in the next picture.
-            pair.change(Ppu::prepare_video);
+            pair.change(Ppu::prepare_changes);
             pair.run::<true>(place, what);
             pair.change(change);
             pair.finish(what);
@@ -228,7 +299,7 @@ fn both_sides_of_a_split_can_stay_still() {
     for (what, change) in CHANGES {
         let mut pair = Pair::new(busy(false));
         for _ in 0..3 {
-            pair.change(Ppu::prepare_video);
+            pair.change(Ppu::prepare_changes);
             pair.run::<true>((128, 300), what);
             pair.change(change);
             pair.finish(what);
@@ -242,7 +313,7 @@ fn both_sides_of_a_split_can_stay_still() {
 fn a_band_grows_down_to_the_last_line() {
     let mut pair = Pair::new(busy(false));
     for _ in 0..2 {
-        pair.change(Ppu::prepare_video);
+        pair.change(Ppu::prepare_changes);
         pair.run::<true>((235, 300), "above the split");
         pair.change(|p| p.palette[0] ^= 16);
         pair.finish("below the split");
@@ -256,7 +327,7 @@ fn a_picture_can_have_more_setups_than_the_renderer_remembers() {
     let mut pair = Pair::new(busy(false));
     pair.picture("one setup");
     for color in 0..3 {
-        pair.change(Ppu::prepare_video);
+        pair.change(Ppu::prepare_changes);
         for line in 1..8 {
             pair.run::<true>((30 * line, 300), "seven setups");
             pair.change(|p| p.palette[0] = (8 * color + line) as u8);
@@ -303,6 +374,22 @@ fn a_border_hides_no_color_from_the_next_picture() {
         pair.finish(&format!("rows {rows:?}"));
         pair.change(Ppu::draw_border);
     }
+}
+
+/// A reset draws its first dots aside. Then the whole row replaces that of the last
+/// picture, so nobody can tell any more which of its pixels are new.
+#[test]
+fn a_reset_leaves_nothing_to_compare_with() {
+    let mut pair = Pair::new(busy(false));
+    pair.picture("before the reset");
+    pair.change(|p| {
+        p.soft_reset();
+        p.palette[0] = 0;
+        p.begin_head();
+    });
+    pair.run::<true>((0, 21), "the reset");
+    pair.change(Ppu::end_head);
+    pair.picture("after the reset");
 }
 
 /// A state can carry any clock, even one on which the lines in the planes would pass
@@ -369,15 +456,31 @@ fn other_rows_and_pictures_without_output_come_in_between() {
 }
 
 #[test]
+fn a_picture_without_a_report_breaks_the_chain() {
+    let mut pair = Pair::new(busy(false));
+    pair.picture("reported");
+    let first = pair.event_driven.changes().picture;
+    pair.picture("reported next");
+    assert_eq!(pair.event_driven.changes().last, first);
+    // The reader never hears of this one, so the next report starts over.
+    pair.change(|p| flip(p, 0x2000 + 32 * 14 + 20));
+    pair.change(Ppu::prepare_video);
+    pair.finish("plain");
+    assert!(pair.event_driven.changes().rows.is_empty());
+    pair.picture("reported again");
+    assert_eq!(pair.event_driven.changes().last, 0);
+}
+
+#[test]
 fn a_picture_goes_on_after_it_stopped_halfway() {
     for (what, change) in CHANGES {
         let mut pair = Pair::new(busy(true));
         pair.picture(what);
         // A machine that fails keeps what it has drawn. Its caller may go on.
-        pair.change(Ppu::prepare_video);
+        pair.change(Ppu::prepare_changes);
         pair.run::<true>((100, 50), what);
         pair.change(change);
-        pair.change(Ppu::prepare_video);
+        pair.change(Ppu::prepare_changes);
         pair.finish(what);
         pair.picture(what);
     }
@@ -390,10 +493,14 @@ fn a_copy_and_its_original_go_their_own_ways() {
         pair.picture("the original");
         pair.picture("the original");
         if halfway {
-            pair.change(Ppu::prepare_video);
+            pair.change(Ppu::prepare_changes);
             pair.run::<true>((90, 200), "the original");
         }
-        let mut copy = pair.clone();
+        let mut copy = Pair {
+            scalar: pair.scalar.clone(),
+            event_driven: pair.event_driven.clone(),
+            reader: pair.reader.clone(),
+        };
         copy.change(|p| p.oam[4 * 14 + 3] ^= 0x40);
         pair.change(|p| flip(p, 0x2000 + 32 * 20 + 20));
         if halfway {
@@ -401,8 +508,11 @@ fn a_copy_and_its_original_go_their_own_ways() {
             copy.finish("the copy");
         }
         for _ in 0..2 {
+            // One reader can look at both in turn.
             copy.picture("the copy");
+            std::mem::swap(&mut copy.reader, &mut pair.reader);
             pair.picture("the original");
+            std::mem::swap(&mut copy.reader, &mut pair.reader);
         }
     }
 }
@@ -430,7 +540,9 @@ fn small_changes_match_single_dots() {
                 first = r.below(200) as u16;
                 end = first + 1 + r.below(240 - u32::from(first)) as u16;
             }
-            if video {
+            if video && (first, end) == (0, 240) && r.below(6) != 0 {
+                pair.change(Ppu::prepare_changes);
+            } else if video {
                 pair.change(|p| p.prepare_rows(first, end));
             }
             for _ in 0..r.below(3) {
@@ -443,6 +555,10 @@ fn small_changes_match_single_dots() {
                 }
                 let (_, change) = CHANGES[r.below(CHANGES.len() as u32) as usize];
                 pair.change(change);
+                if video && r.below(4) == 0 {
+                    let left = pair.scalar.dots_to(240, 0);
+                    pair.tick(r.below(700).min(left - 1));
+                }
             }
             if video {
                 pair.finish(&what);

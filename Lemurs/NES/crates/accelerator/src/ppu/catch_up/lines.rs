@@ -5,8 +5,8 @@
 //! the last line as the chip does. Nothing older survives in its latches.
 use super::{
     flags::down,
-    paint::{Background, COLOR, Row, SpriteSheet, sprite_planes},
-    still::{ALL, Shown},
+    paint::{Background, Row, SpriteSheet, copy_colors, sprite_planes, store_colors},
+    still::{ALL, Columns, Shown},
 };
 use crate::ppu::Ppu;
 use std::ops::Range;
@@ -41,15 +41,30 @@ fn first_eight(found: &[u64]) -> Option<[u64; 8]> {
 fn copy_columns(out: &mut [u8; 256], row: &[u8; 264], columns: Range<usize>) {
     if columns == (0..32) {
         // A fixed size is faster.
-        for (out, pixel) in out.iter_mut().zip(row) {
-            *out = *pixel & COLOR;
-        }
+        copy_colors(out, &row[..256]);
     } else {
         let here = 8 * columns.start..8 * columns.end;
-        for (out, pixel) in out[here.clone()].iter_mut().zip(&row[here]) {
-            *out = *pixel & COLOR;
+        copy_colors(&mut out[here.clone()], &row[here]);
+    }
+}
+
+/// The same. Return the new ones among these columns.
+#[inline(always)]
+fn store_columns(out: &mut [u8; 256], row: &[u8; 264], columns: Range<usize>) -> Columns {
+    let mut new = 0;
+    if columns == (0..32) {
+        // Whole rows are faster in large pieces. Eight columns share an answer.
+        let out = out.as_chunks_mut::<64>().0.iter_mut();
+        for (i, (out, pixels)) in out.zip(row.as_chunks::<64>().0).enumerate() {
+            new |= (0xff * Columns::from(store_colors(out, pixels))) << (8 * i);
+        }
+    } else {
+        for column in columns {
+            let here = 8 * column..8 * column + 8;
+            new |= Columns::from(store_colors(&mut out[here.clone()], &row[here])) << column;
         }
     }
+    new
 }
 
 /// Split lines into bands that cross one row of tiles each. The scroll position
@@ -133,7 +148,15 @@ impl Ppu {
         let shown = video.shown.0.get_or_insert_with(Shown::new);
         shown.follow_sprites(&self.oam, self.sprite_height().into());
         let top = usize::from(video.first);
-        let pixels = 256 * (usize::from(lines.start) - top)..256 * (usize::from(lines.end) - top);
+        let here = usize::from(lines.start) - top..usize::from(lines.end) - top;
+        let mut changes = None;
+        if video.tint.is_none() {
+            video.emphasis[256 * here.start..256 * here.end].fill(self.mask >> 5);
+        } else if video.log.0.picture != 0 {
+            let rows = &mut video.log.0.rows;
+            rows[here].fill(0);
+            changes = Some(rows);
+        }
         let mut rows: [Row; 8] = [[backdrop; 34]; 8];
         for (v, band) in bands(self.scroll_at(lines.start), lines) {
             let scene = background.scene(sheets.since, v, self.fine_x);
@@ -175,13 +198,17 @@ impl Ppu {
                     &mut sheets.sprites,
                 );
             }
-            let out = &mut video.pixels.as_chunks_mut::<256>().0[band.start - top..];
-            for (row, out) in rows.iter_mut().zip(out) {
-                copy_columns(out, visible(row, scroll), columns.clone());
+            let band = band.start - top..band.end - top;
+            let out = &mut video.pixels.as_chunks_mut::<256>().0[band.clone()];
+            for (at, (row, out)) in band.zip(rows.iter_mut().zip(out)) {
+                let row = visible(row, scroll);
+                match &mut changes {
+                    Some(changes) => changes[at] = store_columns(out, row, columns.clone()),
+                    None => copy_columns(out, row, columns.clone()),
+                }
             }
         }
         (self.video, self.painted) = (video, painted);
-        self.emphasize(pixels);
     }
 
     /// Lay sprites over the background of the lines from `line` on, as far as

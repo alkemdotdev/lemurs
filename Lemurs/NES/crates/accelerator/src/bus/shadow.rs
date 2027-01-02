@@ -174,6 +174,7 @@ fn play(name: &str, script: &Script) -> [u64; 2] {
         bus.apu.begin_frame();
         match step.output {
             Output::Full => bus.ppu.prepare_video(),
+            Output::Changes => bus.ppu.prepare_changes(),
             Output::State => {}
             Output::Rows { first, end } => bus.ppu.prepare_rows(first, end),
         }

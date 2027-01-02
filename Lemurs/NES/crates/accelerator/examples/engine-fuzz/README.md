@@ -13,8 +13,9 @@ $ cargo run --release -p lemurs-nes-accelerator --example engine-fuzz -- \
 A seed always builds the same cartridge. The first failing seed does not
 depend on the number of threads. Each picture compares the clock, beam,
 registers, RAM, both video planes and PCM. It also compares cartridge RAM
-and a few bytes of every mapped program bank. A stuck CPU must report the same
-error.
+and a few bytes of every mapped program bank. A [reader](reader.rs) that copies
+only the reported changes must end up with the same planes. A stuck CPU must
+report the same error.
 
 | Option | Use it to |
 | --- | --- |

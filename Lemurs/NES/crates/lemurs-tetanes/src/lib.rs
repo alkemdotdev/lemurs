@@ -32,8 +32,8 @@ impl std::error::Error for StepError {}
 #[derive(Default)]
 pub struct Frame {
     pixels: tetanes_core::video::Frame,
-    /// The color and emphasis planes that `pixels` shows. Empty when unknown.
-    shown: [Vec<u8>; 2],
+    /// The number of the picture that `pixels` shows. Zero when unknown.
+    shown: u64,
 }
 
 const WIDTH: usize = 256;
@@ -63,31 +63,45 @@ impl Frame {
     pub const NTSC_PALETTE: &'static [u8] = tetanes_core::ppu::Ppu::NTSC_PALETTE;
 
     /// Convert separate color and emphasis planes using the same palette as the deck.
-    /// A row that looks like it did in the last call keeps its pixels.
+    /// To convert many pictures in a row, ask the machine what is new in each of them
+    /// and call `render_changes`.
     pub fn render_planes(&mut self, colors: &[u8], emphasis: &[u8]) -> Result<(), &'static str> {
+        self.render_changes(colors, emphasis, 0, 0, &[u32::MAX; 240])
+    }
+
+    /// Convert the planes of a machine that numbers its pictures. If this frame
+    /// shows picture `last`, convert only what the machine reports as new in each
+    /// of the `rows`. One bit stands for eight pixels, leftmost lowest.
+    pub fn render_changes(
+        &mut self,
+        colors: &[u8],
+        emphasis: &[u8],
+        last: u64,
+        picture: u64,
+        rows: &[u32],
+    ) -> Result<(), &'static str> {
         let pixels = self.pixels.as_array_mut().as_chunks_mut::<4>().0;
-        if colors.len() != pixels.len() || emphasis.len() != pixels.len() {
+        if [colors.len(), emphasis.len(), WIDTH * rows.len()] != [pixels.len(); 3] {
             return Err("expected one color and emphasis byte per 256 × 240 pixel");
         }
-        // No valid color or emphasis is 255, so every row counts as new at first.
-        let [old_colors, old_banks] = &mut self.shown;
-        old_colors.resize(pixels.len(), u8::MAX);
-        old_banks.resize(pixels.len(), u8::MAX);
-        let rows = pixels.as_chunks_mut::<WIDTH>().0.iter_mut();
-        let old = (old_colors.as_chunks_mut::<WIDTH>().0.iter_mut())
-            .zip(old_banks.as_chunks_mut::<WIDTH>().0);
-        let new = (colors.as_chunks::<WIDTH>().0.iter()).zip(emphasis.as_chunks::<WIDTH>().0);
-        for ((row, (old_colors, old_banks)), (colors, banks)) in rows.zip(old).zip(new) {
-            if old_colors == colors && old_banks == banks {
+        let known = last != 0 && last == self.shown;
+        // A refused picture leaves a mixture of two.
+        self.shown = 0;
+        for (y, &new) in rows.iter().enumerate() {
+            let new = if known { new } else { u32::MAX };
+            if new == 0 {
                 continue;
             }
+            // Everything from the first to the last new pixel.
+            let (left, right) = (8 * new.trailing_zeros(), 8 * new.leading_zeros());
+            let here = WIDTH * y + left as usize..WIDTH * (y + 1) - right as usize;
+            let (row, colors) = (&mut pixels[here.clone()], &colors[here.clone()]);
+            let banks = &emphasis[here];
             let used = colors.iter().fold(0, |bits, color| bits | color);
             let changed = (banks.iter()).fold(0, |bits, bank| bits | (bank ^ banks[0]));
             if used >= 64 || (banks[0] | changed) >= 8 {
                 return Err("expected a 6-bit NES color and 3-bit emphasis");
             }
-            *old_colors = *colors;
-            *old_banks = *banks;
             if changed == 0 {
                 show(row, colors, banks[0]);
                 continue;
@@ -100,6 +114,7 @@ impl Frame {
                 start = here.end;
             }
         }
+        self.shown = picture;
         Ok(())
     }
 
@@ -202,7 +217,7 @@ impl Nes {
 
     /// Copy the current pixels into a reusable buffer from a read-only validator.
     pub fn frame_buffer_into(&self, output: &mut Frame) {
-        output.shown.iter_mut().for_each(Vec::clear);
+        output.shown = 0;
         self.0.frame_buffer_into(output.pixels.as_array_mut());
     }
 
@@ -313,38 +328,86 @@ mod tests {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             (seed >> 8) as usize % n
         };
-        let mut colors = vec![0x0f; 256 * 240];
-        let mut banks = vec![0; 256 * 240];
+        let mut planes = [vec![0x0f; 256 * 240], vec![0; 256 * 240]];
         let mut reused = Frame::default();
-        for step in 0..600 {
+        for picture in 1..600 {
             // Change single pixels, pieces of a row and whole pictures in either plane.
+            let old = planes.clone();
             let (length, color) = ([1, 9, 256, 4000, 0][below(5)], below(64) as u8);
-            let start = below(colors.len() - length);
-            if below(2) == 0 {
-                colors[start..start + length].fill(color);
-            } else {
-                banks[start..start + length].fill(color & 7);
+            let start = below(256 * 240 - length);
+            let plane = below(2);
+            let color = if plane == 0 { color } else { color & 7 };
+            planes[plane][start..start + length].fill(color);
+            let is_new = |i: usize| {
+                let group = 8 * i..8 * i + 8;
+                old.iter()
+                    .zip(&planes)
+                    .any(|(old, new)| old[group.clone()] != new[group.clone()])
+            };
+            let mut rows = vec![0; 240];
+            for i in (0..32 * 240).filter(|&i| is_new(i)) {
+                rows[i / 32] |= 1 << (i % 32);
+            }
+            let [colors, banks] = &planes;
+            let last = picture - 1;
+            if picture % 5 == 4 {
+                // Nobody looks at this picture, so the next one is all new.
+                continue;
             }
             // A refused picture and one from the deck must not count as shown.
-            if step % 7 == 3 {
+            if picture % 7 == 3 {
                 let (mut wrong, at) = (colors.clone(), below(colors.len()));
                 wrong[..at].fill(color);
                 wrong[at] = 64;
                 // Refused once, it must be refused again.
                 for _ in 0..2 {
-                    assert!(reused.render_planes(&wrong, &banks).is_err());
+                    let all = [u32::MAX; 240];
+                    let result = reused.render_changes(&wrong, banks, last, picture, &all);
+                    assert!(result.is_err());
                 }
             }
-            if step % 50 == 20 {
+            if picture % 50 == 22 {
                 Nes::new(&cartridge())
                     .unwrap()
                     .frame_buffer_into(&mut reused);
             }
-            reused.render_planes(&colors, &banks).unwrap();
+            let result = reused.render_changes(colors, banks, last, picture, &rows);
+            assert_eq!(result, Ok(()));
             let mut fresh = Frame::default();
-            fresh.render_planes(&colors, &banks).unwrap();
-            assert!(reused.rgba() == fresh.rgba(), "picture {step}");
+            fresh.render_planes(colors, banks).unwrap();
+            assert!(reused.rgba() == fresh.rgba(), "picture {picture}");
         }
+    }
+
+    #[test]
+    fn a_frame_converts_only_the_reported_pixels_of_the_next_picture() {
+        let (dark, bright, banks) = ([0x0f; 256 * 240], [0x30; 256 * 240], [0; 256 * 240]);
+        let mut rows = [0; 240];
+        rows[7] = 1 << 3 | 1 << 5;
+        let (mut old, mut new) = (Frame::default(), Frame::default());
+        old.render_planes(&dark, &banks).unwrap();
+        new.render_planes(&bright, &banks).unwrap();
+        let reported = 256 * 7 + 8 * 3..256 * 7 + 8 * 6;
+        // Picture 2 follows 1. Neither 0 nor 4 is the picture at hand.
+        for (last, all) in [(1, false), (0, true), (4, true)] {
+            let mut frame = Frame::default();
+            let everything = [u32::MAX; 240];
+            frame
+                .render_changes(&dark, &banks, 0, 1, &everything)
+                .unwrap();
+            frame
+                .render_changes(&bright, &banks, last, 2, &rows)
+                .unwrap();
+            for (i, pixel) in frame.rgba().chunks(4).enumerate() {
+                let source = if all || reported.contains(&i) {
+                    &new
+                } else {
+                    &old
+                };
+                assert_eq!(pixel, &source.rgba()[4 * i..4 * i + 4], "pixel {i}");
+            }
+        }
+        assert!(new.render_changes(&dark, &banks, 0, 1, &rows[1..]).is_err());
     }
 
     #[test]
