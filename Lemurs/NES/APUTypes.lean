@@ -3,11 +3,18 @@ import Lemurs.NES.APUChannels
 /-! State of the audio processing unit in a 2A03 or 2A07 at a CPU bus boundary. -/
 namespace Lemurs.NES.APU
 
+/-- CPU cycles until the DMC's first output clock, counted from the first of the seven reset
+reads. Reset clears the nine-bit shift register that divides this clock. From zero it shifts
+511 times, once on each put, and the next put reloads it. If the reads begin on a get, it has
+already shifted twice.
+https://github.com/emu-russia/breaks/blob/ae0f1726ce972065adcbc236b2d22db31be752f6/HDL/APU/dpcm.v#L397-L423 -/
+def timerAfterReset (getFirst : Bool) : UInt16 := if getFirst then 1019 else 1022
+
 /-- The reader and output unit share a single byte of storage. The output clock
 continues running even when the reader has no bytes left. -/
 structure DMC where
   period : UInt16 := 428
-  timer : UInt16 := 427
+  timer : UInt16 := timerAfterReset true
   output : UInt8 := 0
   shift : UInt8 := 0
   bits : UInt8 := 8

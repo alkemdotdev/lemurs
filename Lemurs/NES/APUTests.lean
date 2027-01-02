@@ -137,6 +137,27 @@ private def delta (level bits : UInt8) : UInt8 :=
   abortHalt a && abortHalt b && (fetch a).isNone && !abortHalt (tick a) &&
     !abortHalt (clocks (write { s with dmc.timer := 5 } 0x4015 0) 3)
 
+-- The chip divides the DMC clock with a nine-bit shift register. Each put shifts it. A one
+-- enters at the top if bits 0 and 4 differ or if no bit is set. Once only bit 0 is set, the
+-- next put reloads it.
+private def shifts (start : Nat) : Nat := Id.run do
+  let mut bits := start
+  for n in [:512] do
+    if bits == 1 then return n
+    let one := bits == 0 || (bits ^^^ bits >>> 4) &&& 1 == 1
+    bits := bits >>> 1 ||| if one then 256 else 0
+  return 512
+
+-- The chip's sixteen reload values give the documented periods. Reset leaves zero, which is
+-- none of them.
+#guard
+  let reloads := [0x173, 0x08a, 0x143, 0x0db, 0x1ee, 0x03f, 0x07d, 0x1d1,
+                  0x009, 0x0dc, 0x0f1, 0x0f9, 0x08d, 0x189, 0x18e, 0x156]
+  let periods := (List.range 16).map fun i ↦ (write init 0x4010 i.toUInt8).dmc.period.toNat
+  reloads.map (2 * shifts · + 2) == periods &&
+    (timerAfterReset false).toNat == 2 * shifts 0 &&
+    (timerAfterReset true).toNat == 2 * (shifts 0 - 2) + 1
+
 #guard
   let s := put (put (put init 0x4010 0x8f) 0x4011 0xff) 0x4017 0x80
   let a := softReset { s with frameIrq := true, pulse2 := 3, enabled := 2 }

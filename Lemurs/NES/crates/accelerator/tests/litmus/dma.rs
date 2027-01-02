@@ -5,11 +5,14 @@ use crate::interrupts::{park, prologue, vblank};
 use crate::run;
 use std::collections::BTreeMap;
 
-/// The DMC divider runs from power-on with period 428 and reloads on cycles
-/// 425 + 428m. Selecting the fastest rate just before reload m fixes the phase
-/// of every later fetch. Return the cycle on which the first one is requested.
+/// The cycle of the DMC divider's first reload after power-on. Later ones follow
+/// every 428 cycles until the program selects another rate.
+const FIRST_RELOAD: u64 = 1021;
+
+/// Selecting the fastest rate just before reload m fixes the phase of every later
+/// fetch. Return the cycle on which the first one is requested.
 fn phase(m: u64) -> u64 {
-    426 + 428 * m + 54 * ((15 - m % 8) % 8)
+    FIRST_RELOAD + 1 + 428 * m + 54 * ((15 - m % 8) % 8)
 }
 
 /// Find the earliest rate change that requests a fetch on the even cycle `at`.
@@ -22,7 +25,7 @@ pub fn aim(at: u64) -> u64 {
 
 /// Select the fastest rate at the chosen time. The reader stays off.
 pub fn set_rate(a: &mut Asm, m: u64, flags: u8) {
-    a.until(425 + 428 * (m - 1) + 20);
+    a.until(FIRST_RELOAD + 428 * (m - 1) + 20);
     a.poke(0x4010, 0x0f | flags);
 }
 

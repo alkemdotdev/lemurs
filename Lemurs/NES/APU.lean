@@ -3,11 +3,11 @@ import Lemurs.NES.APUTypes
 /-!
 RP2A03G and its PAL relative RP2A07. Perform a bus access first and then call `tick` once,
 including DMA stalls.
-Cycle zero is a DMA get cycle. This fixes one of the possible power-on alignments.
+Cycle zero of `init` is a DMA get cycle. Use `power` for the other power-on alignment.
 Use the earlier G revision's DMC behavior. It has the one-cycle aborted halt but lacks the
 late G and H revisions' duplicate fetch on an implicit stop in the reload cycle.
-The DMC divider starts one CPU cycle short of a full period so the output clocks on gets and
-requests the next byte on a put. Its exact startup phase is a model choice.
+The DMC's output clocks on gets and requests the next byte on a put. Reset alone decides the
+cycle of the first output clock (see `timerAfterReset`).
 A get on the shifter reload cycle leaves the buffer full. We model silence for that
 output cycle. Bus timing tests alone cannot identify the bits played.
 The 2A07 has other tables. A Dendy's clone of the 2A03G keeps the original ones.
@@ -37,8 +37,7 @@ private def dmcPeriod (region : Region) (rate : UInt8) : UInt16 :=
 
 /-- Power-on before the CPU's reset sequence. -/
 def init (region : Region := .ntsc) : State :=
-  let period := dmcPeriod region 0
-  { region, dmc := { period, timer := period - 1 } }
+  { region, dmc.period := dmcPeriod region 0 }
 
 /-- The cycle of each step, counted from the first get after the sequencer resets.
     The interrupt rises one cycle before the last step of the short sequence. Either
@@ -227,7 +226,14 @@ def tick (s : State) : State :=
   let s := if h then half s else s
   if s.channelWrite == 0 then s else latchChannel s blocked
 
+/-- Power-on with a get or a put in cycle zero. One tick moves the channels and the sequencer
+to the other half-cycle. Flipping just `even` would leave them on the wrong one. -/
+def power (region : Region) (getFirst : Bool) : State :=
+  let s := init region
+  if getFirst then s else { tick s with dmc.timer := timerAfterReset false }
+
 /-- Keep the programmed DMC registers and frame mode. The DAC retains only bit 0.
+The DMC divider starts over as it does at power-on.
 See https://www.nesdev.org/wiki/CPU_power_up_state for revision-dependent behavior.
 
 The bits that halt the length counters survive as well. They have no reset line in
@@ -245,8 +251,9 @@ def softReset (s : State) : State :=
     channelWrite := 0
     value := 0
     channels.triangle.phase := 0
-    dmc := { period := d.period, timer := d.timer, output := d.output &&& 1, start := d.start,
-             size := d.size, loopSample := d.loopSample, irqEnabled := d.irqEnabled } }
+    dmc := { period := d.period, timer := timerAfterReset s.even, output := d.output &&& 1,
+             start := d.start, size := d.size, loopSample := d.loopSample,
+             irqEnabled := d.irqEnabled } }
 
 def levels (s : State) : Channels.Levels :=
   Channels.levels s.channels (s.pulse1 != 0) (s.pulse2 != 0) (s.noise != 0) s.dmc.output

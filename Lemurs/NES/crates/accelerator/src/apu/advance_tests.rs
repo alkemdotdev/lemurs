@@ -197,7 +197,8 @@ fn check_predicted_events(region: Region) {
         }
     }
     let mut apu = idle;
-    for number in 0..3 * 3 * 428 * 16 * 8 * 5 * 5 {
+    let longest = u32::from(TIMER_AFTER_RESET[0]);
+    for number in 0..3 * 3 * longest * 16 * 8 * 5 * 5 {
         let mut rest = number;
         let mut digit = |base: u32| {
             let digit = rest % base;
@@ -212,12 +213,12 @@ fn check_predicted_events(region: Region) {
             // No fetch is due, one is, or one came too late to cancel.
             remaining: u16::from(request == 1),
             finishing: request == 2,
-            timer: digit(428) as u16 + 1,
+            timer: digit(longest) as u16 + 1,
             period: sound.dmc_periods[digit(16) as usize],
             bits: digit(8) as u8 + 1,
             load_delay: digit(5) as u8,
             abort_delay: digit(5) as u8,
-            ..Dmc::new(sound)
+            ..Dmc::new(sound, true)
         };
         apu.dmc = dmc;
         let before = apu.cycles_to_halt();

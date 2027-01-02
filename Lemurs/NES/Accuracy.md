@@ -48,8 +48,8 @@ in the [test source][source] and the code in the [test guide][guide].
 
 | Frame budget | Outcome on this profile |
 | ---: | --- |
-| 4,254 frames | Timeout, exit 1 |
-| 4,255 frames | 147 passed, 0 failed, 0 skipped |
+| 4,250 frames | Timeout, exit 1 |
+| 4,251 frames | 147 passed, 0 failed, 0 skipped |
 
 Pass a budget after the filename. The normal limit is 8,000 frames.
 The measured completion frame is evidence, never a condition for success.

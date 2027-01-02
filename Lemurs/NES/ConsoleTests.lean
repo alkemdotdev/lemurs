@@ -3,10 +3,13 @@ import Lemurs.NES.Console
 /-! Cold-start and cross-device checks. All cartridge bytes here are synthetic. -/
 namespace Lemurs.NES.Console.Tests
 
-private def blank : Except String State :=
+/-- An NROM image that starts at $8000 and holds only NOPs after the given code. -/
+private def image (code : Array UInt8 := #[]) : ByteArray :=
   let header : ByteArray := ⟨#[0x4e, 0x45, 0x53, 0x1a, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩
-  let prg : ByteArray := ⟨Array.replicate 16384 0xea⟩
-  load (header ++ ((prg.set! 0x3ffc 0).set! 0x3ffd 0x80))
+  let prg : ByteArray := ⟨code ++ Array.replicate (16384 - code.size) 0xea⟩
+  header ++ ((prg.set! 0x3ffc 0).set! 0x3ffd 0x80)
+
+private def blank : Except String State := load image
 
 private def check (test : State → Bool) : Bool :=
   match blank with
@@ -172,11 +175,39 @@ private def stall (first : Bool) : Nat :=
   for first in [true, false] do
     let mut apu := (powerWith {} {getFirst := first}).bus.apu
     if apu.even == first then return false
-    for _ in [:860] do
+    for _ in [:1450] do
       if apu.even != (apu.phase % 2 == 0) || apu.even != (apu.dmc.timer % 2 == 1) then
         return false
       apu := APU.tick apu
   return true
+
+/-- CPU cycles of the sample fetches, counted from the first of the seven reset reads. -/
+private def fetches (s : State) : List Nat := Id.run do
+  let start := s.bus.cycles - 7
+  let mut bus := ((5 : Nat).repeat step s).bus
+  let mut found := []
+  for _ in [:2300] do
+    let next := (cpuRead bus 0x8000).2
+    -- The halted read completes in the cycle after the fetch.
+    if next.cycles > bus.cycles + 1 then found := found ++ [next.cycles - 2 - start]
+    bus := next
+  return found
+
+-- Reset fixes the first output clock of the sample channel and with it each later fetch.
+-- LDX #$FF and four stores select the fastest rate and start a looped sample. Only NOPs
+-- follow. The expected cycles come from a gate-level simulation of the 2A03 that ran these
+-- bytes, https://github.com/emu-russia/breaks. The reset button starts over when it comes
+-- up, which takes a Famicom until the next picture.
+#guard
+  let code := #[0xa2, 0xff, 0x8e, 0x10, 0x40, 0x8e, 0x12, 0x40, 0x8e, 0x13, 0x40, 0x8e, 0x15, 0x40]
+  let chip := fun getFirst => if getFirst then [30, 1400, 1832, 2264] else [29, 1403, 1835, 2267]
+  match Cartridge.parseWith .compatibility (image code) with
+  | .error _ => false
+  | .ok cart => Startup.all.all fun startup ↦ [true, false].all fun getFirst =>
+    let s := powerWith (Cartridge.withStartup cart startup) { getFirst } false
+    let pressed := softReset s
+    -- Seven reads later the other half-cycle comes.
+    fetches s == chip getFirst && fetches pressed == chip !pressed.bus.apu.even
 
 -- Two status reads, one CPU cycle apart, straddle vblank. Re-enabling NMI
 -- only raises the pin when the read left the next vblank flag intact.

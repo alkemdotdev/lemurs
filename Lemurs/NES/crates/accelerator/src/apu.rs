@@ -33,7 +33,6 @@ pub(crate) fn pulse_mix(sum: u8) -> i32 {
 struct Sound {
     dmc_periods: [u16; 16],
     noise_periods: [u16; 16],
-    dmc_start_timer: u16,
     frame_irq_step: u16,
     /// The phases that do more than count, in both modes.
     sequence_steps: [&'static [u16]; 2],
@@ -65,10 +64,11 @@ struct Dmc {
 }
 
 impl Dmc {
-    fn new(sound: &Sound) -> Self {
+    /// The state after reset, when the CPU begins its seven reads on a get or on a put.
+    fn new(sound: &Sound, get_first: bool) -> Self {
         Self {
             period: sound.dmc_periods[0],
-            timer: sound.dmc_start_timer,
+            timer: TIMER_AFTER_RESET[usize::from(get_first)],
             bits: 8,
             start: 0xc000,
             address: 0xc000,
@@ -161,11 +161,11 @@ impl Apu {
 
     pub(crate) fn for_region(region: Region, get_first: bool) -> Self {
         let sound = &SOUNDS[region as usize];
-        let mut s = Self {
+        Self {
             sound,
             region,
-            even: true,
-            phase: 0,
+            even: get_first,
+            phase: u16::from(!get_first),
             five_step: false,
             next_five_step: false,
             reset_delay: 0,
@@ -176,13 +176,9 @@ impl Apu {
             halted: [false; 4],
             enabled: 0,
             channel_write: None,
-            dmc: Dmc::new(sound),
+            dmc: Dmc::new(sound, get_first),
             audio: None,
-        };
-        if !get_first {
-            s.tick();
         }
-        s
     }
 
     pub(crate) fn enable_audio(&mut self) {
@@ -212,7 +208,8 @@ impl Apu {
     }
 
     /// APU.softReset disables channels without resetting the DMA phase or
-    /// the programmed DMC registers. The sequencer takes the requested mode.
+    /// the programmed DMC registers. The sequencer takes the requested mode
+    /// and the DMC divider starts over.
     pub(crate) fn soft_reset(&mut self) {
         if let Some(audio) = &mut self.audio {
             audio.reset();
@@ -227,12 +224,11 @@ impl Apu {
         self.channel_write = None;
         self.dmc = Dmc {
             period: self.dmc.period,
-            timer: self.dmc.timer,
             start: self.dmc.start,
             size: self.dmc.size,
             loop_sample: self.dmc.loop_sample,
             irq_enabled: self.dmc.irq_enabled,
-            ..Dmc::new(self.sound)
+            ..Dmc::new(self.sound, self.even)
         };
     }
 
@@ -489,7 +485,7 @@ mod tests {
     }
 
     #[test]
-    fn reset_preserves_dmc_programming_and_clock_phase() {
+    fn reset_preserves_dmc_programming_and_dma_phase() {
         for even in [false, true] {
             let mut a = Apu::new(even);
             a.write(0x4010, 0xcf);
@@ -500,12 +496,13 @@ mod tests {
             a.frame_irq = true;
             a.frame_hold = true;
             a.lengths = [2; 4];
-            let timer = a.dmc.timer;
+            advance(&mut a, 2);
             a.soft_reset();
             assert_eq!((a.even, a.phase), (even, u16::from(!even)));
             assert!(a.five_step && !a.irq());
             assert_eq!(a.read_status(0), 0);
-            assert_eq!((a.dmc.timer, a.dmc.period), (timer, 54));
+            assert_eq!(a.dmc.timer, TIMER_AFTER_RESET[usize::from(even)]);
+            assert_eq!(a.dmc.period, 54);
             assert_eq!((a.dmc.start, a.dmc.size), (0xc080, 65));
             assert!(a.dmc.irq_enabled && a.dmc.loop_sample);
             assert_eq!(a.fetch(), None);
@@ -516,6 +513,7 @@ mod tests {
     fn both_boot_phases_fetch_on_the_second_get() {
         for (get_first, delay) in [(true, 4), (false, 3)] {
             let mut s = Apu::new(get_first);
+            let timer = s.dmc.timer;
             s.write(0x4010, 0x8f);
             s.write(0x4015, 16);
             advance(&mut s, delay - 1);
@@ -523,7 +521,7 @@ mod tests {
             s.tick();
             assert!(s.even);
             assert_eq!(s.phase, 4);
-            assert_eq!(s.dmc.timer, s.sound.dmc_start_timer - 4);
+            assert_eq!(s.dmc.timer, timer - delay as u16);
             assert_eq!(s.fetch(), Some(0xc000));
             s.supply(0x55);
             s.tick();

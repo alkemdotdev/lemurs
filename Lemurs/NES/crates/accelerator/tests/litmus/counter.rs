@@ -1,6 +1,7 @@
 //! The MMC3 scanline counter against a beam that begins to render.
 use crate::asm::Asm;
 use crate::cart::{Board, Cart, IRQ_COUNT, Scenario};
+use crate::dma::{aim, set_rate};
 use crate::interrupts::{park, prologue, vblank};
 use crate::regions::{cycle_of, on};
 use crate::run;
@@ -37,14 +38,17 @@ fn arm(a: &mut Asm) {
 /// interrupt ready, while a sample plays. Rendering stopped earlier on lines with
 /// eight tall sprites, so the unit under the beam still holds one of their tiles.
 /// The sample fetch is what makes an engine ask for the next interrupt right then.
-fn begin_to_render(line: u64, phase: u64, dots: i64) -> Scenario {
+fn begin_to_render(line: u64, dots: i64) -> Scenario {
+    // Picture five starts on dot 446,709. A store takes six cycles to land.
+    let store = |line: u64, dot: i64| (446_709 + 341 * line as i64 + dot) as u64 / 3 - 6;
+    let middle = store(line + 12, 260);
+
     let mut cart = cartridge();
     let mut a = Asm::boot(0x8000);
     prologue(&mut a, true);
-    // Choose the cycle on which the sample fetches fall.
-    a.poke(0x4010, 0x40).poke(0x4012, 0).poke(0x4013, 1);
-    a.until(30_000 + 428 * phase);
-    a.poke(0x4010, 0x4f);
+    // Request a byte right after the store that lands on the middle dot.
+    a.poke(0x4012, 0).poke(0x4013, 1);
+    set_rate(&mut a, aim((middle + 6) & !1), 0x40);
     a.until(vblank(4) + 20);
     a.poke(0x2003, 0);
     for i in 0..64u8 {
@@ -57,13 +61,11 @@ fn begin_to_render(line: u64, phase: u64, dots: i64) -> Scenario {
     a.poke(0x2000, 0x20);
     a.i(&[0xad, 0x02, 0x20]); // LDA $2002
     a.poke(0x2005, 0).poke(0x2005, 0).poke(0x2001, 0x1e);
-    // Picture five starts on dot 446,709. A store takes six cycles to land.
-    let store = |line: u64, dot: i64| (446_709 + 341 * line as i64 + dot) as u64 / 3 - 6;
     a.until(store(line, 71));
     a.poke(0x2001, 0);
     a.i(&[0xad, 0x02, 0x20]);
     arm(&mut a);
-    let on = (store(line + 12, 260) as i64 + dots) as u64;
+    let on = (middle as i64 + dots) as u64;
     a.until(on - 480);
     a.poke(0x4015, 0x10);
     a.until(on);
@@ -75,14 +77,14 @@ fn begin_to_render(line: u64, phase: u64, dots: i64) -> Scenario {
     a.poke(0x4015, 0);
     park(&mut a);
     cart.place(a);
-    Scenario::new(format!("render-{line}-{phase}-{dots}"), &cart, 7)
+    Scenario::new(format!("render-{line}-{dots}"), &cart, 7)
 }
 
 #[test]
 fn rendering_that_begins_inside_a_sprite_fetch_keeps_the_mapper_interrupt() {
-    let scenarios = [(100, 120), (101, 51), (103, 62), (104, 209)]
+    let scenarios = [100, 101, 103, 104]
         .into_iter()
-        .flat_map(|(line, phase)| (-20..=4).map(move |cycles| begin_to_render(line, phase, cycles)))
+        .flat_map(|line| (-20..=4).map(move |cycles| begin_to_render(line, cycles)))
         .collect();
     let runs = run("mapper-interrupts", scenarios);
     // Each cartridge gets one interrupt. The write decides whether it comes on

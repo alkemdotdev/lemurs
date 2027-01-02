@@ -51,7 +51,7 @@ private def sound (region : Region) : Option String := do
     (APU.tick (APU.write (APU.init region) 0x400e i.toUInt8)).channels.noise.period.toNat
   let (cycle, sample) := region.sampleClock
   return s!"    Sound \{ dmc_periods: {list periods}, noise_periods: {list noise}, " ++
-    s!"dmc_start_timer: {(APU.init region).dmc.timer}, frame_irq_step: {raise}, " ++
+    s!"frame_irq_step: {raise}, " ++
     s!"sequence_steps: [&{phases four}, &{phases five}], " ++
     s!"cycle_parts: {cycle}, sample_parts: {sample} },\n"
 
@@ -66,7 +66,7 @@ private def schedule : Option String := do
 private def audioCheck (name : String) (getFirst : Bool) (spread : Nat)
     (region : Region := .ntsc) : String := Id.run do
   let (cycle, sample) := region.sampleClock
-  let mut s := if getFirst then APU.init region else APU.tick (APU.init region)
+  let mut s := APU.power region getFirst
   let mut seed := 71329
   let mut samples := #[]
   for i in [:3 * 13125] do
@@ -103,6 +103,7 @@ def apuRust : String :=
     audioCheck "GET_SPARSE_AUDIO" true 2000 ++ audioCheck "PUT_SPARSE_AUDIO" false 2000 ++
     audioCheck "PAL_AUDIO" true 100 .pal ++ audioCheck "PAL_SPARSE_AUDIO" false 2000 .pal ++
     audioCheck "DENDY_SPARSE_AUDIO" false 2000 .dendy ++
+    table "TIMER_AFTER_RESET" "u16" 2 (fun i ↦ (APU.timerAfterReset (i == 1)).toNat) ++
     schedule.getD "compile_error!(\"APU sequencer did not wrap\");\n"
 
 end Lemurs.NES.Accelerator

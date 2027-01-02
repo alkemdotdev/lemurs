@@ -51,14 +51,14 @@ run and two showed a failure label. None changes the RAM scores.
 
 All three Lemurs engines passed five MMC3 cartridges and the CNROM read-buffer test. The [mapper tests](../../../Lemurs/NES/Diagnostics.md#cnrom-and-mmc3) check bank changes and interrupts with and without rendering. Under the same FCEUX startup profile, both Rust engines matched Lean at 1,710 frame boundaries across the six cartridges.
 
-The standard diagnostic profiles start Lean and Rust on different halves of the DMA clock. CNROM finished at frame 1,308 in the default Lean profile and 1,272 in the FCEUX profile. Four earlier NROM tests differed by one frame. Changing just that phase in Lean reproduced all four timing differences. Changing just the initial RAM pattern moved none of them.
+The standard diagnostic profiles start Lean and Rust on different halves of the DMA clock. CNROM finished at frame 1,308 in the default Lean profile and 1,272 in the FCEUX profile. Two earlier NROM tests differ by one frame. Changing just that phase in Lean reproduces both timing differences. Changing just the initial RAM pattern moves neither. Both DMC tests take the same number of frames from every start, because [reset decides when the sample timer starts](../../../Lemurs/NES/Console.md#reset-decides-when-the-sample-timer-starts).
 
 | Test | Lean default | Lean phase changed | Lean RAM pattern changed | Lean FCEUX profile and both Rust modes |
 | --- | ---: | ---: | ---: | ---: |
 | Length timing | 115 frames | 114 frames | 115 frames | 114 frames |
 | IRQ flag timing | 23 frames | 22 frames | 23 frames | 22 frames |
-| Sprite and DMC DMA | 141 frames | 140 frames | 141 frames | 140 frames |
-| Sprite and DMC DMA 512 | 139 frames | 140 frames | 139 frames | 140 frames |
+| Sprite and DMC DMA | 141 frames | 141 frames | 141 frames | 141 frames |
+| Sprite and DMC DMA 512 | 139 frames | 139 frames | 139 frames | 139 frames |
 | CPU basics control | 19 frames | 19 frames | 19 frames | 19 frames |
 
 ## YANE runner errors

@@ -305,6 +305,8 @@ impl Devices {
         while self.ppu.frame == frame {
             self.read_cycle::<true, false>(0, 0, Read::Cpu);
         }
+        // The sound chip stays in reset until the button comes up.
+        self.apu.soft_reset();
     }
 
     #[inline]
