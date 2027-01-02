@@ -25,14 +25,17 @@ impl Writer<'_> {
         } else {
             self.env.window
         };
-        self.mapper_write(0x8000, window | register);
+        // Selecting a bank without bit 5 also shuts the RAM inside an MMC6.
+        let mmc6 = self.env.board.mapper == Mapper::Mmc6;
+        let open = if mmc6 && !self.rng.one_in(4) { 0x20 } else { 0 };
+        self.mapper_write(0x8000, window | open | register);
         self.mapper_write(0x8001, bank);
     }
 
     /// Change the pattern tables, often between two fetches of one tile.
     pub fn map_patterns(&mut self) {
         let bank = self.rng.byte();
-        if self.env.board.mapper == Mapper::Mmc3 {
+        if self.env.board.mapper.is_mmc3() {
             let register = self.rng.below(6) as u8;
             self.map(register, bank);
         } else {
@@ -47,7 +50,7 @@ impl Writer<'_> {
     /// code. Other boards see a pattern switch or nothing.
     pub fn map_program(&mut self) {
         let bank = self.rng.byte();
-        if self.env.board.mapper == Mapper::Mmc3 {
+        if self.env.board.mapper.is_mmc3() {
             let register = self.rng.pick(&[6, 7]);
             self.map(register, bank);
         } else {
@@ -168,6 +171,9 @@ impl Writer<'_> {
             let value = self.rng.byte();
             return self.mapper_write(0xa000, value);
         }
+        if self.env.board.mapper == Mapper::Mmc6 {
+            return self.use_mmc6_ram();
+        }
         let protect = self.rng.pick(&[0, 0x40, 0xc0]);
         self.mapper_write(0xa001, protect);
         let address = 0x6000 + self.rng.below(0x100) as u16;
@@ -176,6 +182,38 @@ impl Writer<'_> {
         self.load(address);
         self.observe();
         self.mapper_write(0xa001, 0x80);
+    }
+
+    /// The RAM inside an MMC6 answers from $7000 to $7FFF. Bit 5 of $8000 opens
+    /// it, and each half has its own bits for reading and writing in $A001.
+    fn use_mmc6_ram(&mut self) {
+        let open = self.rng.pick(&[0x20, 0x20, 0x20, 0]);
+        let window = self.env.window;
+        self.mapper_write(0x8000, window | open);
+        let permissions = self.rng.byte();
+        self.mapper_write(0xa001, permissions);
+        for _ in 0..self.rng.range(1..=5) {
+            let address = 0x6f00 + self.rng.below(0x1100) as u16;
+            match self.rng.below(4) {
+                0 | 1 => {
+                    let value = self.rng.byte();
+                    self.store(address, value);
+                }
+                2 => {
+                    let name = self.rng.pick(&["INC", "ASL", "DEC"]);
+                    self.op(name, Abs(address));
+                }
+                _ => {}
+            }
+            // Its four copies show the same byte.
+            let copy = self.rng.pick(&[0, 0x400, 0x800, 0xc00]);
+            self.load(if address < 0x7000 {
+                address
+            } else {
+                0x7000 | (address + copy) & 0xfff
+            });
+            self.observe();
+        }
     }
 
     /// Start from a known program mapping. A soft reset changes no bank.

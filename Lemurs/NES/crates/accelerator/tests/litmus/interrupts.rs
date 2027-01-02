@@ -25,13 +25,13 @@ pub fn prologue(a: &mut Asm, mask_irq: bool) {
     }
 }
 
-/// Idle forever. Batched engines may skip this loop.
+/// Idle forever. Event-driven engines may skip this loop.
 pub fn park(a: &mut Asm) {
     a.label("park");
     a.abs(0x4c, "park");
 }
 
-/// Repeated instructions whose cycle count divides the sweep.
+/// An instruction or a short sequence to repeat, and the cycles that one lap takes.
 fn units() -> Vec<(&'static str, Vec<u8>, u64)> {
     vec![
         ("nop", vec![0xea], 2),
@@ -260,6 +260,9 @@ fn mask_changes() -> Vec<Scenario> {
 fn collisions() -> Vec<Scenario> {
     let mut all = vec![];
     for offset in -12i64..=9 {
+        // The IRQ line only rises on odd cycles. So does vblank in picture 2.
+        // In picture 4 it falls on an even one, which gives the odd distances.
+        let k = if offset % 2 == 0 { 2 } else { 4 };
         for (name, code, unit) in [
             ("nop", vec![0xeau8], 2u64),
             ("bne", vec![0xd0, 0], 3),
@@ -269,17 +272,16 @@ fn collisions() -> Vec<Scenario> {
                 let mut cart = Cart::new();
                 let mut a = Asm::boot(0x8000);
                 prologue(&mut a, true);
-                // A $4017 write on cycle w restarts the sequence 3 or 4 cycles
+                // A $4017 write on an even cycle restarts the sequence 3 cycles
                 // later, and the line rises 29,828 cycles after that.
-                let irq = vblank(2) as i64 + offset;
-                let write = irq as u64 - 29_828 - 4;
-                a.until(write - 3 - 2);
-                a.i(&[0xa9, 0]).i(&[0x8d, 0x17, 0x40]);
+                let irq = (vblank(k) as i64 + offset) as u64;
+                a.until(irq - 29_828 - 3 - 5);
+                a.poke(0x4017, 0);
                 // Clear the previous flag, then arm NMI for one picture only.
-                a.until(vblank(1) + 60);
+                a.until(vblank(k - 1) + 60);
                 a.i(&[0x2c, 2, 0x20]);
                 a.poke(0x2000, 0x80);
-                a.until(vblank(2) - 40 - slide);
+                a.until(vblank(k) - 40 - slide);
                 a.i(&[0xa2, 1]).i(&[0x58]);
                 for _ in 0..80 / unit {
                     a.raw(&code);
@@ -288,16 +290,16 @@ fn collisions() -> Vec<Scenario> {
                 park(&mut a);
                 cart.place(a);
                 let name = format!("collide-{:+03}-{name}-{slide}", offset);
-                all.push(Scenario::new(name, &cart, 4));
+                all.push(Scenario::new(name, &cart, k as usize + 2));
             }
         }
     }
     all
 }
 
-/// The first log record after the counters stop: mark, P, return address and X.
-fn record(ram: &[u8], n: usize) -> (u8, u8, u16) {
-    let r = &ram[0x400 + 5 * n..];
+/// The mark, P and the return address that the first handler logged.
+fn first_record(ram: &[u8]) -> (u8, u8, u16) {
+    let r = &ram[0x400..];
     (r[0], r[1], u16::from_le_bytes([r[2], r[3]]))
 }
 
@@ -314,7 +316,7 @@ fn nmi_reaches_every_cycle_of_every_instruction_type() {
         *returns
             .entry(kind)
             .or_default()
-            .entry(record(&last.ram, 0).2)
+            .entry(first_record(&last.ram).2)
             .or_default() += 1;
     }
     assert_eq!(returns.len(), units().len());
@@ -337,7 +339,7 @@ fn interrupt_mask_changes_take_effect_at_their_own_time() {
     for (s, pictures) in run("mask-changes", mask_changes()) {
         let last = pictures.last().unwrap().as_ref().unwrap();
         let count = last.ram[usize::from(IRQ_COUNT)];
-        first.insert(s.name, (count, record(&last.ram, 0)));
+        first.insert(s.name, (count, first_record(&last.ram)));
     }
     assert!(
         first.iter().any(|(k, v)| k.ends_with("line-1") && v.0 > 0),
@@ -352,8 +354,7 @@ fn interrupt_mask_changes_take_effect_at_their_own_time() {
 #[test]
 fn simultaneous_interrupts_keep_their_order() {
     // An NMI that returns into the handler page arrived during or after the IRQ
-    // entry. An NMI whose stacked address is the IRQ handler's first byte hit
-    // the last cycles of that entry. Otherwise the NMI came first or hijacked it.
+    // entry. Otherwise the NMI came first or took over that entry.
     let mut orders = BTreeMap::new();
     for (s, pictures) in run("collisions", collisions()) {
         let last = pictures.last().unwrap().as_ref().unwrap();
@@ -374,6 +375,5 @@ fn simultaneous_interrupts_keep_their_order() {
         };
         *orders.entry((first, irqs)).or_insert(0) += 1;
     }
-    println!("{orders:#?}");
     assert!(orders.len() >= 3, "{orders:#?}");
 }

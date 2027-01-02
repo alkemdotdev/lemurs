@@ -101,9 +101,9 @@ List canonical IDs and aliases with `cargo lemurs engines nes`. Keep Lean as
 the default. Use `--engine rust --compare-with lean` to compare each requested
 observation before accepting a score. For supported NTSC NROM recordings, add
 `--engine native` for throughput or `--engine compare` to identify the
-first different picture. For experimental batched replay, use
-`--engine compare-batched` to check the same input against Lean before
-measuring it with `--engine batched`. A RAM-only judge can request `--headless`.
+first different picture. For the experimental
+event-driven engine, use `--engine compare-event-driven` to check the same
+input against Lean before measuring it with `--engine event-driven`. A RAM-only judge can request `--headless`.
 Keep video side effects and any pixels the finish rule needs.
 
 1. Pin the cartridge, movie, clock, startup profile, output mode and
@@ -319,7 +319,7 @@ articles and CI output. Draw them with [`infra/figures.py`](infra/figures.py).
 It puts the title on a dark sleeve with five stripes, the data on warm paper
 and the host in a dark footer.
 
-![NES replay speed on three scenes. The title sits on a dark sleeve with five stripes, ink bars show the native engine and teal bars the batched engine.](docs/contributing/ember-bars.svg)
+![NES replay speed on three scenes. The title sits on a dark sleeve with five stripes, ink bars show the native engine and teal bars the event-driven engine.](docs/contributing/ember-bars.svg)
 
 - Use ink for the state before a change and teal for the state after it.
   Orange marks other programs. Titles use Fraunces and text uses Chivo.

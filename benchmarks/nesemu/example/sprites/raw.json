@@ -253,14 +253,14 @@
       ]
     },
     {
-      "name": "Lemurs batched",
+      "name": "Lemurs event-driven",
       "kind": "native",
       "sha256": "1590773b3fb041f2a08a23c376530ba4ecbd79a817125d2835e1ae781ef78d2b",
       "mode": "raw",
       "status": "measured",
       "samples": [
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 69171333,
           "warmup": 28,
           "width": 256,
@@ -271,7 +271,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 71789500,
           "warmup": 28,
           "width": 256,
@@ -282,7 +282,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 70939375,
           "warmup": 28,
           "width": 256,
@@ -293,7 +293,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 74146750,
           "warmup": 28,
           "width": 256,
@@ -304,7 +304,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 72741417,
           "warmup": 28,
           "width": 256,
@@ -315,7 +315,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 69076250,
           "warmup": 28,
           "width": 256,
@@ -326,7 +326,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 69460583,
           "warmup": 28,
           "width": 256,
@@ -337,7 +337,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 69313084,
           "warmup": 28,
           "width": 256,
@@ -348,7 +348,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 71215500,
           "warmup": 28,
           "width": 256,
@@ -359,7 +359,7 @@
           "video_format": "PPU"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 68738583,
           "warmup": 28,
           "width": 256,
@@ -1477,14 +1477,14 @@
       ]
     },
     {
-      "name": "Lemurs batched",
+      "name": "Lemurs event-driven",
       "kind": "native",
       "sha256": "1590773b3fb041f2a08a23c376530ba4ecbd79a817125d2835e1ae781ef78d2b",
       "mode": "state",
       "status": "measured",
       "samples": [
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 67656458,
           "warmup": 28,
           "width": 0,
@@ -1495,7 +1495,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 65546166,
           "warmup": 28,
           "width": 0,
@@ -1506,7 +1506,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 65504291,
           "warmup": 28,
           "width": 0,
@@ -1517,7 +1517,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 65244625,
           "warmup": 28,
           "width": 0,
@@ -1528,7 +1528,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 66622583,
           "warmup": 28,
           "width": 0,
@@ -1539,7 +1539,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 65681875,
           "warmup": 28,
           "width": 0,
@@ -1550,7 +1550,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 65792041,
           "warmup": 28,
           "width": 0,
@@ -1561,7 +1561,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 70412125,
           "warmup": 28,
           "width": 0,
@@ -1572,7 +1572,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 65099167,
           "warmup": 28,
           "width": 0,
@@ -1583,7 +1583,7 @@
           "video_format": "State"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 66302667,
           "warmup": 28,
           "width": 0,
@@ -2144,14 +2144,14 @@
       ]
     },
     {
-      "name": "Lemurs batched",
+      "name": "Lemurs event-driven",
       "kind": "native",
       "sha256": "1590773b3fb041f2a08a23c376530ba4ecbd79a817125d2835e1ae781ef78d2b",
       "mode": "rgb",
       "status": "measured",
       "samples": [
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 79661292,
           "warmup": 28,
           "width": 256,
@@ -2162,7 +2162,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 76531000,
           "warmup": 28,
           "width": 256,
@@ -2173,7 +2173,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 76729333,
           "warmup": 28,
           "width": 256,
@@ -2184,7 +2184,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 79943125,
           "warmup": 28,
           "width": 256,
@@ -2195,7 +2195,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 77990125,
           "warmup": 28,
           "width": 256,
@@ -2206,7 +2206,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 77676500,
           "warmup": 28,
           "width": 256,
@@ -2217,7 +2217,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 78442917,
           "warmup": 28,
           "width": 256,
@@ -2228,7 +2228,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 77251875,
           "warmup": 28,
           "width": 256,
@@ -2239,7 +2239,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 76739916,
           "warmup": 28,
           "width": 256,
@@ -2250,7 +2250,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 78065750,
           "warmup": 28,
           "width": 256,
@@ -3363,14 +3363,14 @@
       ]
     },
     {
-      "name": "Lemurs batched",
+      "name": "Lemurs event-driven",
       "kind": "native",
       "sha256": "1590773b3fb041f2a08a23c376530ba4ecbd79a817125d2835e1ae781ef78d2b",
       "mode": "av",
       "status": "measured",
       "samples": [
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 115876500,
           "warmup": 28,
           "width": 256,
@@ -3381,7 +3381,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 116658958,
           "warmup": 28,
           "width": 256,
@@ -3392,7 +3392,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 117032958,
           "warmup": 28,
           "width": 256,
@@ -3403,7 +3403,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 116312292,
           "warmup": 28,
           "width": 256,
@@ -3414,7 +3414,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 118055958,
           "warmup": 28,
           "width": 256,
@@ -3425,7 +3425,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 116468875,
           "warmup": 28,
           "width": 256,
@@ -3436,7 +3436,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 117620834,
           "warmup": 28,
           "width": 256,
@@ -3447,7 +3447,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 116525792,
           "warmup": 28,
           "width": 256,
@@ -3458,7 +3458,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 116845083,
           "warmup": 28,
           "width": 256,
@@ -3469,7 +3469,7 @@
           "video_format": "RGBA8888"
         },
         {
-          "name": "Lemurs batched",
+          "name": "Lemurs event-driven",
           "elapsed_ns": 117397208,
           "warmup": 28,
           "width": 256,

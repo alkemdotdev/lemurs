@@ -24,7 +24,7 @@ fn forms() -> Vec<(&'static str, Vec<u8>)> {
             ),
         ),
         ("held-high", with(vec![0xa9, 1, 0x8d, 0x16, 0x40], 3)),
-        // INC $4016 keeps the port selected for both of its reads.
+        // INC $4000,X reads $4016 twice in a row, so the port stays selected.
         (
             "indexed-double",
             [
@@ -56,7 +56,7 @@ fn forms() -> Vec<(&'static str, Vec<u8>)> {
             ]
             .concat(),
         ),
-        // A store after the read releases the port with a write cycle.
+        // PHA and PLA follow each read.
         (
             "read-then-write",
             [
@@ -121,10 +121,6 @@ fn conflicts() -> Vec<Scenario> {
             for (fetches, length) in [(0u64, 1u8), (15, 1), (20, 2), (21, 2), (22, 2)] {
                 let fetch = (vblank(2) + 14_000) & !1;
                 let mut cart = Cart::new();
-                // Sample addresses whose low bits select different ports.
-                for (i, b) in cart.prg[0x4000..0x4040].iter_mut().enumerate() {
-                    *b = (i * 29 + 1) as u8;
-                }
                 let mut a = Asm::boot(0x8000);
                 prologue(&mut a, true);
                 set_rate(&mut a, aim(fetch), 0x80);

@@ -67,7 +67,7 @@ a result. The search keeps the catalog unchanged.
 
 ```sh
 cargo lemurs grade nes/smb1 --rom "$SMB1_ROM" --input best.fm2 \
-  --category warps --engine compare-batched --headless
+  --category warps --engine compare-event-driven --headless
 ```
 
 ## Compare with cold playback

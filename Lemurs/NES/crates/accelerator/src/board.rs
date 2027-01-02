@@ -1,5 +1,5 @@
 //! CPU and PPU views of one cartridge. Mirrors Cartridge.lean's compatibility
-//! profile for CNROM and TxROM. A12 clocks on address presentation, even if
+//! profile for CNROM, TxROM and HKROM. A12 clocks on address presentation, even if
 //! no byte is transferred. Ordinary reads and debugger peeks have no side effects.
 mod edges;
 mod header;
@@ -106,6 +106,7 @@ pub(crate) struct Board {
     chr: Box<[u8]>,
     chr_ram: bool,
     pub(crate) wram: Box<[u8]>,
+    mmc6: bool,
     ram_control: u8,
     ciram: Box<[u8]>,
     vertical: bool,
@@ -149,10 +150,12 @@ impl Board {
             let start = 0x1000 % wram.len();
             wram[start..start + trainer.len()].copy_from_slice(trainer);
         }
+        let mmc6 = h.mapper == 4 && h.submapper == 1;
         let mut board = Self {
             mapper,
             wram,
-            ram_control: 0x80,
+            mmc6,
+            ram_control: if mmc6 { 0 } else { 0x80 },
             vertical: h.vertical,
             ciram: vec![0; if h.four_screen { 4096 } else { 2048 }].into_boxed_slice(),
             prg: h.prg.into(),
@@ -219,6 +222,9 @@ impl Board {
         let Mapper::Mmc3(m) = &mut self.mapper else {
             return Err("an MMC3 revision requires mapper 4".into());
         };
+        if self.mmc6 {
+            return Err("cannot select an MMC3 revision on MMC6".into());
+        }
         m.chip = chip;
         Ok(())
     }
@@ -235,16 +241,17 @@ impl Board {
     }
 
     /// Whether the CPU can read cartridge RAM, and whether it can also write it.
+    /// MMC6 RAM has its own rules, so each access to it takes the bus instead.
     pub(crate) fn ram_access(&self) -> (bool, bool) {
         (
-            self.ram_control & 0x80 != 0,
-            self.ram_control & 0xc0 == 0x80,
+            !self.mmc6 && self.ram_control & 0x80 != 0,
+            !self.mmc6 && self.ram_control & 0xc0 == 0x80,
         )
     }
 
     /// Cartridge RAM, unless the chip is missing, disabled or not at this address.
     pub(crate) fn read_ram(&self, addr: u16) -> Option<u8> {
-        let mapped = addr >> 13 == 3 && self.ram_control & 0x80 != 0;
+        let mapped = addr >> 13 == 3 && self.ram_access().0;
         let mirror = self.wram.len().wrapping_sub(1);
         self.wram
             .get(usize::from(addr) & mirror)
@@ -277,11 +284,26 @@ impl Board {
         &self.prg[offset..offset + 0x2000]
     }
 
+    // A9 selects one of two 512-byte halves. Bits 1 and 0 of the
+    // selected pair enable reading and writing, respectively.
+    fn mmc6_permissions(&self, addr: u16) -> u8 {
+        self.ram_control >> if addr & 0x200 == 0 { 4 } else { 6 }
+    }
+
     #[inline]
     pub(crate) fn cpu_read(&self, addr: u16, open: u8) -> u8 {
         match addr {
             0x8000.. => {
                 self.prg[self.prg_base[usize::from(addr >> 13) & 3] | usize::from(addr & 0x1fff)]
+            }
+            0x6000..=0x7fff if self.mmc6 => {
+                if addr < 0x7000 || self.ram_control & 0xa0 == 0 {
+                    open
+                } else if self.mmc6_permissions(addr) & 2 == 0 {
+                    0
+                } else {
+                    self.wram[usize::from(addr & 0x3ff)]
+                }
             }
             0x6000..=0x7fff if self.ram_control & 0x80 != 0 && !self.wram.is_empty() => {
                 self.wram[usize::from(addr) & (self.wram.len() - 1)]
@@ -292,7 +314,11 @@ impl Board {
 
     pub(crate) fn cpu_write(&mut self, addr: u16, value: u8) {
         if addr < 0x8000 {
-            if addr >= 0x6000 && self.ram_control & 0xc0 == 0x80 && !self.wram.is_empty() {
+            if self.mmc6 {
+                if addr >= 0x7000 && self.mmc6_permissions(addr) & 3 == 3 {
+                    self.wram[usize::from(addr & 0x3ff)] = value;
+                }
+            } else if addr >= 0x6000 && self.ram_control & 0xc0 == 0x80 && !self.wram.is_empty() {
                 let offset = usize::from(addr) & (self.wram.len() - 1);
                 self.wram[offset] = value;
             }
@@ -312,6 +338,9 @@ impl Board {
             Mapper::Mmc3(m) => match addr & 0xe001 {
                 0x8000 => {
                     m.select = value;
+                    if self.mmc6 && value & 0x20 == 0 {
+                        self.ram_control = 0;
+                    }
                     self.map_mmc3();
                 }
                 0x8001 => {
@@ -319,7 +348,7 @@ impl Board {
                     self.map_mmc3();
                 }
                 0xa000 if !m.fixed_mirroring => self.vertical = value & 1 == 0,
-                0xa001 => self.ram_control = value,
+                0xa001 if !self.mmc6 || m.select & 0x20 != 0 => self.ram_control = value,
                 0xc000 => m.latch = value,
                 0xc001 => m.request_reload(),
                 0xe000 => {
