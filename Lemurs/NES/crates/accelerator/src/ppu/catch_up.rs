@@ -4,6 +4,7 @@
 //! number of ticks, down to latches that no program can read. A register write
 //! that lands a few dots late still takes effect at its own dot.
 use super::{Ppu, palette_index};
+use std::ops::Range;
 
 mod flags;
 mod line;
@@ -16,6 +17,34 @@ mod sprites;
 mod tests;
 
 pub(super) use lines::SpritesByLine;
+pub(super) use paint::Sheets;
+
+/// What the event-driven renderer remembers to save time. It is not part of the chip:
+/// two chips in the same state may remember different things.
+pub(super) struct Shortcut<T>(pub(super) T);
+
+/// A copy of the machine forgets it. Finding it again takes less time than
+/// carrying it along, and searches and movie players keep many copies.
+impl<T: Default> Clone for Shortcut<T> {
+    fn clone(&self) -> Self {
+        Self(T::default())
+    }
+}
+
+impl<T> PartialEq for Shortcut<T> {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl<T> Eq for Shortcut<T> {}
+
+#[cfg(test)]
+impl<T> std::fmt::Debug for Shortcut<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Shortcut")
+    }
+}
 
 const LINE: u32 = 341;
 /// The last dot of a line. An odd picture skips dot 340 of the pre-render line.
@@ -53,6 +82,13 @@ impl Ppu {
             if self.cycles == self.addr_at {
                 self.apply_address();
             }
+        }
+    }
+
+    /// Give pixels of the plane the emphasis of the mask register.
+    fn emphasize(&mut self, pixels: Range<usize>) {
+        if self.video.tint.is_none() {
+            self.video.emphasis[pixels].fill(self.mask >> 5);
         }
     }
 
@@ -166,7 +202,7 @@ impl Ppu {
                 };
                 let shown = if self.mask & 1 == 0 { 0x3f } else { 0x30 };
                 self.video.pixels[pixels.clone()].fill(self.palette[index] & shown);
-                self.video.emphasis[pixels].fill(self.mask >> 5);
+                self.emphasize(pixels);
             }
         }
         self.cycles += u64::from(end - self.dot);

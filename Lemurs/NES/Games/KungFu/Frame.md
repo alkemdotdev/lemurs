@@ -116,8 +116,8 @@ cargo nextest run --locked -p lemurs-nes-kungfu-search --lib --bin frame-check
   on the faster input. Frame 487 to frame 13,147 gives 12,660 elapsed
   frames on the other. The rescue cards appear on frames 13,865 and 13,887.
 - `--verify` also renders the same P1 stream on the scalar NES and checks
-  every native palette and emphasis byte against the batched NES. A third
-  machine skips video between periodic checks and resumes for the final
+  every native palette and emphasis byte against the event-driven NES. A
+  third machine skips video between periodic checks and resumes for the final
   stairs. Each picture must match RAM, registers, program counter, cycles,
   scanline and dot. The two startup pictures are neutral on all three machines.
 

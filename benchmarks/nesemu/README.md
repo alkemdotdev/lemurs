@@ -8,9 +8,11 @@
 
 ## Choose a scene and output
 
-Each link opens a chart. Read the median in frames/s and the range across
-10 trials of 240 frames on one Apple M3 Max. A result of 2.00× means
-twice TetaNES’s throughput for that scene and output.
+Each link opens a chart. Every run plays one game on one core of an AMD
+Ryzen Threadripper PRO 9985WX. Read the median in frames/s and the range
+across 10 trials of 240 frames. A result of 2.00× means twice TetaNES’s
+speed for that scene and output. [A machine full of games](#play-many-games-at-once)
+has its own charts.
 
 | Scene | State only | NES color codes | RGB video | RGB + 48kHz audio |
 | --- | ---: | ---: | ---: | ---: |
@@ -59,6 +61,35 @@ Omit both selectors for all seven scenes and four modes. Defaults are
 120 frames and three trials. Use a fresh directory with `--out` to keep
 the data. The earlier `--case headless` option selects scroll with state
 output. See the [replay profiler](../replay/) for complete game timings.
+
+## Play many games at once
+
+The charts above time one game on one core. Use `--streams` to fill the
+machine and measure throughput.
+
+![NES emulator throughput with 128 games at once on 64 cores, with RGB video and 48kHz audio.](streams/av/av.svg)
+
+The second chart leaves out [picture and sound](streams/state/state.svg). Both
+come from three trials with every other program paused. See the recorded
+times [with](streams/av/streams.json) and [without](streams/state/streams.json) output.
+
+~~~sh
+cargo lemurs bench-nesemu --case audio --mode av --streams 1 64 128
+~~~
+
+Each stream is one game in its own process. Pass the number of cores and
+the number of hardware threads to see both limits. The report lists
+
+- the total frames/s of all streams,
+- the frames/s left for each physical core and
+- the NES CPU cycles that one core finishes per second. An NTSC frame has
+  29,780.5 CPU cycles.
+
+Every run lasts about half a second. A stream’s run counts only while all
+the others keep playing, so no stream gains from an idle neighbor.
+
+Lemurs event-driven also plays one game per stream. Its name refers to the work
+inside that game. It draws whole scanlines and passes CPU waits in one step.
 
 ## Reproduce the 13-engine comparison
 

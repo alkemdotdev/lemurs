@@ -75,8 +75,8 @@ const f = (v: number) => v.toLocaleString('en-US') + 'f';
     <td>{f(sum(earlier)-sum(costs))}</td></tr></tfoot>
 </table>
 <p>
-  The <a href="../air-stairs/">3:29.738 clear</a> saves another 11 frames on floor 1
-  and 22 frames on floor 3. Thomas takes a knife hit as he climbs each time.
+  The <a href="../air-stairs/">3:29.372 clear</a> saves another 11 frames on floor 1
+  and 44 frames on floor 3. Thomas takes a knife hit as he climbs each time.
   The bonus model assumes ordinary health at stair entry, so its bound
   does not cover this route.
 </p>
@@ -92,9 +92,9 @@ const f = (v: number) => v.toLocaleString('en-US') + 'f';
 <h2>A knife hit changes the stair entry</h2>
 <p>
   We checked {eligible.length} replays through the first rescue. Both clocks matched
-  on 183,803 frames. All 183,678 movement steps stayed within the speed
-  limit. The bonus model predicted all 96 ordinary floor loads.
-  Four stair entries had a health byte of 255, outside its rules.
+  on 191,168 frames. All 191,038 movement steps stayed within the speed
+  limit. The bonus model predicted all 98 ordinary floor loads.
+  Six stair entries had a health byte of 255, outside its rules.
 </p>
 <p>
   On frame 7,568 of the <a href="../../runs/#Ghost">simultaneous knife hit</a>,

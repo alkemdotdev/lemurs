@@ -30,7 +30,11 @@ impl std::error::Error for StepError {}
 
 /// Reusable video output. TetaNES writes RGB and expects the initial alpha to stay opaque.
 #[derive(Default)]
-pub struct Frame(tetanes_core::video::Frame);
+pub struct Frame {
+    pixels: tetanes_core::video::Frame,
+    /// The color and emphasis planes that `pixels` shows. Empty when unknown.
+    shown: [Vec<u8>; 2],
+}
 
 const WIDTH: usize = 256;
 
@@ -59,20 +63,31 @@ impl Frame {
     pub const NTSC_PALETTE: &'static [u8] = tetanes_core::ppu::Ppu::NTSC_PALETTE;
 
     /// Convert separate color and emphasis planes using the same palette as the deck.
+    /// A row that looks like it did in the last call keeps its pixels.
     pub fn render_planes(&mut self, colors: &[u8], emphasis: &[u8]) -> Result<(), &'static str> {
-        let pixels = self.0.as_array_mut().as_chunks_mut::<4>().0;
+        let pixels = self.pixels.as_array_mut().as_chunks_mut::<4>().0;
         if colors.len() != pixels.len() || emphasis.len() != pixels.len() {
             return Err("expected one color and emphasis byte per 256 × 240 pixel");
         }
+        // No valid color or emphasis is 255, so every row counts as new at first.
+        let [old_colors, old_banks] = &mut self.shown;
+        old_colors.resize(pixels.len(), u8::MAX);
+        old_banks.resize(pixels.len(), u8::MAX);
         let rows = pixels.as_chunks_mut::<WIDTH>().0.iter_mut();
-        let colors = colors.as_chunks::<WIDTH>().0;
-        let emphasis = emphasis.as_chunks::<WIDTH>().0;
-        for ((row, colors), banks) in rows.zip(colors).zip(emphasis) {
+        let old = (old_colors.as_chunks_mut::<WIDTH>().0.iter_mut())
+            .zip(old_banks.as_chunks_mut::<WIDTH>().0);
+        let new = (colors.as_chunks::<WIDTH>().0.iter()).zip(emphasis.as_chunks::<WIDTH>().0);
+        for ((row, (old_colors, old_banks)), (colors, banks)) in rows.zip(old).zip(new) {
+            if old_colors == colors && old_banks == banks {
+                continue;
+            }
             let used = colors.iter().fold(0, |bits, color| bits | color);
             let changed = (banks.iter()).fold(0, |bits, bank| bits | (bank ^ banks[0]));
             if used >= 64 || (banks[0] | changed) >= 8 {
                 return Err("expected a 6-bit NES color and 3-bit emphasis");
             }
+            *old_colors = *colors;
+            *old_banks = *banks;
             if changed == 0 {
                 show(row, colors, banks[0]);
                 continue;
@@ -89,7 +104,7 @@ impl Frame {
     }
 
     pub fn rgba(&self) -> &[u8] {
-        self.0.as_slice()
+        self.pixels.as_slice()
     }
 }
 
@@ -187,7 +202,8 @@ impl Nes {
 
     /// Copy the current pixels into a reusable buffer from a read-only validator.
     pub fn frame_buffer_into(&self, output: &mut Frame) {
-        self.0.frame_buffer_into(output.0.as_array_mut());
+        output.shown.iter_mut().for_each(Vec::clear);
+        self.0.frame_buffer_into(output.pixels.as_array_mut());
     }
 
     /// Render and borrow the current RGBA frame only when requested.
@@ -258,7 +274,7 @@ mod tests {
     fn split_planes_match_pixellate_for_all_512_colors() {
         let raw = std::array::from_fn(|i| (i % 512) as u16);
         let mut reference = Frame::default();
-        tetanes_core::video::Video::decode_buffer(&raw, reference.0.as_array_mut());
+        tetanes_core::video::Video::decode_buffer(&raw, reference.pixels.as_array_mut());
         let mut colors = raw.iter().map(|p| (p & 63) as u8).collect::<Vec<_>>();
         let mut banks = raw.iter().map(|p| (p >> 6) as u8).collect::<Vec<_>>();
         let mut out = Frame::default();
@@ -280,13 +296,54 @@ mod tests {
         for bank in 0..8 {
             let color = |i: usize| if i & 1 == 0 { i >> 1 } else { i >> 7 } as u16 & 63;
             let raw = std::array::from_fn(|i| color(i) | bank << 6);
-            tetanes_core::video::Video::decode_buffer(&raw, reference.0.as_array_mut());
+            tetanes_core::video::Video::decode_buffer(&raw, reference.pixels.as_array_mut());
             let colors = raw.map(|p| (p & 63) as u8);
             let mut banks = raw.map(|p| (p >> 6) as u8);
             out.render_planes(&colors, &banks).unwrap();
             assert!(out.rgba() == reference.rgba(), "emphasis {bank}");
             banks[300] = bank as u8 | 8;
             assert!(out.render_planes(&colors, &banks).is_err());
+        }
+    }
+
+    #[test]
+    fn a_reused_frame_shows_every_picture_like_a_new_one() {
+        let mut seed = 1u32;
+        let mut below = |n: usize| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 8) as usize % n
+        };
+        let mut colors = vec![0x0f; 256 * 240];
+        let mut banks = vec![0; 256 * 240];
+        let mut reused = Frame::default();
+        for step in 0..600 {
+            // Change single pixels, pieces of a row and whole pictures in either plane.
+            let (length, color) = ([1, 9, 256, 4000, 0][below(5)], below(64) as u8);
+            let start = below(colors.len() - length);
+            if below(2) == 0 {
+                colors[start..start + length].fill(color);
+            } else {
+                banks[start..start + length].fill(color & 7);
+            }
+            // A refused picture and one from the deck must not count as shown.
+            if step % 7 == 3 {
+                let (mut wrong, at) = (colors.clone(), below(colors.len()));
+                wrong[..at].fill(color);
+                wrong[at] = 64;
+                // Refused once, it must be refused again.
+                for _ in 0..2 {
+                    assert!(reused.render_planes(&wrong, &banks).is_err());
+                }
+            }
+            if step % 50 == 20 {
+                Nes::new(&cartridge())
+                    .unwrap()
+                    .frame_buffer_into(&mut reused);
+            }
+            reused.render_planes(&colors, &banks).unwrap();
+            let mut fresh = Frame::default();
+            fresh.render_planes(&colors, &banks).unwrap();
+            assert!(reused.rgba() == fresh.rgba(), "picture {step}");
         }
     }
 

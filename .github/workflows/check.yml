@@ -290,6 +290,10 @@ jobs:
           fi
           cargo lemurs bench-nesemu --out "$RUNNER_TEMP/nesemu" "${args[@]}"
           cat "$RUNNER_TEMP/nesemu/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Play several NES games at once
+        run: |
+          cargo lemurs bench-nesemu --streams 1 2 --rounds 1 --case audio --mode av \
+            --out "$RUNNER_TEMP/nesemu/streams" >> "$GITHUB_STEP_SUMMARY"
       - name: Compare all external cores with the reference on 231 checks
         if: ${{ inputs.compare_libretro }}
         run: |

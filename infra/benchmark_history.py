@@ -56,8 +56,6 @@ def public_text(value):
 def project(data, *, asset=None, title=None):
     revision = data["runs"][0]["revision"]
     name = asset.split("/")[-1] if asset else f"{revision}.json.gz"
-    # The common validator resolves old engine names. Export the original
-    # names from data so a renamed engine stays in its measured series.
     checked = benchmarks.history_record(data, name)
     if data["clock"] != {"lean": "IO.monoNanosNow", "rust": "Instant"} or data[
         "build"
@@ -92,6 +90,8 @@ def project(data, *, asset=None, title=None):
         reports = {report["workload"][5:-3]: report}
     cpu = None
     for key, report in sorted(reports.items()):
+        # An engine with a new name keeps one series from its first measurement.
+        report = benchmarks.with_current_names(report)
         cpu = public_text(report["cpu"])
         for entry in report["engines"]:
             if entry.get("status", "measured") != "measured":

@@ -26,7 +26,7 @@ impl Now {
             0x15 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let d = bus.load(addr); self.a = self.nz(self.a | d); }
             0x16 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old << 1); self.set_carry(old >= 128); bus.write(addr, d)?;  }
             0x17 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old << 1); self.set_carry(old >= 128); bus.write(addr, d)?; self.a = self.nz(self.a | d); }
-            0x18 => { bus.idle(); self.set_carry(false); }
+            0x18 => { bus.idle(); self.set_carry(false); match bus.next() { 0x69 => { self.fetch(bus); let d = self.fetch(bus); self.adc(d); } 0x65 => { self.fetch(bus); let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.adc(d); } _ => {} } }
             0x19 => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.a = self.nz(self.a | d); }
             0x1a => { bus.idle(); }
             0x1b => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, true)?; let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old << 1); self.set_carry(old >= 128); bus.write(addr, d)?; self.a = self.nz(self.a | d); }
@@ -38,15 +38,15 @@ impl Now {
             0x21 => { let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr); let d = bus.load(addr); self.a = self.nz(self.a & d); }
             0x22 => { return None; }
             0x23 => { let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?; self.a = self.nz(self.a & d); }
-            0x24 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.bit(d); }
+            0x24 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.bit(d); let taken = match bus.next() { 0x10 => !self.negative(), 0x50 => !self.overflow(), 0x70 => self.overflow(), 0xf0 => self.zero(), 0xd0 => !self.zero(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0x25 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.a = self.nz(self.a & d); }
             0x26 => { let addr = u16::from(self.fetch(bus)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?;  }
             0x27 => { let addr = u16::from(self.fetch(bus)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?; self.a = self.nz(self.a & d); }
             0x28 => { bus.unmask()?; self.begin_pull(bus); self.pull_status(bus); }
-            0x29 => { let d = self.fetch(bus); self.a = self.nz(self.a & d); }
+            0x29 => { let d = self.fetch(bus); self.a = self.nz(self.a & d); let taken = match bus.next() { 0xf0 => self.zero(), 0xd0 => !self.zero(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0x2a => { bus.idle(); let old = self.a; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); self.a = d; }
             0x2b => { let d = self.fetch(bus); self.a = self.nz(self.a & d); self.set_carry(self.a >= 128); }
-            0x2c => { let addr = self.absolute(bus); let d = bus.load(addr); self.bit(d); }
+            0x2c => { let addr = self.absolute(bus); let d = bus.load(addr); self.bit(d); let taken = match bus.next() { 0x10 => !self.negative(), 0x50 => !self.overflow(), 0x70 => self.overflow(), 0xf0 => self.zero(), 0xd0 => !self.zero(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0x2d => { let addr = self.absolute(bus); let d = bus.load(addr); self.a = self.nz(self.a & d); }
             0x2e => { let addr = self.absolute(bus); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?;  }
             0x2f => { let addr = self.absolute(bus); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?; self.a = self.nz(self.a & d); }
@@ -58,7 +58,7 @@ impl Now {
             0x35 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let d = bus.load(addr); self.a = self.nz(self.a & d); }
             0x36 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?;  }
             0x37 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?; self.a = self.nz(self.a & d); }
-            0x38 => { bus.idle(); self.set_carry(true); }
+            0x38 => { bus.idle(); self.set_carry(true); match bus.next() { 0xe9 => { self.fetch(bus); let d = self.fetch(bus); self.adc(!d); } 0xe5 => { self.fetch(bus); let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.adc(!d); } _ => {} } }
             0x39 => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.a = self.nz(self.a & d); }
             0x3a => { bus.idle(); }
             0x3b => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, true)?; let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz((old << 1) | self.c); self.set_carry(old >= 128); bus.write(addr, d)?; self.a = self.nz(self.a & d); }
@@ -138,7 +138,7 @@ impl Now {
             0x85 => { let addr = u16::from(self.fetch(bus)); bus.store(addr, self.a); }
             0x86 => { let addr = u16::from(self.fetch(bus)); bus.store(addr, self.x); }
             0x87 => { let addr = u16::from(self.fetch(bus)); bus.store(addr, self.a & self.x); }
-            0x88 => { bus.idle(); self.y = self.nz(self.y.wrapping_sub(1)); }
+            0x88 => { bus.idle(); self.y = self.nz(self.y.wrapping_sub(1)); let taken = match bus.next() { 0xd0 => !self.zero(), 0x10 => !self.negative(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0x89 => { self.fetch(bus); }
             0x8a => { bus.idle(); self.a = self.nz(self.x); }
             0x8b => { let d = self.fetch(bus); self.a = self.nz((self.a | 0xee) & self.x & d); }
@@ -194,51 +194,51 @@ impl Now {
             0xbd => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.x, false)?; let d = bus.load(addr); self.a = self.nz(d); }
             0xbe => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.x = self.nz(d); }
             0xbf => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.a = self.nz(d); self.x = d; }
-            0xc0 => { let d = self.fetch(bus); self.compare(self.y, d); }
-            0xc1 => { let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr); let d = bus.load(addr); self.compare(self.a, d); }
+            0xc0 => { let d = self.fetch(bus); self.compare(self.y, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
+            0xc1 => { let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr); let d = bus.load(addr); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xc2 => { self.fetch(bus); }
             0xc3 => { let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?; self.compare(self.a, d); }
-            0xc4 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.compare(self.y, d); }
-            0xc5 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.compare(self.a, d); }
+            0xc4 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.compare(self.y, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
+            0xc5 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xc6 => { let addr = u16::from(self.fetch(bus)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?;  }
             0xc7 => { let addr = u16::from(self.fetch(bus)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?; self.compare(self.a, d); }
-            0xc8 => { bus.idle(); self.y = self.nz(self.y.wrapping_add(1)); }
-            0xc9 => { let d = self.fetch(bus); self.compare(self.a, d); }
-            0xca => { bus.idle(); self.x = self.nz(self.x.wrapping_sub(1)); }
+            0xc8 => { bus.idle(); self.y = self.nz(self.y.wrapping_add(1)); let taken = match bus.next() { 0xd0 => !self.zero(), 0x10 => !self.negative(), _ => return Some(()) }; self.short_branch(bus, taken); }
+            0xc9 => { let d = self.fetch(bus); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
+            0xca => { bus.idle(); self.x = self.nz(self.x.wrapping_sub(1)); let taken = match bus.next() { 0xd0 => !self.zero(), 0x10 => !self.negative(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xcb => { let d = self.fetch(bus); let lhs = self.a & self.x; self.compare(lhs, d); self.x = lhs.wrapping_sub(d); }
-            0xcc => { let addr = self.absolute(bus); let d = bus.load(addr); self.compare(self.y, d); }
-            0xcd => { let addr = self.absolute(bus); let d = bus.load(addr); self.compare(self.a, d); }
+            0xcc => { let addr = self.absolute(bus); let d = bus.load(addr); self.compare(self.y, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
+            0xcd => { let addr = self.absolute(bus); let d = bus.load(addr); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xce => { let addr = self.absolute(bus); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?;  }
             0xcf => { let addr = self.absolute(bus); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?; self.compare(self.a, d); }
             0xd0 => { self.branch(bus, !self.zero())?; }
-            0xd1 => { let ptr = self.fetch(bus); let base = Self::indirect(bus, ptr); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.compare(self.a, d); }
+            0xd1 => { let ptr = self.fetch(bus); let base = Self::indirect(bus, ptr); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xd2 => { return None; }
             0xd3 => { let ptr = self.fetch(bus); let base = Self::indirect(bus, ptr); let addr = Self::indexed(bus, base, self.y, true)?; let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?; self.compare(self.a, d); }
             0xd4 => { let addr = u16::from(self.indexed_zp(bus, self.x)); bus.load(addr); }
-            0xd5 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let d = bus.load(addr); self.compare(self.a, d); }
+            0xd5 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let d = bus.load(addr); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xd6 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?;  }
             0xd7 => { let addr = u16::from(self.indexed_zp(bus, self.x)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?; self.compare(self.a, d); }
             0xd8 => { bus.idle(); self.flag(8, false); }
-            0xd9 => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.compare(self.a, d); }
+            0xd9 => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, false)?; let d = bus.load(addr); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xda => { bus.idle(); }
             0xdb => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.y, true)?; let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?; self.compare(self.a, d); }
             0xdc => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.x, false)?; bus.load(addr); }
-            0xdd => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.x, false)?; let d = bus.load(addr); self.compare(self.a, d); }
+            0xdd => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.x, false)?; let d = bus.load(addr); self.compare(self.a, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xde => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.x, true)?; let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?;  }
             0xdf => { let base = self.absolute(bus); let addr = Self::indexed(bus, base, self.x, true)?; let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_sub(1)); bus.write(addr, d)?; self.compare(self.a, d); }
-            0xe0 => { let d = self.fetch(bus); self.compare(self.x, d); }
+            0xe0 => { let d = self.fetch(bus); self.compare(self.x, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xe1 => { let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr); let d = bus.load(addr); self.adc(!d); }
             0xe2 => { self.fetch(bus); }
             0xe3 => { let ptr = self.indexed_zp(bus, self.x); let addr = Self::indirect(bus, ptr); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_add(1)); bus.write(addr, d)?; self.adc(!d); }
-            0xe4 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.compare(self.x, d); }
+            0xe4 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.compare(self.x, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xe5 => { let addr = u16::from(self.fetch(bus)); let d = bus.load(addr); self.adc(!d); }
             0xe6 => { let addr = u16::from(self.fetch(bus)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_add(1)); bus.write(addr, d)?;  }
             0xe7 => { let addr = u16::from(self.fetch(bus)); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_add(1)); bus.write(addr, d)?; self.adc(!d); }
-            0xe8 => { bus.idle(); self.x = self.nz(self.x.wrapping_add(1)); }
+            0xe8 => { bus.idle(); self.x = self.nz(self.x.wrapping_add(1)); let taken = match bus.next() { 0xd0 => !self.zero(), 0x10 => !self.negative(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xe9 => { let d = self.fetch(bus); self.adc(!d); }
             0xea => { bus.idle(); }
             0xeb => { let d = self.fetch(bus); self.adc(!d); }
-            0xec => { let addr = self.absolute(bus); let d = bus.load(addr); self.compare(self.x, d); }
+            0xec => { let addr = self.absolute(bus); let d = bus.load(addr); self.compare(self.x, d); let taken = match bus.next() { 0xd0 => !self.zero(), 0xf0 => self.zero(), 0x90 => !self.carry(), 0xb0 => self.carry(), _ => return Some(()) }; self.short_branch(bus, taken); }
             0xed => { let addr = self.absolute(bus); let d = bus.load(addr); self.adc(!d); }
             0xee => { let addr = self.absolute(bus); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_add(1)); bus.write(addr, d)?;  }
             0xef => { let addr = self.absolute(bus); let old = bus.read(addr)?; bus.write(addr, old)?; let d = self.nz(old.wrapping_add(1)); bus.write(addr, d)?; self.adc(!d); }

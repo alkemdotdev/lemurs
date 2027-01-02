@@ -169,12 +169,14 @@ private def protection : Bool := Id.run do
   let off := cpuWrite (cpuWrite locked 0x6000 7) 0xa001 0
   let on := cpuWrite (cpuWrite off 0x6000 8) 0xa001 0x80
   return cpuRead locked 0x6000 0 == 9 && cpuRead off 0x6000 3 == 3 &&
-    cpuRead on 0x6000 0 == 9 && cpuRead (cpuWrite on 0x6000 5) 0x6000 0 == 5
+    cpuRead on 0x6000 0 == 9 && cpuRead (cpuWrite on 0x6000 5) 0x6000 0 == 5 &&
+    -- Only MMC6 ties the RAM to a bit of the bank select register.
+    cpuRead (cpuWrite on 0x8000 6) 0x6000 0 == 9
 
 #guard protection
 
--- HKROM has two independent 512-byte halves. With both disabled the
--- bus floats. With one enabled the other half drives zero.
+-- HKROM has two 512-byte halves with a read bit and a write bit each. With
+-- both unreadable the bus floats. With one readable the other drives zero.
 private def mmc6 : Bool := Id.run do
   let rom := (((image 2 1 0x42).set! 7 8).set! 8 0x10).set! 10 0x40
   let .ok c := parse rom | return false
@@ -197,6 +199,25 @@ private def mmc6 : Bool := Id.run do
 
 #guard mmc6
 
+-- Every permission mask at both ends of both halves. A half takes a write only
+-- while it is readable, and nothing below $7000 reaches the RAM.
+#guard Id.run do
+  let .ok c := parse ((((image 2 1 0x42).set! 7 8).set! 8 0x10).set! 10 0x40) | return false
+  let cells := [(0x7000, 0, (1 : UInt8)), (0x71ff, 0, 2), (0x7200, 2, 3), (0x73ff, 2, 4)]
+  let mut full := cpuWrite (cpuWrite c 0x8000 0x20) 0xa001 0xf0
+  for (addr, _, value) in cells do full := cpuWrite full addr value
+  for mask in [:16] do
+    let board := cpuWrite (cpuWrite full 0xa001 (mask <<< 4).toUInt8) 0x8000 0x26
+    for (addr, half, value) in cells do
+      let readable := mask >>> half &&& 2 != 0
+      let writable := readable && mask >>> half &&& 1 != 0
+      let seen := if readable then value else if mask &&& 10 == 0 then 0x55 else 0
+      let after := cpuWrite (cpuWrite board (addr + 1024) 0x99) (addr - 0x1000) 0x77
+      if cpuRead board addr 0x55 != seen ||
+          after.wram[addr - 0x7000]! != (if writable then 0x99 else value) then
+        return false
+  return true
+
 #guard Id.run do
   let old := image 2 1 0x46
   let .ok legacy := parse old | return false
@@ -209,7 +230,16 @@ private def mmc6 : Bool := Id.run do
     c.submapper == 1 && c.wram.size == 1024 && tagged[10]! == 0x40 &&
     c.prg == legacy.prg && c.chr == legacy.chr && cpuRead on 0x75ff 0 == 1 &&
     ram.chrRam && plain[10]! == 4 && plain[11]! == 7 &&
-    !(legacyMMC6Image tagged).isOk && !(legacyMMC6Image (image 2 1 0)).isOk
+    !(legacyMMC6Image tagged).isOk && !(legacyMMC6Image (image 2 1 0)).isOk &&
+    !(legacyMMC6Image (image 2 1 0x4a)).isOk
+
+-- Neither leftover header bytes nor a title after the patterns survive the copy.
+#guard Id.run do
+  let old := image 2 1 0x42
+  let .ok clean := legacyMMC6Image old | return false
+  let used := ((old.set! 9 0xf2).set! 10 0x30).set! 11 0xff
+  let .ok same := legacyMMC6Image (used ++ ⟨Array.replicate 128 0x41⟩) | return false
+  return same == clean
 
 private def edge (c : State) (dot : Nat) : State :=
   observe (observe c 0x2000 (dot-9)) 0x1000 dot
@@ -255,11 +285,13 @@ private def consecutive (chip : MMC3Chip) (clocks : Nat) : Bool := Id.run do
   return irq s && s.counter == 0
 
 #guard consecutive .sharpBC 0xa8 && consecutive .sharpA 0xa8
-#guard consecutive .necBC 0xff && consecutive .necA 0xf8
+#guard consecutive .necBC 0xff && consecutive .necA 0xf8 && consecutive .mmc6 0xff
 
 #guard Id.run do
-  for (sub, chip) in [(0, MMC3Chip.sharpBC), (2, .sharpBC), (4, .necBC)] do
-    let .ok c := parse (((image 2 1 0x40).set! 7 8).set! 8 (sub <<< 4).toUInt8) | return false
+  let known := [(0, (0 : UInt8), MMC3Chip.sharpBC), (1, 4, .mmc6), (2, 0, .sharpBC), (4, 0, .necBC)]
+  for (sub, ram, chip) in known do
+    let rom := ((image 2 1 0x40).set! 7 8).set! 8 (sub <<< 4).toUInt8
+    let .ok c := parse (rom.set! 10 ram) | return false
     if c.chip != chip then return false
   return true
 
@@ -268,9 +300,9 @@ private def zeroLatch (chip : MMC3Chip) : Bool :=
   let first := edge (cpuWrite start 0xc001 0) 9
   let ack := cpuWrite (cpuWrite first 0xe000 0) 0xe001 0
   let second := edge ack 21
-  irq first && !irq ack && (irq second == (chip == .sharpBC)) &&
+  irq first && !irq ack && (irq second == [.sharpBC, .mmc6].contains chip) &&
     irq (edge (cpuWrite second 0xc001 0) 33)
 
-#guard [MMC3Chip.sharpBC, .sharpA, .necBC, .necA].all zeroLatch
+#guard [MMC3Chip.sharpBC, .sharpA, .necBC, .necA, .mmc6].all zeroLatch
 
 end Lemurs.NES.Cartridge.Tests

@@ -19,6 +19,18 @@ pub enum Mmc3Chip {
     SharpA,
     NecBC,
     NecA,
+    /// The counter inside MMC6, which a header selects. It interrupts at zero
+    /// like Sharp B/C and clears like NEC B/C.
+    /// <https://forums.nesdev.org/viewtopic.php?p=311338#p311338>
+    Mmc6,
+}
+
+impl Mmc3Chip {
+    /// Whether a clock that leaves the counter at zero interrupts again.
+    /// The other chips need a transition to zero.
+    fn interrupts_at_zero(self) -> bool {
+        matches!(self, Self::SharpBC | Self::Mmc6)
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -56,7 +68,7 @@ impl Mmc3 {
     fn request_reload(&mut self) {
         self.counter |= match self.chip {
             Mmc3Chip::SharpBC | Mmc3Chip::SharpA => 0x80,
-            Mmc3Chip::NecBC => 0xff,
+            Mmc3Chip::NecBC | Mmc3Chip::Mmc6 => 0xff,
             Mmc3Chip::NecA => 0xf0,
         };
         self.reload = !self.reload_blocked;
@@ -91,10 +103,9 @@ impl Mmc3 {
         };
         self.reload_blocked = self.reload;
         self.reload = false;
-        // Sharp B/C fires whenever the result is zero. Other chips need
-        // a transition to zero. Masking IRQ leaves the counter running.
+        // Masking IRQ leaves the counter running.
         self.pending |=
-            self.enabled && self.counter == 0 && (self.chip == Mmc3Chip::SharpBC || old != 0);
+            self.enabled && self.counter == 0 && (old != 0 || self.chip.interrupts_at_zero());
     }
 }
 
@@ -105,6 +116,8 @@ pub(crate) struct Board {
     prg: Box<[u8]>,
     chr: Box<[u8]>,
     chr_ram: bool,
+    /// Counts the writes that changed pattern RAM.
+    chr_version: u64,
     pub(crate) wram: Box<[u8]>,
     mmc6: bool,
     ram_control: u8,
@@ -125,10 +138,10 @@ impl Board {
             },
             4 => Mapper::Mmc3(Mmc3 {
                 fixed_mirroring: h.submapper == 2 || h.four_screen,
-                chip: if h.submapper == 4 {
-                    Mmc3Chip::NecBC
-                } else {
-                    Mmc3Chip::SharpBC
+                chip: match h.submapper {
+                    1 => Mmc3Chip::Mmc6,
+                    4 => Mmc3Chip::NecBC,
+                    _ => Mmc3Chip::SharpBC,
                 },
                 reload: false,
                 reload_blocked: false,
@@ -165,6 +178,7 @@ impl Board {
                 vec![0; h.chr_ram].into_boxed_slice()
             },
             chr_ram: h.chr_ram != 0,
+            chr_version: 0,
             prg_base: std::array::from_fn(|i| (i << 13) % h.prg.len()),
             chr_base: std::array::from_fn(|i| i << 10),
         };
@@ -222,8 +236,8 @@ impl Board {
         let Mapper::Mmc3(m) = &mut self.mapper else {
             return Err("an MMC3 revision requires mapper 4".into());
         };
-        if self.mmc6 {
-            return Err("cannot select an MMC3 revision on MMC6".into());
+        if self.mmc6 || chip == Mmc3Chip::Mmc6 {
+            return Err("only mapper 4, submapper 1 has the MMC6 counter".into());
         }
         m.chip = chip;
         Ok(())
@@ -249,13 +263,13 @@ impl Board {
         )
     }
 
-    /// Cartridge RAM, unless the chip is missing, disabled or not at this address.
-    pub(crate) fn read_ram(&self, addr: u16) -> Option<u8> {
+    /// Cartridge RAM from this address to the end of the chip, unless the chip is
+    /// missing, disabled or somewhere else.
+    pub(crate) fn ram_at(&self, addr: u16) -> Option<&[u8]> {
         let mapped = addr >> 13 == 3 && self.ram_access().0;
         let mirror = self.wram.len().wrapping_sub(1);
         self.wram
-            .get(usize::from(addr) & mirror)
-            .copied()
+            .get(usize::from(addr) & mirror..)
             .filter(|_| mapped)
     }
 
@@ -391,6 +405,7 @@ impl Board {
         match addr & 0x3fff {
             a @ 0..=0x1fff if self.chr_ram => {
                 let i = self.pattern(a);
+                self.chr_version += u64::from(self.chr[i] != value);
                 self.chr[i] = value;
             }
             a @ 0x2000..=0x3eff => {
@@ -410,6 +425,21 @@ impl Board {
             let (tiles, _) = self.chr[base..base + 1024].as_chunks();
             tiles.as_array().expect("1 KiB of patterns")
         })
+    }
+
+    /// The patterns that the board shows now. Equal answers mean equal patterns.
+    pub(crate) fn patterns(&self) -> ([usize; 8], u64) {
+        (self.chr_base, self.chr_version)
+    }
+
+    /// Both planes of one tile.
+    #[inline]
+    pub(crate) fn tile(&self, high: bool, name: u8) -> &[u8; 16] {
+        let window = usize::from(name >> 6) | if high { 4 } else { 0 };
+        let start = self.chr_base[window] | usize::from(name & 63) << 4;
+        self.chr[start..start + 16]
+            .as_array()
+            .expect("sixteen bytes")
     }
 
     /// The memory behind each of the four logical nametables.

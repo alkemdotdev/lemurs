@@ -80,10 +80,9 @@ impl Ppu {
             return None;
         }
         let top = u16::from(self.oam[0]) + 1;
-        let shown = top.max(lines.start)..(top + self.sprite_height()).min(lines.end);
-        shown
-            .into_iter()
-            .find_map(|line| Some((line, self.collision_on(line)?)))
+        let end = top + self.sprite_height();
+        let mut shown = top.max(lines.start)..end.min(lines.end);
+        shown.find_map(|line| Some((line, self.collision_on(line)?)))
     }
 
     /// The first pixel on which sprite zero meets the background of a later
@@ -91,7 +90,7 @@ impl Ppu {
     fn collision_on(&self, line: u16) -> Option<u16> {
         let sprite = self.oam.as_chunks::<4>().0[0];
         let x = usize::from(sprite[3]);
-        let [lo, hi] = self.sprite_planes(sprite, line);
+        let [lo, hi] = self.sprite_on(sprite, line);
         // The last pixel never collides, nor does a hidden left column.
         let mut opaque = (lo | hi) & leading(255 - x);
         if x < 8 && self.mask & 6 != 6 {
