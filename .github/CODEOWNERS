@@ -10,6 +10,7 @@
 # A platform owns its roster. Each admitted game can appoint its own team.
 /Lemurs/NES/ @cadebrown
 /Lemurs/NES/Games/KungFu/ @cadebrown
+/Lemurs/NES/Games/PunchOut/ @cadebrown
 /Lemurs/NES/Games/SMB1/ @cadebrown
 /Lemurs/NES/Games/Switchback/ @cadebrown
 /Lemurs/Toy/ @cadebrown

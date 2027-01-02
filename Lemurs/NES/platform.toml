@@ -31,5 +31,8 @@ manifest = "Games/SMB1/game.toml"
 [games.kungfu]
 manifest = "Games/KungFu/game.toml"
 
+[games.punchout]
+manifest = "Games/PunchOut/game.toml"
+
 [games.switchback]
 manifest = "Games/Switchback/game.toml"

@@ -1,0 +1,92 @@
+display_name = "Mike Tyson's Punch-Out!!"
+publisher = "Nintendo"
+year = 1987
+summary = "Little Mac fights 14 bouts on his way from Glass Joe to Mike Tyson."
+
+[commands]
+check = "punchout-model"
+replay = "nes-punchout"
+
+[replay]
+engines = true
+
+[graders.career]
+runner = "lake"
+target = "nes-punchout"
+requires = ["frame-timing", "work-ram"]
+
+[revisions]
+usa-rev1 = "cartridge.json"
+
+[categories.real-time]
+grader = "career"
+display_name = "All 14 fights (real time)"
+rule_version = 1
+revision = "usa-rev1"
+timing = "NTSC"
+clock = "edges"
+label = "Power-on to last knockdown"
+unit = "ms"
+score_unit = "frames"
+max_neutral_frames = 1200
+direction = "min"
+rule = "Win all 14 fights in order from power-on, without a password, a reset or a loss. Win each fight in round 1. Count from the end of the first picture to the picture where Mike Tyson's health reaches 0 for the last time. Later pictures only confirm the win."
+
+[categories.game-clock]
+grader = "career"
+display_name = "All 14 fights (game clock)"
+rule_version = 1
+revision = "usa-rev1"
+timing = "NTSC"
+clock = "edges"
+label = "Sum of 14 drawn times"
+unit = "ms"
+score_unit = "hundredths"
+max_neutral_frames = 1200
+direction = "min"
+rule = "Win all 14 fights in order from power-on, without a password, a reset or a loss. Win each fight in round 1. Add the 14 times in the game's own rounding. The game draws the first 13 and never shows Mike Tyson's. The clock-stop glitch is banned. The clock may stand still for at most 120 pictures while both boxers stand."
+
+[[credits]]
+name = "McHazard"
+role = "Published tool-assisted run, TASVideos 4226M"
+source = "https://tasvideos.org/4226M"
+
+[[credits]]
+name = "danielx"
+role = "Real-time run, toolAssisted.run M100292"
+source = "https://toolassisted.run/runs/M100292/"
+
+[links]
+"Speedrun.com" = "https://www.speedrun.com/mtpo"
+
+# Mike Tyson's third knockdown in 4226M. One clock frame less draws a faster time.
+
+[[cases]]
+request = { version = 1, check = "clock", rate = 1273, frames = 2383, finishSeconds = [] }
+response = { version = 1, memory = "1:58.49", drawn = "1:58.61" }
+
+[[cases]]
+request = { version = 1, check = "clock", rate = 1273, frames = 2382, finishSeconds = [] }
+response = { version = 1, memory = "1:58.44", drawn = "1:58.48" }
+
+# Glass Joe's clock jumps to the next second on clock frame 806.
+
+[[cases]]
+request = { version = 1, check = "clock", rate = 1273, frames = 828, finishSeconds = [806] }
+response = { version = 1, memory = "0:42.10", drawn = "0:42.00" }
+
+[[cases]]
+request = { version = 1, check = "clock", rate = 1273, frames = 828, finishSeconds = [] }
+response = { version = 1, memory = "0:41.17", drawn = "0:41.25" }
+
+# Mr. Sandman's clock is the slowest.
+
+[[cases]]
+request = { version = 1, check = "clock", rate = 954, frames = 3662, finishSeconds = [] }
+response = { version = 1, memory = "2:16.46", drawn = "2:16.48" }
+
+# Predict every reading in splits.csv, then miss 45 knockdowns with one shared rate.
+
+[[cases]]
+request = { version = 1, check = "splits" }
+response = { version = 1, readings = 271, knockdowns = 107, missedAtOneRate = 45, drawn = { M100292 = "13:36.58", CyclePerfect = "13:22.36", M4226 = "12:55.73" } }

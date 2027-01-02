@@ -57,6 +57,7 @@ The first build downloads dependencies. Dash uses no game image.
 ```console
 $ cargo lemurs list
 nes/kungfu
+nes/punchout
 nes/smb1
 nes/switchback
 toy/dash
