@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one group of pinned NTSC diagnostics and run its cases in fresh processes."""
+"""Build one group of pinned NES diagnostics and run its cases in fresh processes."""
 
 import argparse
 import hashlib
@@ -16,6 +16,11 @@ from http.client import HTTPException
 from itertools import chain, groupby
 from pathlib import Path
 from urllib.request import urlopen
+
+if __package__:
+    from . import nes_boards as boards
+else:
+    import nes_boards as boards
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
@@ -301,11 +306,13 @@ def run_series(exe, args, entries):
 
 def build(group, engine):
     if engine == "lean":
-        target = GROUPS[group][0]
+        target = "nes-playback" if group in boards.GROUPS else GROUPS[group][0]
         subprocess.run(["lake", "build", target], cwd=ROOT, check=True)
         return ROOT / ".lake/build/bin" / target
 
-    if group == "sprites":
+    if group in boards.GROUPS:
+        package, kind, target = "bench-nesemu", "bin", "nes-observe"
+    elif group == "sprites":
         package, kind, target = "bench-nesemu", "bin", "nes-sprites"
     elif engine in LIBRETRO + NATIVE:
         package, kind, target = "bench-nesemu", "bin", "nes-ram"
@@ -337,8 +344,7 @@ def build(group, engine):
     return binary
 
 
-def run(args, report):
-    entries = cases(args.group)
+def identify(report):
     report["revision"] = (
         subprocess.check_output(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT)
         .decode("ascii")
@@ -347,6 +353,40 @@ def run(args, report):
     report["dirty"] = bool(
         subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)
     )
+
+
+def run_boards(args, report):
+    """Play one of the groups in nes_boards.py. Its rules give every verdict."""
+    entries = boards.select(boards.cases(args.group), args.only)
+    identify(report)
+    binary = build(args.group, args.engine)
+    with tempfile.TemporaryDirectory(dir=binary.parent) as folder:
+        exe = Path(folder) / binary.name
+        shutil.copyfile(binary, exe)
+        exe.chmod(0o700)
+        report["executable_sha256"] = hashlib.sha256(exe.read_bytes()).hexdigest()
+        if args.core:
+            core = Path(folder) / args.core.name
+            shutil.copyfile(args.core, core)
+            args.core = core
+            report["core_sha256"] = hashlib.sha256(core.read_bytes()).hexdigest()
+        if args.fetch:
+            args.root = args.cache or Path(folder) / "inputs"
+            boards.fetch(args.root, entries, args.jobs)
+        report["cases"] = boards.run(exe, args, entries)
+    if args.portable:
+        # An engine's own error text can name a local path.
+        for row in report["cases"]:
+            if row["status"] == "run-error":
+                row.pop("reason", None)
+    report.update(boards.summarize(report["cases"]))
+    counts = ", ".join(f"{n} {name}" for name, n in report["status_counts"].items())
+    print(f"{report['status']}: {counts}, {report['total']} total")
+
+
+def run(args, report):
+    entries = cases(args.group)
+    identify(report)
     external = bool(args.worker) and args.group == "suite"
     binary = args.worker if external else build(args.group, args.engine)
     # Keep a private stable copy of every binary across separate boots.
@@ -446,7 +486,26 @@ def main():
         action="store_true",
         help="Omit process details from per-case results",
     )
-    parser.add_argument("--group", choices=GROUPS, default="suite")
+    parser.add_argument("--group", choices=[*GROUPS, *boards.GROUPS], default="suite")
+    parser.add_argument(
+        "--only",
+        metavar="PATTERN",
+        help="Play matching program/file names, such as 'vrc24test/*'",
+    )
+    parser.add_argument(
+        "--cache",
+        type=Path,
+        metavar="DIR",
+        help="With --fetch, keep the checked downloads here and reuse them",
+    )
+    parser.add_argument(
+        "--show", action="store_true", help="Print the screen of each failed text test"
+    )
+    parser.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="Succeed if nothing failed, even if some images gave no verdict",
+    )
     parser.add_argument("--report", type=Path)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--max-frames", type=int, default=3600)
@@ -461,29 +520,58 @@ def main():
     if (args.engine == "bloodnes") != bool(args.bloodnes):
         parser.error("use --engine bloodnes and --bloodnes PATH together")
     args.worker = args.worker or args.bloodnes
+    board_group = args.group in boards.GROUPS
+    if board_group and args.engine not in boards.ENGINES:
+        parser.error(f"--group {args.group} runs on {', '.join(boards.ENGINES)}")
+    extras = args.only or args.cache or args.show or args.allow_incomplete
+    if not board_group and extras:
+        parser.error(
+            "--only, --cache, --show and --allow-incomplete need a board, region or port group"
+        )
+    if board_group and args.max_frames != parser.get_default("max_frames"):
+        parser.error(f"each rule sets its own frames in --group {args.group}")
+    if args.cache and not args.fetch:
+        parser.error("use --cache with --fetch")
     stem = "nes" if args.engine == "lean" else f"nes-{args.engine}"
     args.report = args.report or Path(f".local/{stem}-{args.group}.json")
     report = {
         "group": args.group,
         "engine": args.engine,
-        "profile": PROFILES[args.engine],
-        "rom_revision": REVISION,
-        "manifest_sha256": GROUPS[args.group][2],
-        "max_frames": args.max_frames,
+        # The rules name the region, the frames and the presses of each case.
+        "profile": PROFILES[args.engine]
+        .replace("NTSC", "region per case")
+        .replace("neutral pads", "inputs per case")
+        if board_group
+        else PROFILES[args.engine],
+        **(
+            {
+                "manifest_sha256": boards.GROUPS[args.group][1],
+                "rules_sha256": boards.RULES[1],
+            }
+            if board_group
+            else {
+                "rom_revision": REVISION,
+                "manifest_sha256": GROUPS[args.group][2],
+                "max_frames": args.max_frames,
+            }
+        ),
         "timeout_seconds": args.timeout,
         "cases": [],
     }
     try:
-        run(args, report)
-    except (OSError, ValueError, subprocess.SubprocessError):
+        (run_boards if board_group else run)(args, report)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         report["status"] = "setup-failed"
+        if board_group:
+            print(error, file=sys.stderr)
         print(
             "Failed to prepare the pinned diagnostics, revision or runner",
             file=sys.stderr,
         )
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    return int(report["status"] != "pass")
+    accepted = {"pass", "incomplete"} if args.allow_incomplete else {"pass"}
+    return int(report["status"] not in accepted)
 
 
 if __name__ == "__main__":

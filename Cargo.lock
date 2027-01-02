@@ -717,6 +717,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "lemurs-nes-compat"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bench-nesemu",
+ "clap",
+ "hex",
+ "lemurs-nes-accelerator",
+ "png",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
 name = "lemurs-nes-cpucheck"
 version = "0.1.0"
 dependencies = [
@@ -745,6 +761,18 @@ dependencies = [
  "tetanes-core",
  "uuid",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "lemurs-nes-header"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "crc32fast",
+ "lemurs-nes-accelerator",
+ "roxmltree",
+ "sha2",
+ "thiserror",
 ]
 
 [[package]]

@@ -19,6 +19,10 @@ The [console profile](Console.md) fixes the unstable LXA mask, cartridge
 RAM policy and clock alignment for every case. A different mask or RAM
 policy can change a verdict.
 
+Six more groups judge [cartridge boards, regions, sound and
+controllers](Boards/Tests.md). They report a board that an engine refuses
+apart from a board that it gets wrong.
+
 ## Require all 231 checks
 
 Run the same command as CI with the [pinned AccuracyCoin image](Accuracy.md).

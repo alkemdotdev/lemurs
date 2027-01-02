@@ -5,6 +5,7 @@
 mod disk;
 mod edges;
 mod header;
+mod notes;
 mod parts;
 mod table;
 #[cfg(test)]
@@ -21,6 +22,7 @@ use crate::{
     video_chip::VideoChip,
 };
 pub(crate) use edges::PatternTables;
+pub use notes::Message;
 pub(crate) use parts::A12Counter;
 pub use parts::a12_counter::Mmc3Chip;
 use parts::{Part, Parts};
@@ -43,6 +45,10 @@ pub struct BoardInfo {
     pub submappers: &'static [u8],
     /// The CPU addresses that the board decodes.
     pub marks: &'static [u16],
+    /// The RAM that an image without sizes gets, in bytes. Without a pattern ROM
+    /// it has at least 8 KiB of pattern RAM.
+    pub work_ram: usize,
+    pub pattern_ram: usize,
 }
 
 /// Every board by its header numbers.
@@ -52,6 +58,8 @@ pub fn boards() -> impl Iterator<Item = BoardInfo> {
         mapper: wiring.mapper,
         submappers: wiring.submappers,
         marks: wiring.marks,
+        work_ram: wiring.legacy_work,
+        pattern_ram: wiring.legacy_chr_ram,
     })
 }
 
@@ -134,6 +142,8 @@ pub(crate) struct Board {
     shares_video: bool,
     /// The event-driven renderer can read patterns and names straight from the chips.
     plain_video: bool,
+    /// Only for tools that watch a run.
+    pub(crate) notes: Option<Box<crate::watch::Notes>>,
     /// Somebody listens to the sound chips on the board.
     audible: bool,
 }
@@ -194,6 +204,7 @@ impl PartialEq for Board {
             shows_ram: _,
             shares_video: _,
             plain_video: _,
+            notes: _,
         } = other;
         std::ptr::eq(self.wiring, *wiring)
             && (self.region, self.startup, self.video) == (*region, *startup, *video)
@@ -276,6 +287,7 @@ impl Board {
             hooks: Hooks::new(wiring, false),
             ram_window: None,
             plain_rom: false,
+            notes: None,
             audible: false,
         };
         board.parts.a12.ratio = Ratio::new(region);
@@ -467,6 +479,9 @@ impl Board {
             if !same_chips(&before, &self.map.ppu) {
                 self.plain_video = self.has_plain_video();
             }
+        }
+        if self.notes.is_some() {
+            self.note_banks(maps);
         }
     }
 
@@ -742,6 +757,9 @@ impl Board {
     #[inline]
     pub(crate) fn cpu_fetch(&mut self, addr: u16, open: u8, cycle: u64) -> u8 {
         let byte = self.window_read(addr, open);
+        if self.notes.is_some() {
+            self.note_read(addr, byte, open, cycle);
+        }
         if self.hooks.reads {
             self.fetch_register(addr, byte, open, cycle)
         } else {
@@ -774,6 +792,9 @@ impl Board {
     }
 
     pub(crate) fn cpu_write_at(&mut self, addr: u16, value: u8, cycle: u64) {
+        if self.notes.is_some() && addr >= 0x4020 {
+            self.note_write(addr, value);
+        }
         let value = self.on_bus(addr, value);
         if addr >= 0x4020 {
             let slot = self.map.cpu[usize::from(addr - 0x4000) >> 11];
@@ -847,6 +868,9 @@ impl Board {
     pub(crate) fn ppu_write(&mut self, addr: u16, value: u8) {
         let a = addr & 0x3fff;
         if a < 0x3f00 {
+            if a < 0x2000 && self.notes.is_some() {
+                self.note_pattern_write(a);
+            }
             self.chip_write(self.ppu_slot(a), a & 0x3ff, value);
             if self.wiring.stored.is_some() {
                 let x = self.access(a, value, 0);
@@ -954,6 +978,7 @@ impl Board {
         let parts = self.wiring.parts;
         self.audible = parts.iter().any(|part| part.makes_sound());
         self.hooks = Hooks::new(self.wiring, self.audible);
+        self.hooks.plain_reads &= self.notes.is_none();
     }
 
     /// Whether the caller has to mix the board's sound with `play`.

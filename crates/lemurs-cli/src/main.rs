@@ -39,6 +39,12 @@ enum Command {
     /// Inspect, compare, optimize and verify project media.
     #[command(subcommand)]
     Media(media::Media),
+    /// Explain or repair the header of an NES image. See "lemurs nes --help".
+    #[command(disable_help_flag = true)]
+    Nes {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<std::ffi::OsString>,
+    },
     /// Inspect and convert NES input movies without a game image.
     #[command(subcommand)]
     Movie(movie::MovieCommand),
@@ -195,6 +201,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::History(args) => args.run()?,
         Command::Media(command) => command.run()?,
         Command::Movie(command) => command.run()?,
+        Command::Nes { args } => {
+            let status = std::process::Command::new("cargo")
+                .args(["run", "--release", "--quiet", "--locked"])
+                .args(["-p", "lemurs-nes-header", "--"])
+                .args(args)
+                .status()?;
+            if !status.success() {
+                return Err("NES header check failed".into());
+            }
+        }
         Command::Replay {
             game,
             rom,

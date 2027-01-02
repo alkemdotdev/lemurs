@@ -1,0 +1,10 @@
+# Famicom Disk System. Rules and sources are in programs.toml.
+
+# Famicom Disk System tests by Sour, TakuikaNinja and Brad Smith.
+# programs.toml lists each source and license. All of them need disksys.rom.
+38c3ed71d73c71bd09c54e687173bcc2ceea9aa78c78a2813f6c56106814e86b  disks/fdsirqtests.fds
+501bda77be6190bfb57d07a707880e74029e3e0f910441f6f7ba88431e70c2e3  disks/mirroring-test.fds
+958dfad1656aaf1c3c82b162b68acada253ff59ed01726ff79430222fa49df3c  disks/4023-test.fds
+ed9f62f8c85c3d94909359a55ff94a53427473378a2eff556f4b465f268fe0c5  disks/4030d1-addr.fds
+80ccda5443653426f27e6b4b3125c9834e97931c50b9fcdccc00b8367ef9fe28  disks/audio-registers.fds
+7131a01f6716f365b35410b02a4ab49fe97c154d2ae6ab9c8401a8ff96954464  disks/db_fds.fds

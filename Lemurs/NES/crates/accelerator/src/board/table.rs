@@ -82,6 +82,17 @@ impl Core {
         self.sizes[memory as usize] as usize
     }
 
+    /// The same registers on a board whose ROM and pattern RAM never end.
+    pub(super) fn in_endless_chips(&self) -> Self {
+        let mut core = *self;
+        for chip in [Memory::Prg, Memory::Chr, Memory::ChrRam] {
+            if core.sizes[chip as usize] != 0 {
+                core.sizes[chip as usize] = ENDLESS as u32;
+            }
+        }
+        core
+    }
+
     /// How many banks of `2 ^ shift` bytes a chip has, at least one.
     fn banks(&self, memory: Memory, shift: u32) -> u32 {
         let size = self.sizes[self.resolve(memory) as usize];
@@ -120,6 +131,11 @@ impl PartialEq for Chips {
 }
 
 impl Chips {
+    /// Changes with every write that changed a byte.
+    pub(super) fn versions(&self) -> [u64; 3] {
+        [self.prg_version, self.chr_version, self.ram_version]
+    }
+
     fn number(&self, memory: Memory) -> usize {
         if memory == Memory::Chr && self.bytes[Memory::Chr as usize].is_empty() {
             Memory::ChrRam as usize
@@ -195,6 +211,9 @@ pub(super) struct Map {
     pub(super) cpu: [Slot; 24],
     pub(super) ppu: [Slot; 16],
 }
+
+/// Longer than any chip. Banks that count from its end lie in the upper half.
+pub(super) const ENDLESS: usize = 1 << 29;
 
 /// The maps that a change moved, one bit each.
 pub(super) const CPU: u8 = 1;

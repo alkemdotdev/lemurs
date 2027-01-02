@@ -51,9 +51,12 @@ impl Part {
     }
 }
 
+/// What a board last told a part: the part, its port and the value.
+pub(crate) type Sent = (Part, u32, u32);
+
 /// Every part exists on every board. A board only reaches those that it names.
 #[cfg_attr(test, derive(Debug))]
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Default)]
 pub(crate) struct Parts {
     pub(crate) a12: A12Counter,
     eeprom: Eeprom,
@@ -63,10 +66,40 @@ pub(crate) struct Parts {
     namco163: Namco163Sound,
     sunsoft5b: Sunsoft5BSound,
     fds: FdsSound,
+    /// For tools that ask what a write does.
+    pub(super) sent: Option<Sent>,
 }
+
+impl PartialEq for Parts {
+    fn eq(&self, other: &Self) -> bool {
+        // Name every field, so that nobody can add one without a decision.
+        let Self {
+            a12,
+            eeprom,
+            mmc5,
+            vrc6,
+            vrc7,
+            namco163,
+            sunsoft5b,
+            fds,
+            sent: _, // no chip remembers it
+        } = other;
+        self.a12 == *a12
+            && self.eeprom == *eeprom
+            && self.mmc5 == *mmc5
+            && self.vrc6 == *vrc6
+            && self.vrc7 == *vrc7
+            && self.namco163 == *namco163
+            && self.sunsoft5b == *sunsoft5b
+            && self.fds == *fds
+    }
+}
+
+impl Eq for Parts {}
 
 impl Parts {
     pub(super) fn send(&mut self, part: Part, port: u32, value: u32) {
+        self.sent = Some((part, port, value));
         match part {
             Part::A12Counter => self.a12.send(port, value),
             Part::Eeprom => self.eeprom.send(port, value),

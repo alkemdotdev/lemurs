@@ -105,6 +105,24 @@ impl Retro {
         unsafe { Self::load(path, image) }
     }
 
+    /// Load with chosen core options and watch the cartridge's work RAM.
+    ///
+    /// # Safety
+    /// As for [Retro::load_diagnostic].
+    pub unsafe fn load_observer(
+        path: &Path,
+        image: &[u8],
+        startup: &super::Startup,
+    ) -> Result<Self> {
+        ensure!(
+            super::DIRECTORY.get().is_none(),
+            "use a fresh process for each diagnostic"
+        );
+        WORK.set(Some([ptr::null(); 32]));
+        // SAFETY: same caller contract as load_diagnostic.
+        unsafe { Self::load_with(path, image, startup) }
+    }
+
     /// Guard against accidentally attributing a measurement to a different core.
     pub fn verify_engine(&self, engine: &str) -> Result<()> {
         let project = self.name.split_whitespace().next().unwrap_or("");

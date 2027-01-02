@@ -1,0 +1,150 @@
+# Cartridge boards: banks, RAM, mirroring and interrupts. Rules and sources are in programs.toml.
+
+# Holy Mapperel 0.02 by Damian Yerrick. zlib license.
+# Release v0.02 of github.com/pinobatch/holy-mapperel. Eight images repeat a board under an older name, so they are left out.
+16ad2760079963170df9f4f0ad60b87419402fd89ab832037639fe8b54e6d6fc  holy-mapperel-0.02/M0_P32K_C8K_V.nes
+de10f742a93da298347b65677422e9453ad3d0860265144d6c04b37827c1d53d  holy-mapperel-0.02/M0_P32K_CR32K_V.nes
+1a33ba05af3e7b392e4c320034c618aa903bf9446c49b3d1cba0851f9905d919  holy-mapperel-0.02/M0_P32K_CR8K_V.nes
+a3f520601c1cc92842f02b415b803d6b8c95bbf0c34ff6baaca34a79b127765b  holy-mapperel-0.02/M1_P128K_C128K.nes
+2263d212fe9c8e857f89c846962e7e78f3ba885e1413644b94e50cfff65ecd08  holy-mapperel-0.02/M1_P128K_C128K_S8K.nes
+f1d76578b70617d49440c123a30b40f5c6b4a53836aa50fb078c734bac8e0868  holy-mapperel-0.02/M1_P128K_C128K_W8K.nes
+77f77f779720741185bc07442d16dee6b99856ab8ccdb20762cde17570d0e88e  holy-mapperel-0.02/M1_P128K_C32K.nes
+c6101b411ee99f6b0c8e6ec0abe32b9fcfa5c32cef8017dd728bb3c992d16efd  holy-mapperel-0.02/M1_P128K_C32K_S8K.nes
+3d330d32bb45d41ce6c9666b80f580ff2912444b44f833ee89d062794abdfe32  holy-mapperel-0.02/M1_P128K_C32K_W8K.nes
+0595f0896d71d6e54ad19b00a2cdfb6d1665e3166167a06935c5971105ed5793  holy-mapperel-0.02/M1_P128K_CR8K.nes
+7db5b5191ce842d44a5a8cb132a58d7116741053d4bd0f8a5def832be80e655a  holy-mapperel-0.02/M1_P512K_CR8K_S32K.nes
+c3f239ea8f2fa1023a272b5e1b5add884b583e79ffd6487771cc53a1f4566b5c  holy-mapperel-0.02/M1_P512K_CR8K_S8K.nes
+c7e83755bd9adbb7c705ea9f29535442af7390444632f9f824fcf4c00632069b  holy-mapperel-0.02/M2_P128K_CR8K_V.nes
+499891c6d8c7a1e7631bdc601d9d624938842735f92fe1fda7b19ef9fae514b7  holy-mapperel-0.02/M3_P32K_C32K_H.nes
+428387f3178e1b594f9932af1138e1c5f60f1e0b30ec2f89f5f3c142db1af72d  holy-mapperel-0.02/M4_P128K_CR32K.nes
+edb301630dae50a8470c1fb914f436434a150c886d9537d072275b751a9b4125  holy-mapperel-0.02/M4_P128K_CR8K.nes
+278041824af3a0530d6a1367fa1a1d3bb544d2dd1e97ad8372673f7fe0379b17  holy-mapperel-0.02/M4_P256K_C256K.nes
+4aa0050f36ae17e17701506821e5147df5b843bcdf2827468fa9c66e4b7ac1ba  holy-mapperel-0.02/M7_P128K_CR8K.nes
+19ab7c11d4b68a88e37d76d83c9076785fa87e68da4b21ab5a8f5cd32dac7696  holy-mapperel-0.02/M9_P128K_C64K.nes
+adcb2f6e4b67795a99ea0515cf71e3ef30f1b37e5a42643048342e19a14b33b7  holy-mapperel-0.02/M10_P128K_C64K_S8K.nes
+8fd3397559d50f36823ec1b4a15d4795cfa5a43d5334a463e45480cf894e4898  holy-mapperel-0.02/M10_P128K_C64K_W8K.nes
+ce96c35263788dec062aed329d951b351415a48bd1681cd7c6eb7328a342c321  holy-mapperel-0.02/M11_P64K_C64K_V.nes
+17a5e37065b314bbddd9ba934db723d39b559d993014caf6f2d6de0d59c5663f  holy-mapperel-0.02/M11_P64K_CR32K_V.nes
+6b0c4fb33dda383f4fd81320e60b4959415f2cdce92f9c7aebbf071e3dc6ec02  holy-mapperel-0.02/M28_P512K.nes
+d06782c2a893049aad4832e914f0d921e3cd2af8ccf644f51ff76590c6f1ee49  holy-mapperel-0.02/M28_P512K_CR32K.nes
+cb00e7b0092000b272f1c5bc341038da45031d44993d1a1abde864b5eafb1d85  holy-mapperel-0.02/M34_P128K_CR8K_H.nes
+e62c4e897063fbf71e5bd3901dfb39fe04082150d0fb9291cc6756e08a688496  holy-mapperel-0.02/M66_P64K_C16K_V.nes
+c913e1e1c27df0f2cff0d31a1b4310626a77894bb2fdb1e8623f35827ecd153c  holy-mapperel-0.02/M69_P128K_C64K_S8K.nes
+212497a73e3164d27b7b43227bc71abb529c07dae09602068761f983e9696f5b  holy-mapperel-0.02/M69_P128K_C64K_W8K.nes
+459f50efc839872599091e3b66c48b972716df773342b42f4f6e0cbd94c232f0  holy-mapperel-0.02/M78.3_P128K_C64K.nes
+a8439589f83ae14c66c53dbfea3b139c6b9dd7f22b44ec24108b0655e0979cfd  holy-mapperel-0.02/M118_P128K_C64K.nes
+211c02ee86c90992fd89404874fa81c0c6c2091b98e81498275e7981d721521b  holy-mapperel-0.02/M180_P128K_CR8K_H.nes
+
+# Submapper tests by Brad Smith. No license stated.
+# Mirror github.com/perilsensitive/nes_test_roms at 3eab7a91.
+e2cd2f4777205c0a506fe11d478de78c63c425cd0e8c9090e7dd784fb2b4dad9  submappers/2_test_1.nes
+b069513cee9068267e6b0f207018b4cd94ccb08ea0bf4973966e283d47f43efa  submappers/2_test_2.nes
+84f4542c387e253ebb270a4852997e956c4dc0fe91f2dd7181eecd1dceb84446  submappers/3_test_1.nes
+e1387b5f42cbf4ff6fc41c81348d28be60934620c1229b1bc93ed05baf30d078  submappers/3_test_2.nes
+23658ffa3b1a7b48faa424cd7e990585c8bbc3ce4a5d07e351921d0a805d3d61  submappers/7_test_1.nes
+5fb4b7f4b15e0000be2e51dfd73384c5daa2708d77eac3eba96067499c815f4b  submappers/7_test_2.nes
+451ae4434c1f0fe9c1d9c27b73c5c3ac6680661498399470161897834f798153  submappers/34_test_1.nes
+889ff02395c1131491dba455b9181d9227b3c81fc34b46d43b0663c74488b42d  submappers/34_test_2.nes
+
+# Mapper 31 test by Brad Smith. No license stated. Same mirror.
+78c8433721c1ae428d306f56616e33112bbf75b58d4a542b5c6a397b742c5562  mapper31/31_test_16.nes
+74e7e3db6662f5cbb33f782dfe489f2adea68261434e29d5f4b43b504df6f99a  mapper31/31_test_32.nes
+bfc6bb3d29e63499b94e8c31efaa0d33c6dcdb2901089f5c3364287392899d60  mapper31/31_test_64.nes
+0a89e74bf8f6bf8a6f9a536f031663fdbf8d1b1b159698f1810d360b69effe03  mapper31/31_test_128.nes
+cd1cd6b278ffaadf28385eb37980b5432256bf630ee87d4738bd22c4a16ce30f  mapper31/31_test_256.nes
+2c8dcfa57926769744f63c7f05de03fddd417ccb3bfbb1c0899b219ed237e5c2  mapper31/31_test_512.nes
+a7a6807a4bea54bc8e54f08e4c6839fece1a5d921bab53fe6713e357b77b1350  mapper31/31_test_1024.nes
+
+# BNROM and AOROM size test. CC0.
+# From little-things-nes v20.10 by Damian Yerrick, github.com/pinobatch/little-things-nes.
+31f2d8b8e602a9b25d465bb153997cb31268bb0473a3d4b51e4f99e1ce83fb6b  bntest/bntest-v.nes
+e89e3450fe9fa005c09ce5dfc0298b46529a5ca26888031e337447cf48b8a561  bntest/bntest-h.nes
+a119b54ec4c921e89812e667b4865afde990f6a31fda45b30cacbadfd0e9ba41  bntest/bntest-aorom.nes
+
+# Action 53 comprehensive test. GNU All-Permissive license. Same archive.
+b6f6715f3003d401b81a721abef74156756c412262a8acb73da3facbdcc70e6b  test28/test28.nes
+b69073bb5225ed976cd7bd4e2eb39d0aac7edf4fc26371c398839d1e19511f5f  test28/test28-8Mbit.nes
+
+# Action 53 CHR bank test. zlib license. Same archive.
+03a2d2a7b42be02d464015f554b10859223971b2034107db62902665f5e46908  a53bigchrram/a53bigchrram.nes
+
+# Mapper 78 variants. zlib license. Same archive.
+c70e37e01c2338cfbd2116b2eabcbfa11104f7848688575b73e5c589fba71303  test78/test78-0h.nes
+57f95e57d0135253e249163d3d95144e62607555b2ad0887d8b9c23ca46ba1b2  test78/test78-0v.nes
+59d4f91f04a7580d276f4659a55406528f19d32557bafc40ccace353ec8ff45b  test78/test78-submapper1.nes
+e6c7e36f89aa4109ccf93215c1411b37a94d4526dd37c48f7f2004fb27e341e6  test78/test78-submapper3.nes
+
+# MMC3 with 32 KiB of CHR RAM. GNU All-Permissive license. Same archive.
+f57619ffb29110da6cb5e553ac4553e5199cd05d068929c913d27937702d69b7  mmc3bigchrram/mmc3bigchrram.nes
+
+# FME-7 interrupt and RAM tests. GNU All-Permissive license. Same archive.
+3f0e8e8856a3829293c8046b607e3ae39b47728b3527ce4c5effda2c004bd53d  fme7/fme7acktest.nes
+e003b06c00ad7f2d52bf5380f6a9ae2dca28e52d87f8c275ed33ff019f86ce18  fme7/fme7ramtest.nes
+
+# SEROM test by lidnariq. CC0.
+# Mirror github.com/perilsensitive/nes_test_roms at 3eab7a91.
+f19917262de1732314043c5177c0a67fdf09d3194ee34c6cecb626af81353ec4  serom/serom.nes
+
+# VRC2 and VRC4 test by AWJ. No license stated. Same mirror.
+9a5578f7d2bcfa093902cf891a4c76680ed7a0310a0beaa9ef854466373bc440  vrc24test/vrctest21s1.nes
+f2b49378774055e0dd106e5f188cfb2cd197e74d5d395c656d53b673943e5660  vrc24test/vrctest21s2.nes
+c8c163cc1510202bcefc15cd51813188c401181128d2d16243dfafcdcae022d5  vrc24test/vrctest22.nes
+65d52750f9e3a4fe9c1263107dadd67b8228ae7feecc9a552d2e3274aaf1deb5  vrc24test/vrctest23s1.nes
+85da6d67f27e3c49ddeb9cb6b539c1a903974b02c36ed25261b7a9c4b9b52bdb  vrc24test/vrctest23s2.nes
+49a154c8da37df556cca99b9a36a0e2fbd16d9465170ad835cebfa5fea02877b  vrc24test/vrctest23s3.nes
+93f56faf46b8c1da7ad3c5da65cfa1ac38788875012fcd926e78169eecee563d  vrc24test/vrctest25s1.nes
+f2fe9cdbeb80d49d8ebce0abbfb9b4560b35b66ad15f0437caedeed5e1cf83b3  vrc24test/vrctest25s2.nes
+111b80692be43c19b256f12f8d42d046228144509175c09a9336f3f73caefa23  vrc24test/vrctest25s3.nes
+
+# VRC2a CHR bank count by lidnariq. No license stated.
+# Mirror github.com/christopherpow/nes-test-roms at 95d8f621.
+4d380f263bc5c7571e8607811e3947c3939d5f58fc80aee6bc1bc49bf29ce05c  vrc2a-chr/0-127.nes
+
+# VRC6 mirroring tests by natt. No license stated.
+# Mirror github.com/perilsensitive/nes_test_roms at 3eab7a91.
+184987c024be2c88065fdfe6932cf59d57910ee1d00720a8bb36055727e4fd03  vrc6test/vrc6test24.nes
+c4c5517c08ee0072d0a7a2e5a446e03c4ef681980264a86fdc95f835a3330c31  vrc6test/vrc6test26.nes
+
+# MMC3 interrupt tests by Shay Green (blargg). No license stated.
+# Mirror github.com/christopherpow/nes-test-roms at 95d8f621.
+699d0644bd2b6ff4c9ba598c9609f4a3da536594b6363585b2caf82cf337ac88  mmc3-irq/1.Clocking.nes
+0af95238b69806c072c28aed0fa8ad812157dfee928a6c9cea8d5420268baade  mmc3-irq/2.Details.nes
+3b936e1079f12bdc5e55aa82def017ddc76fd79e3879ff0478d41ca718302e7c  mmc3-irq/3.A12_clocking.nes
+3369e8f73a96ec97918c6c9440804a369a19256c57df91e62881555f21528894  mmc3-irq/4.Scanline_timing.nes
+6b662c2d08ee4094d89b6d1ddde330e47f81929fb642dc217b6e4c33f8926944  mmc3-irq/5.MMC3_rev_A.nes
+d8a2af42cdafe8046b36109e6f6ff71ca0d7f5d62c7d5953e0aa1d1828a86088  mmc3-irq/6.MMC3_rev_B.nes
+
+# Two revision A programs with NES 2.0 submapper 4. No license stated.
+# Mirror github.com/perilsensitive/nes_test_roms at 3eab7a91.
+15f1ba0d80274f165c068e3b1a37fc34561558ba630b358b2a0c8d7180d6b078  mmc3-revision-a/5.MMC3_rev_A.nes
+b3a67910e8f36dcff0fd10634158a2ca9830a2d1c3b4111cde9b69739a732fd4  mmc3-revision-a/6-MMC6.nes
+
+# MMC5 RAM size test by Brad Smith. No license stated. Same mirror.
+8cb41ac8cdcf8155f3a7c8cf75d0c3f65bf061f830aa61472118f09b48dbd187  mmc5ramsize/mmc5ramsize_u_ines2_0.nes
+1b9e30b3647396aaf06cab2506250c1dd3e09f35c3d5ec9b0ac0b42d64dfb9fb  mmc5ramsize/mmc5ramsize_u_ines2_1.nes
+eb68ff0a56c141673140c7066e9d02d5cd91424119f89840a793169de9af5903  mmc5ramsize/mmc5ramsize_s_ines2_1.nes
+6286266d9971a4ca461b7155f159099d80bfa39c1222f151764b1f26c3f952c5  mmc5ramsize/mmc5ramsize_s_ines2_2u1.nes
+d052c9d1a4590203c6a7834a8e22d0828f81e87fb2263bf01846df6320252e65  mmc5ramsize/mmc5ramsize_u_ines2_4.nes
+c9ec89064d14b7b4bf8b2263947b7a7da10e7bffc50763244a0561a6f875040e  mmc5ramsize/mmc5ramsize_s_ines2_4.nes
+5836e8c9a32b82bf7ee019af95b25e84b706a187aace308bb36d6b2a1c5e8e70  mmc5ramsize/mmc5ramsize_u_ines2_8.nes
+04127f9f67f3a22f049d48921de7312cb047a41ad10ae2ab27aca9ce446328a6  mmc5ramsize/mmc5ramsize_s_ines2_8.nes
+
+# MMC5 CHR bank test by AWJ. No license stated.
+# Mirror github.com/christopherpow/nes-test-roms at 95d8f621.
+f18f60a27cae9c00b51782caa3b77cf96a11e1c45e4323a9815474728e5b2980  mmc5test-v2/mmc5test.nes
+
+# MMC5 demos by Drag and Quietust. No license stated. Same mirror.
+540eaebed9d44067c57de352719fbc3582bbea3946ec3d4d1cfd2a6c0a31c819  mmc5-eye/mmc5test.nes
+8297cfb986a8393ffbd47549b120d16fac53c1bf96da4f26ceb9ff30ecca50d2  mmc5-eye/mmc5exram.nes
+
+# MMC1 RAM disable demo by Bregalad. No license stated. Same mirror.
+42f622a8f3c5d352cdffdad7e2fdbc982c9ef97cf83e98ac71230df86cc85fc1  mmc1-a12/mmc1_a12.nes
+
+# GTROM CHR RAM test. Unknown author and license.
+# Mirror github.com/rmstdope/neser at 329bfcd7.
+866bd9c8a67a32d1ccc6bc2fe03ca00d0e3738d535d95043f8c3734a8c973c37  gtrom-cc/GTROM_CC_Test1.nes
+
+# Namco 163 tests by Heemin. DON'T BE A DICK PUBLIC LICENSE 1.1.
+# github.com/HeeminTV/Famicom-Tests at e4c11fdd.
+452649d2eeaf202286c4c3f3fa1fc5ea8172766e3906c0edefeef9e87f68be14  n163-hotswap/n163_addresswrappingtest.nes
+6622a505f6d078034f96893b61db76e0d89de3f36d2ae5b1a5e8d06a4aec77df  n163-hotswap/n163_rammirroringtest.nes

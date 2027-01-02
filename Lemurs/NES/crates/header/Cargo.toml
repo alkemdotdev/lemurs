@@ -1,0 +1,19 @@
+[package]
+name = "lemurs-nes-header"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Work out the NES 2.0 header of an image from what its program does"
+
+[[bin]]
+name = "lemurs-nes-header"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+lemurs-nes-accelerator = { path = "../accelerator" }
+crc32fast = "1"
+roxmltree = "0.21"
+sha2 = "0.11"
+thiserror = "2"

@@ -484,6 +484,9 @@ impl Ppu {
                     a @ 0x3f00..=0x3fff => self.palette[palette_index(a)] = value & 63,
                     a => self.board.ppu_write(a, value),
                 }
+                if self.scanline < 240 && self.rendering() {
+                    self.board.note_late_write();
+                }
                 self.increment();
             }
             _ => {}

@@ -13,6 +13,7 @@ mod ppu;
 mod region;
 mod startup;
 mod video_chip;
+pub mod watch;
 
 use board::Board;
 pub use board::{BoardInfo, Mmc3Chip, boards};
@@ -532,6 +533,9 @@ impl Machine {
         while bus.completed() != done {
             bus.look_ahead::<VIDEO>();
             if !bus.run_calm::<VIDEO>(cpu)? {
+                if bus.ppu.board.notes.is_some() {
+                    Self::note_step(cpu.pc, &mut bus.ppu.board);
+                }
                 let (old, interrupt) = (cpu.p, bus.interrupt());
                 bus.begin(interrupt);
                 Self::step(cpu, &mut Deferred::<VIDEO>(bus), interrupt)?;

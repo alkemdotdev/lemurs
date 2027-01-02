@@ -292,6 +292,18 @@ jobs:
         run: |
           cargo run --release --quiet --locked -p lemurs-nes-accelerator --example board-fuzz -- \
             --from 3584 --seeds 2 --frames 8
+      - name: Judge the public board, region, sound and port tests
+        run: |
+          for group in boards mappers regions audio ports; do
+            for engine in native event-driven; do
+              python3 infra/nes_diagnostics.py --fetch --cache "$RUNNER_TEMP/roms" \
+                --group "$group" --engine "$engine" --allow-incomplete \
+                --report "$RUNNER_TEMP/$group-$engine.json"
+              # Keep manual and disputed tests separate, but reject lost board support.
+              jq -e '(.status_counts.pass // 0) > 0 and (.status_counts.unsupported // 0) == 0' \
+                "$RUNNER_TEMP/$group-$engine.json"
+            done
+          done
 
   bench:
     name: NES and Lean measurements
