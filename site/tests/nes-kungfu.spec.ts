@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const home = '/nes/kungfu/';
+const home = '/nes/games/kungfu/';
 
 test('the first clear uses visible edges and keeps the three tied inputs', async ({ page }) => {
   await page.goto('/games/');

@@ -32,7 +32,7 @@ export const gameDirectory = Object.entries(platforms).flatMap(([platform, syste
     const { page } = raw.site;
     const folder = '../../../' + raw.directory + '/';
     const href = page === 'overview' || page === 'custom'
-      ? '/' + platform + '/' + game + '/' : localPage.parse(page);
+      ? '/' + platform + '/games/' + game + '/' : localPage.parse(page);
     const platformHref = platformLinks.get(platform);
     return [{ params: { platform, game }, title: raw.display_name, system: system.display_name,
       summary: text.parse(raw.summary), href, platformHref, Cover: covers[folder + 'cover.astro'], folder, page, raw }];

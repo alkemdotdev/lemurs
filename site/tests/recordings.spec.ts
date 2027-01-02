@@ -36,7 +36,7 @@ test('all Switchback frame pixels and input bytes match the original captures', 
 });
 
 test('the Switchback illustration reconstructs every pixel of frame 92’s crop', async ({ page }) => {
-  await page.goto('/nes/switchback/boost-timing/');
+  await page.goto('/nes/games/switchback/boost-timing/');
   const result = await page.locator('.diagram .crop img').evaluateAll(async images => {
     const layers = await Promise.all(images.map(async node => {
       const image = node as HTMLImageElement;
