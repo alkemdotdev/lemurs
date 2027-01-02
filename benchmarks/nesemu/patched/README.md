@@ -14,7 +14,7 @@ stay separate.
 | Silent RGB | Mesen, nes-sim, YANE | 21 |
 | RGB and 48kHz audio | Monsoon with its newer four-channel audio unit | 7 |
 
-[Open the dashboard](https://lemurs.alkem.dev/docs/nes-benchmarks/patched/) ·
+[Open the dashboard](https://lemurs.alkem.dev/nes/perf/emulators/patched/) ·
 [Inspect the 28 charts and trial data](example/)
 
 ![Patched NES state-only throughput for the scrolling scene on an Apple M3 Max, with TetaNES at 1.00×.](example/scroll/state.svg)

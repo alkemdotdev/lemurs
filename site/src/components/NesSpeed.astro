@@ -9,7 +9,7 @@ const {position,ticks} = scale(charts);
 const initial = experiment ? 'scroll-state' : 'audio-av';
 const heading = experiment ? 'Patched NES emulator speed' : 'NES emulator speed';
 const prefix = experiment ? 'nes-patched-' : 'nes-';
-const trials = experiment ? '/docs/nes-benchmarks/patched/trials/' : '/docs/nes-benchmarks/trials/';
+const trials = experiment ? '/nes/perf/emulators/patched/trials/' : '/nes/perf/emulators/trials/';
 const overview = experiment ? 'Patched NES speed' : 'NES speed';
 const percent=(value:number)=>value.toFixed(4)+'%';
 const reference=position(1);

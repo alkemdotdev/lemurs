@@ -15,10 +15,15 @@ const redirects = [
   '/nes/kungfu /nes/games/kungfu/ 301',
   '/nes/smb1 /nes/games/smb1/ 301',
   '/nes/switchback /nes/games/switchback/ 301',
+  '/docs/nes-benchmarks /nes/perf/emulators/ 301',
+  // Delete these two when /nes/perf/ gets a page. Cloudflare follows a rule even if a page exists.
+  '/nes/perf /nes/perf/emulators/ 302',
+  '/nes/perf/ /nes/perf/emulators/ 302',
   '/games/nes/* /nes/games/:splat 301',
   '/nes/kungfu/* /nes/games/kungfu/:splat 301',
   '/nes/smb1/* /nes/games/smb1/:splat 301',
   '/nes/switchback/* /nes/games/switchback/:splat 301',
+  '/docs/nes-benchmarks/* /nes/perf/emulators/:splat 301',
 ].join('\n');
 const publicFormat = /\.(?:css|html|js|json|svg|txt|wasm|webp|woff2)$/;
 // Only this reviewed Game A recording and its checker can use these extensions.
