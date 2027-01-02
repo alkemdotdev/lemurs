@@ -1,7 +1,7 @@
 {
   "group": "sprites",
   "engine": "bloodnes",
-  "profile": "BloodNES 3493200, NTSC, cold start, neutral pads, audio mixing off",
+  "profile": "BloodNES 1fb0938, NTSC, cold start, neutral pads, audio mixing off",
   "rom_revision": "95d8f621ae55cee0d09b91519a8989ae0e64753b",
   "manifest_sha256": "4ee1dc3b381d575068b8d58421c9e1895a91d41a8262e7624afaee7d0c6ce207",
   "max_frames": 3600,
@@ -136,10 +136,10 @@
       "pixels": 384
     }
   ],
-  "revision": "cc97b4375f1989efa480d3db5105be68add21f96",
+  "revision": "332030fe0fdc645f9e1bc98a01d3b06341a9200e",
   "dirty": false,
-  "executable_sha256": "3ee2b741c0fe3a85d397017876bdb4a631d044bc20028df3510abb99bdcd2e10",
-  "worker_sha256": "337fa9fe9b58cf63b8c50412f1554e85c665ea7f5b6a306f5d6e9f7905e23e65",
+  "executable_sha256": "6d932f2459bbe54cd3cb627125b55e230d11599ed457a4461e41e7f6fcd6cb92",
+  "worker_sha256": "38131b02985daa96b17136e32531c3502109ae6bc2179c6040b8149e803c7a48",
   "passed": 16,
   "failed": 0,
   "blocked": 0,
