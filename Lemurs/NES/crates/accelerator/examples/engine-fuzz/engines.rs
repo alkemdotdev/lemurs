@@ -13,39 +13,42 @@ pub struct Mismatch {
     pub detail: String,
 }
 
-/// Compare the scalar and batched engines. A stuck CPU must report the same
+/// Compare the scalar and event-driven engines. A stuck CPU must report the same
 /// error on both. The case then resets both machines and plays on.
 pub fn compare(case: &Case) -> Option<Mismatch> {
     let rom = case.rom();
-    let [mut scalar, mut batched] =
-        [false, true].map(|batched| case.loader.load(&rom, batched).expect("a supported board"));
-    let names = ["scalar", "batched"];
+    let [mut scalar, mut event_driven] = [false, true].map(|event_driven| {
+        case.loader
+            .load(&rom, event_driven)
+            .expect("a supported board")
+    });
+    let names = ["scalar", "event-driven"];
     let mut stuck = false;
     for (picture, step) in case.steps.iter().enumerate() {
         let run = || {
             if step.reset || stuck {
                 scalar.soft_reset();
-                batched.soft_reset();
+                event_driven.soft_reset();
             }
             let expected = scalar.advance(step.pads, step.output);
-            let actual = batched.advance(step.pads, step.output);
+            let actual = event_driven.advance(step.pads, step.output);
             let failed = expected.is_err();
             let detail = match (&expected, &actual) {
                 (Ok(a), Ok(b)) => difference(a, b, names),
                 (Err(a), Err(b)) if a == b => None,
                 (a, b) => Some(format!(
-                    "result: scalar {}, batched {}",
+                    "result: scalar {}, event-driven {}",
                     verdict(a),
                     verdict(b)
                 )),
             };
             let detail = detail
                 .or_else(|| {
-                    let [a, b] = [&scalar, &batched].map(Machine::cartridge_ram);
+                    let [a, b] = [&scalar, &event_driven].map(Machine::cartridge_ram);
                     bytes("cartridge RAM", a, b, names)
                 })
                 .or_else(|| {
-                    let [a, b] = [&scalar, &batched].map(view);
+                    let [a, b] = [&scalar, &event_driven].map(view);
                     bytes("cartridge view", &a, &b, names)
                 });
             (failed, detail)

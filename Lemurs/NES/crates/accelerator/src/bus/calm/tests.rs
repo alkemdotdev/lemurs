@@ -148,10 +148,10 @@ fn a_wait_for_sprite_zero_ends_on_the_right_poll() {
         for x in 100..140 {
             let image = sprite_zero_cartridge(x, wait);
             let mut scalar = Machine::load(&image).unwrap();
-            let mut batched = Machine::load_batched(&image).unwrap();
+            let mut event_driven = Machine::load_event_driven(&image).unwrap();
             for picture in 0..6 {
                 let a = scalar.advance([0; 2], Output::State).unwrap();
-                let b = batched.advance([0; 2], Output::State).unwrap();
+                let b = event_driven.advance([0; 2], Output::State).unwrap();
                 assert_eq!(
                     (a.cycles, a.pc, a.registers, a.ram),
                     (b.cycles, b.pc, b.registers, b.ram),
@@ -188,7 +188,7 @@ fn the_executor_follows_work_ram_protection() {
     image[..7].copy_from_slice(b"NES\x1a\x02\x01\x40");
     image[16..16 + code.len()].copy_from_slice(&code);
     image[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&[0, 0x80]);
-    for load in [Machine::load, Machine::load_batched] {
+    for load in [Machine::load, Machine::load_event_driven] {
         let mut machine = load(&image).unwrap();
         machine.advance([0; 2], Output::State).unwrap();
         assert_eq!(machine.bus.ram()[0x10..0x13], [0x11, 0x60, 0x11]);
@@ -230,7 +230,7 @@ fn an_access_that_raises_a12_interrupts_on_time() {
         program.extend([0xe8; 8]);
         // STX $10, acknowledge, RTI
         let image = mmc3_cartridge(&program, &[0x86, 0x10, 0x8d, 0, 0xe0, 0x40]);
-        let served = [Machine::load, Machine::load_batched].map(|load| {
+        let served = [Machine::load, Machine::load_event_driven].map(|load| {
             let mut machine = load(&image).unwrap();
             for _ in 0..3 {
                 machine.advance([0; 2], Output::State).unwrap();
@@ -269,10 +269,10 @@ fn sprite_dma_moves_the_mapper_interrupt_of_tall_sprites() {
         }
     }
     let mut scalar = Machine::load(&image).unwrap();
-    let mut batched = Machine::load_batched(&image).unwrap();
+    let mut event_driven = Machine::load_event_driven(&image).unwrap();
     for picture in 0..12 {
         let a = scalar.advance([0; 2], Output::State).unwrap();
-        let b = batched.advance([0; 2], Output::State).unwrap();
+        let b = event_driven.advance([0; 2], Output::State).unwrap();
         let (a, b) = ((a.cycles, a.pc, a.ram), (b.cycles, b.pc, b.ram));
         assert!(a == b, "picture {picture}");
     }
@@ -282,9 +282,9 @@ fn sprite_dma_moves_the_mapper_interrupt_of_tall_sprites() {
 /// Play pictures on both engines and compare what a caller sees.
 fn compare_pictures(image: &[u8], pictures: usize, label: &str) {
     let mut scalar = Machine::load(image).unwrap();
-    let mut batched = Machine::load_batched(image).unwrap();
+    let mut event_driven = Machine::load_event_driven(image).unwrap();
     for picture in 0..pictures {
-        let [a, b] = [&mut scalar, &mut batched].map(|machine| {
+        let [a, b] = [&mut scalar, &mut event_driven].map(|machine| {
             let frame = machine.advance([0; 2], Output::State)?;
             Ok::<_, String>((frame.cycles, frame.pc, frame.registers, *frame.ram))
         });
@@ -348,7 +348,7 @@ fn a_data_read_in_vertical_blank_brings_the_mapper_interrupt_forward() {
     // STX $10, STY $11, INC $12, acknowledge, RTI
     let handler = [0x86, 0x10, 0x84, 0x11, 0xe6, 0x12, 0x8d, 0, 0xe0, 0x40];
     let image = mmc3_cartridge(&program, &handler);
-    let [expected, served] = [Machine::load, Machine::load_batched].map(|load| {
+    let [expected, served] = [Machine::load, Machine::load_event_driven].map(|load| {
         let mut machine = load(&image).unwrap();
         for _ in 0..5 {
             machine.advance([0; 2], Output::State).unwrap();
@@ -370,7 +370,7 @@ fn a_loop_that_only_pushes_runs_every_lap() {
     image[..6].copy_from_slice(b"NES\x1a\x02\x01");
     image[16..16 + code.len()].copy_from_slice(&code);
     image[16 + 0x7ffc..16 + 0x7ffe].copy_from_slice(&[0, 0x80]);
-    let [expected, counted] = [Machine::load, Machine::load_batched].map(|load| {
+    let [expected, counted] = [Machine::load, Machine::load_event_driven].map(|load| {
         let mut machine = load(&image).unwrap();
         machine.advance([0; 2], Output::State).unwrap();
         machine.bus.ram()[0x1ff]

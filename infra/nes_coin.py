@@ -40,7 +40,7 @@ def main():
     engines = [
         ("lean", ROOT / ".lake/build/bin/nes-accuracy"),
         ("native",),
-        ("batched",),
+        ("event-driven",),
     ]
     if not args.lemurs_only:
         engines.append(("tetanes",))
@@ -88,7 +88,7 @@ def main():
     # A measurement may find genuine failures in another emulator. The Lean
     # and Rust gates stay strict even when comparing external engines.
     return int(
-        any(reports[name]["status"] != "pass" for name in ("lean", "native", "batched"))
+        any(reports[name]["status"] != "pass" for name in ("lean", "native", "event-driven"))
     )
 
 

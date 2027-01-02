@@ -14,7 +14,7 @@ fn status_pulse() -> Vec<Scenario> {
                 ("lda", &[0xadu8, 0x15, 0x40][..], 3u64),
                 // SLO $4000,X reads $4015 twice, then writes it twice.
                 ("double", &[0x1f, 0, 0x40], 3),
-                // LDA $3F16,X reads $3F15 first, whose low bits are not $4015.
+                // LDA $3FF6,X reads $3F15 first, which the chip does not take for $4015.
                 ("cross", &[0xbd, 0xf6, 0x3f], 4),
             ] {
                 let mut cart = Cart::new();
@@ -119,8 +119,8 @@ fn voices() -> Vec<Scenario> {
             ] {
                 a.poke(reg, v);
             }
-            // Walk $4000-$4013 with changing bytes. The step length shares no
-            // factor with the sequencer, the divider or the sample clock.
+            // Walk $4000-$4013 with changing bytes. A step takes 1,093 cycles, a
+            // prime, and drifts against the sequencer and the dividers.
             a.i(&[0xa2, 0]).i(&[0xa0, 7]);
             a.label("walk");
             a.i(&[0x98]).i(&[0x9d, 0, 0x40]);
@@ -130,7 +130,7 @@ fn voices() -> Vec<Scenario> {
             a.poke(0x4015, 0x1f);
             a.label("pause");
             a.i(&[0x86, 0x41]);
-            a.i(&[0xa2, 211]);
+            a.i(&[0xa2, 213]);
             a.label("spin").i(&[0xca]).rel(0xd0, "spin");
             a.i(&[0xa6, 0x41]);
             a.abs(0x4c, "walk");

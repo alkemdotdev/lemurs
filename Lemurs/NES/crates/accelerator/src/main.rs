@@ -51,12 +51,12 @@ fn serve(
     mut input: impl Read,
     output: impl Write,
     protocol: Protocol,
-    batched: bool,
+    event_driven: bool,
 ) -> io::Result<()> {
     let rom = cartridge(&mut input, protocol)?;
     let pad2_connected = !matches!(protocol, Protocol::LengthPrefixedSinglePad);
     let mut machine =
-        Machine::load_with_ports(&rom, batched, pad2_connected).map_err(io::Error::other)?;
+        Machine::load_with_ports(&rom, event_driven, pad2_connected).map_err(io::Error::other)?;
     let mut out = BufWriter::with_capacity(19 + 2048 + AREA * 2, output);
     loop {
         let mut tag = [0; 1];
@@ -109,12 +109,17 @@ fn main() -> io::Result<()> {
         },
         _ => return Err(usage()),
     };
-    let batched = match rest {
+    let event_driven = match rest {
         [] => false,
-        [flag] if flag == "--batched" => true,
+        [flag] if flag == "--event-driven" => true,
         _ => return Err(usage()),
     };
-    serve(io::stdin().lock(), io::stdout().lock(), protocol, batched)
+    serve(
+        io::stdin().lock(),
+        io::stdout().lock(),
+        protocol,
+        event_driven,
+    )
 }
 
 #[cfg(test)]
@@ -137,8 +142,8 @@ mod tests {
     #[test]
     fn branching_preserves_the_seed_and_matches_a_cold_replay() {
         let rom = image();
-        for batched in [false, true] {
-            let boot = || Machine::load_with_audio(&rom, batched).unwrap();
+        for event_driven in [false, true] {
+            let boot = || Machine::load_with_audio(&rom, event_driven).unwrap();
             let mut root = boot();
             root.advance([0, 0], Output::State).unwrap();
             let mut other = root.clone();
@@ -171,10 +176,10 @@ mod tests {
         bytes.extend(rom);
         bytes.extend([3, 0, 0, 0]);
         let single = Protocol::LengthPrefixedSinglePad;
-        for batched in [false, true] {
+        for event_driven in [false, true] {
             for (protocol, expected) in [(LengthPrefixed, 0x41), (single, 0x40)] {
                 let mut out = Vec::new();
-                serve(&bytes[..], &mut out, protocol, batched).unwrap();
+                serve(&bytes[..], &mut out, protocol, event_driven).unwrap();
                 assert_eq!(out[19], expected);
             }
         }
@@ -235,10 +240,13 @@ mod tests {
             let mut bytes = (rom.len() as u32).to_le_bytes().to_vec();
             bytes.extend(rom);
             bytes.extend(commands);
-            for batched in [false, true] {
+            for event_driven in [false, true] {
                 let mut out = Vec::new();
-                serve(&bytes[..], &mut out, LengthPrefixed, batched).unwrap();
-                assert_eq!(out, expected, "mapper {mapper}, batched={batched}");
+                serve(&bytes[..], &mut out, LengthPrefixed, event_driven).unwrap();
+                assert_eq!(
+                    out, expected,
+                    "mapper {mapper}, event-driven={event_driven}"
+                );
             }
         }
     }

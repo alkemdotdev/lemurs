@@ -11,7 +11,7 @@ use crate::cpu::{
     calm::{self, Memory, Registers, Reply, WorkRam},
 };
 
-/// The batched bus takes the same cycles as the scalar one with lazy chips.
+/// The event-driven bus takes the same cycles as the scalar one with lazy chips.
 pub(crate) struct Deferred<'a, const VIDEO: bool>(pub(crate) &'a mut Devices);
 
 impl<const VIDEO: bool> Bus for Deferred<'_, VIDEO> {
