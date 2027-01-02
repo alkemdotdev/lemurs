@@ -34,9 +34,11 @@ displacement. The [stair animation](Model.lean) uses a different fraction
   The grab on frame 9,766 also costs health but leaves the counter at zero.
 - **The Wizard’s counter.** In the [four-punch model](Physics/Contact.lean),
   avoid a counter by leaving 16 unfrozen updates between nonlethal punches.
-  A lethal fourth punch skips the check. If the final gap takes at least
-  10 frames and there are no stalls, the minimum span is 42 frames.
-  The last gap is an assumption.
+  A lethal fourth punch skips the check. In a [complete replay](Route/Wizard.md),
+  the last two punches land just 8 frames apart. The first two gaps take
+  16 frames and 20 frames, for a total of 44 frames. The counter alone
+  requires 32 unfrozen updates plus the final gap. Using the 42-frame bound
+  requires a separate argument for at least 10 frames before the last hit.
 
 The [separation proof](Physics/Contact.lean) assumes limits on both Thomas
 and the boss. The [floor-order proof](Physics/Progress.lean) assumes ordinary

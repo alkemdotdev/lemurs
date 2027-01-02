@@ -126,7 +126,7 @@ def loadAfter (floor : Nat) (c : Leg) : Nat :=
 
 /-- The arithmetic also holds for inputs outside the prediction domain. Only
 use it on routes that obey the ordinary bonus rules. -/
-private theorem load_formula (floor : Nat) (c : Leg) :
+theorem load_formula (floor : Nat) (c : Leg) :
     loadAfter floor c =
       c.play + phase c.play +
       (Bonus.align (650 + (if floor % 2 = 1 ∧ c.actor < 128 then 11 else 0)
