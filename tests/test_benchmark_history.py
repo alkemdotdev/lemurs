@@ -67,6 +67,46 @@ class HistoryExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "distinct"):
             archive.encode([row, row])
 
+    def test_a_renamed_engine_keeps_one_series(self):
+        def engine(name, digest):
+            trial = {
+                "name": name,
+                "elapsed_ns": 7,
+                "video_format": "RGBA8888",
+                "warmup": 24,
+            }
+            return {
+                "name": name,
+                "sha256": digest * 64,
+                "mode": "rgb",
+                "status": "measured",
+                "samples": [trial] * 3,
+            }
+
+        # Both Rust engines and TetaNES share one executable. One of them had
+        # another name when the archive recorded it.
+        shared = [benchmarks.NESEMU_BASELINE, "Lemurs native", "An earlier name"]
+        report = {
+            "schema": 2,
+            "workload": "ntsc-audio-v1",
+            "cpu": "test",
+            "frames": 60,
+            "rom_sha256": "c" * 64,
+            "engines": [engine(name, "a") for name in shared] + [engine("Other", "b")],
+        }
+        data = {**record(), "nesemu": report}
+        checked = {
+            k: data[k]
+            for k in ("environment", "measured_at", "toolchains", "fingerprint")
+        }
+        with patch.object(benchmarks, "history_record", return_value=checked):
+            row = archive.project(data)
+        names = {m["engine"] for m in row["measurements"] if m["mode"] == "rgb"}
+        today = benchmarks.NESEMU_ACCELERATORS | {benchmarks.NESEMU_BASELINE, "Other"}
+        self.assertEqual(names, today)
+        # The record itself stays as it was measured.
+        self.assertEqual(report["engines"][2]["name"], "An earlier name")
+
     def test_unsupported_and_incomplete_records_are_rejected(self):
         for bad in [
             {"samples_per_invocation": 8},
