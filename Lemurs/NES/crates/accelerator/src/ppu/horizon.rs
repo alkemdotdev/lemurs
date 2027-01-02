@@ -103,11 +103,12 @@ impl Ppu {
         // Tall sprites choose their own tables. A visible line is still looking
         // for its sprites. The pre-render line keeps the last ones, unless its
         // first dot copies part of them.
+        let units = &self.sprites;
         let certain = self.ctrl & 0x20 == 0
             || match from {
                 1 => number == 261 && self.oam_addr >> 3 == self.frozen_oam_row,
                 2..=256 => number == 261,
-                257..=320 => self.sprites.in_step(from - 1),
+                257..=320 => units.in_step(from - 1) && units.holds_own_tile(from - 1),
                 _ => true,
             };
         LineAhead {
