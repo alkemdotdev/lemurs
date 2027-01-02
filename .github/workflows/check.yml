@@ -37,6 +37,12 @@ jobs:
           # Replay sheets expand to several GiB of pixels during verification.
           cargo run --quiet --locked --release -p lemurs-cli -- media check "${args[@]}"
           cargo run --quiet --locked --release -p lemurs-cli -- media stats "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: true
       - name: Build the NTSC latch cartridge and check both readouts
         run: |
           probe=Lemurs/NES/Instruments/Latch
