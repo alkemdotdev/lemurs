@@ -1,7 +1,7 @@
 {
   "group": "sprites",
-  "engine": "batched",
-  "profile": "Lemurs batched, NTSC, FCEUX boot, put-first DMA, neutral pads",
+  "engine": "fast",
+  "profile": "Lemurs fast, NTSC, FCEUX boot, put-first DMA, neutral pads",
   "rom_revision": "95d8f621ae55cee0d09b91519a8989ae0e64753b",
   "manifest_sha256": "4ee1dc3b381d575068b8d58421c9e1895a91d41a8262e7624afaee7d0c6ce207",
   "max_frames": 3600,

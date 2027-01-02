@@ -1,6 +1,6 @@
 //! Keep the timers inside each worker. A cold boot can take a different
 //! number of pictures, so synchronize on the cartridge's own interrupt.
-use crate::{BASELINE, BATCHED, NATIVE, OutputMode, Sample, libretro::Retro};
+use crate::{BASELINE, FAST, NATIVE, OutputMode, Sample, libretro::Retro};
 use anyhow::{Context, Result, bail, ensure};
 use bench_nesemu::markers::{PAD_A, WARM, expected};
 use lemurs_nes_accelerator::{Machine, Output};
@@ -272,14 +272,14 @@ pub fn worker(
     mode: OutputMode,
 ) -> Result<Sample> {
     match (engine, path) {
-        ("native" | "batched", None) => {
-            let batched = engine == "batched";
-            let name = if batched { BATCHED } else { NATIVE };
+        ("native" | "fast", None) => {
+            let fast = engine == "fast";
+            let name = if fast { FAST } else { NATIVE };
             let sound = mode == OutputMode::Av;
             let machine = if sound {
-                Machine::load_with_audio(rom, batched)
-            } else if batched {
-                Machine::load_batched(rom)
+                Machine::load_with_audio(rom, fast)
+            } else if fast {
+                Machine::load_fast(rom)
             } else {
                 Machine::load(rom)
             }

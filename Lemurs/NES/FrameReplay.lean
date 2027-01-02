@@ -7,38 +7,38 @@ import Lemurs.NES.FrameEnd
 namespace Lemurs.NES.FrameReplay
 
 inductive Engine where
-  | lean | native | batched | compare | compareBatched
+  | lean | native | fast | compare | compareFast
   deriving BEq
 
 def Engine.name : Engine → String
   | .lean => "lean"
   | .native => "native"
-  | .batched => "batched"
+  | .fast => "fast"
   | .compare => "compare"
-  | .compareBatched => "compare-batched"
+  | .compareFast => "compare-fast"
 
 def parse : String → Except String Engine
   | "lean" => .ok .lean
   | "native" => .ok .native
-  | "batched" => .ok .batched
+  | "fast" | "batched" => .ok .fast
   | "compare" => .ok .compare
-  | "compare-batched" => .ok .compareBatched
-  | other => .error s!"unknown engine '{other}', expected lean, native, batched, compare or compare-batched"
+  | "compare-fast" | "compare-batched" => .ok .compareFast
+  | other => .error s!"unknown engine '{other}', expected lean, native, fast, compare or compare-fast"
 
 private def Engine.compares (engine : Engine) : Bool :=
-  engine == .compare || engine == .compareBatched
+  engine == .compare || engine == .compareFast
 
 private def Engine.workerArgs (engine : Engine) (pad2Connected : Bool) : Array String :=
-  let args := if engine == .batched || engine == .compareBatched then #["--frames-v2", "--batched"]
+  let args := if engine == .fast || engine == .compareFast then #["--frames-v2", "--fast"]
               else #["--frames-v2"]
   if pad2Connected then args else args.push "--no-pad2"
 
-#guard [Engine.lean, .native, .batched, .compare, .compareBatched].all fun e =>
+#guard [Engine.lean, .native, .fast, .compare, .compareFast].all fun e =>
   (parse e.name).toOption == some e
-#guard Engine.compareBatched.compares && !Engine.batched.compares
-#guard Engine.compareBatched.workerArgs true == #["--frames-v2", "--batched"]
+#guard Engine.compareFast.compares && !Engine.fast.compares
+#guard Engine.compareFast.workerArgs true == #["--frames-v2", "--fast"]
 #guard Engine.compare.workerArgs true == #["--frames-v2"]
-#guard Engine.compareBatched.workerArgs false == #["--frames-v2", "--batched", "--no-pad2"]
+#guard Engine.compareFast.workerArgs false == #["--frames-v2", "--fast", "--no-pad2"]
 
 structure Picture where
   timing : FrameEnd
@@ -170,7 +170,7 @@ def withEngine (engine : Engine) (rom : ByteArray)
     throw <| IO.userError s!"native playback does not support mapper {board.mapper}.{board.submapper}"
   let size ← IO.ofExcept (imageLength rom.size)
   let oracle ← if engine.compares then some <$> reference board pad2Connected else pure none
-  let candidate := if engine == .compareBatched then "batched" else "native"
+  let candidate := if engine == .compareFast then "fast" else "native"
   let env ← cargoEnv
   let child ← IO.Process.spawn {
     cmd := "cargo", env

@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | `--engine lean` (default) | Lean CPU, bus, video and audio logic | Reference execution and game judge |
 | `--engine native` | Lean-generated CPU dispatch, lookup tables and a Rust execution loop | Same Lean game judge and published counters |
-| `--engine batched` | Group stable video lines and repeated CPU waits in Rust | Experimental, same Lean game judge |
+| `--engine fast` | Let the CPU run until another chip can matter, then catch up picture and sound | Experimental, same Lean game judge |
 | `--engine compare` | Lean and native playback with identical inputs | Fail at the first different observation |
-| `--engine compare-batched` | Lean and batched playback with identical inputs | Fail at the first different observation |
+| `--engine compare-fast` | Lean and the fast engine with identical inputs | Fail at the first different observation |
 | `--headless` | Each engine can leave pixel storage empty until a judge requests specific rows | Same clock, stage sequence, finish and confirmation |
 
 All engines execute a picture to the first instruction boundary at or after
@@ -56,8 +56,8 @@ the image on `--frames-v2`. `--frames-v1` remains available for fixed-length
 NROM-256 callers. Game graders still validate the exact registered revision.
 
 Both modes track lengths, interrupts and sample DMA on every run.
-Call `Machine::load_with_audio(rom, batched)` to receive 48kHz mono
-PCM in `Frame.audio`. The sample clock includes DMA and batched waits.
+Call `Machine::load_with_audio(rom, fast)` to receive 48kHz mono
+PCM in `Frame.audio`. The sample clock includes DMA and skipped waits.
 The default movie protocol still transfers no sound. The [audio tests](src/apu.rs)
 compare both CPU phases with Lean before analog filtering.
 
@@ -92,14 +92,17 @@ stops timing at the earlier victory transition. It never awards a finish
 on an unconfirmed RAM flag. Full rendering always builds the complete
 picture, even when the judge skips transferring unused video.
 
-## Batched NES execution
+## The fast engine
 
 ```sh
-cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare-batched
-cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine batched --headless
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare-fast
+cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine fast --headless
 ```
 
-Use `Machine::load_batched` for the same option in Rust. The regular
+The engine gives the same results as Lean. It was called `batched` before,
+and `--engine batched` still works. Like the other engines it plays one game.
+
+Use `Machine::load_fast` for the same option in Rust. The regular
 `Machine::load` and `--engine native` paths still step the video chip one
 dot at a time. Lean remains the default. Treat a failed replay as terminal.
 
@@ -165,7 +168,7 @@ against individual ticks. Single cycles check the [deadlines](src/bus/calm/tests
 from random states. Lean runs 12 states of every opcode, and [both executors](src/cpu/calm/tests.rs)
 have to match its registers, memory and cycle counts.
 
-The [shadow test](src/bus/shadow.rs) steps a scalar twin beside the batched
+The [shadow test](src/bus/shadow.rs) steps a scalar twin beside the fast
 engine. It compares every field of both chips at sampled instructions and
 wherever the video chip catches up. Add programs like this.
 

@@ -1,4 +1,4 @@
-//! Directed cartridges for the timing rules that a batched engine can break.
+//! Directed cartridges for the timing rules that a fast engine can break.
 //! They use only the public API.
 //!
 //! Set LITMUS_LEAN to a scratch directory to play every cartridge on the Lean
@@ -87,12 +87,12 @@ fn fields(line: &str, planes: bool) -> Vec<&str> {
     wanted.map(|(_, field)| field).collect()
 }
 
-/// Silent native and batched runs, then the same pair with sound.
+/// Silent native and fast runs, then the same pair with sound.
 fn play_all(scenarios: Vec<Scenario>) -> Vec<(Scenario, [Run; 4])> {
     let one = |s: &Scenario| {
         [
             play(Machine::load(&s.rom).unwrap(), &s.script),
-            play(Machine::load_batched(&s.rom).unwrap(), &s.script),
+            play(Machine::load_fast(&s.rom).unwrap(), &s.script),
             play(Machine::load_with_audio(&s.rom, false).unwrap(), &s.script),
             play(Machine::load_with_audio(&s.rom, true).unwrap(), &s.script),
         ]
@@ -111,15 +111,15 @@ fn play_all(scenarios: Vec<Scenario>) -> Vec<(Scenario, [Run; 4])> {
     scenarios.into_iter().zip(runs).collect()
 }
 
-/// Compare the scalar and batched engines, silent and with sound. Return the
+/// Compare the scalar and fast engines, silent and with sound. Return the
 /// scalar runs so each group can prove that its cartridges hit their target.
 fn run(group: &str, scenarios: Vec<Scenario>) -> Vec<(Scenario, Run)> {
     let mut names = BTreeSet::new();
     let mut failures = vec![];
     let mut runs = vec![];
-    for (s, [native, batched, loud, both]) in play_all(scenarios) {
+    for (s, [native, fast, loud, both]) in play_all(scenarios) {
         assert!(names.insert(s.name.clone()), "duplicate {}", s.name);
-        for (sound, a, b) in [("", &native, &batched), (" with sound", &loud, &both)] {
+        for (sound, a, b) in [("", &native, &fast), (" with sound", &loud, &both)] {
             failures.extend(same(&format!("{}{sound}", s.name), a, b).err());
         }
         runs.push((s, native));

@@ -34,7 +34,7 @@ struct Args {
 #[derive(Subcommand)]
 enum Engine {
     Native,
-    Batched,
+    Fast,
     Tetanes,
     /// Path to the compiled Lean nes-accuracy executable.
     Lean {
@@ -208,9 +208,9 @@ fn sha(bytes: &[u8]) -> String {
 fn run(args: &Args, rom: &[u8]) -> Result<(String, String, Run)> {
     let limit = args.frames;
     let (name, run) = match &args.engine {
-        Engine::Native | Engine::Batched => {
+        Engine::Native | Engine::Fast => {
             let (key, machine) = match args.engine {
-                Engine::Batched => ("batched", Machine::load_batched(rom)),
+                Engine::Fast => ("fast", Machine::load_fast(rom)),
                 _ => ("native", Machine::load(rom)),
             };
             let mut m = machine.map_err(anyhow::Error::msg)?;

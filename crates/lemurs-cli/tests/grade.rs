@@ -123,8 +123,8 @@ fn a_category_uses_the_replay_target_and_checks_the_returned_category() {
         (&["--headless"][..], "\n--headless"),
         (&["--engine", "lean"][..], "\n--engine\nlean"),
         (
-            &["--headless", "--engine", "compare-batched"][..],
-            "\n--engine\ncompare-batched\n--headless",
+            &["--headless", "--engine", "compare-fast"][..],
+            "\n--engine\ncompare-fast\n--headless",
         ),
     ] {
         let result = grade(VALID, flags);
@@ -158,7 +158,7 @@ fn full_game_options_require_a_category_and_a_valid_engine() {
     let temp = fixture(r#"grader = "reply""#);
     for (flags, reason) in [
         (&["--headless"][..], "--category"),
-        (&["--engine", "batched"][..], "--category"),
+        (&["--engine", "fast"][..], "--category"),
         (
             &["--category", "unknown", "--engine", "other"][..],
             "expected lean",

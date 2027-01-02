@@ -164,11 +164,11 @@ fn run(args: &Args) -> Result<ResultCode> {
         "diagnostic SHA-256 mismatch"
     );
     match (&args.core, &args.worker, args.engine.as_str()) {
-        (None, None, engine @ ("native" | "batched")) => {
+        (None, None, engine @ ("native" | "fast")) => {
             let mut machine = if engine == "native" {
                 Machine::load(&image)
             } else {
-                Machine::load_batched(&image)
+                Machine::load_fast(&image)
             }
             .map_err(anyhow::Error::msg)?;
             observe(args.limit, |row| {

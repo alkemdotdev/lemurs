@@ -89,8 +89,8 @@ function throughput() {
   );
 }
 
-function batchedReplay() {
-  const data: { frames: number; native: number[]; batched: number[] } = read('batch-times.json');
+function fastReplay() {
+  const data: { frames: number; native: number[]; fast: number[] } = read('batch-times.json');
   function median(times: number[]) {
     if (times.length !== 4 || times.some((s) => !Number.isFinite(s) || s <= 0))
       throw Error('Expected four positive times in seconds');
@@ -98,7 +98,7 @@ function batchedReplay() {
     return (sorted[1] + sorted[2]) / 2;
   }
   const base = median(data.native);
-  const candidate = median(data.batched);
+  const candidate = median(data.fast);
   let body =
     label(36, 158, 'Engine', 19, ink, false, true) +
     label(257, 158, 'Median wall time', 19, ink, false, true) +
@@ -108,7 +108,7 @@ function batchedReplay() {
     const y = 223 + i * 81;
     const color = i === 0 ? ink : teal;
     body +=
-      label(36, y, i === 0 ? 'Lemurs native' : 'Lemurs batched', 22, ink, false, true) +
+      label(36, y, i === 0 ? 'Lemurs native' : 'Lemurs fast', 22, ink, false, true) +
       rect(257, y - 21, 474 * secs / Math.max(base, candidate), 24, color) +
       label(861, y, secs.toFixed(3) + 's', 23, color, true, true) +
       label(1044, y, (base / secs).toFixed(2) + '×', 28, color, true, true) +
@@ -121,7 +121,7 @@ function batchedReplay() {
   return page(
     'Super Mario Bros. Any% replay time',
     'NTSC NES · Full video · Lemurs native = 1.00×',
-    'The batched engine ran at ' + (base / candidate).toFixed(2) + '× the speed of the native engine.',
+    'The fast engine ran at ' + (base / candidate).toFixed(2) + '× the speed of the native engine.',
     439, body,
   );
 }
@@ -224,13 +224,13 @@ export function figures() {
     }
   }
   output['slow-run.svg'] = render(read('slow-run.json'), 'earlier').timeline;
-  const sample = readProfile(read('batched-any.json'));
-  if (sample.recording !== 'ratnes' || sample.engine !== 'batched' || sample.headless ||
-      sample.pictures !== read('batch-times.json').frames) throw Error('Mismatched batched Any% profile');
+  const sample = readProfile(read('fast-any.json'));
+  if (sample.recording !== 'ratnes' || sample.engine !== 'fast' || sample.headless ||
+      sample.pictures !== read('batch-times.json').frames) throw Error('Mismatched fast Any% profile');
   const { timeline, breakdown } = render(sample, 'single');
-  output['batched-any-timeline.svg'] = timeline;
-  output['batched-any-breakdown.svg'] = breakdown;
-  output['batched-any.svg'] = batchedReplay();
+  output['fast-any-timeline.svg'] = timeline;
+  output['fast-any-breakdown.svg'] = breakdown;
+  output['fast-any.svg'] = fastReplay();
   return output;
 }
 

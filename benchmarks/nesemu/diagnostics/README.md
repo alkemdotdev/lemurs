@@ -10,7 +10,7 @@ inspect the original test IDs, exact outcomes and executable hashes.
 | --- | ---: | ---: | ---: |
 | Lemurs Lean | [68 / 0 / 0](suite/lean.json) | [16 / 0 / 0](sprites/lean.json) | [147 / 0 / 0](coin/lean.json) |
 | Lemurs native | [68 / 0 / 0](suite/native.json) | [16 / 0 / 0](sprites/native.json) | [147 / 0 / 0](coin/native.json) |
-| Lemurs batched | [68 / 0 / 0](suite/batched.json) | [16 / 0 / 0](sprites/batched.json) | [147 / 0 / 0](coin/batched.json) |
+| Lemurs fast | [68 / 0 / 0](suite/fast.json) | [16 / 0 / 0](sprites/fast.json) | [147 / 0 / 0](coin/fast.json) |
 | TetaNES | [66 / 1 / 1](suite/tetanes.json) | [16 / 0 / 0](sprites/tetanes.json) | [115 / 32 / 0](coin/tetanes.json) |
 | BloodNES | [68 / 0 / 0](suite/bloodnes.json) | [16 / 0 / 0](sprites/bloodnes.json) | [147 / 0 / 0](coin/bloodnes.json) |
 | FCEUmm | [66 / 2 / 0](suite/fceumm.json) | [16 / 0 / 0](sprites/fceumm.json) | [0 / 0 / 147](coin/fceumm.json) |

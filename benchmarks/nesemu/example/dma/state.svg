@@ -48,8 +48,8 @@
 <text x="1086" y="21" font-size="16" fill="#594135">149,149.4–158,133.2 frames/s</text>
 </g></g>
 <g transform="translate(0,281)">
-<title>Lemurs batched · 3.33× · 3,375.4 frames/s</title>
-<text x="34" y="8" font-size="22" font-weight="700">Lemurs batched</text>
+<title>Lemurs fast · 3.33× · 3,375.4 frames/s</title>
+<text x="34" y="8" font-size="22" font-weight="700">Lemurs fast</text>
 <text x="34" y="21" font-size="16" fill="#594135"></text>
 <path d="M449.20 0H497.03" stroke="#214f50" stroke-width="11"/>
 <path d="M496.41 -10v20m0 -10H497.57m0 -10v20" fill="none" stroke="#30221f" stroke-width="2.5" opacity="1"/>

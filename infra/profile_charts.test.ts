@@ -119,10 +119,10 @@ test('each chart names the run, mode and metric in the image itself', () => {
   }
 });
 
-test('distinguish batched timings from Lean comparisons in every output', () => {
+test('distinguish fast timings from Lean comparisons in every output', () => {
   for (const [engine, label] of [
-    ['batched', 'Lemurs batched'],
-    ['compare-batched', 'Lemurs Lean + batched'],
+    ['fast', 'Lemurs fast'],
+    ['compare-fast', 'Lemurs Lean + fast'],
   ]) {
     const { timeline, breakdown, trace } = render({ ...fixture, engine, recording: 'M3728' });
     for (const svg of [timeline, breakdown]) {
@@ -137,9 +137,9 @@ test('all published figures match the reviewed measurements and credits', () => 
     readFileSync(join(import.meta.dirname, '../benchmarks/replay', name), 'utf8');
   const assets = figures();
   assert.equal(Object.keys(assets).length, 18);
-  assert.match(assets['batched-any.svg'], />Super Mario Bros. Any% replay time</);
-  assert.match(assets['batched-any.svg'], /NTSC NES · Full video · Lemurs native = 1.00×/);
-  assert.match(assets['batched-any-breakdown.svg'], /NTSC NES · Lemurs batched/);
+  assert.match(assets['fast-any.svg'], />Super Mario Bros. Any% replay time</);
+  assert.match(assets['fast-any.svg'], /NTSC NES · Full video · Lemurs native = 1.00×/);
+  assert.match(assets['fast-any-breakdown.svg'], /NTSC NES · Lemurs fast/);
   for (const [name, svg] of Object.entries(assets)) {
     assert.equal(svg, read(name), name);
     assert.ok(read('media.toml').includes('"' + name + '"'), name);

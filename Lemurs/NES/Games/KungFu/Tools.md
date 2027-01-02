@@ -33,14 +33,14 @@ together. Changing the timing of the turn gives a third way through.
 Turning for 1 frame instead of 2 removes a 1-frame wait on the stairs.
 The [next stair update](Model.lean) falls on frame 1,970 in both runs.
 Two fresh QuickNES replays per edit, Lemurs native with video and Lemurs
-batched with selected scanlines agreed on both events. The exit on frame
+fast with selected scanlines agreed on both events. The exit on frame
 13,125 minus the first blank READY picture on frame 487 gives **3:30.287**.
 The rescue follows on frame 13,865.
 
 ## Repeat a search
 
-The [searcher](crates/search/src/bin/search.rs) boots the batched NTSC
-console, advances 2 neutral pictures, then reads a quickerNES BK2 or raw
+The [searcher](crates/search/src/bin/search.rs) boots an NTSC
+console on the fast engine, advances 2 neutral pictures, then reads a quickerNES BK2 or raw
 P1 `.pads` stream. It clones the complete machine before the edit window.
 Every branch starts there. It never merges states or ranks a finish.
 

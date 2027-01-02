@@ -17,7 +17,7 @@ pub struct Grade {
     #[arg(
         long,
         requires = "category",
-        value_name = "lean|native|batched|compare|compare-batched"
+        value_name = "lean|native|fast|compare|compare-fast"
     )]
     engine: Option<MovieEngine>,
     /// Keep only the pictures or rows the full-game finish check needs.

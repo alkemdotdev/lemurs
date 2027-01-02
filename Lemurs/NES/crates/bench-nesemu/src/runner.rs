@@ -1,7 +1,7 @@
 //! Keep emulators isolated. A library that ignores a request to suppress
 //! output must never get credit for a cheaper mode.
 use crate::{
-    Args, BASELINE, BATCHED, BLOODNES, Case, Entry, NATIVE, OutputMode, Sample, Status, checked,
+    Args, BASELINE, BLOODNES, Case, Entry, FAST, NATIVE, OutputMode, Sample, Status, checked,
     digest, label,
 };
 use anyhow::{Context, Result, ensure};
@@ -125,7 +125,7 @@ impl Target {
             vec![
                 Self::new("lean", "Lemurs Lean", lean, None, &[Raw, State, Rgb, Av])?,
                 Self::new("native", NATIVE, &host, None, &[Raw, State, Rgb, Av])?,
-                Self::new("batched", BATCHED, &host, None, &[Raw, State, Rgb, Av])?,
+                Self::new("fast", FAST, &host, None, &[Raw, State, Rgb, Av])?,
                 baseline,
             ]
         } else {

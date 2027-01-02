@@ -19,7 +19,7 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "95d8f621ae55cee0d09b91519a8989ae0e64753b"
-NATIVE = ("native", "batched")
+NATIVE = ("native", "fast")
 LIBRETRO = ("quicknes", "mesen", "nestopia", "fceumm")
 WORKERS = {
     "nes-sim": "nes-sim 0.4.0",
@@ -29,7 +29,7 @@ WORKERS = {
 }
 PROFILES = {
     "native": "Lemurs native, NTSC, FCEUX boot, put-first DMA, neutral pads",
-    "batched": "Lemurs batched, NTSC, FCEUX boot, put-first DMA, neutral pads",
+    "fast": "Lemurs fast, NTSC, FCEUX boot, put-first DMA, neutral pads",
     **{
         name: f"{name}, libretro v1, NTSC, cold start, neutral pads"
         for name in LIBRETRO

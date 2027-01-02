@@ -1,6 +1,6 @@
 # Fuzz the NES engines
 
-**TL;DR** Play random cartridges on the scalar and batched engines at once and get a short program for the first picture that differs.
+**TL;DR** Play random cartridges on the scalar and fast engines at once and get a short program for the first picture that differs.
 
 ## Run it
 
@@ -41,10 +41,10 @@ background ignored a new pattern table until the next scanline.
 
 ```text
 Seed 10 differs on picture 2.
-  color at x 223, kept row 101: scalar 2, batched 62
+  color at x 223, kept row 101: scalar 2, fast 62
 Repeat it with --seed 10 --cases 1 --frames 48 --reduce
 Reduced from 302 instructions to 19. Picture 2 then differs.
-  color at x 248, kept row 8: scalar 16, batched 0
+  color at x 248, kept row 8: scalar 16, fast 0
 ```
 
 The listing that follows includes the write that the faulty engine applied
@@ -85,7 +85,7 @@ the last byte of a bank and continues in the next window.
 ## Compare complete state
 
 The release engines only show the end of a picture. In test builds the
-[shadow test](../../src/bus/shadow.rs) steps a scalar twin beside the batched
+[shadow test](../../src/bus/shadow.rs) steps a scalar twin beside the fast
 engine. The CPU must agree after every instruction. At a sample of those
 boundaries the test compares every field of every device. It also samples the
 picture unit where delayed video catches up inside an instruction.
@@ -117,7 +117,7 @@ the lost NMI in random programs.
 
 ## Check the fuzzer
 
-We put 138 faults into a copy of the batched engine, one at a time. Examples
+We put 138 faults into a copy of the fast engine, one at a time. Examples
 are an NMI edge one cycle late, a sprite-zero hit at x 255, a wait that ignores
 running length counters and a pattern switch that waits for the next line.
 The fuzzer found 135 of them. It needed at most 100 cases of 48 pictures for

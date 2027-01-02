@@ -19,7 +19,7 @@ mod tests;
 pub(super) use lines::SpritesByLine;
 pub(super) use paint::Sheets;
 
-/// What the batched renderer remembers to save time. It is not part of the chip:
+/// What the fast renderer remembers to save time. It is not part of the chip:
 /// two chips in the same state may remember different things.
 pub(super) struct Shortcut<T>(pub(super) T);
 

@@ -13,39 +13,39 @@ pub struct Mismatch {
     pub detail: String,
 }
 
-/// Compare the scalar and batched engines. A stuck CPU must report the same
+/// Compare the scalar and fast engines. A stuck CPU must report the same
 /// error on both. The case then resets both machines and plays on.
 pub fn compare(case: &Case) -> Option<Mismatch> {
     let rom = case.rom();
-    let [mut scalar, mut batched] =
-        [false, true].map(|batched| case.loader.load(&rom, batched).expect("a supported board"));
-    let names = ["scalar", "batched"];
+    let [mut scalar, mut fast] =
+        [false, true].map(|fast| case.loader.load(&rom, fast).expect("a supported board"));
+    let names = ["scalar", "fast"];
     let mut stuck = false;
     for (picture, step) in case.steps.iter().enumerate() {
         let run = || {
             if step.reset || stuck {
                 scalar.soft_reset();
-                batched.soft_reset();
+                fast.soft_reset();
             }
             let expected = scalar.advance(step.pads, step.output);
-            let actual = batched.advance(step.pads, step.output);
+            let actual = fast.advance(step.pads, step.output);
             let failed = expected.is_err();
             let detail = match (&expected, &actual) {
                 (Ok(a), Ok(b)) => difference(a, b, names),
                 (Err(a), Err(b)) if a == b => None,
                 (a, b) => Some(format!(
-                    "result: scalar {}, batched {}",
+                    "result: scalar {}, fast {}",
                     verdict(a),
                     verdict(b)
                 )),
             };
             let detail = detail
                 .or_else(|| {
-                    let [a, b] = [&scalar, &batched].map(Machine::cartridge_ram);
+                    let [a, b] = [&scalar, &fast].map(Machine::cartridge_ram);
                     bytes("cartridge RAM", a, b, names)
                 })
                 .or_else(|| {
-                    let [a, b] = [&scalar, &batched].map(view);
+                    let [a, b] = [&scalar, &fast].map(view);
                     bytes("cartridge view", &a, &b, names)
                 });
             (failed, detail)

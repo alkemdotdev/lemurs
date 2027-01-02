@@ -27,7 +27,7 @@ use std::{
 };
 
 const USAGE: &str = "\
-Play random cartridges on the scalar and batched NES engines and compare them.
+Play random cartridges on the scalar and fast NES engines and compare them.
 
   --seed N    First case, 1 by default. Case K of a run has seed N + K.
   --cases N   Cartridges to play, 256 by default.

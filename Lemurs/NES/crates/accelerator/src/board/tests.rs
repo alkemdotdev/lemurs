@@ -317,9 +317,9 @@ fn known_die_overrides_model_measured_reload_and_zero_behavior() {
             edge(&mut b, 21 + n * 12);
             assert_eq!(b.irq(), n == clocks, "{chip:?} edge {n}");
         }
-        for batched in [false, true] {
-            assert!(crate::Machine::load_mmc3(&image(0x40, 2, 1), chip, batched).is_ok());
-            assert!(crate::Machine::load_mmc3(&image(0x30, 2, 1), chip, batched).is_err());
+        for fast in [false, true] {
+            assert!(crate::Machine::load_mmc3(&image(0x40, 2, 1), chip, fast).is_ok());
+            assert!(crate::Machine::load_mmc3(&image(0x30, 2, 1), chip, fast).is_err());
         }
     }
 }

@@ -92,7 +92,7 @@ private def checkCapture (engine : Engine) : IO Unit := do
 -- The DMA test polls the controllers in a loop, so it cannot exercise a
 -- read-only wait. This scene waits for a counter to change at each interrupt.
 private def checkWaitLoop : IO Unit := do
-  withEngine .compareBatched BenchScene.image fun advance ↦ do
+  withEngine .compareFast BenchScene.image fun advance ↦ do
     for i in [1:33] do
       let capture : Capture := match i % 4 with
         | 1 => .ram
@@ -100,7 +100,7 @@ private def checkWaitLoop : IO Unit := do
         | 3 => .state
         | _ => .video
       let frame ← try advance i 1 0 capture catch e =>
-        throw <| IO.userError s!"batched wait loop, frame {i}: {e}"
+        throw <| IO.userError s!"fast wait loop, frame {i}: {e}"
       if i == 32 then
         unless frame.ram[0]! == 28 && frame.ram[4]! == 1 do
           throw <| IO.userError "expected 28 interrupts with A held after 32 frames"
@@ -150,16 +150,16 @@ private def checkMapper (engine : Engine) (mmc3 : Bool) : IO Unit := do
           throw <| IO.userError s!"{board} frame {i}: expected color {color} at (64,64), got {f.colors[64*256 + 64]!}"
 
 def run : IO Unit := do
-  for engine in [Engine.compare, .compareBatched] do
+  for engine in [Engine.compare, .compareFast] do
     for mmc3 in [false, true] do checkMapper engine mmc3
     for vertical in [false, true] do
       for dmc in [false, true] do
         for half in [false, true] do exercise engine vertical dmc half
-  for engine in [Engine.native, .batched] do checkCapture engine
+  for engine in [Engine.native, .fast] do checkCapture engine
   checkWaitLoop
-  IO.println "Native and batched matched Lean on 192 full NROM frames and 16 mixed requests each"
-  IO.println "Native and batched matched Lean on 12 CNROM frames and 12 MMC3 frames each"
-  IO.println "Batched also matched Lean on 32 frames with a read-only wait loop"
+  IO.println "Native and fast matched Lean on 192 full NROM frames and 16 mixed requests each"
+  IO.println "Native and fast matched Lean on 12 CNROM frames and 12 MMC3 frames each"
+  IO.println "Fast also matched Lean on 32 frames with a read-only wait loop"
 
 end Lemurs.NES.Accelerator.Check
 

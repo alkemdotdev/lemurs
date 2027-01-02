@@ -2,7 +2,7 @@
 // endpoint needs individual readings. The page itself uses the totals.
 import screens from '../../../benchmarks/nesemu/screens/observations.json';
 export const engines = {
-  lean: 'Lemurs Lean', native: 'Lemurs native', batched: 'Lemurs batched',
+  lean: 'Lemurs Lean', native: 'Lemurs native', fast: 'Lemurs fast',
   tetanes: 'TetaNES', bloodnes: 'BloodNES', fceumm: 'FCEUmm', mesen: 'Mesen',
   monsoon: 'Monsoon', 'nes-sim': 'nes-sim', nestopia: 'Nestopia',
   quicknes: 'QuickNES', 'x-nes': 'x-nes', yane: 'YANE',

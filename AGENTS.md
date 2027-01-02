@@ -91,9 +91,9 @@ distinct. The game owns its replay target and its choice of reference emulator.
 
 Keep Lean as the default. For supported NTSC NROM recordings, add
 `--engine native` for throughput or `--engine compare` to identify the
-first different picture. For experimental batched replay, use
-`--engine compare-batched` to check the same input against Lean before
-measuring it with `--engine batched`. A RAM-only judge can request `--headless`.
+first different picture. For the experimental fast engine, use
+`--engine compare-fast` to check the same input against Lean before
+measuring it with `--engine fast`. A RAM-only judge can request `--headless`.
 Keep video side effects and any pixels the finish rule needs.
 
 1. Pin the cartridge, movie, clock, startup profile, output mode and

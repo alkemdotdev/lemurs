@@ -116,7 +116,7 @@ export function mountMovie(root: HTMLElement) {
     const event = row === record?.start ? 'Start' : row === record?.victory ? 'Victory'
       : row === record?.prompt ? 'Closing prompt' : row === tape.second ? 'First input on controller 2' : '';
     const phase = row > rows ? 'Neutral input after the recording' : record ? 'Verified FM2' : 'Local FM2';
-    const text = [event,phase,!video.hidden ? 'Lemurs batched' : 'Inputs only'].filter(Boolean).join(' · ');
+    const text = [event,phase,!video.hidden ? 'Lemurs fast' : 'Inputs only'].filter(Boolean).join(' · ');
     if (status.textContent !== text) status.textContent = text;
     if (record) link.href = '?run=' + record.id + '&frame=' + row;
     controls();

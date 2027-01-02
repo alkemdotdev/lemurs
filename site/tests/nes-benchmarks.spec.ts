@@ -44,7 +44,7 @@ test('every scene uses its own TetaNES result for the selected output',async ({p
           ratio.toFixed(Math.abs(ratio-1)<0.005 && Math.abs(ratio-1)>=0.0005?3:2)+'×',
           fps(1e9*report.frames/medianTime(e))];
       }));
-      if(mode==='av') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['Lemurs native','Lemurs batched']));
+      if(mode==='av') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['Lemurs native','Lemurs fast']));
       if(mode==='raw') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','QuickNES','Nestopia']));
       if(mode==='rgb') expect(shown.map(row=>row[0])).toEqual(expect.arrayContaining(['FCEUmm','Nestopia']));
       measured+=shown.length;

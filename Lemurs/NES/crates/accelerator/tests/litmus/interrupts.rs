@@ -25,7 +25,7 @@ pub fn prologue(a: &mut Asm, mask_irq: bool) {
     }
 }
 
-/// Idle forever. Batched engines may skip this loop.
+/// Idle forever. Fast engines may skip this loop.
 pub fn park(a: &mut Asm) {
     a.label("park");
     a.abs(0x4c, "park");

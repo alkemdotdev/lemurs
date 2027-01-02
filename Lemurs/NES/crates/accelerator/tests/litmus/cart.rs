@@ -182,8 +182,8 @@ impl Seen {
     }
 
     /// Name the first difference and what each engine shows there.
-    fn difference(&self, batched: &Self) -> Option<String> {
-        let (a, b) = (self, batched);
+    fn difference(&self, fast: &Self) -> Option<String> {
+        let (a, b) = (self, fast);
         let field = |names: &'static [&str]| |i: usize| names[i].to_string();
         let byte = |name: &'static str| move |i| format!("{name} byte ${i:04X}");
         let pixel =
@@ -207,17 +207,17 @@ impl Seen {
 /// Both values at the first position that differs or that only one engine has.
 fn first<T: PartialEq>(
     scalar: &[T],
-    batched: &[T],
+    fast: &[T],
     place: impl Fn(usize) -> String,
     show: impl Fn(&T) -> String,
 ) -> Option<String> {
-    if scalar == batched {
+    if scalar == fast {
         return None;
     }
-    let i = (0usize..).find(|&i| scalar.get(i) != batched.get(i))?;
+    let i = (0usize..).find(|&i| scalar.get(i) != fast.get(i))?;
     let value = |side: &[T]| side.get(i).map_or("nothing".into(), &show);
-    let (a, b) = (value(scalar), value(batched));
-    Some(format!("{}: scalar {a}, batched {b}", place(i)))
+    let (a, b) = (value(scalar), value(fast));
+    Some(format!("{}: scalar {a}, fast {b}", place(i)))
 }
 
 pub type Run = Vec<Result<Seen, String>>;
@@ -253,9 +253,9 @@ pub fn same(name: &str, expected: &Run, actual: &Run) -> Result<(), String> {
     for (n, (e, a)) in expected.iter().zip(actual).enumerate() {
         let why = match (e, a) {
             (Ok(e), Ok(a)) => e.difference(a),
-            (Err(e), Err(a)) => (e != a).then(|| format!("error: scalar {e:?}, batched {a:?}")),
-            (Ok(_), Err(a)) => Some(format!("error: scalar none, batched {a:?}")),
-            (Err(e), Ok(_)) => Some(format!("error: scalar {e:?}, batched none")),
+            (Err(e), Err(a)) => (e != a).then(|| format!("error: scalar {e:?}, fast {a:?}")),
+            (Ok(_), Err(a)) => Some(format!("error: scalar none, fast {a:?}")),
+            (Err(e), Ok(_)) => Some(format!("error: scalar {e:?}, fast none")),
         };
         if let Some(why) = why {
             return Err(format!("{name}, picture {}, {why}", n + 1));

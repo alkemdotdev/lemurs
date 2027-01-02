@@ -193,7 +193,7 @@ mod tests {
             lean: String::new(),
             engines: vec![
                 engine(BASELINE, [1_000, 500]),
-                engine("Lemurs batched", [50_000, 20_000]),
+                engine("Lemurs fast", [50_000, 20_000]),
                 Engine {
                     status: Status::Unsupported,
                     reason: Some("No sound".into()),
@@ -209,9 +209,9 @@ mod tests {
         let (md, svg) = render(Case::Audio, OutputMode::Av, &report()).unwrap();
         // Four streams at 20,000 frames/s share two cores.
         for text in [
-            "Lemurs batched played 4 games at once at 80,000.0 frames/s in total",
+            "Lemurs fast played 4 games at once at 80,000.0 frames/s in total",
             "| Engine | 1 stream | 4 streams | Per core | NES CPU cycles/s per core |",
-            "| Lemurs batched | 50,000.0 frames/s | 80,000.0 frames/s | 40,000.0 frames/s | 1,191.2M |",
+            "| Lemurs fast | 50,000.0 frames/s | 80,000.0 frames/s | 40,000.0 frames/s | 1,191.2M |",
             "| TetaNES 1.0.0 | 1,000.0 frames/s | 2,000.0 frames/s | 1,000.0 frames/s | 29.8M |",
             "| Monsoon 0.2.5 | Unsupported | No sound |",
             "Test CPU · 2 cores · 4 threads · 1 trial",
@@ -221,7 +221,7 @@ mod tests {
         for text in ["4 games at once", "80,000", "40,000", "1,191.2M", "2 cores"] {
             assert!(svg.contains(text), "missing {text}");
         }
-        assert!(svg.find("Lemurs batched").unwrap() < svg.find("TetaNES").unwrap());
+        assert!(svg.find("Lemurs fast").unwrap() < svg.find("TetaNES").unwrap());
     }
 
     #[test]

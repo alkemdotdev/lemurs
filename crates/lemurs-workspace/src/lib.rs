@@ -79,9 +79,9 @@ pub enum Reference<'a> {
 pub enum MovieEngine {
     Lean,
     Native,
-    Batched,
+    Fast,
     Compare,
-    CompareBatched,
+    CompareFast,
 }
 
 impl std::str::FromStr for MovieEngine {
@@ -91,10 +91,11 @@ impl std::str::FromStr for MovieEngine {
         match value {
             "lean" => Ok(Self::Lean),
             "native" => Ok(Self::Native),
-            "batched" => Ok(Self::Batched),
+            // The fast engine was called batched before.
+            "fast" | "batched" => Ok(Self::Fast),
             "compare" => Ok(Self::Compare),
-            "compare-batched" => Ok(Self::CompareBatched),
-            _ => Err("expected lean, native, batched, compare or compare-batched"),
+            "compare-fast" | "compare-batched" => Ok(Self::CompareFast),
+            _ => Err("expected lean, native, fast, compare or compare-fast"),
         }
     }
 }
@@ -104,9 +105,9 @@ impl MovieEngine {
         match self {
             Self::Lean => "lean",
             Self::Native => "native",
-            Self::Batched => "batched",
+            Self::Fast => "fast",
             Self::Compare => "compare",
-            Self::CompareBatched => "compare-batched",
+            Self::CompareFast => "compare-fast",
         }
     }
 }

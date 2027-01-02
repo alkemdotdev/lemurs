@@ -30,7 +30,7 @@ generated result against an independent execution of that reference.
 
 - For the NTSC frame runner, run `lake exe nes-frame-check`, then
   `cargo lemurs replay nes/smb1 --rom "$SMB1_ROM" --movie "$MOVIE" --engine compare`.
-  Use `--engine compare-batched` for the experimental batched path.
+  Use `--engine compare-fast` for the experimental fast engine.
   Repeat with `--headless`. Confirm both pad streams, lag, rendering side
   effects, and the first picture after turning output back on.
 - Use `cargo lemurs bench-nesemu` for cross-engine timing. Align on the

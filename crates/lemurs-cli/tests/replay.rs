@@ -93,7 +93,7 @@ fn engine_requires_a_movie_and_a_known_engine() {
     rejects(
         ".",
         &[&args[..], &["--movie", "Cargo.toml", "--engine", "unknown"]].concat(),
-        "expected lean, native, batched, compare or compare-batched",
+        "expected lean, native, fast, compare or compare-fast",
     );
     for flags in [&["--cross-check"][..], &["--compare", "."]] {
         rejects(
@@ -183,9 +183,9 @@ response = {version = 1}
         None,
         Some("lean"),
         Some("native"),
-        Some("batched"),
+        Some("fast"),
         Some("compare"),
-        Some("compare-batched"),
+        Some("compare-fast"),
     ] {
         for profile in [false, true] {
             check(engine, profile, false);

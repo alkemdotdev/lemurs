@@ -21,7 +21,7 @@ NESEMU_BASELINE = "TetaNES 1.0.0"
 NESEMU_LEGACY = ("scroll", "background", "sprites", "headless")
 NESEMU_CASES = ("scroll", "background", "sprites", "cpu", "dma", "palette", "audio")
 NESEMU_MODES = ("state", "raw", "rgb", "av")
-NESEMU_ACCELERATORS = {"Lemurs native", "Lemurs batched"}
+NESEMU_ACCELERATORS = {"Lemurs native", "Lemurs fast"}
 NESEMU_BUILTINS = {NESEMU_BASELINE, "Lemurs Lean", *NESEMU_ACCELERATORS}
 BLOODNES = "BloodNES 3493200"
 RGB_FORMATS = ("RGB565", "RGB888", "0RGB1555", "XRGB8888", "RGBA8888")
@@ -494,7 +494,7 @@ def nesemu_history(report, revision):
         if identities.setdefault(name, identity) != identity:
             raise ValueError(f"changed NES engine binary for {name} ({mode})")
         if matrix:
-            # Native, batched and TetaNES share one Rust host. Optional
+            # Native, fast and TetaNES share one Rust host. Optional
             # binaries (including companion hosts) belong to one engine only.
             for binary in {digest, identity[1]}:
                 owner = binaries.setdefault(binary, name)

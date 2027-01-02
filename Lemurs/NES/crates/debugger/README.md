@@ -10,7 +10,7 @@ loading a cartridge. `pad2Connected()` distinguishes an empty port from
 a neutral controller. The first port must be connected. The host checks
 the image and the movie’s `romChecksum()` before pairing the files.
 
-`new MoviePlayer(rom, movie)` uses the [batched NES engine](../accelerator/)
+`new MoviePlayer(rom, movie)` uses the [fast NES engine](../accelerator/)
 with [FCEUX startup](../../Playback.md#match-an-fceux-cold-start). These
 movies use legacy video, default power-on RAM and no saved state.
 

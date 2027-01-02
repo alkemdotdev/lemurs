@@ -43,7 +43,7 @@ impl diagnostics::Console for Native {
 }
 
 fn run(args: &Args, image: &[u8]) -> Result<String> {
-    if matches!(args.engine.as_str(), "native" | "batched") {
+    if matches!(args.engine.as_str(), "native" | "fast") {
         ensure!(
             args.core.is_none(),
             "native replay cannot use a libretro library"
@@ -55,7 +55,7 @@ fn run(args: &Args, image: &[u8]) -> Result<String> {
         let machine = if args.engine == "native" {
             Machine::load(image)
         } else {
-            Machine::load_batched(image)
+            Machine::load_fast(image)
         }
         .map_err(anyhow::Error::msg)?;
         let result =

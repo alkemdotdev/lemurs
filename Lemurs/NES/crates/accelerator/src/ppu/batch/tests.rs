@@ -2,41 +2,41 @@ use crate::{board::Board, ppu::Ppu};
 
 fn compare<const VIDEO: bool>(initial: &Ppu, dots: u32, case: u32) {
     let mut scalar = initial.clone();
-    let mut batched = initial.clone();
+    let mut fast = initial.clone();
     for _ in 0..dots {
         scalar.tick::<VIDEO>();
     }
-    batched.catch_up::<VIDEO>(dots);
+    fast.catch_up::<VIDEO>(dots);
     let line = initial.scanline;
     for (plane, expected, actual) in [
-        ("color", &scalar.video.pixels, &batched.video.pixels),
-        ("emphasis", &scalar.video.emphasis, &batched.video.emphasis),
+        ("color", &scalar.video.pixels, &fast.video.pixels),
+        ("emphasis", &scalar.video.emphasis, &fast.video.emphasis),
     ] {
         assert_eq!(expected.len(), actual.len());
         if let Some(x) = expected.iter().zip(actual.iter()).position(|(a, b)| a != b) {
             panic!(
-                "{plane} ({x}, {line}), case {case}: scalar {}, batched {}",
+                "{plane} ({x}, {line}), case {case}: scalar {}, fast {}",
                 expected[x], actual[x]
             );
         }
     }
     assert_eq!(
-        scalar.status, batched.status,
+        scalar.status, fast.status,
         "status at line {line}, case {case}"
     );
-    assert_eq!(scalar.v, batched.v, "scroll at line {line}, case {case}");
+    assert_eq!(scalar.v, fast.v, "scroll at line {line}, case {case}");
     assert_eq!(
-        scalar.sprites, batched.sprites,
+        scalar.sprites, fast.sprites,
         "sprite state at line {line}, case {case}"
     );
     assert!(
-        scalar == batched,
+        scalar == fast,
         "PPU state at line {line}, case {case}, video {VIDEO}"
     );
 }
 
 #[test]
-fn batched_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
+fn fast_lines_match_scalar_state_across_scroll_sprite_and_clipping_modes() {
     let mut seed = 0x936a_f835_u32;
     let mut next = || {
         seed ^= seed << 13;
@@ -131,14 +131,14 @@ fn new_planes_get_the_emphasis_that_the_old_ones_had() {
     let mut scalar = Ppu::new(&[0xff; 8192], true);
     scalar.warming = false;
     scalar.mask = 0x3e;
-    let mut batched = scalar.clone();
+    let mut fast = scalar.clone();
     for end in [240, 240, 120] {
-        for chip in [&mut scalar, &mut batched] {
+        for chip in [&mut scalar, &mut fast] {
             chip.prepare_rows(0, end);
         }
         (0..341 * 262).for_each(|_| scalar.tick::<true>());
-        batched.catch_up::<true>(341 * 262);
-        assert!(scalar.video == batched.video, "{end} rows");
+        fast.catch_up::<true>(341 * 262);
+        assert!(scalar.video == fast.video, "{end} rows");
         assert!(scalar.video.emphasis.iter().all(|&byte| byte == 1));
     }
 }
@@ -149,22 +149,22 @@ fn a_short_emphasis_leaves_no_trace_in_the_next_picture() {
     scalar.warming = false;
     scalar.mask = 0x1e;
     scalar.prepare_video();
-    let mut batched = scalar.clone();
+    let mut fast = scalar.clone();
     // At a deadline the bus ticks the chip itself. Change the emphasis and
     // change it back between two of its whole spans.
     for (write, dots, ticks) in [(0x3e, 341 * 60, 6), (0x1e, 0, 6), (0x1e, 341 * 262, 0)] {
-        for chip in [&mut scalar, &mut batched] {
+        for chip in [&mut scalar, &mut fast] {
             if chip.scanline == 60 && dots != 0 {
                 chip.prepare_video();
             }
         }
         (0..dots).for_each(|_| scalar.tick::<true>());
-        batched.catch_up::<true>(dots);
-        for chip in [&mut scalar, &mut batched] {
+        fast.catch_up::<true>(dots);
+        for chip in [&mut scalar, &mut fast] {
             chip.cpu_write(0x2001, write);
             (0..ticks).for_each(|_| chip.tick::<true>());
         }
-        assert!(scalar.video == batched.video, "after writing ${write:02x}");
+        assert!(scalar.video == fast.video, "after writing ${write:02x}");
     }
     assert!(scalar.video.emphasis.iter().all(|&byte| byte == 0));
 }

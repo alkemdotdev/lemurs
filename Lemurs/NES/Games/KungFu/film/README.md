@@ -60,7 +60,7 @@ node Lemurs/NES/Games/KungFu/film/export-events.ts job --check
 ```
 
 [The capture tool](../crates/search/src/bin/capture.rs) boots the NTSC
-batched engine for every input. Two neutral pictures precede movie row 1.
+fast engine for every input. Two neutral pictures precede movie row 1.
 The [edits](experiments.ts) change only the listed P1 bytes. The renderer
 applies the TetaNES 1.0.0 Pixellate palette to the color and emphasis planes.
 Each frame contains 256 px × 240 px of opaque RGBA at the recorded rate of

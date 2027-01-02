@@ -59,7 +59,7 @@ Some social posts were inaccessible. Private and unindexed work remains unknown.
 ### Short recordings and ties
 
 We replayed [20 distinct inputs](survey-2027-01-01.csv) twice each in
-FCEUX 2.7.0 and graded the originals with `--engine batched --headless`.
+FCEUX 2.7.0 and graded the originals with `--engine fast --headless`.
 The survey uses one-based FM2 rows throughout. It records timing evidence.
 Only [reviewed runs](runs.json) can set a baseline.
 
@@ -122,7 +122,7 @@ sprites after the 8-4 axe. The grader reports no real-time score.
 | M1715 | 41 | 17,866 | 18,576 | 17,826 frames |
 | M3728 | 41 | 67,115 | 67,826 | 67,075 frames |
 
-For each 3,389-frame movie, we checked the Rust native and batched
+For each 3,389-frame movie, we checked the Rust native and fast
 engines against Lean from separate cold starts with `--headless`.
 Both matched the observed state and ending on every requested picture.
 

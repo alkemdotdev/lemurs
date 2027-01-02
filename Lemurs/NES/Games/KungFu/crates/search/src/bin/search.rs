@@ -20,7 +20,7 @@ fn step(machine: &mut Machine, row: usize, pad: u8) -> Result<&Ram, String> {
 }
 
 fn boot(rom: &[u8]) -> Result<Machine, String> {
-    let mut machine = Machine::load_batched(rom)?;
+    let mut machine = Machine::load_fast(rom)?;
     for _ in 0..STARTUP_PICTURES {
         step(&mut machine, 0, 0)?;
     }
